@@ -312,6 +312,10 @@ func _process(delta: float) -> bool:
 		if mode != "ladder":
 			print("J27: seated ", controller.sit_in(spawner))
 		main.get_node("Player").damage_enabled = false
+	if OS.get_environment("J27_CALM") != "" and frame >= 8:
+		var weather: Node = main.get_node("Weather")
+		weather.wind_override = 0.0
+		weather.gust = 0.0
 	if frame == 12 and mode == "takeoff":
 		_to_runway()
 	if frame == 12 and mode == "dud":

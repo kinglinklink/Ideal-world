@@ -6,6 +6,24 @@ Ideal World is a single-player 3D physics sandbox built in Godot 4. Build machin
 
 Early development. **Milestone 1: Build mode** is mostly in place, and **Milestone 2: Spawn** has its first basic version.
 
+### New in Build 39
+
+- **Faster with big builds.** The work done every physics step (240 a second) is about half what it was, so the J-27, SR-71 and F-14 no longer hold the frame rate down as they did. Measured per physics step, flying, on the same machine:
+
+  | Build | Before | After |
+  | --- | --- | --- |
+  | J-27 (870 parts, 452 logic gates) | 8.7 ms | 4.4 ms |
+  | SR-71 (566 parts) | 5.2 ms | 3.0 ms |
+  | F-14 (536 parts) | 5.4 ms | 3.3 ms |
+
+  - **Logic**: a gate that isn't in a loop now runs once a step instead of up to four times (a PID reading its own output no longer counts as a loop), gates read each other's outputs straight from where they are kept, and the commonest operations are picked first. Gates in loops (a latch whose output feeds back into it) still run until they settle, and stop as soon as a pass changes nothing. Light panels and instruments follow along once a drawn frame instead of every step, and only touch the renderer when they change. Every build behaves as before.
+  - **Stress**: the load tree is kept as flat arrays, so the check every 4 steps runs about three times faster, with the same results.
+  - **Air**: each body's motion, wind and air density are worked out once per body rather than per panel, and its panels' forces are added up and put on in one go.
+  - **Traffic** more than 600 m away moves every fourth step, four steps' worth at a time.
+- **VSync is adaptive**: in step with the screen while the game keeps up, but a frame that runs a little late goes out straight away instead of waiting for the next refresh (which halved the frame rate).
+- **Sun shadows in two cascades** instead of four (the sharp one out to 50 m): every part of a big build was being drawn into each cascade.
+- `tools/perf_bench.gd` times a build in flight, subsystem by subsystem; `tools/perf_nodes.gd` times the rest of the world's nodes.
+
 ### New in Build 38
 
 - **Blimps** cruise about the sky: a few at a time (up to 5) within about 4 km of you, 300 to 1,500 m above the ground, climbing over hills. Three kinds, each with its own health: the **small blimp** (36 m, 1,500 HP), the **blimp** (60 m, 3,000 HP) and the big **airship** (110 m, 6,000 HP). Guns and blasts wear them down; at nothing one catches fire, loses its lift and comes down burning, nose first, going up in a fireball where it lands. Another takes its place a minute later. Switch them off in Settings (World).

@@ -88,7 +88,11 @@ static func save_settings(values: Dictionary) -> void:
 static func apply(values: Dictionary, forest: Node) -> void:
 	match str(values["frame_mode"]):
 		"vsync":
-			DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED)
+			# Adaptive: in step with the screen while the game keeps up, and
+			# straight out when a frame runs late, rather than waiting for the
+			# next refresh (which would drop 50 fps to 30). Plain VSync where
+			# the driver can't.
+			DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ADAPTIVE)
 			Engine.max_fps = 0
 		"cap":
 			DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)

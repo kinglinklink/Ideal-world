@@ -22,6 +22,8 @@ const Profiler = preload("res://scripts/profiler.gd")
 const MeshKit = preload("res://scripts/mesh_kit.gd")
 
 const MAX_CARS := 18
+const FAR := 600.0          # m: past this, cars and planes move every FAR_EVERY ticks
+const FAR_EVERY := 4
 const CAR_NEAR := 400.0         # metres from you at the closest a new car appears
 const CAR_FAR := 2300.0         # and at the furthest
 const CAR_DROP := 3000.0        # cars further away than this go
@@ -92,11 +94,34 @@ func _physics_tick(delta: float) -> void:
 	var look := _look_timer <= 0.0
 	if look:
 		_look_timer = 0.15
+	# Cars and planes far from you move every fourth tick, four ticks' worth
+	# at a time: nobody can tell from there, and it spares the physics frames.
+	var tick := Engine.get_physics_frames()
 	for index in range(_cars.size() - 1, -1, -1):
-		if not _run_car(_cars[index], delta, look, shifted):
+		var car: Dictionary = _cars[index]
+		var step := _step(car, delta, tick + index, shifted)
+		if step < 0.0:
+			continue
+		if not _run_car(car, step, look, shifted):
 			_drop_car(index)
-	for item in _planes:
-		_run_plane(item, delta, shifted)
+	for index in _planes.size():
+		var plane: Dictionary = _planes[index]
+		var step := _step(plane, delta, tick + index, shifted)
+		if step >= 0.0:
+			_run_plane(plane, step, shifted)
+
+
+## How far to move a car or plane this tick: the tick's time and any it was
+## owed, or -1 to leave it for now (far away, and not its turn).
+func _step(mover: Dictionary, delta: float, turn: int, shifted: bool) -> float:
+	var owed: float = mover.get("owed", 0.0)
+	if not shifted and player != null and turn % FAR_EVERY != 0 and owed < 0.1:
+		var body: Node3D = mover["body"]
+		if is_instance_valid(body) and body.global_position.distance_squared_to(player.global_position) > FAR * FAR:
+			mover["owed"] = owed + delta
+			return -1.0
+	mover["owed"] = 0.0
+	return delta + owed
 
 
 func _clear() -> void:

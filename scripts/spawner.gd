@@ -201,6 +201,7 @@ var _merge_clock := 0.0
 var _merged_for_stress := false   # this build's _shaped (every spawner shares the static one while welding)
 var _belt_mesh: MeshInstance3D = null
 var applied: Dictionary = {}       # piece -> force put on it this check (world), for stress.gd
+var mass_changes := 0              # goes up whenever a part's mass changes (stress.gd keeps its masses by it)
 var stress: Node = null            # stress.gd
 ## Damage from hard knocks (Settings): on unless switched off.
 static var crash_damage := true
@@ -3165,6 +3166,7 @@ func set_part_mass(uid: int, mass: float) -> void:
 		return
 	var entry: Dictionary = _pieces[piece]
 	entry["mass"] = maxf(mass, 0.001)
+	mass_changes += 1
 	_refresh_body(entry["body"])
 
 
@@ -3711,30 +3713,71 @@ func _new_flame(place: Transform3D, size_m: Vector3) -> MeshInstance3D:
 ## Lift and drag on every aero panel. Each panel takes the air's speed at its
 ## own centre, including the spin of the body it is on. See aero.gd.
 func _run_aero(delta: float) -> void:
+	# Worked out once per body, not per panel: where it is, how it moves, the
+	# wind and the air's density there (a plane is small next to how fast
+	# either changes), and the push and twist of all its panels, put on in
+	# one go. That is the same as putting each panel's force on at its place.
 	var alive: Array = []
+	var bodies: Dictionary = {}   # body -> [frame basis, mass centre offset, velocity, spin, wind, density, push, twist, active, mass]
+	var stressed := Stress.view or Stress.failure
+	var lift_slope := 4.0
+	var stall_low := deg_to_rad(Aero.STALL_ANGLE - Aero.STALL_BLEND)
+	var stall_high := deg_to_rad(Aero.STALL_ANGLE + Aero.STALL_BLEND)
 	for panel in _panels:
-		var body: RigidBody3D = _piece_body(panel[0])
-		if body == null:
+		var entry: Variant = _pieces.get(panel[0])
+		if entry == null:
 			continue   # destroyed
-		alive.append(panel)
-		if (body.freeze or body.sleeping) and body != held_body:
+		var body: RigidBody3D = entry["body"]
+		if body == null:
 			continue
-		var frame: Transform3D = body.global_transform
-		var centre: Vector3 = panel[1]
-		var flat: Vector3 = panel[2]
-		var area: float = panel[3]
-		var dragless: bool = panel[4]
-		var arm: Vector3 = frame.basis * centre
-		var moving: Vector3 = velocity_at(body, arm) - Weather.wind_at(frame.origin + arm)
-		var density: float = Aero.air_density(frame.origin.y + arm.y)
-		var force: Vector3 = Aero.panel_force(moving, frame.basis * flat, area, dragless, density)
+		alive.append(panel)
+		var state: Variant = bodies.get(body)
+		if state == null:
+			var frame: Transform3D = body.global_transform
+			var active: bool = not ((body.freeze or body.sleeping) and body != held_body)
+			state = [frame.basis, frame.basis * body.center_of_mass, body.linear_velocity, body.angular_velocity,
+					Weather.wind_at(frame.origin), Aero.air_density(frame.origin.y), Vector3.ZERO, Vector3.ZERO, active,
+					body.mass]
+			bodies[body] = state
+		if not state[8]:
+			continue
+		var basis: Basis = state[0]
+		var arm: Vector3 = basis * (panel[1] as Vector3)
+		var from_mass_centre: Vector3 = arm - (state[1] as Vector3)
+		var moving: Vector3 = (state[2] as Vector3) + (state[3] as Vector3).cross(from_mass_centre) - (state[4] as Vector3)
+		# Aero.panel_force, inline: it runs for every panel every tick.
+		var speed: float = moving.length()
+		if speed < 0.05:
+			continue
+		var normal: Vector3 = basis * (panel[2] as Vector3)
+		var heading: Vector3 = moving / speed
+		var facing: float = heading.dot(normal)
+		var sine: float = minf(absf(facing), 1.0)
+		var pressure: float = 0.5 * float(state[5]) * speed * speed * float(panel[3])
+		var force := Vector3.ZERO
+		if not panel[4]:
+			force = -heading * (pressure * (0.01 + 2.0 * sine * sine))
+		var across: Vector3 = normal - heading * facing
+		if across.length_squared() > 0.00000001:
+			var angle: float = asin(sine)
+			var coefficient: float = lerpf(lift_slope * angle, sin(2.0 * angle), smoothstep(stall_low, stall_high, angle))
+			force += across.normalized() * (-signf(facing) * pressure * coefficient)
 		# A tiny, light body in a fast airflow could be thrown about by one
 		# tick's force. Never push harder than would stop it dead in two ticks.
 		if body != held_body:
-			force = force.limit_length(0.5 * body.mass * moving.length() / delta)
-		body.apply_force(force, arm)
-		note_force(panel[0], force)
-		_note_air(body, force, arm)
+			force = force.limit_length(0.5 * float(state[9]) * speed / delta)
+		state[6] = (state[6] as Vector3) + force
+		state[7] = (state[7] as Vector3) + from_mass_centre.cross(force)
+		if stressed:
+			applied[panel[0]] = (applied.get(panel[0], Vector3.ZERO) as Vector3) + force
+		if held_body != null:
+			_note_air(body, force, arm)
+	for key in bodies:
+		var state: Array = bodies[key]
+		if state[8] and (state[6] as Vector3) != Vector3.ZERO:
+			var body: RigidBody3D = key
+			body.apply_central_force(state[6])
+			body.apply_torque(state[7])
 	_panels = alive
 
 

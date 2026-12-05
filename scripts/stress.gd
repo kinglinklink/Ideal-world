@@ -277,8 +277,66 @@ func _tree_for(body: RigidBody3D, pieces: Array) -> Dictionary:
 				_heap_push(heap, [spawner.contact_area(child, other), other, child])
 	# Parts the tree could not reach (welded only through a machine) count alone.
 	var tree := {"count": pieces.size(), "order": order, "parent": parent, "point": point, "area": area}
+	_pack(tree)
 	_trees[body] = tree
 	return tree
+
+
+## The tree again as flat arrays, one slot per part in load order, so the
+## check every 4 ticks runs over arrays instead of looking each part up:
+## its mass, middle and material limit, its parent's slot, the face it
+## hangs by (and its parent's), that face's area and section modulus.
+func _pack(tree: Dictionary) -> void:
+	var order: Array = tree["order"]
+	var parent: Dictionary = tree["parent"]
+	var point: Dictionary = tree["point"]
+	var area: Dictionary = tree["area"]
+	var count := order.size()
+	var slot: Dictionary = {}
+	for i in count:
+		slot[order[i]] = i
+	var masses := PackedFloat64Array()
+	var middles := PackedVector3Array()
+	var ups := PackedInt32Array()
+	var faces := PackedVector3Array()
+	var up_faces := PackedVector3Array()
+	var areas := PackedFloat64Array()
+	var moduli := PackedFloat64Array()
+	var limits := PackedFloat64Array()
+	masses.resize(count)
+	middles.resize(count)
+	ups.resize(count)
+	faces.resize(count)
+	up_faces.resize(count)
+	areas.resize(count)
+	moduli.resize(count)
+	limits.resize(count)
+	var total := 0.0
+	for i in count:
+		var piece: int = order[i]
+		masses[i] = spawner.mass_of_piece(piece)
+		total += masses[i]
+		middles[i] = spawner.centre_of_piece(piece)
+		var up: int = parent.get(piece, -1)
+		ups[i] = int(slot.get(up, -1)) if up >= 0 else -1
+		if up < 0:
+			continue
+		faces[i] = point[piece]
+		up_faces[i] = point.get(up, spawner.centre_of_piece(up))
+		areas[i] = area[piece]
+		moduli[i] = pow(float(area[piece]), 1.5) / 6.0
+		limits[i] = minf(strength_of(spawner.material_of_piece(piece)), strength_of(spawner.material_of_piece(up)))
+	tree["slot"] = slot
+	tree["masses"] = masses
+	tree["middles"] = middles
+	tree["ups"] = ups
+	tree["faces"] = faces
+	tree["up_faces"] = up_faces
+	tree["areas"] = areas
+	tree["moduli"] = moduli
+	tree["limits"] = limits
+	tree["mass"] = total
+	tree["mass_changes"] = spawner.mass_changes
 
 
 ## A binary heap of [key, ...] arrays with the largest key on top.
@@ -324,26 +382,43 @@ func _check_body(body: RigidBody3D, tree: Dictionary, acceleration: Vector3, spi
 	var gravity: Vector3 = to_local * GRAVITY
 	var centre: Vector3 = body.center_of_mass
 	var order: Array = tree["order"]
-	var parent: Dictionary = tree["parent"]
-	var point: Dictionary = tree["point"]
-	var area: Dictionary = tree["area"]
-	# Each part's own load, in the body's space.
-	var own: Dictionary = {}
-	var total := Vector3.ZERO
-	var mass := 0.0
-	for item in order:
-		var piece: int = item
-		var m: float = spawner.mass_of_piece(piece)
-		var r: Vector3 = spawner.centre_of_piece(piece) - centre
-		var at_part: Vector3 = accel + turn_rate.cross(r) + spin.cross(spin.cross(r))
-		var part_load: Vector3 = (gravity - at_part) * m
-		if applied.has(piece):
-			part_load += to_local * (applied[piece] as Vector3)
-		own[piece] = part_load
-		total += part_load
-		mass += m
-	if mass <= 0.0:
+	var slot: Dictionary = tree["slot"]
+	var masses: PackedFloat64Array = tree["masses"]
+	var middles: PackedVector3Array = tree["middles"]
+	var ups: PackedInt32Array = tree["ups"]
+	var faces: PackedVector3Array = tree["faces"]
+	var up_faces: PackedVector3Array = tree["up_faces"]
+	var areas: PackedFloat64Array = tree["areas"]
+	var moduli: PackedFloat64Array = tree["moduli"]
+	var limits: PackedFloat64Array = tree["limits"]
+	var count := order.size()
+	if int(tree["mass_changes"]) != int(spawner.mass_changes):
+		# A tank drained or an ammo store filled: weigh the parts again.
+		var weighed := 0.0
+		for i in count:
+			masses[i] = spawner.mass_of_piece(order[i])
+			weighed += masses[i]
+		tree["masses"] = masses
+		tree["mass"] = weighed
+		tree["mass_changes"] = spawner.mass_changes
+	var mass: float = tree["mass"]
+	if mass <= 0.0 or count == 0:
 		return
+	# Each part's own load, in the body's space.
+	var own := PackedVector3Array()
+	own.resize(count)
+	var total := Vector3.ZERO
+	for i in count:
+		var r: Vector3 = middles[i] - centre
+		var part_load: Vector3 = (gravity - accel - turn_rate.cross(r) - spin.cross(spin.cross(r))) * masses[i]
+		own[i] = part_load
+		total += part_load
+	for key in applied:
+		var i: Variant = slot.get(key)
+		if i != null:
+			var push: Vector3 = to_local * (applied[key] as Vector3)
+			own[i] += push
+			total += push
 	# Where it rests on or hits something: the contact forces, on the part
 	# nearest each contact.
 	var state := PhysicsServer3D.body_get_direct_state(body.get_rid())
@@ -355,42 +430,39 @@ func _check_body(body: RigidBody3D, tree: Dictionary, acceleration: Vector3, spi
 			if push.length_squared() < 0.000001:
 				continue
 			var at: Vector3 = from_world * state.get_contact_local_position(contact)
-			var nearest: int = order[0]
+			var nearest := 0
 			var best := INF
-			for item in order:
-				var piece: int = item
-				var distance: float = (spawner.centre_of_piece(piece) - at).length_squared()
+			for i in count:
+				var distance: float = (middles[i] - at).length_squared()
 				if distance < best:
 					best = distance
-					nearest = piece
-			own[nearest] = (own[nearest] as Vector3) + push
+					nearest = i
+			own[nearest] += push
 			total += push
 	# What holds it all up, shared out by mass.
-	for item in order:
-		var piece: int = item
-		own[piece] = (own[piece] as Vector3) - total * (spawner.mass_of_piece(piece) / mass)
+	var share: Vector3 = total / mass
+	for i in count:
+		own[i] -= share * masses[i]
 	# Outermost first: each part passes its load and everything beyond it inward.
 	# Only the worst overloaded face in a body breaks per check; the loads are
 	# worked out again with it gone.
 	var worst := -1
 	var worst_ratio := 1.0
 	var worst_why: Array = []
-	var force: Dictionary = {}
-	var moment: Dictionary = {}
-	for index in range(order.size() - 1, -1, -1):
-		var piece: int = order[index]
-		var f: Vector3 = (own[piece] as Vector3) + (force.get(piece, Vector3.ZERO) as Vector3)
-		force[piece] = f
-		var up: int = parent[piece]
+	var force := PackedVector3Array()
+	var moment := PackedVector3Array()
+	force.resize(count)
+	moment.resize(count)
+	for i in range(count - 1, -1, -1):
+		var f: Vector3 = own[i] + force[i]
+		var up: int = ups[i]
 		if up < 0:
 			continue
-		var face: Vector3 = point[piece]
-		var m: Vector3 = (moment.get(piece, Vector3.ZERO) as Vector3) \
-				+ (spawner.centre_of_piece(piece) - face).cross(own[piece] as Vector3)
-		var a: float = area[piece]
-		var z: float = pow(a, 1.5) / 6.0
-		var stress: float = f.length() / a + m.length() / z
-		var limit: float = minf(strength_of(spawner.material_of_piece(piece)), strength_of(spawner.material_of_piece(up)))
+		var piece: int = order[i]
+		var face: Vector3 = faces[i]
+		var m: Vector3 = moment[i] + (middles[i] - face).cross(own[i])
+		var stress: float = f.length() / areas[i] + m.length() / moduli[i]
+		var limit: float = limits[i]
 		var ratio: float = stress / limit if limit < INF else 0.0
 		_ratio[piece] = ratio
 		if ratio > 1.0:
@@ -399,15 +471,13 @@ func _check_body(body: RigidBody3D, tree: Dictionary, acceleration: Vector3, spi
 				worst = piece
 				worst_ratio = ratio
 				worst_why = [stress, limit]
-		else:
+		elif not _over.is_empty():
 			_over.erase(piece)
 		# Hand the load on to the parent, with its moment about the parent's face.
-		force[up] = (force.get(up, Vector3.ZERO) as Vector3) + f
-		var up_face: Vector3 = point.get(up, spawner.centre_of_piece(up))
-		moment[up] = (moment.get(up, Vector3.ZERO) as Vector3) + m + (face - up_face).cross(f)
-	if not parent.is_empty():
-		var root: int = order[0]
-		_ratio[root] = 0.0
+		force[up] += f
+		moment[up] += m + (face - up_faces[i]).cross(f)
+	if count > 1:
+		_ratio[order[0]] = 0.0
 	if worst >= 0:
 		doomed.append(worst)
 		_why[worst] = worst_why

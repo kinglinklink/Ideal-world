@@ -25,13 +25,15 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
+	var had := not _view.is_empty()
 	_view = {}
 	for node in get_tree().get_nodes_in_group("logic"):
 		var view: Dictionary = node.seeker_view()
 		if not view.is_empty():
 			_view = view
 			break
-	_canvas.queue_redraw()
+	if had or not _view.is_empty():
+		_canvas.queue_redraw()   # nothing to draw, nothing to clear: no redraw
 
 
 func _draw_targets() -> void:
