@@ -20,6 +20,7 @@ ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
 OUT = ARGS[0] if len(ARGS) > 0 else ("/tmp/f14mk2.json" if MK2 else "/tmp/f14.json")
 THRUST = float(ARGS[1]) if len(ARGS) > 1 else 500000.0          # each engine, right trigger
 AFTERBURNER = float(ARGS[2]) if len(ARGS) > 2 else 5000000.0    # each engine, left trigger on top
+TOP_SPEED = 750.0          # m/s: the afterburners ease off here
 
 # The Mark 2's weapons.
 BLAST = 100.0 if MK2 else 4.0          # m, every warhead's blast radius
@@ -715,6 +716,14 @@ burn_share = gate("Multiply", R(burn_v2), value=1.0 / 490000.0)
 burn_cap_raw = gate("Add", R(burn_share), value=0.12)
 burn_cap = gate("Min", R(burn_cap_raw), value=1.0)
 burn_target = gate("Min", R(burn_wanted), R(burn_cap))
+# In the last few m/s short of TOP_SPEED they ease off, so the jet sits at it
+# (the game's old speed limit, which it was built for) rather than straining
+# past. This acts at once, past the spooling: high up, where the air is thin,
+# the jet would otherwise race on past it while they died away.
+top_k = gate("Constant", value=TOP_SPEED + 2.0)
+top_room = gate("Subtract", R(top_k), (SPEED, "speed"))
+top_share = gate("Multiply", R(top_room), value=1.0 / 6.0)
+top_cap = gate("Clamp", R(top_share), value=1.0)
 # The afterburners light up and die away over a few seconds (a PID set to
 # follow its own output, a 4 s lag): cut them all at once near top speed and
 # the thick air would stop the jet at over 20 g.
@@ -722,6 +731,7 @@ burn = logic("pid_controller", {"kp": 0.0, "ki": 0.25, "kd": 0.0, "output_min": 
              {"setpoint": R(burn_target)})
 b.link(burn, "measurement", burn, "output")
 burning = gate("Compare", O(burn), value=0.01)
+burn_out = gate("Min", O(burn), R(top_cap))
 
 # Gain schedule: the faster the jet goes, the less surface a turn rate
 # takes, so the stability system's commands are scaled by 120 m/s / speed,
@@ -867,7 +877,7 @@ for t in THRUSTERS:
     b.link(t, "throttle", engine_throttle, "result")
     b.link(t, "on", engine_run, "result")
 for t in BURNERS:
-    b.link(t, "throttle", burn, "output")
+    b.link(t, "throttle", burn_out, "result")
     b.link(t, "on", burning, "is_true")
 # The glow: orange with the throttle, turning yellow and then white-blue at
 # the core as the afterburners come in.

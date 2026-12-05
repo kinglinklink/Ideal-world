@@ -307,6 +307,7 @@ PLAN = {
     "granite":      (lambda: granite(19), 0.5, 0.0, 0.1),
     "diamond":      (lambda: facets(20), 0.3, 1.5, 0.0),
     "titanium":     (lambda: brushed(30, 0.16, 0.08, seed=21), 0.35, 0.12, 0.2),
+    "cobalt_titanium": (lambda: brushed(60, 0.10, 0.06, seed=32), 0.3, 0.1, 0.2),
     "cast_iron":    (lambda: cast(22), 0.4, 0.6, 0.25),
     "steel":        (lambda: brushed(45, 0.15, 0.18, seed=23), 0.4, 0.12, 0.25),
     "brass":        (lambda: polished(0.12, 0.12, seed=24), 0.5, 0.08, 0.2),

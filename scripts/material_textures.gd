@@ -27,6 +27,7 @@ const TEXTURES := {
 	"granite": {"tile": 0.500, "bump": 0.00, "gain": 1.836, "rough_var": 0.10, "normals": false},
 	"diamond": {"tile": 0.300, "bump": 1.50, "gain": 1.241, "rough_var": 0.00, "normals": true},
 	"titanium": {"tile": 0.350, "bump": 0.12, "gain": 1.195, "rough_var": 0.20, "normals": true},
+	"cobalt_titanium": {"tile": 0.300, "bump": 0.10, "gain": 1.122, "rough_var": 0.20, "normals": true},
 	"cast_iron": {"tile": 0.400, "bump": 0.60, "gain": 1.258, "rough_var": 0.25, "normals": true},
 	"steel": {"tile": 0.400, "bump": 0.12, "gain": 1.183, "rough_var": 0.25, "normals": true},
 	"brass": {"tile": 0.500, "bump": 0.08, "gain": 1.162, "rough_var": 0.20, "normals": true},

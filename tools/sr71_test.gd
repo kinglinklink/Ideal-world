@@ -2,6 +2,9 @@ extends SceneTree
 ## Systems and flight test for the SR-71 build (tools/make_sr71.py), made
 ## from the F-14's test:
 ##     godot --headless --path . -s tools/sr71_test.gd -- <sr71.json> [ground|takeoff|air|missile|fast|reload|ladder|dud|gear|camera] [nofail]
+## fast: full afterburner for 32 s (or SR71_BURN); SR71_HEIGHT=15000
+## SR71_START=500 SR71_CORNER=1 SR71_BURN=50 for the top speed high up, along
+## the longest run there is.
 ## missile: from 400 m, one press of Y; every bay should let go at once.
 ## camera: seated in first person, checks the view comes from the camera part.
 ## Loads it, spawns it, sits in it and works its controls through a fake
@@ -80,7 +83,7 @@ const TAKEOFF := [
 	[1.0, {"RT / R2 trigger": 0.5}, "done"],
 ]
 # Flat out at low level, with the afterburners: how fast does it get?
-const FAST := [
+var FAST := [
 	[2.2, {}, "level (the gear went up by itself)", true],
 	[32.0, {"RT / R2 trigger": 1.0, "LT / L2 trigger": 1.0}, "full afterburner", true],
 	[2.0, {"RT / R2 trigger": 1.0, "LT / L2 trigger": 1.0, "Left stick Y (up +)": 0.5}, "pull at speed", false],
@@ -183,6 +186,11 @@ func _initialize() -> void:
 		if arg in ["air", "ground", "missile", "takeoff", "fast", "reload", "ladder", "barrage", "dud", "gear", "camera"]:
 			mode = arg
 	no_fail = args.has("nofail")
+	if OS.get_environment("SR71_BURN") != "":
+		FAST[1][0] = float(OS.get_environment("SR71_BURN"))
+	if OS.get_environment("SR71_START") != "":
+		start_speed = float(OS.get_environment("SR71_START"))
+		cruise = start_speed
 	names = JSON.parse_string(FileAccess.get_file_as_string(file + ".names.json"))
 	main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
@@ -328,6 +336,9 @@ func _process(delta: float) -> bool:
 		var forward: Vector3 = main_body.global_transform.basis.z
 		if mode == "gear":
 			forward = _over_the_lake()
+			lift = Vector3.ZERO
+		elif mode == "fast" and OS.get_environment("SR71_CORNER") != "":
+			forward = _to_the_corner()
 			lift = Vector3.ZERO
 		for body in spawner.all_bodies():
 			var rb := body as RigidBody3D
@@ -653,6 +664,32 @@ func _over_the_lake() -> Vector3:
 	var target := Origin.to_world(Vector3(best_start.x, MapInfo.LAKE_Y + 82.0, best_start.z))
 	var turn := Basis(Vector3.UP, forward0.signed_angle_to(best_dir, Vector3.UP))
 	spawner.teleport(Transform3D(turn, target) * Transform3D(Basis.IDENTITY, -pivot))
+	return best_dir
+
+
+## For the fast run (SR71_CORNER=1): puts the jet near the south-west corner
+## of the world's wall, at the cruise height above the pad, heading for the
+## far corner (the longest run there is). Returns its new forward.
+func _to_the_corner() -> Vector3:
+	var terrain: Node = spawner.terrain
+	var walls: Array = terrain.world["walls"][0]
+	var low := Vector2(INF, INF)
+	var high := Vector2(-INF, -INF)
+	for corner in walls:
+		low = Vector2(minf(low.x, float(corner[0])), minf(low.y, float(corner[1])))
+		high = Vector2(maxf(high.x, float(corner[0])), maxf(high.y, float(corner[1])))
+	var start := low + Vector2(1500.0, 1500.0)
+	var aim := (high - Vector2(1500.0, 1500.0)) - start
+	var best_dir := Vector3(aim.x, 0.0, aim.y).normalized()
+	var forward0: Vector3 = main_body.global_transform.basis.z
+	forward0.y = 0.0
+	forward0 = forward0.normalized()
+	var pivot: Vector3 = main_body.global_position
+	var pad_y := Origin.to_map(pivot).y
+	var target := Origin.to_world(Vector3(start.x, pad_y + _cruise_height(), start.y))
+	var turn := Basis(Vector3.UP, forward0.signed_angle_to(best_dir, Vector3.UP))
+	spawner.teleport(Transform3D(turn, target) * Transform3D(Basis.IDENTITY, -pivot))
+	print("SR71: at the south-west corner, %.0f km to run" % (aim.length() / 1000.0))
 	return best_dir
 
 

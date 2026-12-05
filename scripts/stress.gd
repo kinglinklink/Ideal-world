@@ -46,6 +46,7 @@ const STRENGTH_MPA := {
 	"glass": 40.0, "aluminum": 270.0, "granite": 15.0, "diamond": 1500.0, "titanium": 880.0,
 	"cast_iron": 150.0, "steel": 400.0, "brass": 200.0, "copper": 70.0, "silver": 50.0,
 	"lead": 12.0, "depleted_uranium": 850.0, "tungsten": 750.0, "gold": 120.0,
+	"cobalt_titanium": 6000.0,
 }
 
 ## Colour the parts by stress. Key 9 or the settings switch it.

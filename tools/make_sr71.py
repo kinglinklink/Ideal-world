@@ -37,7 +37,8 @@ VEC_PITCH = 0.5            # nozzle swivel per degree of pitch command
 VEC_ROLL = 0.3             # and of roll command, each side opposite
 SLIP_GAIN = 2.0            # degrees a second of turn into the airflow per degree of slip
 DIFF_THRUST = 0.35         # the most each side's throttle moves for yaw
-TOP_SPEED = 750.0          # m/s, the game's limit: the afterburners ease off just short of it
+TOP_SPEED = 1760.0         # m/s: high up, the afterburners ease off here (the J-27 is faster still)
+A_MAX = 29.4               # m/s^2: and they push it along no harder than 3 g
 
 BLACK = "#121317"          # the Blackbird's blue-black
 DARK = "#1b1c21"
@@ -619,9 +620,10 @@ key_shift = key("Shift")
 burn_ask = gate("Max", V(pad_lt), V(key_shift))
 burn_wanted = gate("Multiply", R(burn_ask), T(full_power))
 # The afterburners give no more than drag needs plus a few g of push: share
-# allowed 0.12 + (speed / 700 m/s) squared, up to all of it. In the last few
-# m/s short of the game's top speed they ease off, so the jet sits at it
-# rather than straining past.
+# allowed 0.12 + (speed / 700 m/s) squared, up to all of it, and less again
+# if the speed still climbs faster than A_MAX (high up, where the air is
+# thin). In the last few m/s short of TOP_SPEED they ease off, so the jet
+# sits at it rather than straining past.
 burn_v2 = gate("Multiply", (SPEED, "speed"), (SPEED, "speed"))
 burn_share = gate("Multiply", R(burn_v2), value=1.0 / 490000.0)
 burn_cap_raw = gate("Add", R(burn_share), value=0.12)
@@ -632,10 +634,20 @@ top_share = gate("Multiply", R(top_room), value=1.0 / 6.0)
 top_cap = gate("Clamp", R(top_share), value=1.0)
 burn_cap2 = gate("Min", R(burn_cap), R(top_cap))
 burn_target = gate("Min", R(burn_wanted), R(burn_cap2))
+# The speed's rate (a PID's rate term), smoothed.
+dvdt = logic("pid_controller", {"kp": 0.0, "ki": 0.0, "kd": -1.0, "output_min": -5000.0, "output_max": 5000.0},
+             {"measurement": (SPEED, "speed")})
+dv_s = logic("pid_controller", {"kp": 0.0, "ki": 20.0, "kd": 0.0, "output_min": -5000.0, "output_max": 5000.0},
+             {"setpoint": O(dvdt)})
+b.link(dv_s, "measurement", dv_s, "output")
+a_over = gate("Subtract", O(dv_s), value=A_MAX)
+a_over = gate("Max", R(a_over), value=0.0)
+a_cut = gate("Multiply", R(a_over), value=1.0)
+burn_set = gate("Subtract", R(burn_target), R(a_cut))
 # They light up and die away over a few seconds (a PID following its own
 # output, a 4 s lag).
 burn = logic("pid_controller", {"kp": 0.0, "ki": 0.25, "kd": 0.0, "output_min": 0.0, "output_max": 1.0},
-             {"setpoint": R(burn_target)})
+             {"setpoint": R(burn_set)})
 b.link(burn, "measurement", burn, "output")
 burning = gate("Compare", O(burn), value=0.01)
 
