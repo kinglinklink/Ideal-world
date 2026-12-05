@@ -18,7 +18,7 @@ const IDS := [
 	"piston", "solenoid", "spring", "gear", "bevel_gear", "rack", "pulley",
 	"crankshaft", "wheel", "linkage_bar", "clutch", "brake",
 	"light_panel", "impact_detector", "explosive_block", "machine_gun", "hitscan_gun", "large_cannon", "ammo_generator",
-	"reload_gate", "ladder",
+	"reload_gate", "ladder", "seeker",
 	"fluid_cylinder", "pump", "valve", "fluid_pipe", "fuel_tank", "pressure_tank",
 	"combustion_cylinder", "compressor", "combustor", "turbine", "nozzle", "thruster", "solid_rocket",
 	"aero_panel", "aero_panel_triangle", "aero_panel_dragless", "aero_panel_triangle_dragless",
@@ -502,6 +502,13 @@ static func build(part_id: String, options: Dictionary = {}) -> ArrayMesh:
 			# A frame round a dark screen, the screen on both big faces.
 			Kit.add_box(body, Vector3.ZERO, Vector3(1.0, 1.0, 0.6))
 			Kit.add_box(detail, Vector3.ZERO, Vector3(0.92, 0.88, 1.0))
+			detail_look = Kit.lens_material()
+		"seeker":
+			# A housing with a round glass eye on its front (-Z) and a red
+			# ring round it.
+			Kit.add_box(body, Vector3(0.0, 0.0, 0.15), Vector3(0.8, 0.8, 0.7))
+			Kit.add_cylinder(body, Vector3(0.0, 0.0, -0.25), Z, 0.36, 0.12, 20)
+			Kit.add_sphere(detail, Vector3(0.0, 0.0, -0.3), 0.28)
 			detail_look = Kit.lens_material()
 		"reload_gate":
 			# A mount with a yellow rail on its payload side (+Y): whatever is

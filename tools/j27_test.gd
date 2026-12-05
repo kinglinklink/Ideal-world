@@ -9,6 +9,8 @@ extends SceneTree
 ## a tight loop and rolls; LB off.
 ## fast: full afterburner for 40 s (J27_HEIGHT=11000 for the top speed).
 ## missile: one press of RB lets all four go at once; again once reloaded.
+## homing: four blimps put up ahead, then one press of RB: the four missiles
+## split over them and home in (J27_BLIMPS=<n> for fewer blimps).
 ## gear: out over the lake, the gear going up and down by itself with the
 ## height, and by hand.
 ## ladder: on foot by the boarding ladder, walks into it, climbs, and checks
@@ -17,7 +19,8 @@ extends SceneTree
 ## J27_STRESS=1 the most loaded joints, J27_PEAK=<ratio> every joint past that
 ## share of its strength, J27_CONTACT=1 the main body's contacts, J27_GEAR=1
 ## the gear pistons, J27_JUMP=1 the first moments after spawning, J27_FINE=1
-## every tenth of a second, J27_JOLT=1 bodies past 10 g.
+## every tenth of a second, J27_JOLT=1 bodies past 10 g, J27_ALL=1 where the
+## four missiles are, J27_FUSE=1 each missile's fuse signals every tick.
 
 const SaveManager = preload("res://scripts/save_manager.gd")
 const Origin = preload("res://scripts/origin.gd")
@@ -94,6 +97,12 @@ const FAST := [
 	[4.0, {"RT / R2 trigger": 0.0, "D-pad down": 1.0}, "air brake", true],
 	[1.0, {}, "done", true],
 ]
+const HOMING := [
+	[2.0, {}, "level, the radar looking", true],
+	[0.2, {"RB / R1": 1.0}, "RB: all four, split over the blimps", true],
+	[14.0, {}, "homing", true],
+	[1.0, {}, "done", true],
+]
 const MISSILE := [
 	[2.0, {}, "level", true],
 	[0.2, {"RB / R1": 1.0}, "one press of RB: all four", true],
@@ -159,7 +168,7 @@ func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	file = args[0]
 	for arg in args:
-		if arg in ["air", "hyper", "ground", "missile", "takeoff", "fast", "gear", "ladder", "camera"]:
+		if arg in ["air", "hyper", "ground", "missile", "homing", "takeoff", "fast", "gear", "ladder", "camera"]:
 			mode = arg
 	no_fail = args.has("nofail")
 	names = JSON.parse_string(FileAccess.get_file_as_string(file + ".names.json"))
@@ -330,6 +339,8 @@ func _process(delta: float) -> bool:
 			var rb := body as RigidBody3D
 			rb.global_position += lift
 			rb.linear_velocity = forward * start_speed
+	if frame == 14 and mode == "homing":
+		_put_up_blimps()
 	if frame >= 9 and frame <= 400 and frame % 4 == 0 and OS.get_environment("J27_GEAR") != "":
 		var line := "J27: f%d main y %.3f vy %.2f |" % [frame, main_body.global_position.y, main_body.linear_velocity.y]
 		for item in spawner._sliders:
@@ -358,6 +369,8 @@ func _process(delta: float) -> bool:
 		script = HYPER
 	elif mode == "missile":
 		script = MISSILE
+	elif mode == "homing":
+		script = HOMING
 	elif mode == "takeoff":
 		script = TAKEOFF
 	elif mode == "fast":
@@ -372,6 +385,8 @@ func _process(delta: float) -> bool:
 		clock = 0.0
 		if step >= script.size():
 			_report_bodies()
+			if mode == "homing":
+				_report_blimps()
 			_report_weapons()
 			_key_check()
 			return true
@@ -404,6 +419,38 @@ func _process(delta: float) -> bool:
 	Gamepad.fake = held
 	clock += delta
 	_count_shots()
+	if OS.get_environment("J27_FUSE") != "" and step >= 1:
+		var line := "J27: fuses"
+		for i in 4:
+			var exp_uid := int(uids.get("warhead_%d" % i, 0))
+			var exp_record: Dictionary = spawner.record_of(exp_uid)
+			if exp_record.is_empty():
+				line += " | gone"
+				continue
+			var gate_uid := int(exp_record["links"]["detonate"]["uid"])
+			var gate_record: Dictionary = spawner.record_of(gate_uid)
+			if gate_record.is_empty() or not gate_record.has("links"):
+				line += " | det %s" % str(spawner.outputs_of(gate_uid))
+				continue
+			var det_uid := int(gate_record["links"]["a"]["uid"])
+			var seek_uid := int(gate_record["links"]["b"]["uid"])
+			line += " | g %.0f trig %.0f near %.0f lock %.0f or %.0f safe %s" % [float(spawner.outputs_of(det_uid).get("acceleration", 0.0)),
+					float(spawner.outputs_of(det_uid).get("triggered", 0.0)), float(spawner.outputs_of(seek_uid).get("near", 0.0)),
+					float(spawner.outputs_of(seek_uid).get("locked", 0.0)), spawner.read_output(gate_uid, "result", -1.0),
+					spawner.is_payload_safe(exp_uid)]
+		print(line)
+	if OS.get_environment("J27_ALL") != "" and step >= 1 and frame % 3 == 0:
+		var line := "J27: missiles"
+		for i in 4:
+			var seek_uid := int(uids.get("seeker_%d" % i, uids.get("missile_%d" % i, 0)))
+			if spawner.record_of(seek_uid).is_empty():
+				line += " | gone"
+				continue
+			var fb: Array = spawner.part_frame(seek_uid)
+			var rel: Vector3 = main_body.global_transform.affine_inverse() * (fb[0] as Transform3D).origin
+			var mbody := fb[1] as RigidBody3D
+			line += " | %s w %.1f" % [str(rel.snapped(Vector3.ONE * 0.1)), mbody.angular_velocity.length()]
+		print(line)
 	if mode == "missile" and step >= 1 and frame % 3 == 0:
 		var rocket_uid := int(uids.get("missile_0", 0))
 		var frame_body: Array = spawner.part_frame(rocket_uid) if spawner.record_of(rocket_uid).size() > 0 else []
@@ -424,6 +471,8 @@ func _process(delta: float) -> bool:
 			_stress_report()
 		print("J27: %4.1fs %s" % [clock, _attitude()])
 		print("J27:        %s" % _systems())
+		if mode in ["homing", "missile"]:
+			_homing_line()
 		var log_node = FailureLog.instance
 		if log_node != null:
 			var entries: Array = log_node._entries
@@ -437,6 +486,53 @@ func _process(delta: float) -> bool:
 				print("J27:   BREAK ", text)
 				seen_breaks += 1
 	return false
+
+
+## For the homing test: no blimps but four put up ahead of the jet, 1.6 to
+## 3.4 km off, spread across its nose, near its height.
+func _put_up_blimps() -> void:
+	var blimps: Node = main.get_node("Blimps")
+	blimps.clear()
+	blimps._waiting = 1.0e9
+	var count := clampi(int(OS.get_environment("J27_BLIMPS")) if OS.get_environment("J27_BLIMPS") != "" else 4, 1, 8)
+	var forward: Vector3 = main_body.global_transform.basis.z
+	forward.y = 0.0
+	forward = forward.normalized()
+	var right := forward.cross(Vector3.UP)
+	var here := Origin.to_map(main_body.global_position)
+	var kinds := ["small", "blimp", "airship", "blimp", "small", "airship", "blimp", "small"]
+	for i in count:
+		var ahead := 1600.0 + 600.0 * i
+		var across: float = [-250.0, 300.0, -500.0, 600.0, 0.0, -800.0, 800.0, 100.0][i]
+		var at: Vector3 = here + forward * ahead + right * across + Vector3(0.0, [60.0, -40.0, 120.0, 20.0, -80.0, 150.0, 0.0, 90.0][i], 0.0)
+		var heading := atan2(right.x, -right.z) if i % 2 == 0 else atan2(-right.x, right.z)
+		var id: int = blimps.add_blimp(kinds[i], at, heading)
+		print("J27: blimp %d (%s) %.0f m ahead, %.0f m across, %.0f m up" % [id, kinds[i], ahead, across, at.y - here.y])
+
+
+func _homing_line() -> void:
+	var radar: Dictionary = spawner.outputs_of(int(uids.get("radar", 0)))
+	var line := "radar lock %d %.0f m hp %.0f |" % [int(radar.get("locked", 0.0)), float(radar.get("distance", 0.0)),
+			float(radar.get("health", 0.0))]
+	for i in 4:
+		var uid := int(uids.get("seeker_%d" % i, 0))
+		var out: Dictionary = spawner.outputs_of(uid)
+		var dropped: bool = spawner.is_dropped_payload(uid)
+		line += " m%d%s %s %.0f m b%.0f e%.0f |" % [i, "*" if dropped else "", "L" if float(out.get("locked", 0.0)) != 0.0 else "-",
+				float(out.get("distance", 0.0)), float(out.get("bearing", 0.0)), float(out.get("elevation", 0.0))]
+	var blimps: Node = main.get_node("Blimps")
+	for item in blimps._blimps:
+		line += " b%d %s %.0f" % [int(item["id"]), "FALLING" if bool(item["falling"]) else "hp", float(item["health"])]
+	print("J27:        ", line)
+
+
+func _report_blimps() -> void:
+	var blimps: Node = main.get_node("Blimps")
+	var down := 0
+	for item in blimps._blimps:
+		if bool(item["falling"]):
+			down += 1
+	print("J27: === blimps shot down %d, still flying %d" % [down, blimps.blimp_count()])
 
 
 ## Prints the bodies that moved fastest in the first moments after spawn.
@@ -699,7 +795,7 @@ func _to_the_corner() -> Vector3:
 
 
 func _flying() -> bool:
-	return mode in ["air", "hyper", "missile", "fast", "gear"]
+	return mode in ["air", "hyper", "missile", "homing", "fast", "gear"]
 
 
 ## Bodies whose speed is changing faster than 10 g over the crash window.

@@ -83,6 +83,8 @@ const BirdGuide = preload("res://scripts/bird_guide.gd")
 const PhotoCamera = preload("res://scripts/photo_camera.gd")
 const Fuel = preload("res://scripts/fuel.gd")
 const Boats = preload("res://scripts/boats.gd")
+const Blimps = preload("res://scripts/blimps.gd")
+const TargetingHud = preload("res://scripts/targeting_hud.gd")
 const Ice = preload("res://scripts/ice.gd")
 const Flowers = preload("res://scripts/flowers.gd")
 const DamageFx = preload("res://scripts/damage_fx.gd")
@@ -320,6 +322,14 @@ func _ready() -> void:
 	boats.setup()
 	races.add_boat_hosts(boats.docks)
 	combat.structures.append(boats)
+	# Blimps cruising about the sky, targets for guns and homing missiles.
+	var blimps: Node = Blimps.new()
+	blimps.name = "Blimps"
+	add_child(blimps)
+	blimps.terrain = terrain
+	blimps.player = player
+	blimps.setup()
+	combat.structures.append(blimps)
 	var ice: Node3D = Ice.new()
 	ice.name = "Ice"
 	add_child(ice)
@@ -353,6 +363,11 @@ func _ready() -> void:
 	add_child(failures)
 	camera_tool.screens.append(failures)
 	_replay.screens.append(failures)
+	var targeting: CanvasLayer = TargetingHud.new()
+	targeting.name = "TargetingHud"
+	add_child(targeting)
+	camera_tool.screens.append(targeting)
+	_replay.screens.append(targeting)
 
 	# The Inspector (8), the performance overlay (F3) and the test stand.
 	var inspector: Node = Inspector.new()

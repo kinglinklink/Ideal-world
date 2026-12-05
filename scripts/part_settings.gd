@@ -215,6 +215,15 @@ static func _build_table() -> void:
 		shown,
 	]
 	_table["distance_sensor"] = [_number("range", "Range", "m", 100.0, 0.0, 100000.0, 0.1)]
+	_table["seeker"] = [
+		_number("range", "Range", "m", 4000.0, 0.0, 100000.0, 1.0),
+		_number("cone", "Cone (each way from its front)", "°", 30.0, 0.5, 89.0, 0.5),
+		_choice("steer", "Steers what it is on", ["When let go", "Always", "Never"]),
+		_number("turn_g", "Turn limit", "g", 20.0, 0.0, 200.0, 0.5),
+		_number("delay", "Starts steering after being let go", "s", 0.5, 0.0, 30.0, 0.05),
+		_number("fuse", "Near output within (proximity fuse, 0 off)", "m", 0.0, 0.0, 1000.0, 0.5),
+		_flag("spread", "Split the targets with others let go at once", true),
+	]
 	_table["instrument"] = [
 		_choice("kind", "Shows", ["Airspeed", "Altitude", "Artificial horizon", "Fuel", "Value"]),
 		_number("top", "Top of the dial (Airspeed m/s, Altitude m, Value)", "", 100.0, 0.000001, 1000000000.0, 0.001),

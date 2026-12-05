@@ -154,6 +154,15 @@ const PORTS := {
 		"inputs": [["release", "Release", "bool"], ["reload_time", "Reload time (s)", "number"]],
 		"outputs": [["loaded", "Loaded", "bool"], ["reloads", "Reloads used", "number"]],
 	},
+	"seeker": {
+		"inputs": [["on", "On (on if not linked)", "bool"]],
+		"outputs": [
+			["locked", "Locked", "bool"], ["bearing", "Bearing (° right)", "number"],
+			["elevation", "Elevation (° up)", "number"], ["distance", "Distance", "number"],
+			["closing", "Closing speed", "number"], ["health", "Target health", "number"],
+			["near", "Near (proximity fuse)", "bool"],
+		],
+	},
 	"ammo_generator": {
 		"inputs": [],
 		"outputs": [["ammo", "Ammo supply", "ammo"], ["stored", "Ammo stored", "number"]],
