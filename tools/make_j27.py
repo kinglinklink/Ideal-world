@@ -7,9 +7,10 @@ The nose points along +Z, up is +Y, and the pilot's left is +X. One metre of
 the real aeroplane is 6 cells here (1.5x scale, 0.25 m cells). Ground is y 0.
 
 The shape follows the photographs: a long pointed nose and a bubble canopy,
-small canards canted 45 degrees up on the sides of the cockpit, two big
-round engines set wide apart on the back half, the wings swept forward off
-their outer sides, no fins, and round nozzles that swivel.
+small flat canards on the sides of the cockpit, two big round engines set
+wide apart on the back half, the wings swept forward off their outer sides,
+two small delta fins canted 45 degrees inward on top of the engines at the
+back, and round nozzles that swivel.
 
 It flies normally until the throttle and the afterburner are both all the way
 in (or LB is pressed): then the limits on the nozzles, the canards and the
@@ -58,6 +59,7 @@ VEC = (15.0, 45.0)         # degrees the nozzles swivel (pitch, and each against
 VEC_GROUND = 20.0          # on the runway
 YAW_VEC = (6.0, 30.0)      # degrees of sideways push for yaw (hidden: the nozzles only show pitch)
 CANARD = (20.0, 55.0)
+RUDDER = (20.0, 40.0)      # the tail fins, turning as rudders
 FLAP = (25.0, 50.0)
 PITCH_RATE = (30.0, 160.0)     # deg/s the stick asks for, at most
 PITCH_G = (9.0, 13.0)          # and no more than this
@@ -346,7 +348,7 @@ rounded((X0 - 9.0, X0 + 9.0, BELLY, TOPY, 50.0, CB_Z0), AFT, UP, BODY)
 # ---------------------------------------------------------------------------
 # Engines: round nacelles from the inlets to the tail, an engine face deep in
 # each inlet, a bulkhead at the back, and a fin hidden inside each that turns
-# the nose into the airflow (it has no fins outside).
+# the nose into the airflow, as the small fins outside alone could not.
 NOZZLES, LIGHTS_RING, LIGHTS_CORE = [], [], []
 for s in SIDES:
     cx = X0 + s * NAC_DX
@@ -393,49 +395,71 @@ for s in SIDES:
                                 ENGINE, settings={"color": "#ff5a14", "brightness": 1.5}))
 
 # ---------------------------------------------------------------------------
-# Canards: small all-moving foreplanes canted 45 degrees up, each on a servo
-# in the side of the fuselage turning about a crosswise axis. Each is built
-# in strips up its height; each strip a parallelogram in section (two thin
-# wedges) with a swept leading edge ahead of it, and inside it a thin flat
-# panel that lifts (only flat, level panels make lift).
+# Canards: small flat all-moving foreplanes beside the cockpit, each on a
+# servo in the side of the fuselage turning about a crosswise axis. A swept
+# leading edge and a short straight tip.
 CANARDS = {}
-CAN_TE, CAN_LE_ROOT, CAN_LE_TIP = 134.0, 146.0, 139.0
-CAN_SPAN = 13.0
-CAN_STRIPS = 15
-CAN_Y0 = 15.5 + LIFT
-CAN_M0 = 7.0             # the plate's middle at the first strip's half height, out from the centreline
-cd = CAN_SPAN * math.sin(math.radians(45.0)) / CAN_STRIPS     # each strip's height = its lean
-can_top = CAN_Y0 + CAN_STRIPS * cd
-
-
-def canard_le(y):
-    return CAN_LE_ROOT - (y - CAN_Y0) * (CAN_LE_ROOT - CAN_LE_TIP) / (can_top - CAN_Y0)
-
-
+CAN_Y = FY + 2.5         # above the chines and the fairings
+CAN_TE, CAN_LE_ROOT, CAN_LE_TIP = 134.0, 146.0, 137.0
+CAN_ROOT, CAN_TIP = 5.0, 13.0
 for s in SIDES:
-    # The mount from inside the fuselage to the servo's base.
-    box_(side_box(s, 3.5, 4.8, CAN_Y0 - 0.6, CAN_Y0 + 0.6, 139.9, 141.1), DARK)
-    servo = part("servo", side_box(s, 4.8, 6.4, CAN_Y0 - 0.8, CAN_Y0 + 0.8, 139.7, 141.3), ([0, 0, 1], [s, 0, 0], [0, s, 0]), DARK,
+    servo = part("servo", side_box(s, 3.4, CAN_ROOT, CAN_Y - 0.8, CAN_Y + 0.8, 139.7, 141.3),
+                 ([0, 0, 1], [s, 0, 0], [0, s, 0]), DARK,
                  settings={"default_angle": 0.0, "positive_angle": CANARD[1] + 5.0,
                            "negative_angle": -CANARD[1] - 5.0, "speed": 200.0, "easing": 2000.0,
                            "max_torque": 3000000.0, "when_idle": "Return to default angle"})
     CANARDS[s] = servo
-    box_(side_box(s, 6.4, 7.2, CAN_Y0 - 0.5, CAN_Y0 + 1.0, 138.5, 142.5), DARK)     # hub
-    for k in range(CAN_STRIPS):
-        yb, yt = snap(CAN_Y0 + k * cd), snap(CAN_Y0 + (k + 1) * cd)
-        m = CAN_M0 + k * cd                      # the plate's middle at this strip's half height
-        le_top, le_bottom = snap(canard_le(CAN_Y0 + (k + 1) * cd)), snap(canard_le(CAN_Y0 + k * cd))
-        x_in, x_mid, x_out = snap(m - cd), snap(m), snap(m + cd)
-        # Inner half: right angle at the bottom, legs in and up.
-        flat_tri(side_box(s, x_in, x_mid, yb, yt, CAN_TE, le_top), (-s, 0, 0), UP, BODY)
-        # Outer half: right angle at the top, legs out and down.
-        flat_tri(side_box(s, x_mid, x_out, yb, yt, CAN_TE, le_top), (s, 0, 0), DOWN, BODY)
+    box_(side_box(s, CAN_ROOT, CAN_TIP, CAN_Y - 0.3, CAN_Y + 0.3, CAN_TE, CAN_LE_TIP), BODY, ptype="aero_panel")
+    tri_panel(side_box(s, CAN_ROOT, CAN_TIP, CAN_Y - 0.3, CAN_Y + 0.3, CAN_LE_TIP, CAN_LE_ROOT), (s, 0, 0), FWD, BODY)
+
+# Tail fins: two small delta fins on top of the engines at the back, canted
+# 45 degrees inward. Each turns as a whole on a servo with an upright axis,
+# a rudder. Built in strips up its height, each strip a parallelogram in
+# section (two thin wedges) with a swept leading edge ahead of it; inside
+# each a thin flat level panel and a thin upright one, as only flat panels
+# lift (the level ones lift like a tailplane, the upright ones push sideways).
+FINS = {}
+FIN_TE, FIN_LE_ROOT, FIN_LE_TIP = 61.0, 84.0, 66.0
+FIN_SPAN = 11.0
+FIN_STRIPS = 13
+FIN_AXIS_Z = 72.0
+NAC_TOP = YC + NAC_R
+FIN_Y0 = NAC_TOP + 1.3
+FIN_M0 = NAC_DX + 0.3    # the plate's middle at the first strip's half height, out from the centreline
+fd = FIN_SPAN * math.sin(math.radians(45.0)) / FIN_STRIPS     # each strip's height = its lean
+fin_top = FIN_Y0 + FIN_STRIPS * fd
+
+
+def fin_le(y):
+    return FIN_LE_ROOT - (y - FIN_Y0) * (FIN_LE_ROOT - FIN_LE_TIP) / (fin_top - FIN_Y0)
+
+
+for s in SIDES:
+    servo = part("servo", side_box(s, NAC_DX - 0.8, NAC_DX + 0.8, NAC_TOP - 0.5, NAC_TOP + 1.1,
+                                   FIN_AXIS_Z - 0.8, FIN_AXIS_Z + 0.8), IDENT, DARK,
+                 settings={"default_angle": 0.0, "positive_angle": RUDDER[1] + 5.0,
+                           "negative_angle": -RUDDER[1] - 5.0, "speed": 150.0, "easing": 1500.0,
+                           "max_torque": 3000000.0, "when_idle": "Return to default angle"})
+    FINS[s] = servo
+    box_(side_box(s, NAC_DX - 1.6, NAC_DX + 1.6, NAC_TOP + 1.1, NAC_TOP + 1.9, FIN_AXIS_Z - 5.0, FIN_AXIS_Z + 5.0),
+         DARK)     # hub
+    for k in range(FIN_STRIPS):
+        yb, yt = snap(FIN_Y0 + k * fd), snap(FIN_Y0 + (k + 1) * fd)
+        m = FIN_M0 - k * fd                      # the plate's middle at this strip's half height
+        le_top, le_bottom = snap(fin_le(FIN_Y0 + (k + 1) * fd)), snap(fin_le(FIN_Y0 + k * fd))
+        x_in, x_mid, x_out = snap(m - fd), snap(m), snap(m + fd)
+        # Outer half: right angle at the bottom, legs out and up.
+        flat_tri(side_box(s, x_mid, x_out, yb, yt, FIN_TE, le_top), (s, 0, 0), UP, BODY)
+        # Inner half: right angle at the top, legs in and down.
+        flat_tri(side_box(s, x_in, x_mid, yb, yt, FIN_TE, le_top), (-s, 0, 0), DOWN, BODY)
         # The swept leading edge.
-        flat_tri(side_box(s, snap(m - 0.5 * cd), snap(m + 0.5 * cd), yb, yt, le_top, le_bottom), FWD, UP, BODY)
-        # The flat panel inside.
+        flat_tri(side_box(s, snap(m - 0.5 * fd), snap(m + 0.5 * fd), yb, yt, le_top, le_bottom), FWD, UP, BODY)
+        # The flat panels inside: level, and upright.
         ym = (yb + yt) / 2
-        box_(side_box(s, snap(m - 0.4 * cd), snap(m + 0.4 * cd), ym - 0.05, ym + 0.05, CAN_TE, le_top), BODY,
+        box_(side_box(s, snap(m - 0.4 * fd), snap(m + 0.4 * fd), ym - 0.05, ym + 0.05, FIN_TE, le_top), BODY,
              ptype="aero_panel")
+        part("aero_panel", side_box(s, snap(m - 0.05), snap(m + 0.05), snap(yb + 0.25 * fd), snap(yt - 0.25 * fd),
+                                    FIN_TE, le_top), ([0, 1, 0], [1, 0, 0], [0, 0, -1]), BODY)
 
 # ---------------------------------------------------------------------------
 # Wings: swept forward off the engines' outer sides. Thin flat panels; the
@@ -1054,6 +1078,11 @@ can_cmd = sym_clamp(can_cmd, can_lim)
 for s in SIDES:
     # Positive turns the leading edge down on the left, up on the right.
     b.link(CANARDS[s], "angle", gate("Multiply", R(can_cmd), value=-float(s)), "result")
+# Tail fins: positive swings the trailing edge right, for nose right.
+fin_lim = blend(RUDDER)
+fin_cmd = sym_clamp(Y_, fin_lim)
+for s in SIDES:
+    b.link(FINS[s], "angle", fin_cmd, "result")
 
 # Air brake: D-pad down (or Q) opens the outer flaperons both ways (less when fast).
 pad_brake = pad("D-pad down")
@@ -1176,7 +1205,8 @@ names = {"seat": SEAT, "camera": CAMERA, "att": ATT, "speed": SPEED, "dist": DIS
          "ladder": LADDER, "steer": NOSE_STEER, "nozzle_L": NOZZLES[0], "nozzle_R": NOZZLES[1],
          "thrust_L": THRUST[1], "thrust_R": THRUST[-1], "burner_L": BURNERS[1], "burner_R": BURNERS[-1],
          "vert_L": VERTS[1], "vert_R": VERTS[-1], "yaw_L": YAWS[1], "yaw_R": YAWS[-1],
-         "canard_L": CANARDS[1], "canard_R": CANARDS[-1], "hyper_light": HYPER_LIGHT,
+         "canard_L": CANARDS[1], "canard_R": CANARDS[-1], "fin_L": FINS[1], "fin_R": FINS[-1],
+         "hyper_light": HYPER_LIGHT,
          "core_L": LIGHTS_CORE[0], "tip_L": TIPS[1], "tip_R": TIPS[-1],
          "main_L": MAIN_SERVOS[0], "main_R": MAIN_SERVOS[1],
          "g_hyper": hyper, "g_hb": hb, "g_burn": burn, "g_accel": dv_s, "g_aoa": aoa, "g_P": P_, "g_R": R_,
