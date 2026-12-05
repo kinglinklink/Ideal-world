@@ -18,6 +18,7 @@ const Profiler = preload("res://scripts/profiler.gd")
 
 const GATE_PASSES := 4       # chains of up to this many gates settle in one tick
 const GRAVITY := 9.81
+const STEER_TIME := 0.6           # s a homing seeker takes to swing its velocity onto the aim line
 const MAX_LIGHTS := 24       # light panels past this many glow but do not light their surroundings
 const PROP_BLADE_FACTOR := 0.04   # thrust coefficient per blade
 const PROP_EFFICIENCY := 0.8
@@ -47,6 +48,9 @@ var _lights: Array = []       # {"uid", "glow" material, "lamp" OmniLight3D or n
 var _vanish: Array = []       # {"uid", "gone"}
 var _props: Array = []        # {"uid", "radius", "advance", "factor"}
 var _tanks: Array = []        # {"uid", "lift"}
+var _seekers: Array = []      # see _new_seeker
+var _air_frame := -1          # the physics frame _air was gathered on
+var _air: Array = []          # every air target (blimps.gd air_targets) this tick
 var _graphs: Array = []       # see _new_graph
 var _instruments: Array = []  # see _new_instrument
 var _graph_clock := 0.0
@@ -78,6 +82,8 @@ func _physics_tick(delta: float) -> void:
 	for uid in _sensors:
 		_run_sensor(uid, delta)
 	_run_detectors(delta)
+	if not _seekers.is_empty():
+		_run_seekers(delta)
 	if _order_dirty:
 		_sort_gates()
 	for pass_index in GATE_PASSES:
@@ -151,6 +157,8 @@ func _add_part(uid: int, record: Dictionary) -> void:
 	elif SENSORS.has(type):
 		_sensors.append(uid)
 		_state[uid] = {"velocity": Vector3.ZERO, "primed": false, "pulse": 0.0}
+	elif type == "seeker":
+		_seekers.append(_new_seeker(uid, props))
 	elif type == "light_panel":
 		_lights.append(_new_light(uid, props, size_m))
 	elif type == "vanish_block":
@@ -191,6 +199,7 @@ func _clear() -> void:
 	_vanish.clear()
 	_props.clear()
 	_tanks.clear()
+	_seekers.clear()
 	_graphs.clear()
 	for item in _instruments:
 		var dial: Node = (item as Dictionary)["viewport"]
@@ -815,6 +824,181 @@ func _run_tanks() -> void:
 		spawner.note_force(uid * 8, Vector3.UP * lift)
 
 
+# --- Seekers ---------------------------------------------------------------------
+
+## A seeker looks for air targets (the blimps) ahead of it along its own -Z,
+## locks the one nearest to where it points within its cone and range, and
+## keeps it while it stays in sight. Its outputs say where the target is.
+## A seeker set to steer turns the body it is on toward the target (with a
+## little lead) up to its g limit, as a homing missile: by default only once
+## its payload has been let go off a reload gate. Seekers let go together
+## with "Split the targets" on pick different targets where there are enough.
+func _new_seeker(uid: int, props: Dictionary) -> Dictionary:
+	var steer_modes := ["When let go", "Always", "Never"]
+	var out := {"locked": 0.0, "bearing": 0.0, "elevation": 0.0, "distance": 0.0, "closing": 0.0,
+			"health": 0.0, "near": 0.0}
+	spawner.set_outputs(uid, out)
+	return {"uid": uid, "out": out, "target": -1, "dropped": false, "since": 0.0,
+			"range": maxf(float(props.get("range", 4000.0)), 0.0),
+			"cone": deg_to_rad(clampf(float(props.get("cone", 30.0)), 0.5, 89.0)),
+			"steer": maxi(steer_modes.find(str(props.get("steer", "When let go"))), 0),
+			"turn_g": maxf(float(props.get("turn_g", 20.0)), 0.0),
+			"delay": maxf(float(props.get("delay", 0.5)), 0.0),
+			"fuse": maxf(float(props.get("fuse", 0.0)), 0.0),
+			"spread": bool(props.get("spread", true))}
+
+
+## Every air target this tick, gathered once for all the seekers.
+func _air_targets() -> Array:
+	var frame := Engine.get_physics_frames()
+	if frame != _air_frame:
+		_air_frame = frame
+		_air = []
+		for node in get_tree().get_nodes_in_group("air_targets"):
+			_air.append_array(node.air_targets())
+	return _air
+
+
+## How far off a seeker's nose a target is, in radians: to the nearest edge
+## of it, so a big one close up counts as dead ahead sooner.
+static func _off_nose(nose: Vector3, from: Vector3, target: Dictionary) -> float:
+	var to: Vector3 = (target["position"] as Vector3) - from
+	var distance := to.length()
+	if distance < 0.001:
+		return 0.0
+	var angle := acos(clampf(nose.dot(to / distance), -1.0, 1.0))
+	return maxf(angle - atan2(float(target["radius"]), distance), 0.0)
+
+
+static func _surface_distance(target: Dictionary, point: Vector3) -> float:
+	var middle: Vector3 = target["position"]
+	var axis: Vector3 = target["axis"]
+	var reach: float = maxf(float(target["half_length"]) - float(target["radius"]), 0.0)
+	var along := clampf((point - middle).dot(axis), -reach, reach)
+	return maxf(point.distance_to(middle + axis * along) - float(target["radius"]), 0.0)
+
+
+func _run_seekers(delta: float) -> void:
+	var targets := _air_targets()
+	var by_id: Dictionary = {}
+	for item in targets:
+		by_id[int(item["id"])] = item
+	# What the seekers already let go are after, for the others to split from.
+	var claims: Dictionary = {}
+	for item in _seekers:
+		var seeker: Dictionary = item
+		if bool(seeker["dropped"]) and int(seeker["target"]) >= 0:
+			claims[int(seeker["target"])] = int(claims.get(int(seeker["target"]), 0)) + 1
+	var gone := false
+	for item in _seekers:
+		var seeker: Dictionary = item
+		var uid: int = seeker["uid"]
+		var record: Dictionary = spawner.record_of(uid)
+		var frame_and_body: Array = spawner.part_frame(uid) if not record.is_empty() else []
+		if frame_and_body.is_empty():
+			gone = true
+			continue
+		var frame: Transform3D = frame_and_body[0]
+		var body: RigidBody3D = frame_and_body[1]
+		var out: Dictionary = seeker["out"]
+		var was_dropped: bool = seeker["dropped"]
+		var dropped: bool = spawner.is_dropped_payload(uid)
+		seeker["dropped"] = dropped
+		if dropped:
+			seeker["since"] = float(seeker["since"]) + delta
+		var old: int = seeker["target"]
+		if spawner.input_value(record.get("links", {}), "on", 1.0) == 0.0:
+			if was_dropped and old >= 0:
+				claims[old] = int(claims.get(old, 0)) - 1
+			seeker["target"] = -1
+			for key in out:
+				out[key] = 0.0
+			continue
+		var from := frame.origin
+		var nose := -frame.basis.z.normalized()
+		var reach: float = seeker["range"]
+		var cone: float = seeker["cone"]
+		var steering: bool = seeker["steer"] == 1 or (seeker["steer"] == 0 and dropped)
+		# Keep the lock while the target stays in sight (a little past the
+		# cone and range, so it doesn't flicker at the edge).
+		var current: Dictionary = by_id.get(old, {})
+		var keep := not current.is_empty() and _surface_distance(current, from) <= reach * 1.1 \
+				and _off_nose(nose, from, current) <= (maxf(cone * 1.25, deg_to_rad(75.0)) if steering else cone * 1.25)
+		if dropped and not was_dropped:
+			keep = false   # just let go: choose again, splitting from the others
+		if not keep:
+			if was_dropped and old >= 0 and by_id.has(old):
+				claims[old] = int(claims.get(old, 0)) - 1
+			var best := -1
+			var best_score := INF
+			for candidate in targets:
+				var angle := _off_nose(nose, from, candidate)
+				if angle > cone or _surface_distance(candidate, from) > reach:
+					continue
+				var score := rad_to_deg(angle)
+				if dropped and bool(seeker["spread"]):
+					score += 1000.0 * float(claims.get(int(candidate["id"]), 0))
+				if score < best_score:
+					best_score = score
+					best = int(candidate["id"])
+			seeker["target"] = best
+			if dropped and best >= 0:
+				claims[best] = int(claims.get(best, 0)) + 1
+			current = by_id.get(best, {})
+		if current.is_empty():
+			for key in out:
+				out[key] = 0.0
+			continue
+		var target_at: Vector3 = current["position"]
+		var target_velocity: Vector3 = current["velocity"]
+		var own_velocity := _velocity_at(body, from)
+		var to := target_at - from
+		var distance := to.length()
+		var local := frame.basis.orthonormalized().inverse() * to
+		var surface := _surface_distance(current, from)
+		var closing := -(to / maxf(distance, 0.001)).dot(target_velocity - own_velocity)
+		out["locked"] = 1.0
+		out["bearing"] = rad_to_deg(atan2(local.x, -local.z))
+		out["elevation"] = rad_to_deg(atan2(local.y, Vector2(local.x, local.z).length()))
+		out["distance"] = surface
+		out["closing"] = closing
+		out["health"] = float(current["health"])
+		out["near"] = 1.0 if float(seeker["fuse"]) > 0.0 and surface <= float(seeker["fuse"]) else 0.0
+		if steering and (not dropped or float(seeker["since"]) >= float(seeker["delay"])):
+			_steer(body, from, nose, own_velocity, current, closing, float(seeker["turn_g"]))
+	if gone and Engine.get_physics_frames() % 60 == 0:
+		_seekers = _seekers.filter(func(entry: Dictionary) -> bool:
+			return not spawner.record_of(int(entry["uid"])).is_empty())
+
+
+## Turns a homing body toward where its target will be: a sideways push
+## that swings its velocity onto the line to that point (gravity held off),
+## up to `turn_g`, and the body turned so the seeker points along its
+## velocity, lining its motor and fins up with the way it is going.
+func _steer(body: RigidBody3D, from: Vector3, nose: Vector3, velocity: Vector3, target: Dictionary,
+		closing: float, turn_g: float) -> void:
+	var target_at: Vector3 = target["position"]
+	var time_to_go := clampf((target_at - from).length() / maxf(closing, 50.0), 0.0, 10.0)
+	var want := (target_at + (target["velocity"] as Vector3) * time_to_go - from).normalized()
+	var speed := velocity.length()
+	if speed > 1.0:
+		var heading := velocity / speed
+		var push := (want * speed - velocity) / STEER_TIME
+		push -= heading * push.dot(heading)
+		var down := Vector3(0.0, -GRAVITY, 0.0)
+		push -= down - heading * down.dot(heading)
+		body.apply_central_force(push.limit_length(turn_g * GRAVITY) * body.mass)
+	# Point along the velocity, or at the aim point while still slow.
+	var facing := want if speed < 20.0 else velocity / speed
+	var axis := nose.cross(facing)
+	var angle := atan2(axis.length(), nose.dot(facing))
+	var spin := Vector3.ZERO
+	if axis.length_squared() > 1e-10:
+		spin = axis.normalized() * minf(angle * 12.0, 25.0)
+	body.sleeping = false
+	body.angular_velocity = spin
+
+
 # --- Graph screens -------------------------------------------------------------
 
 ## A graph screen: up to four lines plotted against time, drawn on both of
@@ -1138,6 +1322,54 @@ static func _line(image: Image, a: Vector2i, b: Vector2i, color: Color) -> void:
 
 ## The graphs to draw on screen: those set to show there, on the vehicle
 ## the character is sitting in. Each is the dictionary from _new_graph.
+## For the targeting box on the screen while you sit in this build: the
+## seeker that aims (the first one not on a payload, or failing that the
+## first not yet let go) and what it has locked, the targets it could lock,
+## and those the seekers already let go are chasing. Empty when you aren't
+## sitting in it or it has no seeker.
+func seeker_view() -> Dictionary:
+	if spawner == null or not bool(spawner.spawned) or int(spawner.occupied_seat) == 0 or _seekers.is_empty():
+		return {}
+	var aiming: Dictionary = {}
+	var chased: Array = []
+	for item in _seekers:
+		var seeker: Dictionary = item
+		var uid: int = seeker["uid"]
+		if spawner.record_of(uid).is_empty():
+			continue
+		if bool(seeker["dropped"]):
+			if int(seeker["target"]) >= 0:
+				chased.append(int(seeker["target"]))
+			continue
+		if aiming.is_empty() or (spawner.is_payload(int(aiming["uid"])) and not spawner.is_payload(uid)):
+			aiming = seeker
+	if aiming.is_empty() and chased.is_empty():
+		return {}
+	var view := {"locked": {}, "in_sight": [], "chased": [], "range": 0.0, "cone": 0.0, "on": false}
+	var by_id: Dictionary = {}
+	for item in _air_targets():
+		by_id[int(item["id"])] = item
+	for id in chased:
+		if by_id.has(id):
+			view["chased"].append(by_id[id])
+	if aiming.is_empty():
+		return view
+	var frame_and_body: Array = spawner.part_frame(int(aiming["uid"]))
+	if frame_and_body.is_empty():
+		return view
+	var frame: Transform3D = frame_and_body[0]
+	var from := frame.origin
+	var nose := -frame.basis.z.normalized()
+	view["range"] = aiming["range"]
+	view["cone"] = aiming["cone"]
+	view["on"] = spawner.input_value(spawner.record_of(int(aiming["uid"])).get("links", {}), "on", 1.0) != 0.0
+	view["locked"] = by_id.get(int(aiming["target"]), {})
+	for item in _air_targets():
+		if _surface_distance(item, from) <= float(aiming["range"]) and _off_nose(nose, from, item) <= float(aiming["cone"]):
+			view["in_sight"].append(item)
+	return view
+
+
 func graphs_for_screen() -> Array:
 	var shown: Array = []
 	if spawner == null or not bool(spawner.spawned) or int(spawner.occupied_seat) == 0:

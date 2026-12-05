@@ -46,6 +46,11 @@ BLAST = 40.0               # m, each missile's blast
 MISSILE_RELOAD = 3.0       # s
 MISSILE_SAFE = 1.5         # s after leaving the rail before a warhead is armed
 MISSILE_FLOOR = 20.0       # m above the ground: the bay doors would hit it lower down
+SEEK_RANGE = 6000.0        # m: the radar and the missiles' seekers
+SEEK_CONE = 30.0           # degrees each way from the nose
+SEEK_G = 30.0              # the missiles' turn limit
+SEEK_DELAY = 0.8           # s after the rail before a missile steers: lit and clear of the jet
+SEEK_FUSE = 15.0           # m from the target's skin: the proximity fuse
 GEAR_UP_AT = 40.0          # m above the ground: the gear goes up by itself
 GEAR_DOWN_AT = 30.0        # and comes down by itself below this
 REVERSE = 0.15             # reverse thrust on the ground, a share of dry thrust
@@ -577,8 +582,11 @@ for s in SIDES:
 
 # ---------------------------------------------------------------------------
 # Missiles: four in the bay under the body, out of sight behind doors. RB in
-# the air opens every door and lets all four go together.
-MISSILES = []    # (gate, rocket, detector, explosive)
+# the air opens every door and lets all four go together. Each homes on its
+# own: its seeker picks a target as it is let go (the four split over the
+# blimps ahead where there are enough) and steers it there.
+MISSILES = []    # (gate, rocket, fuse gate, explosive)
+SEEKERS = []     # each missile's homing head
 DOOR_SERVOS = []
 RAIL = 11.0 + LIFT
 MISSILE_DENSITY = 2700.0
@@ -595,6 +603,16 @@ def missile(cx, z, push):
     b.along("cylinder", (cx - d / 2, cx + d / 2, y0, y1, z + 7.0, z + 12.0), FWD, WHITE, material="aluminum")
     det = b.add("impact_detector", (cx - 0.45, cx + 0.45, yc - 0.45, yc + 0.45, z + 12.0, z + 12.9),
                 IDENT, RED, material="aluminum", settings={"threshold": 40.0, "pulse": 0.2})
+    # The homing head behind the contact fuse, looking forward, and the gate
+    # that sets the warhead off on a hit or once it passes close by. The
+    # gate is kept solid (shown after spawn) so it goes with the missile.
+    seek = b.add("seeker", (cx - 0.45, cx + 0.45, yc - 0.45, yc + 0.45, z + 11.1, z + 12.0),
+                 ([-1, 0, 0], [0, 1, 0], [0, 0, -1]), DARK, material="aluminum",
+                 settings={"range": SEEK_RANGE, "cone": SEEK_CONE, "steer": "When let go", "turn_g": SEEK_G,
+                           "delay": SEEK_DELAY, "fuse": SEEK_FUSE, "spread": True})
+    fuse = b.add("boolean_gate", (cx - 0.45, cx + 0.45, yc - 0.25, yc + 0.25, z + 10.2, z + 11.1), IDENT, DARK,
+                 material="aluminum", settings={"operation": "OR", "seconds": 1.0, "visible_after_spawn": True},
+                 links={"a": {"part": det, "output": "triggered"}, "b": {"part": seek, "output": "near"}})
     b.along("cylinder", (cx - d / 2, cx + d / 2, y0, y1, z + 12.0, z + 13.4), FWD, RED, material="aluminum")
     exp = b.add("explosive_block", (cx - d / 2, cx + d / 2, y0, y1, z + 13.4, z + 16.0), IDENT, WHITE,
                 material="aluminum", settings={"blast_radius": BLAST})
@@ -612,7 +630,8 @@ def missile(cx, z, push):
                  ([1, 0, 0], [0, -1, 0], [0, 0, -1]), METAL, material="aluminum",
                  settings={"reload_time": MISSILE_RELOAD, "reloads": 0.0, "safe_time": MISSILE_SAFE,
                            "push_speed": push})
-    MISSILES.append((rack, rocket, det, exp))
+    MISSILES.append((rack, rocket, fuse, exp))
+    SEEKERS.append(seek)
 
 
 def bay_door(s, hinge_dx, toward):
@@ -652,6 +671,11 @@ ACCEL = part("impact_detector", (X0 - 0.5, X0 + 0.5, TOPY + 0.5, TOPY + 1.5, 114
 DIST = part("distance_sensor", side_box(1, NAC_DX - 0.5, NAC_DX + 0.5, YC - NAC_R, YC - NAC_R + 0.5, 90.0, 91.0),
             ([1, 0, 0], [0, 0, -1], [0, 1, 0]), DARK, settings={"range": 3000.0})
 ALT = part("altitude_sensor", (X0 - 0.5, X0 + 0.5, TOPY + 0.5, TOPY + 1.5, 116.0, 117.0), IDENT, DARK)
+# The radar: a seeker that only looks, for the lock box on the screen; the
+# missiles' own seekers pick their targets as they are let go.
+RADAR = part("seeker", (X0 - 0.5, X0 + 0.5, TOPY + 0.5, TOPY + 1.5, 117.0, 118.0), ([-1, 0, 0], [0, 1, 0], [0, 0, -1]),
+             DARK, settings={"range": SEEK_RANGE, "cone": SEEK_CONE, "steer": "Never", "turn_g": 0.0, "delay": 0.0,
+                             "fuse": 0.0, "spread": False})
 BEACON = part("light_panel", (X0 - 0.5, X0 + 0.5, SPINE_Y - 0.1, SPINE_Y + 0.025, 100.0, 101.0), IDENT, "#ff1010",
               settings={"color": "#ff1010", "brightness": 3.0})
 
@@ -664,7 +688,7 @@ FILL = {"wedge": 0.5, "corner_wedge": 1 / 6, "cylinder": 0.785, "cone": 0.262, "
         "aero_panel_triangle_dragless": 0.5, "servo": 0.5, "door_hinge_servo": 0.5, "piston": 0.5,
         "wheel": 0.5, "light_panel": 0.5, "impact_detector": 0.4, "explosive_block": 0.8, "reload_gate": 0.8,
         "ladder": 0.3, "seat": 0.4, "attitude_sensor": 0.3, "speed_sensor": 0.3, "distance_sensor": 0.3,
-        "thruster": 0.4, "solid_rocket": 0.5}
+        "seeker": 0.4, "thruster": 0.4, "solid_rocket": 0.5}
 LOGIC = {"gamepad_input", "input_block", "number_gate", "boolean_gate", "pid_controller", "pwm_generator",
          "camera"}
 DENSITY = {MAT: DENSITY_ALLOY, "aluminum": 2700.0, "steel": 7850.0, "plastic": 1050.0}
@@ -1189,10 +1213,10 @@ release = pulse_at(0.4)
 ignite = pulse_at(0.75)
 for sv in DOOR_SERVOS:
     b.link(sv, "go_positive", doors_open, "result")
-for (rack, rocket, det, exp) in MISSILES:
+for (rack, rocket, fuse, exp) in MISSILES:
     b.link(rack, "release", release, "result")
     b.link(rocket, "ignite", ignite, "result")
-    b.link(exp, "detonate", det, "triggered")
+    b.link(exp, "detonate", fuse, "result")
 
 # The ladder folds away while the engines run or the gear is up.
 ladder_away = bgate("OR", T(engines_on), (gear_up, "result"))
@@ -1217,8 +1241,10 @@ for i, p_ in enumerate(GEAR_PISTONS):
     names["gear_%d" % i] = p_
 for i, d_ in enumerate(DOOR_SERVOS):
     names["door_%d" % i] = d_
+names["radar"] = RADAR
 for i, (rack, rocket, det, exp) in enumerate(MISSILES):
     names["missile_%d" % i] = rocket
+    names["seeker_%d" % i] = SEEKERS[i]
     names["rack_%d" % i] = rack
     names["warhead_%d" % i] = exp
 with open(OUT + ".names.json", "w") as f:

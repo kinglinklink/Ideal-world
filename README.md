@@ -6,6 +6,13 @@ Ideal World is a single-player 3D physics sandbox built in Godot 4. Build machin
 
 Early development. **Milestone 1: Build mode** is mostly in place, and **Milestone 2: Spawn** has its first basic version.
 
+### New in Build 38
+
+- **Blimps** cruise about the sky: a few at a time (up to 5) within about 4 km of you, 300 to 1,500 m above the ground, climbing over hills. Three kinds, each with its own health: the **small blimp** (36 m, 1,500 HP), the **blimp** (60 m, 3,000 HP) and the big **airship** (110 m, 6,000 HP). Guns and blasts wear them down; at nothing one catches fire, loses its lift and comes down burning, nose first, going up in a fireball where it lands. Another takes its place a minute later. Switch them off in Settings (World).
+- **Seeker** part (Combat): a homing head for air-to-air missiles. It locks the air target nearest to where it points, within its cone and range, and puts out Locked, Bearing, Elevation, Distance, Closing speed, the target's Health and Near (a proximity fuse). Set to steer **When let go**, it turns the payload it is on toward the target once a reload gate lets go of it, leading a moving target, up to its turn limit in g. Seekers let go together split the targets between them where there are enough. Set to **Never**, it only looks: a radar.
+- **Lock box on the screen**: sitting in a build with a seeker, a red box marks what it has locked, with the target's name, distance and a health bar; light brackets mark anything else it could lock, and yellow diamonds what your missiles are chasing.
+- **J-27: homing missiles.** A radar in the spine locks the blimp nearest the nose (6 km, 30° either way), and each of the four missiles has its own seeker: one press of **RB** lets all four go at once, and they split over up to four blimps, home in at up to 30 g and go off on contact or within 15 m. In the test, one salvo brought down four blimps 1.6 to 3.4 km away.
+
 ### New in Build 37
 
 - **J-27** in the saves folder: a twin-engine fighter with forward-swept wings, small flat canards beside the cockpit, a long pointed nose, two big round engines set wide apart, and two small delta fins canted 45 degrees inward on top of the engines at the back, which turn as rudders. Built from the new **cobalt-titanium alloy** throughout (the landing gear is steel).
@@ -28,7 +35,7 @@ Early development. **Milestone 1: Build mode** is mostly in place, and **Milesto
 | RT | K (full), M (cruise) | Throttle, 400 kN an engine |
 | LT | Shift | Afterburners, once the right trigger is fully in (up to 14 MN an engine). Both all the way in: hyper mode |
 | LB | H | Hyper mode on or off |
-| RB | R | In the air: all four missiles at once. On the ground: reverse thrust (also N) |
+| RB | R | In the air: all four homing missiles at once, split over the targets the radar can see. On the ground: reverse thrust (also N) |
 | D-pad down | Q | Air brake |
 | D-pad up | G | Gear up or down by hand (it also goes by itself) |
 
