@@ -17,6 +17,11 @@ const MATERIALS := {
 		"color": Color(0.93, 0.90, 0.78), "metallic": 0.0, "roughness": 0.95},
 	"balsa": {"name": "Balsa", "density": 150.0, "friction": 0.4, "strength": 8.0,
 		"color": Color(0.87, 0.76, 0.58), "metallic": 0.0, "roughness": 0.9},
+	# An aerospace cobalt-titanium alloy: far stronger than anything else here.
+	# Light for a metal, as a game part is solid all through: it stands for
+	# the alloy's hollow structure.
+	"cobalt_titanium": {"name": "Cobalt-titanium alloy", "density": 220.0, "friction": 0.5, "strength": 300.0,
+		"color": Color(0.36, 0.38, 0.42), "metallic": 0.85, "roughness": 0.3},
 	"cork": {"name": "Cork", "density": 240.0, "friction": 0.7, "strength": 5.0,
 		"color": Color(0.70, 0.55, 0.38), "metallic": 0.0, "roughness": 0.95},
 	"wood": {"name": "Wood", "density": 600.0, "friction": 0.4, "strength": 10.0,

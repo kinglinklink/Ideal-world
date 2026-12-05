@@ -6,6 +6,32 @@ Ideal World is a single-player 3D physics sandbox built in Godot 4. Build machin
 
 Early development. **Milestone 1: Build mode** is mostly in place, and **Milestone 2: Spawn** has its first basic version.
 
+### New in Build 37
+
+- **J-27** in the saves folder: a twin-engine fighter with forward-swept wings, small flat canards beside the cockpit, a long pointed nose, two big round engines set wide apart, and two small delta fins canted 45 degrees inward on top of the engines at the back, which turn as rudders. Built from the new **cobalt-titanium alloy** throughout (the landing gear is steel).
+  - **The fastest plane in the game**: about 1,080 m/s down low, where the air is thick, and the game's new top speed of **2,000 m/s** from about 11 km up. The afterburners give it no more than 6 g of push along its path (and less if it is already pulling hard), so it never crushes itself getting there: from 150 m/s to 2,000 m/s takes about 35 s.
+  - **Thrust vectoring**: both nozzles swivel up and down for pitch, and each against the other for roll (there is hidden sideways push for yaw too). The engines' thrust is turned in the physics as the nozzles show.
+  - **Normal and hyper mode.** It flies like an ordinary fighter (nozzles 15°, canards 20°, flaperons 25°, tail fins 20°, 9 g, eased off past 22° angle of attack) until the **throttle and the afterburner are both all the way in**, or **LB** (or H) switches hyper mode on: then the nozzles open out to 45°, the canards to 55°, the flaperons to 50° and the tail fins to 40°, it pulls up to 13 g, and below about 150 m/s it pitches as fast as you ask, right past the stall: cobras, flips end over end and very tight turns. A cyan light on the glare shield shows it. LB again switches it off. Far past the stall the afterburners hold back to 2.5 times its weight.
+  - **Four hidden missiles** in a bay under the body: **RB** (or R) in the air opens the doors and lets all four go at once, as the SR-71's do, lighting them once they drop clear. They reload behind closed doors 3 s later. Only 20 m or more above the ground. On the ground RB is reverse thrust.
+  - **Flaperons** in four steps along each forward-swept trailing edge, split top and bottom so they open as air brakes (D-pad down or Q) and drag rudders, and droop as flaps on the runway and with the gear down below 130 m/s.
+  - Gear up by itself past 40 m and down below 30 m (D-pad up or G by hand), a boarding ladder on the left, a camera at the pilot's eyes, and the same throttle and stick as the F-14 and SR-71. Pull back from about 70 m/s; it lifts off at about 95 m/s on the right trigger alone, much sooner with the afterburner.
+- **Cobalt-titanium alloy** material: an aerospace alloy with a yield strength of 6,000 MPa (Kevlar, the next strongest, is 1,500) and 300 HP per kg, so it is also by far the toughest in a crash. Its density is 220 kg/m³: a game part is solid all through, so a real metal's density would make a fighter weigh hundreds of tonnes; this light figure stands for the alloy's hollow structure and gives a J-27 weighing about 62 t.
+- **Top speed raised to 2,000 m/s** (from 750), and the test stand's wind tunnel to match. The F-14 and F-14 Mark 2 still ease their afterburners off at 750 m/s, as they were built for.
+- **SR-71: a bit faster.** It now eases off at 1,760 m/s rather than the old limit, which it reaches high up (about 15 km), where the air is thin; down low the drag still holds it to about 830 m/s. Its afterburners no longer push it along harder than 3 g, so thin air can't let them crush it.
+
+#### J-27 controls
+
+| Controller | Keyboard | |
+| --- | --- | --- |
+| Left stick | W S A D | Pitch and roll (and nose-wheel steering, slowly, on the ground) |
+| D-pad left / right | Z X | Yaw |
+| RT | K (full), M (cruise) | Throttle, 400 kN an engine |
+| LT | Shift | Afterburners, once the right trigger is fully in (up to 14 MN an engine). Both all the way in: hyper mode |
+| LB | H | Hyper mode on or off |
+| RB | R | In the air: all four missiles at once. On the ground: reverse thrust (also N) |
+| D-pad down | Q | Air brake |
+| D-pad up | G | Gear up or down by hand (it also goes by itself) |
+
 ### New in Build 36
 
 - **SR-71 Blackbird** in the saves folder: a 1.5x scale Blackbird, 49 m long, built to the published drawings. Its chines run from the nose out into the wing; the nacelles have their inlet spikes, swivelling nozzles and the fins canted 15 degrees in. Everything above the chine line is smooth curved shapes.
@@ -159,7 +185,7 @@ Hold a bomb button and those bays keep dropping as fast as they reload. Fly at l
 - **Build tools**: Scale (6) with handles to pull, Sub-assemblies (7) with a menu of little turning models to drag into a build, G to grab the selection; input, logic and PID parts go weightless and invisible once spawned
 - **Inspector** (8, while spawned): logic links lit by their signals, shafts and gears ringed by load with rpm and torque, jammed gear trains in red, fluid pressure and flow, and a live card for the part under the pointer
 - **Performance overlay** (F3): milliseconds per frame by subsystem, the heaviest picked out with what in your build is behind it
-- **Test stand** beside the pad: a dyno (torque and power against rpm) and a wind tunnel up to 750 m/s (lift, drag, side force and pitching moment through an angle-of-attack sweep), with CSV files in a logs folder
+- **Test stand** beside the pad: a dyno (torque and power against rpm) and a wind tunnel up to 2,000 m/s (lift, drag, side force and pitching moment through an angle-of-attack sweep), with CSV files in a logs folder
 - **Failure log** (L): every break, crash and jam explained, for example "Steel shaft (part 12) broke: 412 MPa at its joint, past steel's 400 MPa limit, turning at 4,200 rpm"
 - **Looks**: a jointed character that runs, swims and sits; drawn textures for every material (wood grain, weaves, brushed metal, brick...); see-through glass, acrylic and diamond tinted by their colour; a moon with seas, craters and phases
 - **Fixes**: ring gates in races count reliably; caves are sealed so you can't fall through; spinning parts were capped at 450 rpm by the physics engine, now about 4,800 rpm
@@ -198,7 +224,7 @@ Working now:
 - **All twelve logic parts work once spawned** (see [Logic and sensors](#logic-and-sensors)): input, boolean gate, number logic, PID controller, PWM generator, speed, altitude, attitude and distance sensors, impact detector, light panel and vanish block
 - **The propeller and lift-gas tank work.** A propeller on a motor pulls along its spin axis according to its speed, blade count and pitch, and loads the motor in return. A lift-gas tank lifts straight up by its setting per block, scaled by its Amount input, and weakens as the air thins.
 - **The fluid and engine parts work** (see [Fluids and engines](#fluids-and-engines)): fuel tanks, pumps, valves, pipes, hydraulic and gas cylinders, pressure tanks, combustion cylinders for engines you build yourself, jet engines from a compressor, combustor, turbine and nozzle, fuel-fed thrusters and solid rockets
-- Twenty-nine materials with real densities, from foam to gold, plus free choice of color, and one ideal material, **Frictionless surface**: nothing grips it, and once spawned it cannot be moved or damaged
+- Thirty materials with real densities, from foam to gold, plus free choice of color, and two special ones: **Frictionless surface** (nothing grips it, and once spawned it cannot be moved or damaged) and **Cobalt-titanium alloy**, an aerospace alloy four times as strong as anything else, light because a part is solid all through and it stands for hollow structure
 - Resizing any part in steps of 0.005 block (1.25 mm), with live volume, mass and health
 - Total mass and a center-of-mass marker for the whole build
 - Saving and loading builds as shareable text files
@@ -214,7 +240,7 @@ The last 30 seconds of every spawned body and of you are always being recorded, 
 
 ### The stress view and structural failure
 
-Key 9 while spawned colours every part by its load: blue easy, through green and yellow, to red at its breaking point; the left of the screen shows the most loaded part. Each part carries its weight and its share of the body's acceleration and turning, plus the thrust, lift and contact forces put straight on it; the parts form a tree out from the heaviest part near the centre of mass, each joining by the widest weld it has to the tree so far, and each passes its load through the face it shares with the next, as stress = force ÷ area + bending moment ÷ section modulus. Strengths are real: balsa 10 MPa, wood 40, aluminium 270, steel 400, titanium 880, carbon fibre 600, Kevlar 1,500. With structural failure on (Settings → World), a part past its strength for two checks in a row breaks off.
+Key 9 while spawned colours every part by its load: blue easy, through green and yellow, to red at its breaking point; the left of the screen shows the most loaded part. Each part carries its weight and its share of the body's acceleration and turning, plus the thrust, lift and contact forces put straight on it; the parts form a tree out from the heaviest part near the centre of mass, each joining by the widest weld it has to the tree so far, and each passes its load through the face it shares with the next, as stress = force ÷ area + bending moment ÷ section modulus. Strengths are real: balsa 10 MPa, wood 40, aluminium 270, steel 400, titanium 880, carbon fibre 600, Kevlar 1,500 (and the game's cobalt-titanium alloy 6,000). With structural failure on (Settings → World), a part past its strength for two checks in a row breaks off.
 
 ### Weather and disasters
 
@@ -513,11 +539,12 @@ One grid cell is a 0.25 meter cube. Sizes and positions are stored as whole mult
 | `shaders/part.gdshader`, `part_tint.gdshader`, `part_shine.gdshader` | Building parts: textures laid on in metres, and see-through glass |
 | `tools/smoke_test.gd`, `disaster_test.gd`, `race_test.gd`, `stand_test.gd`, ... | Headless tests: `godot --headless --path . -s tools/smoke_test.gd`; `tools/load_all.gd` loads every script to catch errors |
 | `tools/shot.gd`, `model_shot.gd`, `material_shot.gd`, `moon_shot.gd` | Screenshots with a real renderer, for checking looks |
-| `tools/build_kit.py`, `make_f14.py`, `make_b2.py`, `make_sr71.py`, `make_plane.py` | Write builds from code: the F-14 (`python3 tools/make_f14.py "saves/F-14 Tomcat.json"`), its Mark 2 (`python3 tools/make_f14.py "saves/F-14 Tomcat Mark 2.json" --mk2`), the B-2 (`python3 tools/make_b2.py "saves/B-2 Spirit.json"`), the SR-71 (`python3 tools/make_sr71.py "saves/SR-71 Blackbird.json"`) and the big delta plane |
+| `tools/build_kit.py`, `make_f14.py`, `make_b2.py`, `make_sr71.py`, `make_j27.py`, `make_plane.py` | Write builds from code: the F-14 (`python3 tools/make_f14.py "saves/F-14 Tomcat.json"`), its Mark 2 (`python3 tools/make_f14.py "saves/F-14 Tomcat Mark 2.json" --mk2`), the B-2 (`python3 tools/make_b2.py "saves/B-2 Spirit.json"`), the SR-71 (`python3 tools/make_sr71.py "saves/SR-71 Blackbird.json"`), the J-27 (`python3 tools/make_j27.py "saves/J-27.json"`) and the big delta plane |
 | `tools/build_shot.gd` | Pictures of a build file from six sides (add `lit` for its lights on) |
 | `tools/shape_shot.gd` | Checks each curved shape's volume against the part table and pictures them |
 | `tools/ladder_test.gd` | Climbs ladders on the pad, spawned and on a fleet vehicle: up with the stick and with A, hanging, climbing down and pushing off |
 | `tools/sr71_test.gd` | Flight test of the SR-71 (ground, takeoff, air, missile, fast, reload, ladder, gear, and camera: the first-person view from the camera part) |
+| `tools/j27_test.gd` | Flight test of the J-27 (ground, takeoff, air, hyper: cobra, flip, tight loop and rolls; fast: to the top speed along the longest run in the world; missile, gear, ladder, camera) |
 | `tools/f14_test.gd`, `b2_test.gd`, `plane_test.gd`, `pad_test.gd` | Flight tests of the F-14 and its Mark 2 (ground, takeoff, air, missile, fast, reload, ladder; barrage and dud for the Mark 2's weapons and arming; gear, the gear going up and down by itself over the lake), the B-2 (ground, takeoff, air, bomb, low, ladder, and handling: hands off between stick inputs, with the sideslip and rates; prints tick times) and the delta plane, and the controller test |
 | `tools/runway_test.gd` | To runway: from build mode, seated, again for the next runway, and rolling down it |
 | `tools/check_shaders.gd` | Compiles every shader and reports failures |

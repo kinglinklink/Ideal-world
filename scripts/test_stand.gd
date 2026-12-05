@@ -10,7 +10,7 @@ extends Node3D
 ## brake's own) and the rpm, and so the power, until the shaft all but
 ## stops. A torque curve and a power curve against rpm.
 ##
-## Wind tunnel. Set an airspeed (0 to 750 m/s) and a range of angles of
+## Wind tunnel. Set an airspeed (0 to 2000 m/s) and a range of angles of
 ## attack. The stand blows the air past the build at each angle in turn,
 ## lets it settle and reads the balance: lift (square to the airflow, up),
 ## drag (along it), side force and pitching moment (nose up positive, about
@@ -33,7 +33,7 @@ const SPIN_UP := 2.0              # seconds the dyno watches before it picks a s
 const SAMPLE := 0.1               # seconds between dyno samples
 const SETTLE := 0.6               # seconds the tunnel waits at each angle before reading
 const MEASURE := 0.5              # seconds it reads for
-const MAX_AIRSPEED := 750.0
+const MAX_AIRSPEED := 2000.0
 
 var spawner: Node = null          # spawner.gd
 var controller: Node = null       # build_controller.gd
