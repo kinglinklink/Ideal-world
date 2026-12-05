@@ -108,7 +108,7 @@ func _build() -> void:
 	var frame_row := _row(display, "Frame rate")
 	_mode = OptionButton.new()
 	_mode.focus_mode = Control.FOCUS_NONE
-	_mode.add_item("VSync")
+	_mode.add_item("VSync (adaptive)")
 	_mode.add_item("Limit to")
 	_mode.add_item("Unlimited")
 	_mode.item_selected.connect(_on_mode)

@@ -106,6 +106,11 @@ func _ready() -> void:
 	_sun.name = "Sun"
 	_sun.shadow_enabled = true
 	_sun.directional_shadow_max_distance = 250.0
+	# Two shadow cascades rather than four: over 250 m they look the same,
+	# and every part of a big build is drawn into each cascade it is in, so
+	# this halves that work.
+	_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	_sun.directional_shadow_split_1 = 0.2   # the sharp one out to 50 m: a big plane seen from behind
 	add_child(_sun)
 
 	_moon = DirectionalLight3D.new()

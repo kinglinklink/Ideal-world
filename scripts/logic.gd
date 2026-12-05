@@ -10,6 +10,7 @@ extends Node3D
 ## tick before: 1/240 s.
 
 const Units = preload("res://scripts/units.gd")
+const PartPorts = preload("res://scripts/part_ports.gd")
 const MapInfo = preload("res://scripts/map_info.gd")
 const Origin = preload("res://scripts/origin.gd")
 const Aero = preload("res://scripts/aero.gd")
@@ -40,6 +41,9 @@ var _gates: Array = []        # uids, in the order they run
 var _compiled: Array = []     # one entry per gate in _gates: see _compile
 var _detectors: Array = []    # impact detectors: [uid, state, outputs, threshold, pulse]
 var _order_dirty := false     # gates were added: put them in order again before the next tick
+var _looping := false         # some gates are in a loop and need the extra passes
+var _owned: Dictionary = {}   # uid -> the outputs dictionary logic fills in place (gates, sensors, seekers)
+var _entry_of: Dictionary = {} # gate uid -> its entry in _compiled
 var _outputs_table: Dictionary = {}   # the spawner's outputs and destroyed parts, read directly
 var _dead_table: Dictionary = {}
 var _state: Dictionary = {}   # uid -> what a gate, PID or detector remembers between ticks
@@ -86,22 +90,63 @@ func _physics_tick(delta: float) -> void:
 		_run_seekers(delta)
 	if _order_dirty:
 		_sort_gates()
-	for pass_index in GATE_PASSES:
-		var last_pass := pass_index == GATE_PASSES - 1
-		var middle := pass_index != 0 and not last_pass
-		for entry in _compiled:
-			if middle and not entry[2 if entry[1] == KIND_OTHER else 9]:
-				continue   # settled on the first pass: see _sort_gates
-			if entry[1] == KIND_OTHER:
-				_run_gate(entry[0], delta, pass_index)
-			else:
-				_run_compiled(entry, delta, last_pass)
-	_run_lights()
+	# A gate that isn't in a loop is settled the first time it runs (see
+	# _sort_gates), so it runs once, as the last pass; gates in loops, and
+	# those they feed, run every pass so their signals can go round.
+	for entry in _compiled:
+		var looping: bool = entry[entry.size() - 1]
+		if entry[1] == KIND_OTHER:
+			_run_gate(entry[0], delta, 0, not looping)
+		else:
+			_run_compiled(entry, delta, not looping)
+	if _looping:
+		# The middle passes stop early once a pass changes nothing: another
+		# would work out the same again.
+		for pass_index in range(1, GATE_PASSES):
+			var last_pass := pass_index == GATE_PASSES - 1
+			var changed := false
+			for entry in _compiled:
+				if not entry[entry.size() - 1]:
+					continue
+				if entry[1] == KIND_OTHER:
+					var other_out: Dictionary = _owned.get(entry[0], {})
+					var other_before: float = other_out.get("output", 0.0)
+					_run_gate(entry[0], delta, pass_index, last_pass)
+					if other_out.get("output", 0.0) != other_before:
+						changed = true
+				elif last_pass:
+					_run_compiled(entry, delta, true)
+				else:
+					var out: Dictionary = entry[7]
+					var before: float = out["result"]
+					_run_compiled(entry, delta, false)
+					if out["result"] != before:
+						changed = true
+			if not last_pass and not changed:
+				# Settled: straight on to the last pass.
+				for entry in _compiled:
+					if not entry[entry.size() - 1]:
+						continue
+					if entry[1] == KIND_OTHER:
+						_run_gate(entry[0], delta, GATE_PASSES - 1, true)
+					else:
+						_run_compiled(entry, delta, true)
+				break
 	_run_vanish()
 	_run_propellers()
 	_run_tanks()
 	_run_graphs(delta)
+
+
+## Light panels and instruments only change what is drawn, so they follow
+## along once a drawn frame rather than every physics tick.
+func _process(_delta: float) -> void:
+	if spawner == null or not bool(spawner.spawned) or int(spawner.generation) != _generation:
+		return
+	var started := Profiler.start()
+	_run_lights()
 	_run_instruments()
+	Profiler.add("logic", started)
 
 
 func _start() -> void:
@@ -110,6 +155,8 @@ func _start() -> void:
 		spawner.parts_added.connect(_on_parts_added)
 	if not spawner.teleported.is_connected(_on_teleported):
 		spawner.teleported.connect(_on_teleported)
+	if not spawner.part_destroyed.is_connected(_on_part_destroyed):
+		spawner.part_destroyed.connect(_on_part_destroyed)
 	_outputs_table = spawner._outputs
 	_dead_table = spawner._dead
 	var records: Dictionary = spawner.all_records()
@@ -125,6 +172,18 @@ func _on_teleported() -> void:
 		var state: Variant = _state[key]
 		if state is Dictionary and (state as Dictionary).has("primed"):
 			state["primed"] = false
+
+
+## A destroyed gate or sensor reads zero from then on: links read its
+## outputs dictionary straight, so it is emptied.
+func _on_part_destroyed(uid: int, _type: String, _at: Vector3, _props: Dictionary) -> void:
+	var entry: Variant = _entry_of.get(uid)
+	if entry != null and int(entry[1]) != KIND_OTHER:
+		entry[1] = KIND_DEAD
+	var out: Variant = _owned.get(uid)
+	if out != null:
+		for key in out:
+			out[key] = 0.0
 
 
 func _on_parts_added(uids: Array) -> void:
@@ -144,21 +203,31 @@ func _add_part(uid: int, record: Dictionary) -> void:
 		_gates.append(uid)
 		_state[uid] = {"latched": false, "was_on": false, "timer": 0.0, "integral": 0.0,
 				"last": 0.0, "primed": false}
-		_compiled.append(_compile(uid, record))
+		var compiled := _compile(uid, record)
+		_compiled.append(compiled)
+		_entry_of[uid] = compiled
+		_owned[uid] = spawner.outputs_of(uid)
 		_order_dirty = true
 	elif type == "impact_detector":
 		# Many of these (one in every bomb), so they keep what they need:
 		# their settings and the dictionary their outputs live in.
 		var out := {"triggered": 0.0, "acceleration": 0.0}
 		spawner.set_outputs(uid, out)
+		_owned[uid] = out
 		_state[uid] = {"velocity": Vector3.ZERO, "primed": false, "pulse": 0.0}
 		_detectors.append([uid, _state[uid], out, float(props.get("threshold", 10.0)),
 				float(props.get("pulse", 0.1))])
 	elif SENSORS.has(type):
 		_sensors.append(uid)
 		_state[uid] = {"velocity": Vector3.ZERO, "primed": false, "pulse": 0.0}
+		var sensor_out := {}
+		for port in PartPorts.outputs_of(type):
+			sensor_out[str(port[0])] = 0.0
+		spawner.set_outputs(uid, sensor_out)
+		_owned[uid] = sensor_out
 	elif type == "seeker":
 		_seekers.append(_new_seeker(uid, props))
+		_owned[uid] = spawner.outputs_of(uid)
 	elif type == "light_panel":
 		_lights.append(_new_light(uid, props, size_m))
 	elif type == "vanish_block":
@@ -200,6 +269,9 @@ func _clear() -> void:
 	_props.clear()
 	_tanks.clear()
 	_seekers.clear()
+	_owned.clear()
+	_entry_of.clear()
+	_looping = false
 	_graphs.clear()
 	for item in _instruments:
 		var dial: Node = (item as Dictionary)["viewport"]
@@ -217,6 +289,7 @@ func _clear() -> void:
 # operation as a number, each input as [source uid, output] (empty if not
 # linked), and the dictionary its outputs live in, filled in place.
 
+const KIND_DEAD := -1   # destroyed: skipped
 const KIND_OTHER := 0
 const KIND_BOOL := 1
 const KIND_NUMBER := 2
@@ -225,7 +298,8 @@ const NUMBER_OPS := {"Constant": 0, "Add": 1, "Subtract": 2, "Multiply": 3, "Div
 		"Min": 6, "Max": 7, "Clamp": 8, "Compare": 9, "Select": 10, "Map range": 11, "Modulo": 12, "Between": 13}
 
 
-## [uid, kind, operation, a, b, c, value, outputs, state]
+## [uid, kind, operation, a, b, c, value, outputs, state, looping]; a, b
+## and c are readers (see _reader), made when the gates are sorted.
 func _compile(uid: int, record: Dictionary) -> Array:
 	var type: String = record["type"]
 	var props: Dictionary = record.get("props", {})
@@ -248,6 +322,12 @@ func _compile(uid: int, record: Dictionary) -> Array:
 		var out := {"result": value if operation == 0 else 0.0, "is_true": 1.0 if operation == 0 and value != 0.0 else 0.0}
 		spawner.set_outputs(uid, out)
 		return [uid, KIND_NUMBER, operation, sources[0], sources[1], sources[2], value, out, _state[uid], true]
+	# PIDs and PWM generators fill one dictionary in place too, so links
+	# from them can be read straight.
+	if type == "pid_controller":
+		spawner.set_outputs(uid, {"output": 0.0})
+	elif type == "pwm_generator":
+		spawner.set_outputs(uid, {"output": 0.0, "phase": 0.0})
 	return [uid, KIND_OTHER, true]
 
 
@@ -279,7 +359,11 @@ func _sort_gates() -> void:
 				continue
 			var j: int = index_of[source]
 			if j == i:
-				looped[i] = true   # reads its own output
+				# Reads its own output. A PID moves once a tick, on the last
+				# pass, so reading its own last output is settled; any other
+				# gate that does goes round with the passes.
+				if str(record.get("type", "")) != "pid_controller":
+					looped[i] = true
 				continue
 			(feeds[j] as Array).append(i)
 			waiting[i] = int(waiting[i]) + 1
@@ -319,87 +403,142 @@ func _sort_gates() -> void:
 		if not placed.has(i):
 			sorted.append(i)
 	var result: Array = []
+	_looping = false
 	for i in sorted:
 		var entry: Array = _compiled[i]
 		entry[entry.size() - 1] = stirred.has(i)
+		_looping = _looping or stirred.has(i)
+		if entry[1] != KIND_OTHER:
+			var record: Dictionary = spawner.record_of(int(entry[0]))
+			var links: Dictionary = record.get("links", {})
+			var port_index := 3
+			for port in ["a", "b", "c"]:
+				entry[port_index] = _reader(links, port)
+				port_index += 1
 		result.append(entry)
 	_compiled = result
 
 
+## How a gate reads one input, worked out once: [] if it isn't linked;
+## [outputs, output id] for a gate, PID, PWM, sensor or seeker, whose
+## outputs live in one dictionary filled in place (emptied when the part is
+## destroyed, so it reads zero); otherwise [null, uid, output id] for the
+## spawner to work out (keys, the controller, seats, other parts).
+func _reader(links: Dictionary, port: String) -> Array:
+	if not links.has(port):
+		return []
+	var link: Dictionary = links[port]
+	var source := int(link.get("uid", 0))
+	var output := str(link.get("output", ""))
+	if _owned.has(source) and not _dead_table.has(source):
+		return [_owned[source], output]
+	return [null, source, output]
+
+
+## One input of a gate through its reader (see _reader). Gates inline this
+## for speed; it is here for everything else.
 func _read(source: Array, unlinked: float) -> float:
 	if source.is_empty():
 		return unlinked
-	# Most links come from another gate or sensor, whose outputs are in the
-	# spawner's table: read it straight. Anything else (keys, controller,
-	# seats, destroyed parts) the spawner works out.
-	var reported: Variant = _outputs_table.get(source[0])
-	if reported != null and not _dead_table.has(source[0]):
-		return float((reported as Dictionary).get(source[1], 0.0))
-	return spawner.read_output(source[0], source[1], unlinked)
+	if source.size() == 2:
+		return (source[0] as Dictionary).get(source[1], 0.0)
+	return spawner.read_output(source[1], source[2], unlinked)
 
 
+## A boolean or number gate, once. It runs hundreds of times a tick in a big
+## build, so its inputs are read inline and its operation picked with plain
+## comparisons, commonest first.
 func _run_compiled(entry: Array, delta: float, last_pass: bool) -> void:
-	if _dead_table.has(entry[0]):
+	var kind: int = entry[1]
+	if kind == KIND_DEAD:
 		return
 	var out: Dictionary = entry[7]
 	var operation: int = entry[2]
-	if entry[1] == KIND_BOOL:
-		var a: bool = _read(entry[3], 0.0) != 0.0
-		var b: bool = _read(entry[4], 0.0) != 0.0
+	var src: Array = entry[3]
+	var a := 0.0
+	if not src.is_empty():
+		a = (src[0] as Dictionary).get(src[1], 0.0) if src.size() == 2 else spawner.read_output(src[1], src[2], 0.0)
+	if kind == KIND_BOOL:
+		src = entry[4]
+		var b_value := 0.0
+		if not src.is_empty():
+			b_value = (src[0] as Dictionary).get(src[1], 0.0) if src.size() == 2 else spawner.read_output(src[1], src[2], 0.0)
+		var on_a := a != 0.0
+		var on_b := b_value != 0.0
 		var on := false
-		match operation:
-			0: on = a and b
-			1: on = a or b
-			2: on = not a
-			3: on = a != b
-			4: on = not (a and b)
-			5: on = not (a or b)
-			6:
-				# Latch: A switches it on, B switches it off.
-				var state: Dictionary = entry[8]
-				if last_pass:
-					if b:
-						state["latched"] = false
-					elif a:
-						state["latched"] = true
-				on = state["latched"]
-			7:
-				# Timer: when A switches on, the result stays on for the timer length.
-				var state: Dictionary = entry[8]
-				if last_pass:
-					if a and not state["was_on"]:
-						state["timer"] = entry[6]
-					elif state["timer"] > 0.0:
-						state["timer"] = maxf(float(state["timer"]) - delta, 0.0)
-					state["was_on"] = a
-				on = float(state["timer"]) > 0.0 or (a and not state["was_on"])
+		if operation == 0:
+			on = on_a and on_b
+		elif operation == 1:
+			on = on_a or on_b
+		elif operation == 2:
+			on = not on_a
+		elif operation == 3:
+			on = on_a != on_b
+		elif operation == 4:
+			on = not (on_a and on_b)
+		elif operation == 5:
+			on = not (on_a or on_b)
+		elif operation == 6:
+			# Latch: A switches it on, B switches it off.
+			var state: Dictionary = entry[8]
+			if last_pass:
+				if on_b:
+					state["latched"] = false
+				elif on_a:
+					state["latched"] = true
+			on = state["latched"]
+		elif operation == 7:
+			# Timer: when A switches on, the result stays on for the timer length.
+			var state: Dictionary = entry[8]
+			if last_pass:
+				if on_a and not state["was_on"]:
+					state["timer"] = entry[6]
+				elif state["timer"] > 0.0:
+					state["timer"] = maxf(float(state["timer"]) - delta, 0.0)
+				state["was_on"] = on_a
+			on = float(state["timer"]) > 0.0 or (on_a and not state["was_on"])
 		out["result"] = 1.0 if on else 0.0
 		return
 	var value: float = entry[6]
-	var a: float = _read(entry[3], 0.0)
-	var b: float = _read(entry[4], value)   # an unlinked B is the constant
-	var c: float = _read(entry[5], 0.0)
+	src = entry[4]
+	var b := value   # an unlinked B is the constant
+	if not src.is_empty():
+		b = (src[0] as Dictionary).get(src[1], 0.0) if src.size() == 2 else spawner.read_output(src[1], src[2], value)
 	var result := 0.0
 	var is_true := false
-	match operation:
-		0: result = value
-		1: result = a + b
-		2: result = a - b
-		3: result = a * b
-		4: result = a / b if absf(b) > 1e-9 else 0.0
-		5: result = absf(a)
-		6: result = minf(a, b)
-		7: result = maxf(a, b)
-		8: result = clampf(a, minf(b, c), maxf(b, c))
-		9:
-			is_true = a > b
-			result = 1.0 if is_true else 0.0
-		10: result = b if a != 0.0 else c
-		11: result = (a - b) / (c - b) if absf(c - b) > 1e-9 else 0.0
-		12: result = fposmod(a, b) if absf(b) > 1e-9 else 0.0
-		13:
+	if operation == 3:
+		result = a * b
+	elif operation == 1:
+		result = a + b
+	elif operation == 2:
+		result = a - b
+	elif operation == 6:
+		result = minf(a, b)
+	elif operation == 7:
+		result = maxf(a, b)
+	elif operation == 9:
+		is_true = a > b
+		result = 1.0 if is_true else 0.0
+	elif operation == 0:
+		result = value
+	elif operation == 4:
+		result = a / b if absf(b) > 1e-9 else 0.0
+	elif operation == 5:
+		result = absf(a)
+	elif operation == 10:
+		var c := _read(entry[5], 0.0)
+		result = b if a != 0.0 else c
+	elif operation == 8 or operation == 11 or operation == 13:
+		var c := _read(entry[5], 0.0)
+		if operation == 8:
+			result = clampf(a, minf(b, c), maxf(b, c))
+		elif operation == 11:
+			result = (a - b) / (c - b) if absf(c - b) > 1e-9 else 0.0
+		else:
 			is_true = a >= minf(b, c) and a <= maxf(b, c)
 			result = 1.0 if is_true else 0.0
+	elif operation == 12:
+		result = fposmod(a, b) if absf(b) > 1e-9 else 0.0
 	if not is_finite(result):
 		result = 0.0
 	if operation != 9 and operation != 13:
@@ -408,8 +547,7 @@ func _run_compiled(entry: Array, delta: float, last_pass: bool) -> void:
 	out["is_true"] = 1.0 if is_true else 0.0
 
 
-func _run_gate(uid: int, delta: float, pass_index: int) -> void:
-	var last_pass := pass_index == GATE_PASSES - 1
+func _run_gate(uid: int, delta: float, pass_index: int, last_pass: bool) -> void:
 	var record: Dictionary = spawner.record_of(uid)
 	if record.is_empty():
 		return
@@ -497,7 +635,9 @@ func _run_gate(uid: int, delta: float, pass_index: int) -> void:
 			state["last"] = fposmod(float(state["last"]) + frequency * delta, 1.0) if enabled else 0.0
 		var phase: float = state["last"]
 		var on := enabled and duty > 0.0 and (duty >= 1.0 or phase < duty)
-		spawner.set_outputs(uid, {"output": 1.0 if on else 0.0, "phase": phase})
+		var pwm_out: Dictionary = spawner.outputs_of(uid)
+		pwm_out["output"] = 1.0 if on else 0.0
+		pwm_out["phase"] = phase
 	elif type == "pid_controller":
 		if not last_pass:
 			return   # it integrates over time, so it runs once a tick
@@ -526,7 +666,7 @@ func _run_gate(uid: int, delta: float, pass_index: int) -> void:
 			integral = float(state["integral"])
 			output = kp * error + ki * integral + kd * rate
 		state["integral"] = integral
-		spawner.set_outputs(uid, {"output": clampf(output, low, high) if is_finite(output) else 0.0})
+		spawner.outputs_of(uid)["output"] = clampf(output, low, high) if is_finite(output) else 0.0
 
 
 # --- Sensors -----------------------------------------------------------------
@@ -542,6 +682,7 @@ func _run_sensor(uid: int, delta: float) -> void:
 	var body: RigidBody3D = frame_and_body[1]
 	var props: Dictionary = record.get("props", {})
 	var velocity := _velocity_at(body, frame.origin)
+	var out: Dictionary = spawner.outputs_of(uid)
 	match str(record["type"]):
 		"speed_sensor":
 			# Also through the air (the wind taken off), along its own axes
@@ -550,12 +691,12 @@ func _run_sensor(uid: int, delta: float) -> void:
 			# attack (negative).
 			var axes := frame.basis.orthonormalized()
 			var air := velocity - Weather.wind_at(frame.origin)
-			spawner.set_outputs(uid, {
-				"speed": velocity.length(), "forward": air.dot(-axes.z),
-				"sideways": air.dot(axes.x), "upward": air.dot(axes.y),
-			})
+			out["speed"] = velocity.length()
+			out["forward"] = air.dot(-axes.z)
+			out["sideways"] = air.dot(axes.x)
+			out["upward"] = air.dot(axes.y)
 		"altitude_sensor":
-			spawner.set_outputs(uid, {"altitude": Origin.to_map(frame.origin).y + MapInfo.BASE_ELEVATION})
+			out["altitude"] = Origin.to_map(frame.origin).y + MapInfo.BASE_ELEVATION
 		"attitude_sensor":
 			var forward := -frame.basis.z.normalized()
 			var right := frame.basis.x.normalized()
@@ -564,14 +705,15 @@ func _run_sensor(uid: int, delta: float) -> void:
 			var roll := rad_to_deg(atan2(-right.y, up.y))
 			var yaw := fposmod(rad_to_deg(atan2(forward.x, -forward.z)), 360.0)   # 0 north, 90 east
 			var spin: Vector3 = frame.basis.orthonormalized().inverse() * body.angular_velocity
-			spawner.set_outputs(uid, {
-				"pitch": pitch, "roll": roll, "yaw": yaw,
-				"pitch_rate": rad_to_deg(spin.x), "roll_rate": rad_to_deg(-spin.z),
-				"yaw_rate": rad_to_deg(-spin.y),
-			})
+			out["pitch"] = pitch
+			out["roll"] = roll
+			out["yaw"] = yaw
+			out["pitch_rate"] = rad_to_deg(spin.x)
+			out["roll_rate"] = rad_to_deg(-spin.z)
+			out["yaw_rate"] = rad_to_deg(-spin.y)
 		"distance_sensor":
 			var reach := maxf(float(props.get("range", 100.0)), 0.0)
-			spawner.set_outputs(uid, {"distance": _distance(body, frame, reach)})
+			out["distance"] = _distance(body, frame, reach)
 		"impact_detector":
 			var state: Dictionary = _state[uid]
 			var g := 0.0
@@ -583,8 +725,8 @@ func _run_sensor(uid: int, delta: float) -> void:
 				state["pulse"] = maxf(float(props.get("pulse", 0.1)), delta)
 			else:
 				state["pulse"] = maxf(float(state["pulse"]) - delta, 0.0)
-			spawner.set_outputs(uid, {"triggered": 1.0 if float(state["pulse"]) > 0.0 else 0.0,
-					"acceleration": g})
+			out["triggered"] = 1.0 if float(state["pulse"]) > 0.0 else 0.0
+			out["acceleration"] = g
 
 
 ## Impact detectors: the acceleration in g, from the change of speed of the
@@ -707,34 +849,45 @@ func _run_lights() -> void:
 		var links: Dictionary = record.get("links", {})
 		var base: Color = light["color"]
 		var on: bool = spawner.input_value(links, "on", 1.0) != 0.0
-		var color := Color(
-				clampf(spawner.input_value(links, "red", base.r * 255.0) / 255.0, 0.0, 1.0),
-				clampf(spawner.input_value(links, "green", base.g * 255.0) / 255.0, 0.0, 1.0),
-				clampf(spawner.input_value(links, "blue", base.b * 255.0) / 255.0, 0.0, 1.0))
-		var glow: StandardMaterial3D = light["glow"]
+		var color := base
+		if links.has("red") or links.has("green") or links.has("blue"):
+			color = Color(
+					clampf(spawner.input_value(links, "red", base.r * 255.0) / 255.0, 0.0, 1.0),
+					clampf(spawner.input_value(links, "green", base.g * 255.0) / 255.0, 0.0, 1.0),
+					clampf(spawner.input_value(links, "blue", base.b * 255.0) / 255.0, 0.0, 1.0))
 		var nodes: Array = spawner.part_nodes(uid)
-		var plain: Array = light["plain"]
-		for index in nodes.size():
-			var pair: Array = nodes[index]
-			var mesh: MeshInstance3D = pair[0]
-			if mesh == null:
-				continue
+		var first: Object = (nodes[0] as Array)[0] if not nodes.is_empty() else null
+		# Only when something changed: switching materials and lights costs
+		# the renderer, and a big build has dozens of panels.
+		var changed: bool = on != bool(light.get("was_on", not on)) or color != light.get("was_color", Color(-1, -1, -1)) \
+				or first != light.get("was_mesh")
+		if changed:
+			light["was_on"] = on
+			light["was_color"] = color
+			light["was_mesh"] = first
+			var glow: StandardMaterial3D = light["glow"]
+			var plain: Array = light["plain"]
+			for index in nodes.size():
+				var pair: Array = nodes[index]
+				var mesh: MeshInstance3D = pair[0]
+				if mesh == null:
+					continue
+				if on:
+					mesh.material_override = glow
+				elif index < plain.size():
+					mesh.material_override = plain[index]
 			if on:
-				mesh.material_override = glow
-			elif index < plain.size():
-				mesh.material_override = plain[index]
-		if on:
-			glow.albedo_color = color
-			glow.emission = color
-			glow.emission_energy_multiplier = float(light["brightness"])
-		if lamp != null:
-			lamp.visible = on and float(light["brightness"]) > 0.0
-			if lamp.visible:
-				var frame: Array = spawner.part_frame(uid)
-				if not frame.is_empty():
-					lamp.global_position = (frame[0] as Transform3D).origin
+				glow.albedo_color = color
+				glow.emission = color
+				glow.emission_energy_multiplier = float(light["brightness"])
+			if lamp != null:
+				lamp.visible = on and float(light["brightness"]) > 0.0
 				lamp.light_color = color
 				lamp.light_energy = float(light["brightness"])
+		if lamp != null and lamp.visible:
+			var frame: Array = spawner.part_frame(uid)
+			if not frame.is_empty():
+				lamp.global_position = (frame[0] as Transform3D).origin
 
 
 func _run_vanish() -> void:
