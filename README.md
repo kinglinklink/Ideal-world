@@ -6,6 +6,36 @@ Ideal World is a single-player 3D physics sandbox built in Godot 4. Build machin
 
 Early development. **Milestone 1: Build mode** is mostly in place, and **Milestone 2: Spawn** has its first basic version.
 
+### New in Build 40
+
+- **B-1B Lancer** in the saves folder: a swing-wing bomber in cobalt-titanium alloy, built out to the pad. About 58 m long and 58 m across with the wings forward (the pad is 64 m by 64 m), a blended body, four engines in two nacelles under the body, and a tall fin with all-moving tailplanes. About 137 t. `python3 tools/make_b1.py "saves/B-1B Lancer.json"` writes it.
+  - **Swing wings**, the same pivot servos as the F-14. They are built straight out, which is as swept-forward as the grid can place a wing, and the servo sweeps them back as far as 58°. Below about 100 m/s they stay forward; by 280 m/s they are fully aft. The wing panels ride on the wing, so the lift turns with the sweep. **LB** (or V) forces them fully aft and leaves them there until you press it again; with that off, the sweep follows the airspeed.
+  - **Engines.** The right trigger is the dry thrust (about 270 kN an engine, 0.8 of the weight altogether). The left trigger adds the afterburners on top, and only once the right trigger is fully in, the same rule as the F-14. The left trigger is analog. They spool up over a couple of seconds, give about 1.7 g of thrust all told, and ease off by 450 m/s. If the jet is already accelerating past that, they cut back.
+  - **Pitch thrust vectoring.** All four nozzles follow the pitch command from the stability system, up to 12°. On the runway, past about 7° nose up, they ease off.
+  - **Stability.** One PID each for pitch, roll and yaw: the stick asks for a rate, and letting go holds the attitude. Pitch is held to about 2.5 g and 10°/s, roll to about 40°/s, as a bomber rather than a fighter. The gains are higher than the F-14's for the greater mass. Each PID's output is clamped, and its integral stops growing while the output is against the stop. Below about 40 m/s, and on the ground, the sticks move the surfaces directly.
+  - **Weapons.** Three heavy bombs (about two tonnes, 100 m blast) in the centre bay, which is open at the bottom. **X** drops the next one, aft first; hold it and they keep coming as they reload. Only from 180 m up. Four missiles under the gloves, **Y**, one at a time. Two cheek guns on **B** (or the left mouse button) and two cannons on **A**.
+  - **Gear** up by itself past 50 m and down below 35 m. **D-pad up** (or G) by hand. A ladder on the left folds away once the engines run or the gear is up. Pull back from about 70 m/s; the wing is large for the weight, so it should not need a long roll.
+  - Cockpit dials for airspeed, horizon and altitude, and the same on-screen graph the other jets use (speed, altitude, pitch, sweep).
+
+#### B-1B controls
+
+| Controller | Keyboard | |
+| --- | --- | --- |
+| Left stick | W S A D | Pitch and roll |
+| D-pad left / right | Z X | Yaw, and nose-wheel steering on the ground |
+| RT | K (full), M (cruise) | Throttle, about 270 kN an engine |
+| LT | Shift | Afterburners, once the right trigger is fully in; analog |
+| LB | V | Wings fully aft, and press again to let the airspeed schedule them |
+| Y | R | Missiles, one at a time; hold to keep firing as they reload |
+| X | B | Bombs, aft one first (180 m up or more) |
+| B | Left mouse | The two cheek guns |
+| A | F | The cannons |
+| D-pad down | Q | Air brake |
+| D-pad up | G | Gear up or down by hand (it also goes by itself) |
+| RB | N | Reverse thrust, on the ground |
+
+The bay has no moving doors, and the gear has no doors: both are open. The wings cannot sit at the real 15° forward sweep, because a part only turns by quarter turns; fully forward here is straight out, and the servo sweeps them back.
+
 ### New in Build 39
 
 - **Faster with big builds.** The work done every physics step (240 a second) is about half what it was, so the J-27, SR-71 and F-14 no longer hold the frame rate down as they did. Measured per physics step, flying, on the same machine:
@@ -564,7 +594,7 @@ One grid cell is a 0.25 meter cube. Sizes and positions are stored as whole mult
 | `shaders/part.gdshader`, `part_tint.gdshader`, `part_shine.gdshader` | Building parts: textures laid on in metres, and see-through glass |
 | `tools/smoke_test.gd`, `disaster_test.gd`, `race_test.gd`, `stand_test.gd`, ... | Headless tests: `godot --headless --path . -s tools/smoke_test.gd`; `tools/load_all.gd` loads every script to catch errors |
 | `tools/shot.gd`, `model_shot.gd`, `material_shot.gd`, `moon_shot.gd` | Screenshots with a real renderer, for checking looks |
-| `tools/build_kit.py`, `make_f14.py`, `make_b2.py`, `make_sr71.py`, `make_j27.py`, `make_plane.py` | Write builds from code: the F-14 (`python3 tools/make_f14.py "saves/F-14 Tomcat.json"`), its Mark 2 (`python3 tools/make_f14.py "saves/F-14 Tomcat Mark 2.json" --mk2`), the B-2 (`python3 tools/make_b2.py "saves/B-2 Spirit.json"`), the SR-71 (`python3 tools/make_sr71.py "saves/SR-71 Blackbird.json"`), the J-27 (`python3 tools/make_j27.py "saves/J-27.json"`) and the big delta plane |
+| `tools/build_kit.py`, `make_f14.py`, `make_b2.py`, `make_sr71.py`, `make_j27.py`, `make_b1.py`, `make_plane.py` | Write builds from code: the F-14 (`python3 tools/make_f14.py "saves/F-14 Tomcat.json"`), its Mark 2 (`python3 tools/make_f14.py "saves/F-14 Tomcat Mark 2.json" --mk2`), the B-2 (`python3 tools/make_b2.py "saves/B-2 Spirit.json"`), the SR-71 (`python3 tools/make_sr71.py "saves/SR-71 Blackbird.json"`), the J-27 (`python3 tools/make_j27.py "saves/J-27.json"`), the B-1B (`python3 tools/make_b1.py "saves/B-1B Lancer.json"`) and the big delta plane |
 | `tools/build_shot.gd` | Pictures of a build file from six sides (add `lit` for its lights on) |
 | `tools/shape_shot.gd` | Checks each curved shape's volume against the part table and pictures them |
 | `tools/ladder_test.gd` | Climbs ladders on the pad, spawned and on a fleet vehicle: up with the stick and with A, hanging, climbing down and pushing off |
