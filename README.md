@@ -600,6 +600,7 @@ One grid cell is a 0.25 meter cube. Sizes and positions are stored as whole mult
 | `tools/shape_shot.gd` | Checks each curved shape's volume against the part table and pictures them |
 | `tools/ladder_test.gd` | Climbs ladders on the pad, spawned and on a fleet vehicle: up with the stick and with A, hanging, climbing down and pushing off |
 | `tools/sr71_test.gd` | Flight test of the SR-71 (ground, takeoff, air, missile, fast, reload, ladder, gear, and camera: the first-person view from the camera part) |
+| `tools/b1_load.gd` | Loads the B-1B save the way the game does and reports any part skipped or link dropped |
 | `tools/b1_test.gd` | Flight test of the B-1B (ground, takeoff, air, fast: flat out with the afterburners; bomb: guided bombs on a ground target site; homing: missiles on four blimps; gear, ladder) |
 | `tools/ground_target_test.gd` | The ground target sites: where they come up, the vehicles driving about, seekers locking them, guns and a blast wearing them down, a new site after one is wiped out |
 | `tools/j27_test.gd` | Flight test of the J-27 (ground, takeoff, air, hyper: cobra, flip, tight loop and rolls; fast: to the top speed along the longest run in the world; missile, gear, ladder, camera) |
