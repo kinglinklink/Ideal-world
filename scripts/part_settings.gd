@@ -216,6 +216,7 @@ static func _build_table() -> void:
 	]
 	_table["distance_sensor"] = [_number("range", "Range", "m", 100.0, 0.0, 100000.0, 0.1)]
 	_table["seeker"] = [
+		_choice("looks_for", "Looks for", ["Air targets", "Ground targets"]),
 		_number("range", "Range", "m", 4000.0, 0.0, 100000.0, 1.0),
 		_number("cone", "Cone (each way from its front)", "°", 30.0, 0.5, 89.0, 0.5),
 		_choice("steer", "Steers what it is on", ["When let go", "Always", "Never"]),

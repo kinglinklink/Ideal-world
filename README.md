@@ -8,33 +8,33 @@ Early development. **Milestone 1: Build mode** is mostly in place, and **Milesto
 
 ### New in Build 40
 
-- **B-1B Lancer** in the saves folder: a swing-wing bomber in cobalt-titanium alloy, built out to the pad. About 58 m long and 58 m across with the wings forward (the pad is 64 m by 64 m), a blended body, four engines in two nacelles under the body, and a tall fin with all-moving tailplanes. About 137 t. `python3 tools/make_b1.py "saves/B-1B Lancer.json"` writes it.
-  - **Swing wings**, the same pivot servos as the F-14. They are built straight out, which is as swept-forward as the grid can place a wing, and the servo sweeps them back as far as 58°. Below about 100 m/s they stay forward; by 280 m/s they are fully aft. The wing panels ride on the wing, so the lift turns with the sweep. **LB** (or V) forces them fully aft and leaves them there until you press it again; with that off, the sweep follows the airspeed.
-  - **Engines.** The right trigger is the dry thrust (about 270 kN an engine, 0.8 of the weight altogether). The left trigger adds the afterburners on top, and only once the right trigger is fully in, the same rule as the F-14. The left trigger is analog. They spool up over a couple of seconds, give about 1.7 g of thrust all told, and ease off by 450 m/s. If the jet is already accelerating past that, they cut back.
-  - **Pitch thrust vectoring.** All four nozzles follow the pitch command from the stability system, up to 12°. On the runway, past about 7° nose up, they ease off.
-  - **Stability.** One PID each for pitch, roll and yaw: the stick asks for a rate, and letting go holds the attitude. Pitch is held to about 2.5 g and 10°/s, roll to about 40°/s, as a bomber rather than a fighter. The gains are higher than the F-14's for the greater mass. Each PID's output is clamped, and its integral stops growing while the output is against the stop. Below about 40 m/s, and on the ground, the sticks move the surfaces directly.
-  - **Weapons.** Three heavy bombs (about two tonnes, 100 m blast) in the centre bay, which is open at the bottom. **X** drops the next one, aft first; hold it and they keep coming as they reload. Only from 180 m up. Four missiles under the gloves, **Y**, one at a time. Two cheek guns on **B** (or the left mouse button) and two cannons on **A**.
-  - **Gear** up by itself past 50 m and down below 35 m. **D-pad up** (or G) by hand. A ladder on the left folds away once the engines run or the gear is up. Pull back from about 70 m/s; the wing is large for the weight, so it should not need a long roll.
-  - Cockpit dials for airspeed, horizon and altitude, and the same on-screen graph the other jets use (speed, altitude, pitch, sweep).
+- **B-1B Lancer** in the saves folder: a full-size swing-wing bomber, about 45 m long and 42 m across with its wings spread (26 m swept), about 126 t loaded, in grey cobalt-titanium alloy. A long pointed nose with the cockpit hump, a slim body blended into the fixed wing gloves, four engines in two pairs under the gloves, a tall swept fin with the all-moving tailplanes low on it, and three weapons bays in a row under the body.
+  - **Swing wings**: **LB** (or V) swings them from about 15° back to about 67° and forward again, in about 5 s. Past 320 m/s they stay swept whatever LB says, as the real one's would. Swept, the inner flaps tuck in under the gloves.
+  - **Thrust vectoring**: all four nozzles swivel up and down for pitch, and the left pair against the right for roll, 18° either way. With the afterburners lit they also tip a little so the push goes through the centre of mass, so cutting them at twice the speed of sound doesn't drop the nose.
+  - **Afterburners on the left trigger** (or Shift), once the right trigger is all the way in: up to 4 MN an engine on top of 300 kN dry, never pushing it along harder than 3 g. About **745 m/s** (Mach 2.2) 1 km up, where the drag holds it; about 11 km up, where the air is thin, it reaches **1,200 m/s**, where the afterburners ease off.
+  - **Four guided bombs** (500 m blast, about 7.5 t each) in the two forward bays. Each has its own seeker looking for ground targets and steers itself down onto a vehicle once it is let go; bombs let go together split the vehicles between them. **Y** (or 1) drops the next one, **X** (or 2) all that are loaded. The bay doors open first and close behind them, and fresh bombs hang 4 s later. Only from 800 m or more above the ground, where the blast can't reach the bomber. In the test, one bomb let go 1.5 km up and 6 km short of a site wiped out its four vehicles (a 500 m blast needn't land close: it came down 130 m from the middle); the next four, let go together, split over a second site and wiped that out too.
+  - **Four air-to-air missiles** in the aft bay, homing on air targets as the J-27's do: **RB** (or R) lets all four go at once, split over the blimps ahead, and they reload 3 s later. In the test, one salvo brought down four blimps 0.7 to 2.1 km away.
+  - **Two radars** in the nose, drawing both lock boxes on the screen: one for air targets (red, 6 km, 30° either way) and one for ground targets (orange, 12 km, 60°).
+  - Gear up by itself past 50 m and down below 35 m (D-pad up or G by hand), flaps that droop with the gear down below 150 m/s, an air brake, and a boarding ladder on the left beside the pilot, who sits front left as in the real one. Hold the right trigger on the runway and pull back from about 85 m/s: it lifts off at about 95 m/s.
+- **Ground targets**: armoured vehicles at up to three sites round you, 2 to 5 km away, on open dry ground clear of the towns and airfields. Tanks (3,000 HP), armoured carriers (1,800), missile launchers (1,500) and supply trucks (900), four to six at a site, drive slowly about it. Guns and blasts wear them down; at nothing one blows up and burns out as a blackened wreck. A wiped-out site is cleared away a minute and a half later and a new one comes a minute after it was wiped out. A red cross in a ring marks each site on the mini map and the full map. Switch them off in Settings (World).
+- **Seeker: Looks for** air targets or ground targets. Set to ground targets, it locks the armoured vehicles, and steers a bomb (or anything) onto them as it does a missile onto a blimp.
+- **Both lock boxes at once**: a build with seekers for both kinds of target shows both, the ground radar's in orange with its own status line (GROUND SEEKER) and a count of the bombs homing.
+- New blimps are put straight where they appear, instead of joining the world at its middle for a moment and sweeping through whatever is there.
 
 #### B-1B controls
 
 | Controller | Keyboard | |
 | --- | --- | --- |
-| Left stick | W S A D | Pitch and roll |
-| D-pad left / right | Z X | Yaw, and nose-wheel steering on the ground |
-| RT | K (full), M (cruise) | Throttle, about 270 kN an engine |
-| LT | Shift | Afterburners, once the right trigger is fully in; analog |
-| LB | V | Wings fully aft, and press again to let the airspeed schedule them |
-| Y | R | Missiles, one at a time; hold to keep firing as they reload |
-| X | B | Bombs, aft one first (180 m up or more) |
-| B | Left mouse | The two cheek guns |
-| A | F | The cannons |
+| Left stick | W S A D | Pitch and roll (and nose-wheel steering, slowly, on the ground) |
+| D-pad left / right | Z X | Yaw |
+| RT | K (full), M (cruise) | Throttle, 300 kN an engine |
+| LT | Shift | Afterburners, once the right trigger is all the way in (up to 4 MN an engine) |
+| LB | V | Wings back or forward (they stay back past 320 m/s) |
+| Y | 1 | One guided bomb, the front bay first (800 m or more above the ground) |
+| X | 2 | Every loaded bomb at once |
+| RB | R | In the air: all four air-to-air missiles at once. On the ground: reverse thrust (also N) |
 | D-pad down | Q | Air brake |
 | D-pad up | G | Gear up or down by hand (it also goes by itself) |
-| RB | N | Reverse thrust, on the ground |
-
-The bay has no moving doors, and the gear has no doors: both are open. The wings cannot sit at the real 15° forward sweep, because a part only turns by quarter turns; fully forward here is straight out, and the servo sweeps them back.
 
 ### New in Build 39
 
@@ -583,6 +583,7 @@ One grid cell is a 0.25 meter cube. Sizes and positions are stored as whole mult
 | `scripts/fuel.gd` | Fuel stations, pumps and prices |
 | `scripts/damage_fx.gd` | Smoke, scorch, fuel-tank fires and coughing engines |
 | `scripts/failure_log.gd` | Notes of every break, crash and jam, and the log window (L) |
+| `scripts/blimps.gd`, `ground_targets.gd`, `targeting_hud.gd`, `fire_fx.gd` | Blimps, and the armoured vehicles at the ground target sites; the lock boxes on the screen; the fireballs, fire and smoke they go up in |
 | `scripts/boats.gd`, `ice.gd`, `flowers.gd` | Docks and summer boats, winter ice, spring flowers |
 | `scripts/volcano.gd` | The volcano's cone, crater and lava lake |
 | `scripts/assembly_menu.gd` | The sub-assemblies menu (7) |
@@ -599,6 +600,9 @@ One grid cell is a 0.25 meter cube. Sizes and positions are stored as whole mult
 | `tools/shape_shot.gd` | Checks each curved shape's volume against the part table and pictures them |
 | `tools/ladder_test.gd` | Climbs ladders on the pad, spawned and on a fleet vehicle: up with the stick and with A, hanging, climbing down and pushing off |
 | `tools/sr71_test.gd` | Flight test of the SR-71 (ground, takeoff, air, missile, fast, reload, ladder, gear, and camera: the first-person view from the camera part) |
+| `tools/b1_load.gd` | Loads the B-1B save the way the game does and reports any part skipped or link dropped |
+| `tools/b1_test.gd` | Flight test of the B-1B (ground, takeoff, air, fast: flat out with the afterburners; bomb: guided bombs on a ground target site; homing: missiles on four blimps; gear, ladder) |
+| `tools/ground_target_test.gd` | The ground target sites: where they come up, the vehicles driving about, seekers locking them, guns and a blast wearing them down, a new site after one is wiped out |
 | `tools/j27_test.gd` | Flight test of the J-27 (ground, takeoff, air, hyper: cobra, flip, tight loop and rolls; fast: to the top speed along the longest run in the world; missile, gear, ladder, camera) |
 | `tools/f14_test.gd`, `b2_test.gd`, `plane_test.gd`, `pad_test.gd` | Flight tests of the F-14 and its Mark 2 (ground, takeoff, air, missile, fast, reload, ladder; barrage and dud for the Mark 2's weapons and arming; gear, the gear going up and down by itself over the lake), the B-2 (ground, takeoff, air, bomb, low, ladder, and handling: hands off between stick inputs, with the sideslip and rates; prints tick times) and the delta plane, and the controller test |
 | `tools/runway_test.gd` | To runway: from build mode, seated, again for the next runway, and rolling down it |
