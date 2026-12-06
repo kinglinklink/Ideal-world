@@ -6,6 +6,34 @@ Ideal World is a single-player 3D physics sandbox built in Godot 4. Build machin
 
 Early development. **Milestone 1: Build mode** is mostly in place, and **Milestone 2: Spawn** has its first basic version.
 
+### New in Build 41
+
+- **Enemy jets**: MiG-29s and Su-47s, scaled up to about the J-27's size (24 m and 28 m long), in flights of one to three: mostly one or two, now and then three, for a 3v1. A new flight comes every so often 9 to 13 km off and patrols round you, the wingmen in formation behind the leader. A red arrowhead marks each on the mini map.
+  - **Who they fight**: you, whenever you fly (a build 25 m or more over the ground or the water) within 12 km; they give up past 20 km. On the ground (on foot, or in a car, a boat or a tank of yours) they leave you alone, **until you wipe out a ground site**: then every jet within 12 km of it comes for you wherever you are, for four minutes, making gun runs at you on the ground (with none near, a pair of MiG-29s is scrambled). Shoot at a jet and its flight comes for you for a minute as well.
+  - **Flight model**: thrust with an afterburner (1.2 g for the MiG-29, 1.3 g for the Su-47), drag growing with the square of the speed, more drag the harder they pull; to turn they roll first and then pull, up to 9 g (MiG-29) or 10 g (Su-47), less below their corner speed. Top speed about 520 and 560 m/s.
+  - **Weapons**: a 30 mm cannon, 25 rounds a second in bursts, 150 rounds; two R-73s and an R-77 (MiG-29) or two of each (Su-47). They lead you with the cannon from 1.5 km; an R-73 goes from 0.4 to 3.5 km within 35° of the nose after a 1.5 s lock, an R-77 from 3 to 9 km within 30° after 2.5 s. No more than two missiles are after you at once, and none within 6 s of the last.
+  - **Tactics**: wingmen fan out to come at you from the sides; a jet with you on its tail jinks; one your homing missiles are after breaks hard across their path; they turn away from a collision; they keep clear of the ground and the world's walls.
+  - **Health**: 500 HP (MiG-29) and 750 (Su-47). Guns, cannons, blasts and homing missiles bring them down; past half they trail smoke and lose some thrust and g; shot down they blow up and fall burning. Air seekers lock them as they do the blimps, so the J-27's and B-1B's missiles go for them too.
+- **Missiles with real limits, so you can dodge them**: a motor that burns a few seconds and then coasts, slowing with drag and more as it turns; a g limit (28 g R-73, 25 g R-77, 22 g SAM) that falls with the square of its speed as it slows; proportional navigation through an autopilot that takes about half a second to answer; a seeker that sees only 55 to 60° off its nose and can follow the line to you turning only 30 to 50° a second; a proximity fuse of 5 to 9 m. Radar missiles (R-77s and SAMs) also lose you in the notch: square across their path with them above you, for over a second. In the test, against a stand-in flying at 250 m/s:
+  - Flying straight: 18 of 21 hit (the misses: an R-73 from 1 km off the side, an R-77 chasing from 10 km behind and out of speed, a SAM crossing 3 km off).
+  - Breaking at 8 g across its path as it came within 800 to 1,200 m, head on or from the side: 28 of 30 missed, by 5 to 316 m. Breaking at 400 m was mostly too late. A big build takes a moment to roll and pull, so in the J-27 break 2 to 3 s out (the warning counts down).
+  - From behind, a steady break never shook it off; a break and then a reversal as it came within 500 m did, every time.
+- **Ground sites fight back**: a missile launcher's radar locks you flying within 6 km (40 m or more up, with no hill between) and after 3 s fires a surface-to-air missile, then another every 14 s while you stay in reach, four before a minute's reload. Tanks fire their main gun (a shell every 7 s, 2 km) and armoured carriers their 30 mm cannon (bursts of eight, 1.5 km) at you on the ground, on foot or in a vehicle, after 2 s to aim; the carriers' cannon also go up at you flying low (under 1.2 km) within 2 km. Fly low or behind a hill and they can't see you.
+- **Warnings on the screen**: LOCK in amber while a jet's or a SAM site's radar holds you; MISSILE flashing red with the missile, its distance and the seconds to reach you; an arrow round the middle of the screen toward each; a beeping tone, fast for a missile. Enemy jets get a red diamond with their name, distance and health, or a mark at the edge of the screen. Seated in a build with fixed machine guns, a green gun sight shows where they point, 800 m out.
+- **J-27: two machine guns** on the chines either side of the nose, firing straight ahead past the radome, 25 rounds a second each out to 1.5 km: **B** (or the left mouse button).
+- **What enemy fire does**: rounds and blasts damage your build's parts (a 30 mm round does 250 HP to the part it hits, with a 1.5 m splash; a missile's blast reaches 10 m (R-73), 12 m (R-77) or 14 m (SAM)), and hurt you near your seat or on foot. The bombs and missiles you carry are not set off by enemy fire, and logic parts and sensors, inside the build, take a fifth of it. On the ground within 500 m of the build pad nothing shoots at you.
+- **Settings → World**: Enemy jets, and Enemies fire back (jets, SAM sites, tanks and carriers), each can be turned off.
+- Dying puts the enemies back to patrolling and clears what they had fired. Shot or blown up, you no longer get the big-crash replay.
+- The tests and screenshot plans in tools/ start with the enemies off (tools/enemy_test.gd turns them on).
+- **Tests** (tools/enemy_test.gd):
+  - Three Su-47s after a stand-in flying circles at 4 g came within 57 m and held a gun solution for 14 s of 70; 96 rounds passed within 10 m of it and 6 of 7 missiles hit. None flew into the ground.
+  - The J-27 flown straight and level at three MiG-29s for 90 s: all 7 missiles and 157 of 450 cannon rounds hit. It lost 116 of its 875 parts (panels, wedges, lights, two thrusters) but kept flying, and the pilot lived.
+  - The same, the test pilot breaking into each missile 2.5 s out and reversing as one from behind closed: it shook off one of three, but a hit took out the J-27's flight sensors and it went down. Fighting back instead, its four homing missiles, let go 5.3 km out, brought down two of the three.
+  - SAM site: flown straight past 3 km off at 1 km up, three of four SAMs hit (101 parts gone, still flying); breaking into each, two of three missed, but the damaged J-27, that low, flew into the ground.
+  - On foot 1.2 km from a site, the tanks and carriers fired 180 rounds in 40 s, landing round you (once, an earlier run, a hit for 34 HP).
+  - Jets left you alone on foot, and a stand-in car, for 20 s; once the site was wiped out they made gun runs at you, and once the car was 300 m up they came for it within 10 s.
+  - The J-27's guns: a MiG-29 put 500 m ahead on their line went from 500 HP to 8 in 10 s.
+
 ### New in Build 40
 
 - **B-1B Lancer** in the saves folder: a full-size swing-wing bomber, about 45 m long and 42 m across with its wings spread (26 m swept), about 126 t loaded, in grey cobalt-titanium alloy. A long pointed nose with the cockpit hump, a slim body blended into the fixed wing gloves, four engines in two pairs under the gloves, a tall swept fin with the all-moving tailplanes low on it, and three weapons bays in a row under the body.
@@ -84,6 +112,7 @@ Early development. **Milestone 1: Build mode** is mostly in place, and **Milesto
 | LT | Shift | Afterburners, once the right trigger is fully in (up to 14 MN an engine). Both all the way in: hyper mode |
 | LB | H | Hyper mode on or off |
 | RB | R | In the air: all four homing missiles at once, split over the targets the radar can see. On the ground: reverse thrust (also N) |
+| B | Left mouse button | Both machine guns (Build 41) |
 | D-pad down | Q | Air brake |
 | D-pad up | G | Gear up or down by hand (it also goes by itself) |
 
@@ -583,7 +612,8 @@ One grid cell is a 0.25 meter cube. Sizes and positions are stored as whole mult
 | `scripts/fuel.gd` | Fuel stations, pumps and prices |
 | `scripts/damage_fx.gd` | Smoke, scorch, fuel-tank fires and coughing engines |
 | `scripts/failure_log.gd` | Notes of every break, crash and jam, and the log window (L) |
-| `scripts/blimps.gd`, `ground_targets.gd`, `targeting_hud.gd`, `fire_fx.gd` | Blimps, and the armoured vehicles at the ground target sites; the lock boxes on the screen; the fireballs, fire and smoke they go up in |
+| `scripts/blimps.gd`, `ground_targets.gd`, `targeting_hud.gd`, `fire_fx.gd` | Blimps, and the armoured vehicles at the ground target sites (and their guns and SAMs); the lock boxes on the screen; the fireballs, fire and smoke they go up in |
+| `scripts/enemy_jets.gd`, `enemy_fire.gd`, `threat_hud.gd` | The enemy jets (MiG-29s and Su-47s: their flight model, who they fight, dogfighting and gun runs); the rounds and missiles the enemies fire and who they fire at; the missile and lock warnings, the enemy jet marks and the gun sight |
 | `scripts/boats.gd`, `ice.gd`, `flowers.gd` | Docks and summer boats, winter ice, spring flowers |
 | `scripts/volcano.gd` | The volcano's cone, crater and lava lake |
 | `scripts/assembly_menu.gd` | The sub-assemblies menu (7) |
@@ -602,6 +632,7 @@ One grid cell is a 0.25 meter cube. Sizes and positions are stored as whole mult
 | `tools/sr71_test.gd` | Flight test of the SR-71 (ground, takeoff, air, missile, fast, reload, ladder, gear, and camera: the first-person view from the camera part) |
 | `tools/b1_load.gd` | Loads the B-1B save the way the game does and reports any part skipped or link dropped |
 | `tools/b1_test.gd` | Flight test of the B-1B (ground, takeoff, air, fast: flat out with the afterburners; bomb: guided bombs on a ground target site; homing: missiles on four blimps; gear, ladder) |
+| `tools/enemy_test.gd` | The enemies: each missile against a stand-in flying straight or breaking at 8 g (from the tail, the beam and head on); three Su-47s after a stand-in flying circles; a flight of MiG-29s against the J-27 (flying straight, dodging, and fighting back); a SAM site, flown past and dodged; tanks and carriers shooting at you on foot; jets leaving you alone on the ground until a site is wiped out; the J-27's guns |
 | `tools/ground_target_test.gd` | The ground target sites: where they come up, the vehicles driving about, seekers locking them, guns and a blast wearing them down, a new site after one is wiped out |
 | `tools/j27_test.gd` | Flight test of the J-27 (ground, takeoff, air, hyper: cobra, flip, tight loop and rolls; fast: to the top speed along the longest run in the world; missile, gear, ladder, camera) |
 | `tools/f14_test.gd`, `b2_test.gd`, `plane_test.gd`, `pad_test.gd` | Flight tests of the F-14 and its Mark 2 (ground, takeoff, air, missile, fast, reload, ladder; barrage and dud for the Mark 2's weapons and arming; gear, the gear going up and down by itself over the lake), the B-2 (ground, takeoff, air, bomb, low, ladder, and handling: hands off between stick inputs, with the sideslip and rates; prints tick times) and the delta plane, and the controller test |

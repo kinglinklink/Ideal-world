@@ -15,6 +15,18 @@ extends Node3D
 ## Seekers set to look for ground targets find them through ground_targets():
 ## every vehicle still in one piece, in the same shape as blimps.gd's
 ## air_targets().
+##
+## They fight back (enemy_fire.gd flies their rounds and missiles). A missile
+## launcher's radar locks you when you fly within SAM_RANGE of it, 40 m or
+## more over the ground, with no hill between: after LOCK_TIME holding the lock
+## (you get the warning) it fires a surface-to-air missile, and again
+## SAM_RELOAD later while you stay in reach, four before it must reload.
+## Fly low, behind a hill or square across a missile's path to lose it.
+## Tanks and armoured carriers shoot you on the ground (on foot, or in a car,
+## a boat or a tank of yours) within reach and sight, after a moment to aim:
+## the tank its main gun, a shell every TANK_RELOAD; the carrier its 30 mm
+## cannon in bursts, which also go up at you flying low and close. Wiping out
+## a site sends `site_wiped` (enemy_jets.gd: the jets near it come for you).
 
 const Origin = preload("res://scripts/origin.gd")
 const MapInfo = preload("res://scripts/map_info.gd")
@@ -22,6 +34,7 @@ const Units = preload("res://scripts/units.gd")
 const Sound = preload("res://scripts/sound.gd")
 const Profiler = preload("res://scripts/profiler.gd")
 const FireFx = preload("res://scripts/fire_fx.gd")
+const EnemyFire = preload("res://scripts/enemy_fire.gd")
 
 const MAX_SITES := 3
 const SITE_NEAR := 2000.0      # m from you: new sites appear between these
@@ -36,6 +49,22 @@ const STEEP := 0.3             # rise over run a vehicle won't drive up
 const TURN_RATE := 25.0        # degrees a second
 const FAR_STEP := 4            # vehicles this far from you move every few steps
 const FAR := 2500.0
+const SAM_RANGE := 6000.0      # m
+const LOCK_TIME := 3.0         # s a launcher holds its lock before it fires
+const SAM_RELOAD := 14.0       # s between one launcher's missiles
+const SAM_LOAD := 4            # missiles before it must reload them all...
+const SAM_RELOAD_ALL := 60.0   # ...which takes this long
+const GUN_REACH := 1500.0      # m: the carriers' cannon, at you on the ground
+const GUN_AIR_REACH := 2000.0  # m: and at you flying no higher than GUN_AIR_HEIGHT
+const GUN_AIR_HEIGHT := 1200.0
+const GUN_BURST := 8           # rounds
+const GUN_RATE := 6.0          # rounds a second in a burst
+const GUN_GAP := 2.5           # s between bursts
+const GUN_SPREAD := 0.006      # radians
+const TANK_REACH := 2000.0     # m
+const TANK_RELOAD := 7.0       # s
+const TANK_SPREAD := 0.0015
+const AIM_TIME := 2.0          # s from seeing you to the first shot
 ## kind: [name, length m, width m, height m, health HP, speed m/s]
 const KINDS := {
 	"tank": ["Tank", 7.6, 3.6, 2.6, 3000.0, 6.0],
@@ -48,6 +77,9 @@ static var enabled := true
 
 var terrain: Node = null           # terrain.gd
 var player: Node3D = null          # player.gd
+var fire: Node = null              # enemy_fire.gd: their rounds and missiles
+
+signal site_wiped(centre: Vector2)
 
 var _sites: Array = []             # see _add_site
 var _vehicles: Array = []          # see _add_vehicle
@@ -162,6 +194,7 @@ func _physics_tick(delta: float) -> void:
 		if enabled and _waiting <= 0.0 and _live_sites() < MAX_SITES:
 			_add_site(here)
 	var here_flat := Vector2(here.x, here.z)
+	var aim: Dictionary = fire.target() if fire != null else {}
 	for vehicle in _vehicles:
 		var at: Vector3 = vehicle["at"]
 		var far := Vector2(at.x, at.z).distance_to(here_flat) > FAR
@@ -169,6 +202,8 @@ func _physics_tick(delta: float) -> void:
 		if far and _step % FAR_STEP != slot:
 			continue
 		_run(vehicle, delta * (FAR_STEP if far else 1))
+		if not bool(vehicle["dead"]) and not aim.is_empty():
+			_fight(vehicle, aim, delta * (FAR_STEP if far else 1))
 
 
 func _live_sites() -> int:
@@ -288,7 +323,9 @@ func _add_vehicle(site: Dictionary, kind: String, spot: Vector2, heading: float)
 	var vehicle := {"id": id, "kind": kind, "site": site["id"], "body": body, "at": at, "heading": heading,
 			"speed": 0.0, "velocity": Vector3.ZERO, "goal": spot, "pause": _random.randf_range(0.0, 8.0),
 			"health": float(spec[4]), "dead": false, "dead_at": 0.0, "fire": null, "sound": null,
-			"basis": Basis.from_euler(Vector3(0.0, -heading, 0.0)), "lean_timer": 0.0}
+			"basis": Basis.from_euler(Vector3(0.0, -heading, 0.0)), "lean_timer": 0.0,
+			"reload": _random.randf_range(1.0, 4.0), "lock": 0.0, "shots": SAM_LOAD, "aimed": 0.0, "burst": 0,
+			"gun_wait": 0.0, "seen": false, "look_timer": 0.0}
 	_lean(vehicle)
 	# In place before it joins the world: a moving body put in at the
 	# origin and then moved would sweep through whatever is there (the build
@@ -408,6 +445,114 @@ func _transform_of(vehicle: Dictionary) -> Transform3D:
 	return Transform3D(basis.orthonormalized(), Origin.to_world(vehicle["at"]))
 
 
+# --- Fighting back ---------------------------------------------------------------------
+
+## One vehicle's weapons this tick, at you (`aim`: enemy_fire.gd's target()).
+func _fight(vehicle: Dictionary, aim: Dictionary, delta: float) -> void:
+	var kind := str(vehicle["kind"])
+	if kind == "truck" or fire == null or not EnemyFire.enabled or str(aim.get("kind", "none")) == "none":
+		return
+	var spec: Array = KINDS[kind]
+	var body: AnimatableBody3D = vehicle["body"]
+	var top := body.global_position + body.global_transform.basis.y * float(spec[3])
+	var where: Vector3 = aim["position"]
+	var distance := top.distance_to(where)
+	var airborne := bool(aim["airborne"])
+	vehicle["reload"] = float(vehicle["reload"]) - delta
+	var reach := 0.0
+	match kind:
+		"launcher":
+			reach = SAM_RANGE if airborne and float(aim["height"]) >= 40.0 else 0.0
+		"carrier":
+			if not airborne:
+				reach = GUN_REACH
+			elif float(aim["height"]) <= GUN_AIR_HEIGHT:
+				reach = GUN_AIR_REACH
+		"tank":
+			reach = TANK_REACH if not airborne else 0.0
+	if distance > reach:
+		vehicle["lock"] = 0.0
+		vehicle["aimed"] = 0.0
+		return
+	# Whether a hill is in the way: looked at a few times a second.
+	vehicle["look_timer"] = float(vehicle["look_timer"]) - delta
+	if float(vehicle["look_timer"]) <= 0.0:
+		vehicle["look_timer"] = 0.25
+		vehicle["seen"] = fire.clear_line(top, where)
+	if not bool(vehicle["seen"]):
+		vehicle["lock"] = 0.0
+		vehicle["aimed"] = 0.0
+		return
+	_turn_top(vehicle, where)
+	if kind == "launcher":
+		_launch_sam(vehicle, aim, top, delta)
+		return
+	vehicle["aimed"] = float(vehicle["aimed"]) + delta
+	if float(vehicle["aimed"]) < AIM_TIME or float(vehicle["reload"]) > 0.0:
+		return
+	var shell := "tank" if kind == "tank" else "30mm"
+	var speed: float = EnemyFire.ROUNDS[shell]["speed"]
+	var flight_time := distance / speed
+	var lead: Vector3 = where + (aim["velocity"] as Vector3) * flight_time + Vector3.UP * 0.5 * 9.81 * flight_time * flight_time
+	var spread := TANK_SPREAD if kind == "tank" else GUN_SPREAD
+	var muzzle := top + (lead - top).normalized() * 3.0
+	if kind == "tank":
+		vehicle["reload"] = TANK_RELOAD
+		_fire_one(vehicle, shell, muzzle, lead, spread, "a tank")
+		return
+	vehicle["gun_wait"] = float(vehicle["gun_wait"]) - delta
+	while float(vehicle["gun_wait"]) <= 0.0:
+		vehicle["gun_wait"] = float(vehicle["gun_wait"]) + 1.0 / GUN_RATE
+		_fire_one(vehicle, shell, muzzle, lead, spread, "an armoured carrier's cannon")
+		vehicle["burst"] = int(vehicle["burst"]) + 1
+		if int(vehicle["burst"]) >= GUN_BURST:
+			vehicle["burst"] = 0
+			vehicle["gun_wait"] = 0.0
+			vehicle["reload"] = GUN_GAP
+			break
+
+
+func _fire_one(vehicle: Dictionary, shell: String, muzzle: Vector3, lead: Vector3, spread: float, who: String) -> void:
+	var way := (lead - muzzle).normalized()
+	way = (way + Vector3(_random.randfn(0.0, spread), _random.randfn(0.0, spread), _random.randfn(0.0, spread))).normalized()
+	fire.fire_round(shell, muzzle, way, vehicle["velocity"], who, [(vehicle["body"] as AnimatableBody3D).get_rid()])
+
+
+## The launcher's radar holds you; after LOCK_TIME a missile goes.
+func _launch_sam(vehicle: Dictionary, aim: Dictionary, top: Vector3, delta: float) -> void:
+	fire.lock("sam%d" % int(vehicle["id"]), "SAM site", top, "sam")
+	vehicle["lock"] = float(vehicle["lock"]) + delta
+	if float(vehicle["lock"]) < LOCK_TIME or float(vehicle["reload"]) > 0.0 or not fire.can_launch():
+		return
+	var where: Vector3 = aim["position"]
+	var to := where - top
+	# Up the rail toward you, at least 25 degrees up.
+	var flat := Vector3(to.x, 0.0, to.z).normalized()
+	var rise := maxf(atan2(to.y, Vector2(to.x, to.z).length()), deg_to_rad(25.0))
+	var way := (flat * cos(rise) + Vector3.UP * sin(rise)).normalized()
+	fire.launch("SAM", top + way * 4.0, way * 45.0, "a surface-to-air missile", [(vehicle["body"] as AnimatableBody3D).get_rid()])
+	vehicle["shots"] = int(vehicle["shots"]) - 1
+	if int(vehicle["shots"]) <= 0:
+		vehicle["shots"] = SAM_LOAD
+		vehicle["reload"] = SAM_RELOAD_ALL
+	else:
+		vehicle["reload"] = SAM_RELOAD
+
+
+## Turns a vehicle's turret (or its launcher's rails) toward a world point.
+func _turn_top(vehicle: Dictionary, where: Vector3) -> void:
+	var body: AnimatableBody3D = vehicle["body"]
+	var look: Node = body.get_node_or_null("Look")
+	if look == null:
+		return
+	var top := look.get_node_or_null("Top") as Node3D
+	if top == null or str(vehicle["kind"]) == "truck":
+		return
+	var local := body.global_transform.basis.inverse() * (where - top.global_position)
+	var turn := atan2(-local.x, -local.z)
+	top.rotation = Vector3(top.rotation.x, turn, 0.0)
+
+
 # --- Damage (combat.gd treats these like buildings) ------------------------------------
 
 func _vehicle_of(collider: Object) -> Dictionary:
@@ -455,6 +600,7 @@ func _knock_out(vehicle: Dictionary) -> void:
 		if int(site["alive"]) <= 0:
 			site["wiped_at"] = Time.get_ticks_msec() / 1000.0
 			_waiting = REPLACE_AFTER
+			site_wiped.emit(site["centre"])
 	var body: AnimatableBody3D = vehicle["body"]
 	var spec: Array = KINDS[vehicle["kind"]]
 	var size: float = spec[2]

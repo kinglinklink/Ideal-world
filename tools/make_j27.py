@@ -304,6 +304,16 @@ b.link(CAMERA, "seat", SEAT, "occupied")
 HYPER_LIGHT = part("light_panel", (X0 - 0.8, X0 + 0.8, SPINE_Y - 0.1, SPINE_Y + 0.025, 150.4, 151.4), IDENT,
                    DARK, settings={"color": "#33e0ff", "brightness": 4.0})
 
+# Guns: a machine gun either side of the nose, on the chines just ahead of
+# the canopy, firing straight ahead past the radome.
+GUN_RATE = 25.0            # rounds a second, each
+GUN_RANGE = 1500.0         # m
+GUNS = []
+for s in SIDES:
+    GUNS.append(b.add("machine_gun", side_box(s, FR + 0.1, FR + 1.1, FY + 0.3, FY + 1.3, 150.0, 153.0),
+                      ([-1, 0, 0], [0, 1, 0], [0, 0, -1]), DARK, material=MAT,
+                      settings={"fire_rate": GUN_RATE, "range": GUN_RANGE, "unlimited_ammo": True}))
+
 # Boarding ladder on the left below the chine, on a bracket. It folds away
 # once the engines run or the gear is up.
 LADDER = part("ladder", side_box(1, 9.0, 9.25, 1.0, 13.0 + LIFT, 146.5, 149.5), ([0, 0, -1], [0, 1, 0], [1, 0, 0]), METAL)
@@ -789,6 +799,11 @@ hyper_n = gate("Multiply", (hyper, "result"), value=1.0)
 hb = lag(R(hyper_n), 4.0)
 b.link(HYPER_LIGHT, "on", hyper, "result")
 
+# Guns: B (or the left mouse button) fires both.
+guns_on = bgate("OR", P(pad("B / Circle")), P(logic("mouse_click", {"button": "Left", "mode": "Hold"})))
+for g in GUNS:
+    b.link(g, "fire", guns_on, "result")
+
 
 def blend(pair):
     """normal + hb x (hyper - normal), as a gate."""
@@ -1230,7 +1245,7 @@ names = {"seat": SEAT, "camera": CAMERA, "att": ATT, "speed": SPEED, "dist": DIS
          "thrust_L": THRUST[1], "thrust_R": THRUST[-1], "burner_L": BURNERS[1], "burner_R": BURNERS[-1],
          "vert_L": VERTS[1], "vert_R": VERTS[-1], "yaw_L": YAWS[1], "yaw_R": YAWS[-1],
          "canard_L": CANARDS[1], "canard_R": CANARDS[-1], "fin_L": FINS[1], "fin_R": FINS[-1],
-         "hyper_light": HYPER_LIGHT,
+         "hyper_light": HYPER_LIGHT, "gun_L": GUNS[0], "gun_R": GUNS[1],
          "core_L": LIGHTS_CORE[0], "tip_L": TIPS[1], "tip_R": TIPS[-1],
          "main_L": MAIN_SERVOS[0], "main_R": MAIN_SERVOS[1],
          "g_hyper": hyper, "g_hb": hb, "g_burn": burn, "g_accel": dv_s, "g_aoa": aoa, "g_P": P_, "g_R": R_,
