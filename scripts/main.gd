@@ -84,6 +84,7 @@ const PhotoCamera = preload("res://scripts/photo_camera.gd")
 const Fuel = preload("res://scripts/fuel.gd")
 const Boats = preload("res://scripts/boats.gd")
 const Blimps = preload("res://scripts/blimps.gd")
+const GroundTargets = preload("res://scripts/ground_targets.gd")
 const TargetingHud = preload("res://scripts/targeting_hud.gd")
 const Ice = preload("res://scripts/ice.gd")
 const Flowers = preload("res://scripts/flowers.gd")
@@ -330,6 +331,16 @@ func _ready() -> void:
 	blimps.player = player
 	blimps.setup()
 	combat.structures.append(blimps)
+	# Armoured vehicles at a few sites round you, targets for bombs and
+	# ground-seeking weapons.
+	var ground_targets: Node = GroundTargets.new()
+	ground_targets.name = "GroundTargets"
+	add_child(ground_targets)
+	ground_targets.terrain = terrain
+	ground_targets.player = player
+	ground_targets.setup()
+	combat.structures.append(ground_targets)
+	hud.minimap().ground_targets = ground_targets
 	var ice: Node3D = Ice.new()
 	ice.name = "Ice"
 	add_child(ice)
