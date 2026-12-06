@@ -53,8 +53,9 @@ var _vanish: Array = []       # {"uid", "gone"}
 var _props: Array = []        # {"uid", "radius", "advance", "factor"}
 var _tanks: Array = []        # {"uid", "lift"}
 var _seekers: Array = []      # see _new_seeker
-var _air_frame := -1          # the physics frame _air was gathered on
+var _air_frame := -1          # the physics frame _air and _ground were gathered on
 var _air: Array = []          # every air target (blimps.gd air_targets) this tick
+var _ground: Array = []       # and every ground target (ground_targets.gd)
 var _graphs: Array = []       # see _new_graph
 var _instruments: Array = []  # see _new_instrument
 var _graph_clock := 0.0
@@ -979,7 +980,8 @@ func _run_tanks() -> void:
 
 # --- Seekers ---------------------------------------------------------------------
 
-## A seeker looks for air targets (the blimps) ahead of it along its own -Z,
+## A seeker looks for air targets (the blimps), or ground targets (the
+## armoured vehicles) if set to, ahead of it along its own -Z,
 ## locks the one nearest to where it points within its cone and range, and
 ## keeps it while it stays in sight. Its outputs say where the target is.
 ## A seeker set to steer turns the body it is on toward the target (with a
@@ -992,6 +994,7 @@ func _new_seeker(uid: int, props: Dictionary) -> Dictionary:
 			"health": 0.0, "near": 0.0}
 	spawner.set_outputs(uid, out)
 	return {"uid": uid, "out": out, "target": -1, "dropped": false, "since": 0.0,
+			"ground": str(props.get("looks_for", "Air targets")) == "Ground targets",
 			"range": maxf(float(props.get("range", 4000.0)), 0.0),
 			"cone": deg_to_rad(clampf(float(props.get("cone", 30.0)), 0.5, 89.0)),
 			"steer": maxi(steer_modes.find(str(props.get("steer", "When let go"))), 0),
@@ -1001,15 +1004,25 @@ func _new_seeker(uid: int, props: Dictionary) -> Dictionary:
 			"spread": bool(props.get("spread", true))}
 
 
-## Every air target this tick, gathered once for all the seekers.
-func _air_targets() -> Array:
+## Every air target (or every ground target) this tick, gathered once for
+## all the seekers.
+func _targets(ground: bool) -> Array:
 	var frame := Engine.get_physics_frames()
 	if frame != _air_frame:
 		_air_frame = frame
 		_air = []
+		_ground = []
 		for node in get_tree().get_nodes_in_group("air_targets"):
 			_air.append_array(node.air_targets())
-	return _air
+		for node in get_tree().get_nodes_in_group("ground_targets"):
+			_ground.append_array(node.ground_targets())
+	return _ground if ground else _air
+
+
+## A key for a target in the seekers' shared tallies: air and ground
+## targets are numbered apart.
+static func _claim_key(ground: bool, id: int) -> int:
+	return id + (1 << 40) if ground else id
 
 
 ## How far off a seeker's nose a target is, in radians: to the nearest edge
@@ -1032,20 +1045,25 @@ static func _surface_distance(target: Dictionary, point: Vector3) -> float:
 
 
 func _run_seekers(delta: float) -> void:
-	var targets := _air_targets()
-	var by_id: Dictionary = {}
-	for item in targets:
-		by_id[int(item["id"])] = item
+	var lists := {false: _targets(false), true: _targets(true)}
+	var ids := {false: {}, true: {}}
+	for ground in [false, true]:
+		for item in lists[ground]:
+			(ids[ground] as Dictionary)[int(item["id"])] = item
 	# What the seekers already let go are after, for the others to split from.
 	var claims: Dictionary = {}
 	for item in _seekers:
 		var seeker: Dictionary = item
 		if bool(seeker["dropped"]) and int(seeker["target"]) >= 0:
-			claims[int(seeker["target"])] = int(claims.get(int(seeker["target"]), 0)) + 1
+			var claim := _claim_key(bool(seeker["ground"]), int(seeker["target"]))
+			claims[claim] = int(claims.get(claim, 0)) + 1
 	var gone := false
 	for item in _seekers:
 		var seeker: Dictionary = item
 		var uid: int = seeker["uid"]
+		var ground: bool = seeker["ground"]
+		var targets: Array = lists[ground]
+		var by_id: Dictionary = ids[ground]
 		var record: Dictionary = spawner.record_of(uid)
 		var frame_and_body: Array = spawner.part_frame(uid) if not record.is_empty() else []
 		if frame_and_body.is_empty():
@@ -1062,7 +1080,7 @@ func _run_seekers(delta: float) -> void:
 		var old: int = seeker["target"]
 		if spawner.input_value(record.get("links", {}), "on", 1.0) == 0.0:
 			if was_dropped and old >= 0:
-				claims[old] = int(claims.get(old, 0)) - 1
+				claims[_claim_key(ground, old)] = int(claims.get(_claim_key(ground, old), 0)) - 1
 			seeker["target"] = -1
 			for key in out:
 				out[key] = 0.0
@@ -1081,7 +1099,7 @@ func _run_seekers(delta: float) -> void:
 			keep = false   # just let go: choose again, splitting from the others
 		if not keep:
 			if was_dropped and old >= 0 and by_id.has(old):
-				claims[old] = int(claims.get(old, 0)) - 1
+				claims[_claim_key(ground, old)] = int(claims.get(_claim_key(ground, old), 0)) - 1
 			var best := -1
 			var best_score := INF
 			for candidate in targets:
@@ -1090,13 +1108,13 @@ func _run_seekers(delta: float) -> void:
 					continue
 				var score := rad_to_deg(angle)
 				if dropped and bool(seeker["spread"]):
-					score += 1000.0 * float(claims.get(int(candidate["id"]), 0))
+					score += 1000.0 * float(claims.get(_claim_key(ground, int(candidate["id"])), 0))
 				if score < best_score:
 					best_score = score
 					best = int(candidate["id"])
 			seeker["target"] = best
 			if dropped and best >= 0:
-				claims[best] = int(claims.get(best, 0)) + 1
+				claims[_claim_key(ground, best)] = int(claims.get(_claim_key(ground, best), 0)) + 1
 			current = by_id.get(best, {})
 		if current.is_empty():
 			for key in out:
@@ -1473,20 +1491,28 @@ static func _line(image: Image, a: Vector2i, b: Vector2i, color: Color) -> void:
 		image.set_pixel(int(round(lerpf(a.x, b.x, t))), int(round(lerpf(a.y, b.y, t))), color)
 
 
-## The graphs to draw on screen: those set to show there, on the vehicle
-## the character is sitting in. Each is the dictionary from _new_graph.
-## For the targeting box on the screen while you sit in this build: the
-## seeker that aims (the first one not on a payload, or failing that the
-## first not yet let go) and what it has locked, the targets it could lock,
-## and those the seekers already let go are chasing. Empty when you aren't
-## sitting in it or it has no seeker.
-func seeker_view() -> Dictionary:
+## What the targeting box draws, one view for each kind of target the seated
+## build's seekers look for (air first, then ground): from a seeker still on
+## board (a radar before one on a payload), what it has locked, everything
+## else in its sight, and what the seekers already let go are chasing.
+func seeker_views() -> Array:
+	var views: Array = []
 	if spawner == null or not bool(spawner.spawned) or int(spawner.occupied_seat) == 0 or _seekers.is_empty():
-		return {}
+		return views
+	for ground in [false, true]:
+		var view := _seeker_view(ground)
+		if not view.is_empty():
+			views.append(view)
+	return views
+
+
+func _seeker_view(ground: bool) -> Dictionary:
 	var aiming: Dictionary = {}
 	var chased: Array = []
 	for item in _seekers:
 		var seeker: Dictionary = item
+		if bool(seeker["ground"]) != ground:
+			continue
 		var uid: int = seeker["uid"]
 		if spawner.record_of(uid).is_empty():
 			continue
@@ -1498,9 +1524,10 @@ func seeker_view() -> Dictionary:
 			aiming = seeker
 	if aiming.is_empty() and chased.is_empty():
 		return {}
-	var view := {"locked": {}, "in_sight": [], "chased": [], "range": 0.0, "cone": 0.0, "on": false}
+	var view := {"locked": {}, "in_sight": [], "chased": [], "range": 0.0, "cone": 0.0, "on": false, "ground": ground}
+	var targets := _targets(ground)
 	var by_id: Dictionary = {}
-	for item in _air_targets():
+	for item in targets:
 		by_id[int(item["id"])] = item
 	for id in chased:
 		if by_id.has(id):
@@ -1517,12 +1544,14 @@ func seeker_view() -> Dictionary:
 	view["cone"] = aiming["cone"]
 	view["on"] = spawner.input_value(spawner.record_of(int(aiming["uid"])).get("links", {}), "on", 1.0) != 0.0
 	view["locked"] = by_id.get(int(aiming["target"]), {})
-	for item in _air_targets():
+	for item in targets:
 		if _surface_distance(item, from) <= float(aiming["range"]) and _off_nose(nose, from, item) <= float(aiming["cone"]):
 			view["in_sight"].append(item)
 	return view
 
 
+## The graphs to draw on screen: those set to show there, on the vehicle
+## the character is sitting in. Each is the dictionary from _new_graph.
 func graphs_for_screen() -> Array:
 	var shown: Array = []
 	if spawner == null or not bool(spawner.spawned) or int(spawner.occupied_seat) == 0:

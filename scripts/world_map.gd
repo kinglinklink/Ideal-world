@@ -231,6 +231,15 @@ func _draw() -> void:
 			draw_string(font, spot + Vector2(11.0, 4.0), str(marker["name"]), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 12,
 					Color(color, 0.95))
 
+	# Ground target sites.
+	for item in minimap.target_sites():
+		var site_at: Vector2 = item
+		var site_spot := _to_screen(site_at)
+		minimap.draw_target_site(self, site_spot, 1.4)
+		if _scale < 15.0:
+			draw_string(font, site_spot + Vector2(10.0, 4.0), "Ground targets", HORIZONTAL_ALIGNMENT_LEFT, -1.0, 12,
+					Color(1.0, 0.45, 0.4, 0.95))
+
 	# Fleet vehicles.
 	for item in minimap.vehicle_spots():
 		var vehicle: Array = item

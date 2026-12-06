@@ -2,16 +2,19 @@ extends CanvasLayer
 ## The targeting box: while you sit in a build with a seeker, a box round
 ## what it has locked with the target's name, distance and health, light
 ## brackets round anything else it could lock, and a diamond on each target
-## the missiles already let go are chasing. logic.gd's seeker_view says what
-## to draw.
+## the missiles already let go are chasing. A build with seekers for both
+## air and ground targets gets both, the ground one in orange. logic.gd's
+## seeker_views says what to draw.
 
 const LOCK_COLOR := Color(1.0, 0.25, 0.2)
 const SIGHT_COLOR := Color(0.55, 1.0, 0.55, 0.8)
 const CHASE_COLOR := Color(1.0, 0.8, 0.2)
 const TEXT_COLOR := Color(0.85, 1.0, 0.85)
+const GROUND_LOCK := Color(1.0, 0.55, 0.1)
+const GROUND_SIGHT := Color(1.0, 0.8, 0.45, 0.8)
 
 var _canvas: Control
-var _view: Dictionary = {}
+var _views: Array = []
 
 
 func _ready() -> void:
@@ -25,51 +28,63 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
-	var had := not _view.is_empty()
-	_view = {}
+	var had := not _views.is_empty()
+	_views = []
 	for node in get_tree().get_nodes_in_group("logic"):
-		var view: Dictionary = node.seeker_view()
-		if not view.is_empty():
-			_view = view
+		var views: Array = node.seeker_views()
+		if not views.is_empty():
+			_views = views
 			break
-	if had or not _view.is_empty():
+	if had or not _views.is_empty():
 		_canvas.queue_redraw()   # nothing to draw, nothing to clear: no redraw
 
 
 func _draw_targets() -> void:
-	if _view.is_empty() or not visible:
+	if _views.is_empty() or not visible:
 		return
 	var camera := get_viewport().get_camera_3d()
 	if camera == null:
 		return
+	# Low in the middle, above the health bar; a second view's lines above.
+	var line_y := _canvas.size.y - 190.0
+	for view in _views:
+		_draw_view(camera, view, line_y)
+		line_y -= 46.0
+
+
+## Draws one view, its status lines from `line_y` down.
+func _draw_view(camera: Camera3D, view: Dictionary, line_y: float) -> void:
 	var font := ThemeDB.fallback_font
 	var screen := _canvas.size
-	var locked: Dictionary = _view["locked"]
+	var ground := bool(view.get("ground", false))
+	var lock_color := GROUND_LOCK if ground else LOCK_COLOR
+	var sight_color := GROUND_SIGHT if ground else SIGHT_COLOR
+	var locked: Dictionary = view["locked"]
 	var locked_id: int = int(locked["id"]) if not locked.is_empty() else -1
-	var status := "SEEKER  OFF"
-	if bool(_view["on"]):
-		status = "SEEKER  LOCK" if locked_id >= 0 else "SEEKER  searching"
-	if float(_view["range"]) > 0.0:
-		status += "   range %.1f km  cone %d°" % [float(_view["range"]) / 1000.0, int(round(rad_to_deg(float(_view["cone"]))))]
-	# Low in the middle, above the health bar.
-	var status_color := LOCK_COLOR if locked_id >= 0 else TEXT_COLOR
-	var line_y := screen.y - 190.0
+	var title := "GROUND SEEKER" if ground else "SEEKER"
+	var status := title + "  OFF"
+	if bool(view["on"]):
+		status = title + ("  LOCK" if locked_id >= 0 else "  searching")
+	if float(view["range"]) > 0.0:
+		status += "   range %.1f km  cone %d°" % [float(view["range"]) / 1000.0, int(round(rad_to_deg(float(view["cone"]))))]
+	var status_color := lock_color if locked_id >= 0 else TEXT_COLOR
 	_canvas.draw_string(font, Vector2(screen.x * 0.5 - 300.0, line_y), status, HORIZONTAL_ALIGNMENT_CENTER, 600.0, 18, status_color)
-	if not (_view["chased"] as Array).is_empty():
-		_canvas.draw_string(font, Vector2(screen.x * 0.5 - 300.0, line_y + 22.0), "%d missile%s homing" %
-				[(_view["chased"] as Array).size(), "" if (_view["chased"] as Array).size() == 1 else "s"],
+	var chased_count := (view["chased"] as Array).size()
+	if chased_count > 0:
+		var what := ("bomb" if chased_count == 1 else "bombs") if ground else ("missile" if chased_count == 1 else "missiles")
+		_canvas.draw_string(font, Vector2(screen.x * 0.5 - 300.0, line_y + 22.0), "%d %s homing" % [chased_count, what],
 				HORIZONTAL_ALIGNMENT_CENTER, 600.0, 16, CHASE_COLOR)
 	var from := camera.global_position
-	for item in _view["in_sight"]:
+	for item in view["in_sight"]:
 		var target: Dictionary = item
 		if int(target["id"]) == locked_id:
 			continue
 		var place := _on_screen(camera, target)
 		if place.is_empty():
 			continue
-		_brackets(place[0], place[1], SIGHT_COLOR, 1.5)
+		_brackets(place[0], place[1], sight_color, 1.5)
 		_health_bar(place[0] + Vector2(-place[1], place[1] + 6.0), place[1] * 2.0, target, 4.0)
-	for item in _view["chased"]:
+	for item in view["chased"]:
 		var target: Dictionary = item
 		var place := _on_screen(camera, target)
 		if place.is_empty():
@@ -84,12 +99,12 @@ func _draw_targets() -> void:
 		if not place.is_empty():
 			var middle: Vector2 = place[0]
 			var half: float = maxf(float(place[1]), 18.0)
-			_canvas.draw_rect(Rect2(middle - Vector2(half, half), Vector2(half, half) * 2.0), LOCK_COLOR, false, 2.5)
-			_canvas.draw_line(middle + Vector2(-half - 10.0, 0), middle + Vector2(-half, 0), LOCK_COLOR, 2.0)
-			_canvas.draw_line(middle + Vector2(half, 0), middle + Vector2(half + 10.0, 0), LOCK_COLOR, 2.0)
+			_canvas.draw_rect(Rect2(middle - Vector2(half, half), Vector2(half, half) * 2.0), lock_color, false, 2.5)
+			_canvas.draw_line(middle + Vector2(-half - 10.0, 0), middle + Vector2(-half, 0), lock_color, 2.0)
+			_canvas.draw_line(middle + Vector2(half, 0), middle + Vector2(half + 10.0, 0), lock_color, 2.0)
 			var distance := (locked["position"] as Vector3).distance_to(from)
 			var label := "%s   %s" % [str(locked["name"]), _distance_text(distance)]
-			_canvas.draw_string(font, middle + Vector2(-half, -half - 8.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, LOCK_COLOR)
+			_canvas.draw_string(font, middle + Vector2(-half, -half - 8.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, lock_color)
 			var bar_width := maxf(half * 2.0, 110.0)
 			_health_bar(middle + Vector2(-half, half + 8.0), bar_width, locked, 7.0)
 			_canvas.draw_string(font, middle + Vector2(-half, half + 32.0), "%d / %d HP" %
@@ -103,7 +118,7 @@ func _draw_targets() -> void:
 				var edge := middle + direction * minf(screen.x, screen.y) * 0.4
 				var side := Vector2(-direction.y, direction.x)
 				_canvas.draw_colored_polygon(PackedVector2Array([edge + direction * 16.0, edge + side * 9.0,
-						edge - side * 9.0]), LOCK_COLOR)
+						edge - side * 9.0]), lock_color)
 
 
 ## [centre on the screen, half its size in pixels], or [] when it is behind

@@ -18,6 +18,7 @@ const MapInfo = preload("res://scripts/map_info.gd")
 const Units = preload("res://scripts/units.gd")
 const Sound = preload("res://scripts/sound.gd")
 const Profiler = preload("res://scripts/profiler.gd")
+const FireFx = preload("res://scripts/fire_fx.gd")
 
 const MAX_BLIMPS := 5
 const NEAR := 4000.0           # m: new blimps appear within this of you
@@ -46,8 +47,6 @@ var _timer := 1.0
 var _waiting := 0.0                # s before a shot-down blimp is replaced
 var _next_id := 1
 var _bounds := Rect2(-1.0e9, -1.0e9, 2.0e9, 2.0e9)   # map x, z inside the world's wall, with a margin
-var _fire_mesh: QuadMesh = null
-var _smoke_mesh: QuadMesh = null
 
 
 func setup() -> void:
@@ -178,8 +177,12 @@ func add_blimp(kind: String, at: Vector3, heading: float) -> int:
 	gondola_shape.position = Vector3(0.0, -diameter * 0.55, -length * 0.05)
 	body.add_child(gondola_shape)
 	body.add_child(_build_look(kind))
+	# In place before it joins the world: a moving body put in at the origin
+	# and then moved would sweep through whatever is there (the build pad) at
+	# thousands of metres a second.
+	body.transform = global_transform.affine_inverse() * Transform3D(Basis.from_euler(Vector3(0.0, -heading, 0.0)),
+			Origin.to_world(at))
 	add_child(body)
-	body.global_transform = Transform3D(Basis.from_euler(Vector3(0.0, -heading, 0.0)), Origin.to_world(at))
 	var id := _next_id
 	_next_id += 1
 	var hum := Sound.make_loop("prop_loop", "Machines")
@@ -461,111 +464,12 @@ func _build_look(kind: String) -> Node3D:
 
 
 func _fireball(at: Vector3, size: float) -> void:
-	Sound.play_at("explosion", at, 10.0, 2500.0, 0.6)
-	var flash := MeshInstance3D.new()
-	var ball := SphereMesh.new()
-	ball.radius = size * 0.8
-	ball.height = size * 1.6
-	flash.mesh = ball
-	var glow := StandardMaterial3D.new()
-	glow.albedo_color = Color(1.0, 0.55, 0.15, 0.85)
-	glow.emission_enabled = true
-	glow.emission = Color(1.0, 0.5, 0.1)
-	glow.emission_energy_multiplier = 3.0
-	glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	flash.material_override = glow
-	add_child(flash)
-	flash.global_position = at
-	var tween := flash.create_tween()
-	tween.tween_property(flash, "scale", Vector3.ONE * 2.5, 1.2)
-	tween.parallel().tween_property(glow, "albedo_color:a", 0.0, 1.2)
-	tween.tween_callback(flash.queue_free)
+	FireFx.fireball(self, at, size)
 
 
 func _make_fire(size: float) -> GPUParticles3D:
-	var particles := GPUParticles3D.new()
-	particles.amount = 60
-	particles.lifetime = 1.0
-	particles.local_coords = false
-	var process := ParticleProcessMaterial.new()
-	process.direction = Vector3(0.0, 1.0, 0.0)
-	process.spread = 25.0
-	process.initial_velocity_min = 4.0
-	process.initial_velocity_max = 9.0
-	process.gravity = Vector3(0.0, 4.0, 0.0)
-	process.scale_min = size * 0.25
-	process.scale_max = size * 0.5
-	process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
-	process.emission_sphere_radius = size * 0.3
-	var flame := Gradient.new()
-	flame.set_color(0, Color(1.0, 0.9, 0.4, 0.95))
-	flame.add_point(0.4, Color(1.0, 0.45, 0.08, 0.85))
-	flame.set_color(flame.get_point_count() - 1, Color(0.5, 0.1, 0.02, 0.0))
-	var flame_texture := GradientTexture1D.new()
-	flame_texture.gradient = flame
-	process.color_ramp = flame_texture
-	particles.process_material = process
-	if _fire_mesh == null:
-		_fire_mesh = QuadMesh.new()
-		_fire_mesh.size = Vector2(1.0, 1.0)
-		var look := StandardMaterial3D.new()
-		look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		look.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-		look.vertex_color_use_as_albedo = true
-		look.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-		look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		_fire_mesh.material = look
-	particles.draw_pass_1 = _fire_mesh
-	particles.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	particles.visibility_aabb = AABB(Vector3(-2.0, -2.0, -2.0) * size, Vector3(4.0, 6.0, 4.0) * size)
-	var light := OmniLight3D.new()
-	light.light_color = Color(1.0, 0.55, 0.2)
-	light.light_energy = 4.0
-	light.omni_range = size * 4.0
-	light.shadow_enabled = false
-	particles.add_child(light)
-	return particles
+	return FireFx.make_fire(size)
 
 
 func _make_smoke(size: float) -> GPUParticles3D:
-	var particles := GPUParticles3D.new()
-	particles.amount = 50
-	particles.lifetime = 6.0
-	particles.local_coords = false
-	var process := ParticleProcessMaterial.new()
-	process.direction = Vector3(0.0, 1.0, 0.0)
-	process.spread = 30.0
-	process.initial_velocity_min = 2.0
-	process.initial_velocity_max = 5.0
-	process.gravity = Vector3(0.0, 1.5, 0.0)
-	process.damping_min = 0.3
-	process.damping_max = 0.6
-	process.scale_min = size * 0.3
-	process.scale_max = size * 0.6
-	var growth := Curve.new()
-	growth.add_point(Vector2(0.0, 0.5))
-	growth.add_point(Vector2(1.0, 3.0))
-	var growth_texture := CurveTexture.new()
-	growth_texture.curve = growth
-	process.scale_curve = growth_texture
-	var fade := Gradient.new()
-	fade.set_color(0, Color(0.06, 0.06, 0.06, 0.7))
-	fade.set_color(1, Color(0.1, 0.1, 0.1, 0.0))
-	var fade_texture := GradientTexture1D.new()
-	fade_texture.gradient = fade
-	process.color_ramp = fade_texture
-	particles.process_material = process
-	if _smoke_mesh == null:
-		_smoke_mesh = QuadMesh.new()
-		_smoke_mesh.size = Vector2(1.0, 1.0)
-		var look := StandardMaterial3D.new()
-		look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		look.vertex_color_use_as_albedo = true
-		look.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-		look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		_smoke_mesh.material = look
-	particles.draw_pass_1 = _smoke_mesh
-	particles.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	particles.visibility_aabb = AABB(Vector3(-4.0, -2.0, -4.0) * size, Vector3(8.0, 10.0, 8.0) * size)
-	return particles
+	return FireFx.make_smoke(size)

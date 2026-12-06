@@ -25,6 +25,7 @@ const Player = preload("res://scripts/player.gd")
 const Disasters = preload("res://scripts/disasters.gd")
 const Traffic = preload("res://scripts/traffic.gd")
 const Blimps = preload("res://scripts/blimps.gd")
+const GroundTargets = preload("res://scripts/ground_targets.gd")
 
 const PATH := "user://settings.cfg"
 const SKIES := ["cycle", "day", "night"]
@@ -49,6 +50,7 @@ const DEFAULTS := {
 	"random_disasters": true,
 	"traffic": true,
 	"blimps": true,
+	"ground_targets": true,
 	"event_distance": 15,
 }
 const EVENT_DISTANCES := [5, 15, 30, 50]
@@ -113,4 +115,5 @@ static func apply(values: Dictionary, forest: Node) -> void:
 	Disasters.random_events = bool(values["random_disasters"])
 	Traffic.enabled = bool(values["traffic"])
 	Blimps.enabled = bool(values["blimps"])
+	GroundTargets.enabled = bool(values["ground_targets"])
 	Disasters.event_distance = float(int(values["event_distance"])) * 1000.0

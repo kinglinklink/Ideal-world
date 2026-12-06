@@ -26,6 +26,7 @@ var _places: Array = []        # [Vector2, name]
 var _towns: Array = []         # [Vector2, name]
 var _range := NEAR_RANGE
 var fleet: Node = null          # fleet.gd: its vehicles are marked
+var ground_targets: Node = null # ground_targets.gd: its sites are marked
 var waypoint := Vector2.ZERO    # map x and z, set on the full map (world_map.gd)
 var has_waypoint := false
 const WAYPOINT := Color(1.0, 0.3, 0.35)
@@ -89,6 +90,21 @@ func vehicle_spots() -> Array:
 		var at := Origin.to_map(pair[0])
 		spots.append([Vector2(at.x, at.z), str(pair[1])])
 	return spots
+
+
+## Ground target sites with something left standing: map x and z.
+func target_sites() -> Array:
+	if ground_targets == null:
+		return []
+	return ground_targets.site_spots()
+
+
+## A ground target site's mark: a small red cross in a ring.
+func draw_target_site(canvas: CanvasItem, spot: Vector2, scale := 1.0) -> void:
+	var red := Color(1.0, 0.3, 0.25)
+	canvas.draw_arc(spot, 5.0 * scale, 0.0, TAU, 16, red, 1.5 * scale)
+	canvas.draw_line(spot + Vector2(-3.5, -3.5) * scale, spot + Vector2(3.5, 3.5) * scale, red, 1.5 * scale)
+	canvas.draw_line(spot + Vector2(-3.5, 3.5) * scale, spot + Vector2(3.5, -3.5) * scale, red, 1.5 * scale)
 
 
 ## Metres and compass bearing (0 north, 90 east) from the player to the
@@ -165,6 +181,13 @@ func _draw() -> void:
 			draw_circle(spot, 3.0, PLACE)
 			draw_string(font, spot + Vector2(5.0, 4.0), str(place[1]), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 10,
 					Color(1.0, 0.92, 0.6, 0.9))
+
+	# Ground target sites: red crosses in rings.
+	for item in target_sites():
+		var site_at: Vector2 = item
+		var site_spot := _to_map(site_at.x, site_at.y, centre, pixels_per_metre)
+		if Rect2(Vector2.ZERO, extent).has_point(site_spot):
+			draw_target_site(self, site_spot)
 
 	# Fleet vehicles: small green squares.
 	for item in vehicle_spots():

@@ -6,6 +6,36 @@ Ideal World is a single-player 3D physics sandbox built in Godot 4. Build machin
 
 Early development. **Milestone 1: Build mode** is mostly in place, and **Milestone 2: Spawn** has its first basic version.
 
+### New in Build 40
+
+- **B-1B Lancer** in the saves folder: a full-size swing-wing bomber, about 45 m long and 42 m across with its wings spread (26 m swept), about 126 t loaded, in grey cobalt-titanium alloy. A long pointed nose with the cockpit hump, a slim body blended into the fixed wing gloves, four engines in two pairs under the gloves, a tall swept fin with the all-moving tailplanes low on it, and three weapons bays in a row under the body.
+  - **Swing wings**: **LB** (or V) swings them from about 15° back to about 67° and forward again, in about 5 s. Past 320 m/s they stay swept whatever LB says, as the real one's would. Swept, the inner flaps tuck in under the gloves.
+  - **Thrust vectoring**: all four nozzles swivel up and down for pitch, and the left pair against the right for roll, 18° either way. With the afterburners lit they also tip a little so the push goes through the centre of mass, so cutting them at twice the speed of sound doesn't drop the nose.
+  - **Afterburners on the left trigger** (or Shift), once the right trigger is all the way in: up to 4 MN an engine on top of 300 kN dry, never pushing it along harder than 3 g. About **745 m/s** (Mach 2.2) 1 km up, where the drag holds it; about 11 km up, where the air is thin, it reaches **1,200 m/s**, where the afterburners ease off.
+  - **Four guided bombs** (500 m blast, about 7.5 t each) in the two forward bays. Each has its own seeker looking for ground targets and steers itself down onto a vehicle once it is let go; bombs let go together split the vehicles between them. **Y** (or 1) drops the next one, **X** (or 2) all that are loaded. The bay doors open first and close behind them, and fresh bombs hang 4 s later. Only from 800 m or more above the ground, where the blast can't reach the bomber. In the test, one bomb let go 1.5 km up and 6 km short of a site wiped out its four vehicles (a 500 m blast needn't land close: it came down 130 m from the middle); the next four, let go together, split over a second site and wiped that out too.
+  - **Four air-to-air missiles** in the aft bay, homing on air targets as the J-27's do: **RB** (or R) lets all four go at once, split over the blimps ahead, and they reload 3 s later. In the test, one salvo brought down four blimps 0.7 to 2.1 km away.
+  - **Two radars** in the nose, drawing both lock boxes on the screen: one for air targets (red, 6 km, 30° either way) and one for ground targets (orange, 12 km, 60°).
+  - Gear up by itself past 50 m and down below 35 m (D-pad up or G by hand), flaps that droop with the gear down below 150 m/s, an air brake, and a boarding ladder on the left beside the pilot, who sits front left as in the real one. Hold the right trigger on the runway and pull back from about 85 m/s: it lifts off at about 95 m/s.
+- **Ground targets**: armoured vehicles at up to three sites round you, 2 to 5 km away, on open dry ground clear of the towns and airfields. Tanks (3,000 HP), armoured carriers (1,800), missile launchers (1,500) and supply trucks (900), four to six at a site, drive slowly about it. Guns and blasts wear them down; at nothing one blows up and burns out as a blackened wreck. A wiped-out site is cleared away a minute and a half later and a new one comes a minute after it was wiped out. A red cross in a ring marks each site on the mini map and the full map. Switch them off in Settings (World).
+- **Seeker: Looks for** air targets or ground targets. Set to ground targets, it locks the armoured vehicles, and steers a bomb (or anything) onto them as it does a missile onto a blimp.
+- **Both lock boxes at once**: a build with seekers for both kinds of target shows both, the ground radar's in orange with its own status line (GROUND SEEKER) and a count of the bombs homing.
+- New blimps are put straight where they appear, instead of joining the world at its middle for a moment and sweeping through whatever is there.
+
+#### B-1B controls
+
+| Controller | Keyboard | |
+| --- | --- | --- |
+| Left stick | W S A D | Pitch and roll (and nose-wheel steering, slowly, on the ground) |
+| D-pad left / right | Z X | Yaw |
+| RT | K (full), M (cruise) | Throttle, 300 kN an engine |
+| LT | Shift | Afterburners, once the right trigger is all the way in (up to 4 MN an engine) |
+| LB | V | Wings back or forward (they stay back past 320 m/s) |
+| Y | 1 | One guided bomb, the front bay first (800 m or more above the ground) |
+| X | 2 | Every loaded bomb at once |
+| RB | R | In the air: all four air-to-air missiles at once. On the ground: reverse thrust (also N) |
+| D-pad down | Q | Air brake |
+| D-pad up | G | Gear up or down by hand (it also goes by itself) |
+
 ### New in Build 39
 
 - **Faster with big builds.** The work done every physics step (240 a second) is about half what it was, so the J-27, SR-71 and F-14 no longer hold the frame rate down as they did. Measured per physics step, flying, on the same machine:
@@ -553,6 +583,7 @@ One grid cell is a 0.25 meter cube. Sizes and positions are stored as whole mult
 | `scripts/fuel.gd` | Fuel stations, pumps and prices |
 | `scripts/damage_fx.gd` | Smoke, scorch, fuel-tank fires and coughing engines |
 | `scripts/failure_log.gd` | Notes of every break, crash and jam, and the log window (L) |
+| `scripts/blimps.gd`, `ground_targets.gd`, `targeting_hud.gd`, `fire_fx.gd` | Blimps, and the armoured vehicles at the ground target sites; the lock boxes on the screen; the fireballs, fire and smoke they go up in |
 | `scripts/boats.gd`, `ice.gd`, `flowers.gd` | Docks and summer boats, winter ice, spring flowers |
 | `scripts/volcano.gd` | The volcano's cone, crater and lava lake |
 | `scripts/assembly_menu.gd` | The sub-assemblies menu (7) |
@@ -564,11 +595,13 @@ One grid cell is a 0.25 meter cube. Sizes and positions are stored as whole mult
 | `shaders/part.gdshader`, `part_tint.gdshader`, `part_shine.gdshader` | Building parts: textures laid on in metres, and see-through glass |
 | `tools/smoke_test.gd`, `disaster_test.gd`, `race_test.gd`, `stand_test.gd`, ... | Headless tests: `godot --headless --path . -s tools/smoke_test.gd`; `tools/load_all.gd` loads every script to catch errors |
 | `tools/shot.gd`, `model_shot.gd`, `material_shot.gd`, `moon_shot.gd` | Screenshots with a real renderer, for checking looks |
-| `tools/build_kit.py`, `make_f14.py`, `make_b2.py`, `make_sr71.py`, `make_j27.py`, `make_plane.py` | Write builds from code: the F-14 (`python3 tools/make_f14.py "saves/F-14 Tomcat.json"`), its Mark 2 (`python3 tools/make_f14.py "saves/F-14 Tomcat Mark 2.json" --mk2`), the B-2 (`python3 tools/make_b2.py "saves/B-2 Spirit.json"`), the SR-71 (`python3 tools/make_sr71.py "saves/SR-71 Blackbird.json"`), the J-27 (`python3 tools/make_j27.py "saves/J-27.json"`) and the big delta plane |
+| `tools/build_kit.py`, `make_f14.py`, `make_b2.py`, `make_sr71.py`, `make_j27.py`, `make_b1.py`, `make_plane.py` | Write builds from code: the F-14 (`python3 tools/make_f14.py "saves/F-14 Tomcat.json"`), its Mark 2 (`python3 tools/make_f14.py "saves/F-14 Tomcat Mark 2.json" --mk2`), the B-2 (`python3 tools/make_b2.py "saves/B-2 Spirit.json"`), the SR-71 (`python3 tools/make_sr71.py "saves/SR-71 Blackbird.json"`), the J-27 (`python3 tools/make_j27.py "saves/J-27.json"`), the B-1B (`python3 tools/make_b1.py "saves/B-1B Lancer.json"`) and the big delta plane |
 | `tools/build_shot.gd` | Pictures of a build file from six sides (add `lit` for its lights on) |
 | `tools/shape_shot.gd` | Checks each curved shape's volume against the part table and pictures them |
 | `tools/ladder_test.gd` | Climbs ladders on the pad, spawned and on a fleet vehicle: up with the stick and with A, hanging, climbing down and pushing off |
 | `tools/sr71_test.gd` | Flight test of the SR-71 (ground, takeoff, air, missile, fast, reload, ladder, gear, and camera: the first-person view from the camera part) |
+| `tools/b1_test.gd` | Flight test of the B-1B (ground, takeoff, air, fast: flat out with the afterburners; bomb: guided bombs on a ground target site; homing: missiles on four blimps; gear, ladder) |
+| `tools/ground_target_test.gd` | The ground target sites: where they come up, the vehicles driving about, seekers locking them, guns and a blast wearing them down, a new site after one is wiped out |
 | `tools/j27_test.gd` | Flight test of the J-27 (ground, takeoff, air, hyper: cobra, flip, tight loop and rolls; fast: to the top speed along the longest run in the world; missile, gear, ladder, camera) |
 | `tools/f14_test.gd`, `b2_test.gd`, `plane_test.gd`, `pad_test.gd` | Flight tests of the F-14 and its Mark 2 (ground, takeoff, air, missile, fast, reload, ladder; barrage and dud for the Mark 2's weapons and arming; gear, the gear going up and down by itself over the lake), the B-2 (ground, takeoff, air, bomb, low, ladder, and handling: hands off between stick inputs, with the sideslip and rates; prints tick times) and the delta plane, and the controller test |
 | `tools/runway_test.gd` | To runway: from build mode, seated, again for the next runway, and rolling down it |
