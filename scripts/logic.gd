@@ -1495,6 +1495,22 @@ static func _line(image: Image, a: Vector2i, b: Vector2i, color: Color) -> void:
 ## build's seekers look for (air first, then ground): from a seeker still on
 ## board (a radar before one on a payload), what it has locked, everything
 ## else in its sight, and what the seekers already let go are chasing.
+## Where this build's homing missiles after air target `id` are (world
+## points): the enemy jets break away from them.
+func chasing(id: int) -> Array:
+	var points: Array = []
+	if spawner == null or not bool(spawner.spawned):
+		return points
+	for item in _seekers:
+		var seeker: Dictionary = item
+		if not bool(seeker["dropped"]) or bool(seeker["ground"]) or int(seeker["target"]) != id:
+			continue
+		var frame: Array = spawner.part_frame(int(seeker["uid"]))
+		if not frame.is_empty():
+			points.append((frame[0] as Transform3D).origin)
+	return points
+
+
 func seeker_views() -> Array:
 	var views: Array = []
 	if spawner == null or not bool(spawner.spawned) or int(spawner.occupied_seat) == 0 or _seekers.is_empty():

@@ -27,6 +27,7 @@ var _towns: Array = []         # [Vector2, name]
 var _range := NEAR_RANGE
 var fleet: Node = null          # fleet.gd: its vehicles are marked
 var ground_targets: Node = null # ground_targets.gd: its sites are marked
+var enemy_jets: Node = null    # enemy_jets.gd: each jet is marked
 var waypoint := Vector2.ZERO    # map x and z, set on the full map (world_map.gd)
 var has_waypoint := false
 const WAYPOINT := Color(1.0, 0.3, 0.35)
@@ -188,6 +189,21 @@ func _draw() -> void:
 		var site_spot := _to_map(site_at.x, site_at.y, centre, pixels_per_metre)
 		if Rect2(Vector2.ZERO, extent).has_point(site_spot):
 			draw_target_site(self, site_spot)
+
+	# Enemy jets: red arrowheads the way they fly.
+	if enemy_jets != null:
+		for item in enemy_jets.air_targets():
+			var jet: Dictionary = item
+			var jet_at := Origin.to_map(jet["position"])
+			var jet_spot := _to_map(jet_at.x, jet_at.z, centre, pixels_per_metre)
+			if not Rect2(Vector2.ZERO, extent).has_point(jet_spot):
+				continue
+			var way := Vector2((jet["velocity"] as Vector3).x, (jet["velocity"] as Vector3).z).normalized()
+			if way.length_squared() < 0.5:
+				way = Vector2(0.0, -1.0)
+			var beside := Vector2(-way.y, way.x)
+			draw_colored_polygon(PackedVector2Array([jet_spot + way * 7.0, jet_spot - way * 4.0 + beside * 4.5,
+					jet_spot - way * 4.0 - beside * 4.5]), Color(1.0, 0.25, 0.2))
 
 	# Fleet vehicles: small green squares.
 	for item in vehicle_spots():

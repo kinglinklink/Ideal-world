@@ -26,6 +26,8 @@ const Disasters = preload("res://scripts/disasters.gd")
 const Traffic = preload("res://scripts/traffic.gd")
 const Blimps = preload("res://scripts/blimps.gd")
 const GroundTargets = preload("res://scripts/ground_targets.gd")
+const EnemyJets = preload("res://scripts/enemy_jets.gd")
+const EnemyFire = preload("res://scripts/enemy_fire.gd")
 
 const PATH := "user://settings.cfg"
 const SKIES := ["cycle", "day", "night"]
@@ -51,6 +53,8 @@ const DEFAULTS := {
 	"traffic": true,
 	"blimps": true,
 	"ground_targets": true,
+	"enemy_jets": true,
+	"enemy_fire": true,
 	"event_distance": 15,
 }
 const EVENT_DISTANCES := [5, 15, 30, 50]
@@ -116,4 +120,12 @@ static func apply(values: Dictionary, forest: Node) -> void:
 	Traffic.enabled = bool(values["traffic"])
 	Blimps.enabled = bool(values["blimps"])
 	GroundTargets.enabled = bool(values["ground_targets"])
+	EnemyJets.enabled = bool(values["enemy_jets"])
+	EnemyFire.enabled = bool(values["enemy_fire"])
+	# Scripted runs (the tests and screenshot plans in tools/) start with the
+	# enemies off, so nothing shoots at the builds they fly; a test that wants
+	# them turns them on.
+	if Engine.get_main_loop() != null and Engine.get_main_loop().get_script() != null:
+		EnemyJets.enabled = false
+		EnemyFire.enabled = false
 	Disasters.event_distance = float(int(values["event_distance"])) * 1000.0

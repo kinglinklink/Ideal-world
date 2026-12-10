@@ -219,6 +219,8 @@ func _build() -> void:
 	_check(world, "traffic", "Traffic: cars on the highways and planes between the airports")
 	_check(world, "blimps", "Blimps: targets cruising about the sky, with health to shoot down")
 	_check(world, "ground_targets", "Ground targets: armoured vehicles at a few sites round you, with health to bomb")
+	_check(world, "enemy_jets", "Enemy jets: MiG-29s and Su-47s that dogfight you when you fly")
+	_check(world, "enemy_fire", "Enemies fire back: jets, SAM sites, tanks and armoured carriers shoot at you")
 	var events_row := _row(world, "Event distance")
 	_events = OptionButton.new()
 	_events.focus_mode = Control.FOCUS_NONE

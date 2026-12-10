@@ -74,6 +74,7 @@ var _weather_panel: RefCounted  # weather_panel.gd
 var _panel_timer := 0.0
 var _races: Node               # races.gd: races, cargo runs and the people who offer them
 var _recent_hurt := 0.0         # health lost in the last second or so, for the crash replay
+var _enemy_fire: Node = null    # enemy_fire.gd: what the enemies shoot at you
 const CRASH_REPLAY_HURT := 35.0 # lose this much in a moment while riding and the replay plays
 const START_HEADING := PI
 const Profile = preload("res://scripts/profile.gd")
@@ -86,6 +87,9 @@ const Boats = preload("res://scripts/boats.gd")
 const Blimps = preload("res://scripts/blimps.gd")
 const GroundTargets = preload("res://scripts/ground_targets.gd")
 const TargetingHud = preload("res://scripts/targeting_hud.gd")
+const EnemyFire = preload("res://scripts/enemy_fire.gd")
+const EnemyJets = preload("res://scripts/enemy_jets.gd")
+const ThreatHud = preload("res://scripts/threat_hud.gd")
 const Ice = preload("res://scripts/ice.gd")
 const Flowers = preload("res://scripts/flowers.gd")
 const DamageFx = preload("res://scripts/damage_fx.gd")
@@ -341,6 +345,27 @@ func _ready() -> void:
 	ground_targets.setup()
 	combat.structures.append(ground_targets)
 	hud.minimap().ground_targets = ground_targets
+	# Enemy jets, and the rounds and missiles they and the ground sites fire.
+	var enemy_fire: Node3D = EnemyFire.new()
+	enemy_fire.name = "EnemyFire"
+	add_child(enemy_fire)
+	enemy_fire.terrain = terrain
+	enemy_fire.player = player
+	enemy_fire.setup()
+	_enemy_fire = enemy_fire
+	ground_targets.fire = enemy_fire
+	var enemy_jets: Node = EnemyJets.new()
+	enemy_jets.name = "EnemyJets"
+	add_child(enemy_jets)
+	enemy_jets.terrain = terrain
+	enemy_jets.player = player
+	enemy_jets.fire = enemy_fire
+	enemy_jets.setup()
+	combat.structures.append(enemy_jets)
+	hud.minimap().enemy_jets = enemy_jets
+	ground_targets.site_wiped.connect(enemy_jets.alert)
+	enemy_jets.news.connect(func(text: String, subtitle: String) -> void:
+		_game_hud.announce(text, subtitle, 3.0, Color(1.0, 0.45, 0.3)))
 	var ice: Node3D = Ice.new()
 	ice.name = "Ice"
 	add_child(ice)
@@ -379,6 +404,13 @@ func _ready() -> void:
 	add_child(targeting)
 	camera_tool.screens.append(targeting)
 	_replay.screens.append(targeting)
+	var threats: CanvasLayer = ThreatHud.new()
+	threats.name = "ThreatHud"
+	threats.fire = _enemy_fire
+	threats.player = player
+	add_child(threats)
+	camera_tool.screens.append(threats)
+	_replay.screens.append(threats)
 
 	# The Inspector (8), the performance overlay (F3) and the test stand.
 	var inspector: Node = Inspector.new()
@@ -633,6 +665,10 @@ func _respawn() -> void:
 		_shift_world(-Origin.offset)
 	_controller.respawn(Origin.to_world(_start), START_HEADING)
 	_player.heal_full()
+	# The enemies stop coming after you, and what they fired is gone.
+	get_tree().call_group("enemy_jets", "calm")
+	if _enemy_fire != null:
+		_enemy_fire.clear()
 
 
 ## Dying: whatever race was on is lost, the replay shows how it happened,
@@ -649,6 +685,8 @@ func _on_player_died(cause: String) -> void:
 ## A big crash you live through plays the replay too.
 func _on_hurt(amount: float) -> void:
 	_game_hud.flash_hurt(amount)
+	if not str(_player.last_hurt_cause) in ["a crash", "too many g"]:
+		return   # shot or blown up: not a crash
 	_recent_hurt += amount
 	if _recent_hurt >= CRASH_REPLAY_HURT and not _player.dead and bool(_player.seated) and not _replay.active:
 		_recent_hurt = 0.0
