@@ -1,0 +1,2507 @@
+{
+ "block_size_m": 0.25,
+ "format": "ideal-world-build",
+ "name": "traffic pickup",
+ "parts": [
+  {
+   "type": "wheel",
+   "material": "rubber",
+   "color": "#141414",
+   "pos": [
+    35.8,
+    1.56,
+    36.72
+   ],
+   "size": [
+    1.04,
+    3.12,
+    3.12
+   ],
+   "x_axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "settings": {
+    "free_spinning": false
+   }
+  },
+  {
+   "type": "motor",
+   "material": "steel",
+   "color": "#8a8f97",
+   "pos": [
+    35.8,
+    1.56,
+    37.5
+   ],
+   "size": [
+    0.8,
+    0.52,
+    0.8
+   ],
+   "x_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "z_axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "settings": {
+    "max_torque": 3200.0,
+    "max_speed": 1273,
+    "acceleration": 100000.0,
+    "when_idle": "Spin freely",
+    "speed_input": "Torque (a throttle)"
+   },
+   "links": {
+    "speed": {
+     "part": 71,
+     "output": "result"
+    },
+    "brake": {
+     "part": 75,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "block",
+   "material": "steel",
+   "color": "#8a8f97",
+   "pos": [
+    35.8,
+    2.34,
+    37.9
+   ],
+   "size": [
+    0.72,
+    2.52,
+    0.28
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "steel",
+   "color": "#8a8f97",
+   "pos": [
+    35.8,
+    3.52,
+    37.26
+   ],
+   "size": [
+    0.72,
+    0.16,
+    1.56
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "spring",
+   "material": "steel",
+   "color": "#8a8f97",
+   "pos": [
+    35.8,
+    3.68,
+    36.72
+   ],
+   "size": [
+    0.48,
+    0.16,
+    0.48
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "rest_length": 0.59,
+    "stiffness": 60000.0,
+    "damping": 2500.0
+   }
+  },
+  {
+   "type": "block",
+   "material": "tungsten",
+   "color": "#8a8f97",
+   "pos": [
+    35.8,
+    3.84,
+    36.72
+   ],
+   "size": [
+    0.8,
+    0.16,
+    0.8
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "servo",
+   "material": "steel",
+   "color": "#8a8f97",
+   "pos": [
+    35.8,
+    4.1,
+    36.72
+   ],
+   "size": [
+    0.56,
+    0.36,
+    0.56
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "settings": {
+    "default_angle": 0.0,
+    "positive_angle": 35.0,
+    "negative_angle": -35.0,
+    "speed": 200.0,
+    "easing": 2000.0,
+    "max_torque": 30000.0,
+    "when_idle": "Return to default angle"
+   },
+   "links": {
+    "angle": {
+     "part": 77,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#1d1e22",
+   "pos": [
+    35.8,
+    4.34,
+    36.72
+   ],
+   "size": [
+    0.8,
+    0.12,
+    0.8
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "wheel",
+   "material": "rubber",
+   "color": "#141414",
+   "pos": [
+    22.4,
+    1.56,
+    36.72
+   ],
+   "size": [
+    1.04,
+    3.12,
+    3.12
+   ],
+   "x_axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "settings": {
+    "free_spinning": false
+   }
+  },
+  {
+   "type": "motor",
+   "material": "steel",
+   "color": "#8a8f97",
+   "pos": [
+    22.4,
+    1.56,
+    37.5
+   ],
+   "size": [
+    0.8,
+    0.52,
+    0.8
+   ],
+   "x_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "z_axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "settings": {
+    "max_torque": 2150.0,
+    "max_speed": 1273,
+    "acceleration": 100000.0,
+    "when_idle": "Spin freely",
+    "speed_input": "Torque (a throttle)"
+   },
+   "links": {
+    "speed": {
+     "part": 73,
+     "output": "result"
+    },
+    "brake": {
+     "part": 76,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "block",
+   "material": "steel",
+   "color": "#8a8f97",
+   "pos": [
+    22.4,
+    2.34,
+    37.9
+   ],
+   "size": [
+    0.72,
+    2.52,
+    0.28
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "steel",
+   "color": "#8a8f97",
+   "pos": [
+    22.4,
+    3.52,
+    37.26
+   ],
+   "size": [
+    0.72,
+    0.16,
+    1.56
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "spring",
+   "material": "steel",
+   "color": "#8a8f97",
+   "pos": [
+    22.4,
+    3.76,
+    36.72
+   ],
+   "size": [
+    0.48,
+    0.32,
+    0.48
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "rest_length": 0.777,
+    "stiffness": 60000.0,
+    "damping": 2800.0
+   }
+  },
+  {
+   "type": "wheel",
+   "material": "rubber",
+   "color": "#141414",
+   "pos": [
+    35.8,
+    1.56,
+    43.28
+   ],
+   "size": [
+    1.04,
+    3.12,
+    3.12
+   ],
+   "x_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "settings": {
+    "free_spinning": false
+   }
+  },
+  {
+   "type": "motor",
+   "material": "steel",
+   "color": "#8a8f97",
+   "pos": [
+    35.8,
+    1.56,
+    42.5
+   ],
+   "size": [
+    0.8,
+    0.52,
+    0.8
+   ],
+   "x_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "z_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "settings": {
+    "max_torque": 3200.0,
+    "max_speed": 1273,
+    "acceleration": 100000.0,
+    "when_idle": "Spin freely",
+    "speed_input": "Torque (a throttle)"
+   },
+   "links": {
+    "speed": {
+     "part": 72,
+     "output": "result"
+    },
+    "brake": {
+     "part": 75,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "block",
+   "material": "steel",
+   "color": "#8a8f97",
+   "pos": [
+    35.8,
+    2.34,
+    42.1
+   ],
+   "size": [
+    0.72,
+    2.52,
+    0.28
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "steel",
+   "color": "#8a8f97",
+   "pos": [
+    35.8,
+    3.52,
+    42.74
+   ],
+   "size": [
+    0.72,
+    0.16,
+    1.56
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "spring",
+   "material": "steel",
+   "color": "#8a8f97",
+   "pos": [
+    35.8,
+    3.68,
+    43.28
+   ],
+   "size": [
+    0.48,
+    0.16,
+    0.48
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "rest_length": 0.59,
+    "stiffness": 60000.0,
+    "damping": 2500.0
+   }
+  },
+  {
+   "type": "block",
+   "material": "tungsten",
+   "color": "#8a8f97",
+   "pos": [
+    35.8,
+    3.84,
+    43.28
+   ],
+   "size": [
+    0.8,
+    0.16,
+    0.8
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "servo",
+   "material": "steel",
+   "color": "#8a8f97",
+   "pos": [
+    35.8,
+    4.1,
+    43.28
+   ],
+   "size": [
+    0.56,
+    0.36,
+    0.56
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "settings": {
+    "default_angle": 0.0,
+    "positive_angle": 35.0,
+    "negative_angle": -35.0,
+    "speed": 200.0,
+    "easing": 2000.0,
+    "max_torque": 30000.0,
+    "when_idle": "Return to default angle"
+   },
+   "links": {
+    "angle": {
+     "part": 77,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#1d1e22",
+   "pos": [
+    35.8,
+    4.34,
+    43.28
+   ],
+   "size": [
+    0.8,
+    0.12,
+    0.8
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "wheel",
+   "material": "rubber",
+   "color": "#141414",
+   "pos": [
+    22.4,
+    1.56,
+    43.28
+   ],
+   "size": [
+    1.04,
+    3.12,
+    3.12
+   ],
+   "x_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "settings": {
+    "free_spinning": false
+   }
+  },
+  {
+   "type": "motor",
+   "material": "steel",
+   "color": "#8a8f97",
+   "pos": [
+    22.4,
+    1.56,
+    42.5
+   ],
+   "size": [
+    0.8,
+    0.52,
+    0.8
+   ],
+   "x_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "z_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "settings": {
+    "max_torque": 2150.0,
+    "max_speed": 1273,
+    "acceleration": 100000.0,
+    "when_idle": "Spin freely",
+    "speed_input": "Torque (a throttle)"
+   },
+   "links": {
+    "speed": {
+     "part": 74,
+     "output": "result"
+    },
+    "brake": {
+     "part": 76,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "block",
+   "material": "steel",
+   "color": "#8a8f97",
+   "pos": [
+    22.4,
+    2.34,
+    42.1
+   ],
+   "size": [
+    0.72,
+    2.52,
+    0.28
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "steel",
+   "color": "#8a8f97",
+   "pos": [
+    22.4,
+    3.52,
+    42.74
+   ],
+   "size": [
+    0.72,
+    0.16,
+    1.56
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "spring",
+   "material": "steel",
+   "color": "#8a8f97",
+   "pos": [
+    22.4,
+    3.76,
+    43.28
+   ],
+   "size": [
+    0.48,
+    0.32,
+    0.48
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "rest_length": 0.777,
+    "stiffness": 60000.0,
+    "damping": 2800.0
+   }
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#a01818",
+   "pos": [
+    29.1,
+    2.96,
+    40.0
+   ],
+   "size": [
+    9.32,
+    3.36,
+    7.84
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#a01818",
+   "pos": [
+    35.8,
+    2.96,
+    40.0
+   ],
+   "size": [
+    4.08,
+    3.36,
+    3.52
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#a01818",
+   "pos": [
+    22.4,
+    2.96,
+    40.0
+   ],
+   "size": [
+    4.08,
+    3.36,
+    3.52
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#a01818",
+   "pos": [
+    35.8,
+    4.52,
+    37.16
+   ],
+   "size": [
+    4.08,
+    0.24,
+    2.16
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#a01818",
+   "pos": [
+    22.4,
+    4.28,
+    37.16
+   ],
+   "size": [
+    4.08,
+    0.72,
+    2.16
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#a01818",
+   "pos": [
+    35.8,
+    4.0,
+    36.14
+   ],
+   "size": [
+    4.08,
+    0.8,
+    0.12
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#a01818",
+   "pos": [
+    22.4,
+    3.76,
+    36.14
+   ],
+   "size": [
+    4.08,
+    0.32,
+    0.12
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#a01818",
+   "pos": [
+    35.8,
+    4.52,
+    42.84
+   ],
+   "size": [
+    4.08,
+    0.24,
+    2.16
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#a01818",
+   "pos": [
+    22.4,
+    4.28,
+    42.84
+   ],
+   "size": [
+    4.08,
+    0.72,
+    2.16
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#a01818",
+   "pos": [
+    35.8,
+    4.0,
+    43.86
+   ],
+   "size": [
+    4.08,
+    0.8,
+    0.12
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#a01818",
+   "pos": [
+    22.4,
+    3.76,
+    43.86
+   ],
+   "size": [
+    4.08,
+    0.32,
+    0.12
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#a01818",
+   "pos": [
+    38.64,
+    2.8,
+    40.0
+   ],
+   "size": [
+    1.6,
+    2.72,
+    7.84
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#a01818",
+   "pos": [
+    19.26,
+    3.04,
+    40.0
+   ],
+   "size": [
+    2.2,
+    3.2,
+    7.84
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "wedge",
+   "material": "cobalt_titanium",
+   "color": "#a01818",
+   "pos": [
+    38.64,
+    4.4,
+    40.0
+   ],
+   "size": [
+    0.48,
+    1.6,
+    7.68
+   ],
+   "x_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "y_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    -1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "aluminum",
+   "color": "#a01818",
+   "pos": [
+    35.02,
+    4.72,
+    40.0
+   ],
+   "size": [
+    5.64,
+    0.16,
+    7.68
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "plastic",
+   "color": "#1d1e22",
+   "pos": [
+    39.72,
+    2.12,
+    40.0
+   ],
+   "size": [
+    0.56,
+    1.2,
+    7.52
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "plastic",
+   "color": "#1d1e22",
+   "pos": [
+    17.88,
+    2.12,
+    40.0
+   ],
+   "size": [
+    0.56,
+    1.2,
+    7.52
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "plastic",
+   "color": "#1d1e22",
+   "pos": [
+    39.5,
+    3.36,
+    40.0
+   ],
+   "size": [
+    0.12,
+    1.12,
+    3.2
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "glass",
+   "color": "#f4f1e6",
+   "pos": [
+    39.5,
+    3.74,
+    37.24
+   ],
+   "size": [
+    0.12,
+    0.44,
+    1.84
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "glass",
+   "color": "#b3121b",
+   "pos": [
+    18.1,
+    4.2,
+    36.76
+   ],
+   "size": [
+    0.12,
+    0.56,
+    1.04
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "plastic",
+   "color": "#1d1e22",
+   "pos": [
+    30.0,
+    4.52,
+    35.84
+   ],
+   "size": [
+    0.4,
+    0.4,
+    0.48
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "glass",
+   "color": "#f4f1e6",
+   "pos": [
+    39.5,
+    3.74,
+    42.76
+   ],
+   "size": [
+    0.12,
+    0.44,
+    1.84
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "glass",
+   "color": "#b3121b",
+   "pos": [
+    18.1,
+    4.2,
+    43.24
+   ],
+   "size": [
+    0.12,
+    0.56,
+    1.04
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "plastic",
+   "color": "#1d1e22",
+   "pos": [
+    30.0,
+    4.52,
+    44.16
+   ],
+   "size": [
+    0.4,
+    0.4,
+    0.48
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#a01818",
+   "pos": [
+    29.14,
+    4.72,
+    40.0
+   ],
+   "size": [
+    6.12,
+    0.16,
+    7.04
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "wedge",
+   "material": "cobalt_titanium",
+   "color": "#2b3540",
+   "pos": [
+    31.0,
+    6.1,
+    40.0
+   ],
+   "size": [
+    2.6,
+    2.4,
+    7.04
+   ],
+   "x_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "y_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    -1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#15181c",
+   "pos": [
+    28.1,
+    6.1,
+    40.0
+   ],
+   "size": [
+    3.4,
+    2.6,
+    6.88
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#a01818",
+   "pos": [
+    28.1,
+    7.5,
+    40.0
+   ],
+   "size": [
+    3.4,
+    0.2,
+    7.04
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "glass",
+   "color": "#2b3540",
+   "pos": [
+    28.1,
+    6.1,
+    36.52
+   ],
+   "size": [
+    3.08,
+    2.36,
+    0.08
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#a01818",
+   "pos": [
+    29.72,
+    6.1,
+    36.52
+   ],
+   "size": [
+    0.16,
+    2.6,
+    0.08
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#a01818",
+   "pos": [
+    26.48,
+    6.1,
+    36.52
+   ],
+   "size": [
+    0.16,
+    2.6,
+    0.08
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#a01818",
+   "pos": [
+    28.1,
+    7.34,
+    36.52
+   ],
+   "size": [
+    3.08,
+    0.12,
+    0.08
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#a01818",
+   "pos": [
+    28.1,
+    4.86,
+    36.52
+   ],
+   "size": [
+    3.08,
+    0.12,
+    0.08
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#a01818",
+   "pos": [
+    29.14,
+    4.72,
+    36.28
+   ],
+   "size": [
+    6.12,
+    0.16,
+    0.4
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "glass",
+   "color": "#2b3540",
+   "pos": [
+    28.1,
+    6.1,
+    43.48
+   ],
+   "size": [
+    3.08,
+    2.36,
+    0.08
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#a01818",
+   "pos": [
+    29.72,
+    6.1,
+    43.48
+   ],
+   "size": [
+    0.16,
+    2.6,
+    0.08
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#a01818",
+   "pos": [
+    26.48,
+    6.1,
+    43.48
+   ],
+   "size": [
+    0.16,
+    2.6,
+    0.08
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#a01818",
+   "pos": [
+    28.1,
+    7.34,
+    43.48
+   ],
+   "size": [
+    3.08,
+    0.12,
+    0.08
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#a01818",
+   "pos": [
+    28.1,
+    4.86,
+    43.48
+   ],
+   "size": [
+    3.08,
+    0.12,
+    0.08
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#a01818",
+   "pos": [
+    29.14,
+    4.72,
+    43.72
+   ],
+   "size": [
+    6.12,
+    0.16,
+    0.4
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "wedge",
+   "material": "cobalt_titanium",
+   "color": "#2b3540",
+   "pos": [
+    26.24,
+    6.1,
+    40.0
+   ],
+   "size": [
+    2.6,
+    0.32,
+    7.04
+   ],
+   "x_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "y_axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#1d1e22",
+   "pos": [
+    22.16,
+    4.72,
+    40.0
+   ],
+   "size": [
+    7.84,
+    0.16,
+    7.68
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#a01818",
+   "pos": [
+    22.16,
+    5.64,
+    36.2
+   ],
+   "size": [
+    7.84,
+    1.68,
+    0.24
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#a01818",
+   "pos": [
+    22.16,
+    5.64,
+    43.8
+   ],
+   "size": [
+    7.84,
+    1.68,
+    0.24
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "aluminum",
+   "color": "#a01818",
+   "pos": [
+    18.36,
+    5.64,
+    40.0
+   ],
+   "size": [
+    0.24,
+    1.68,
+    7.36
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    4.5,
+    0.25,
+    4.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Constant",
+    "value": 0.0
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    6.0,
+    0.25,
+    4.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Constant",
+    "value": 0.0
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    7.5,
+    0.25,
+    4.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Constant",
+    "value": 0.0
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    9.0,
+    0.25,
+    4.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Constant",
+    "value": 0.0
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    10.5,
+    0.25,
+    4.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Constant",
+    "value": 0.0
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    12.0,
+    0.25,
+    4.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Constant",
+    "value": 0.0
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    13.5,
+    0.25,
+    4.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Constant",
+    "value": 0.0
+   }
+  }
+ ],
+ "version": 1,
+ "pad_width_blocks": 512
+}

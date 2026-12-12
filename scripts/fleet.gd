@@ -25,6 +25,7 @@ const GAP := 6.0    # metres between the character and the near end of a new veh
 var terrain: Node3D = null    # terrain.gd
 var structures: Array = []    # what guns can damage: towns.gd, towers.gd
 var vehicles: Array = []      # {"name", "spawner", "logic", "engines", "combat", "parts", "mass"}
+var traffic: Array = []       # highway cars spawned real near you by traffic.gd: {"spawner", "combat"}
 
 
 func _ready() -> void:
@@ -201,10 +202,50 @@ func _forget_gone() -> void:
 			vehicles.remove_at(index)
 
 
-## The spawners of every vehicle in the fleet.
+## Spawns a highway car near you as a real vehicle: `frame` (traffic_cars.gd)
+## hands over its parts, placed. No logic and no engines: its driver
+## (traffic_driver.gd) works its motors. It isn't listed in the Fleet
+## window, but it is solid, breaks, smokes and moves with the world as the
+## fleet's vehicles do. Returns its spawner, or null.
+func spawn_traffic(frame: Node3D) -> Node3D:
+	var spawner: Node3D = Spawner.new()
+	spawner.name = "TrafficCar%d" % Time.get_ticks_usec()
+	add_child(spawner)
+	spawner.terrain = terrain
+	var report: Dictionary = spawner.spawn(frame)
+	if int(report.get("bodies", 1)) == 0:
+		spawner.queue_free()
+		return null
+	var combat: Node3D = Combat.new()
+	add_child(combat)
+	combat.resets_world = false
+	combat.setup(spawner)
+	combat.terrain = terrain
+	combat.structures = structures
+	traffic.append({"spawner": spawner, "combat": combat})
+	return spawner
+
+
+func despawn_traffic(spawner: Node3D) -> void:
+	for index in range(traffic.size() - 1, -1, -1):
+		var item: Dictionary = traffic[index]
+		if item["spawner"] != spawner:
+			continue
+		if is_instance_valid(spawner):
+			spawner.despawn()
+			spawner.queue_free()
+		if is_instance_valid(item["combat"]):
+			(item["combat"] as Node).queue_free()
+		traffic.remove_at(index)
+
+
+## The spawners of every vehicle in the fleet, and of the real traffic.
 func spawners() -> Array:
 	var list: Array = []
 	for item in vehicles:
+		if is_instance_valid(item["spawner"]):
+			list.append(item["spawner"])
+	for item in traffic:
 		if is_instance_valid(item["spawner"]):
 			list.append(item["spawner"])
 	return list
@@ -260,6 +301,13 @@ func _physics_process(delta: float) -> void:
 
 ## Moves every vehicle with the rest of the world when main.gd re-centres it.
 func shift_origin(shift: Vector3) -> void:
+	for item in traffic:
+		if is_instance_valid(item["spawner"]):
+			item["spawner"].shift_origin(shift)
+		if is_instance_valid(item["combat"]):
+			var traffic_combat: Node3D = item["combat"]
+			traffic_combat.position -= shift
+			traffic_combat.shift_origin(shift)
 	for item in vehicles:
 		if is_instance_valid(item["spawner"]):
 			item["spawner"].shift_origin(shift)
