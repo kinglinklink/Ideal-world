@@ -67,8 +67,11 @@ LOOP_KINDS = {"motorway", "trunk", "primary", "secondary", "tertiary", "motorway
 # The towns the loop passes, in order round the lake.
 LOOP_TOWNS = ["Polson", "Big Arm", "Elmo", "Dayton", "Rollins", "Lakeside", "Somers", "Bigfork",
               "Woods Bay", "Yellow Bay", "Finley Point"]
-LINK_START = (152.0, 40.0)     # beside the build pad's east edge
-LINK_NORTH = (152.0, -230.0)   # straight north past the hangar, toward the water
+PAD_EAST = 128.0               # the build pad's east edge
+LINK_START = (140.25, 40.0)    # its west edge on the pad's east edge: drive straight off the pad onto it
+LINK_FLAT = 40.0               # metres of the link level with the pad, beside it, with no barrier
+LINK_EASE = 260.0              # then easing into its climb over this far (crests and dips over 1.5 km)
+LINK_NORTH = (140.25, -230.0)  # straight north past the hangar, toward the water
 JUNCTION_NEAR = (-450.0, -2470.0)
 
 
@@ -417,11 +420,12 @@ def bake(coarse, detail, coarse_water, detail_water, lake, base, offset, osm_pat
             w[near] = detail.sample(detail_water.astype(np.float32), x[near], z[near], order=0) > 0.5
         return w
 
-    # The protected pad area, on each grid.
+    # The protected pad area, on each grid: the pad and the ground round it,
+    # except east of the pad, where the bridge road starts right at its edge.
     hx0, hz0, hx1, hz1 = home
     protect = {}
     for name, grid in (("coarse", coarse), ("detail", detail)):
-        protect[name] = (grid.X >= hx0) & (grid.X <= hx1) & (grid.Z >= hz0) & (grid.Z <= hz1)
+        protect[name] = (grid.X >= hx0) & (grid.X <= min(hx1, PAD_EAST)) & (grid.Z >= hz0) & (grid.Z <= hz1)
 
     highways = []
 
@@ -506,6 +510,13 @@ def bake(coarse, detail, coarse_water, detail_water, lake, base, offset, osm_pat
     pins = {k: base for k in range(3)}
     pins.update({m - 1 - k: float(road[j]) for k in range(6)})
     link_road, link_under = _profile(link, False, height, wet, lake, LINK_GRADE, link_floor, pins=pins)
+    # Flush with the pad beside it, so a car drives straight off the pad onto
+    # it, then easing into the climb.
+    flat = int(round(LINK_FLAT / link_step))
+    ease = int(round(LINK_EASE / link_step))
+    for k in range(flat + ease):
+        t = max(k - flat, 0) / float(ease)
+        link_road[k] = base + (link_road[k] - base) * t * t * (3.0 - 2.0 * t)
     link_flags = _bridge_flags(link_wet, link_road, link_under, False)
     link_flags[:6] = False
     link_flags[-4:] = False
@@ -547,7 +558,8 @@ def bake(coarse, detail, coarse_water, detail_water, lake, base, offset, osm_pat
 
     highways.append(entry("Lake loop", 4, True, loop, road, loop_step, bridges, gaps,
                           [{"at": j, "side": int(side), "half": link_half, "road": 1}], signs))
-    highways.append(entry("Wild Horse link", 2, False, link, link_road, link_step, link_bridges, [], [], link_signs))
+    highways.append(entry("Wild Horse link", 2, False, link, link_road, link_step, link_bridges, [[0, flat]], [],
+                          link_signs))
     with open(os.path.join(out_dir, "highways.json"), "w") as handle:
         json.dump({"lane": LANE, "median": MEDIAN, "shoulder": SHOULDER, "highways": highways}, handle)
 

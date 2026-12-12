@@ -1156,7 +1156,10 @@ func _build_piece(body: RigidBody3D, piece: int, centre: Vector3) -> bool:
 		mesh = PartLibrary.mesh_for_record(record)
 		shape_key = type + str(size_units)
 		if not _shapes.has(shape_key):
-			_shapes[shape_key] = PartLibrary.make_shapes(type, size_m, true)
+			var round_tyre: Shape3D = PartLibrary.wheel_shape(size_m) if type == "wheel" else null
+			_shapes[shape_key] = [round_tyre] if round_tyre != null else PartLibrary.make_shapes(type, size_m, true)
+		if type == "wheel" and PartLibrary.wheel_shape(size_m) != null:
+			shape_place = Transform3D(rot * PartLibrary.WHEEL_TURN, place.origin)
 	else:
 		# Only this piece of the machine: its model, and a shape for it.
 		var spec: Array = _piece_spec(piece, record)
@@ -1171,8 +1174,11 @@ func _build_piece(body: RigidBody3D, piece: int, centre: Vector3) -> bool:
 		shape_key = "%s %s %s" % [type, piece_name, size_units]
 		if type == "wheel" and piece_name == "top":
 			# The tyre is round, so that it rolls.
+			var round_tyre: Shape3D = PartLibrary.wheel_shape(size_m)
 			if not _shapes.has(shape_key):
-				_shapes[shape_key] = PartLibrary.make_shape(type, size_m, true)
+				_shapes[shape_key] = round_tyre if round_tyre != null else PartLibrary.make_shape(type, size_m, true)
+			if round_tyre != null:
+				shape_place = Transform3D(rot * PartLibrary.WHEEL_TURN, place.origin)
 		else:
 			if not _shapes.has(shape_key):
 				var trim: Vector3 = spec[3]
@@ -2051,9 +2057,21 @@ func _run_turners(delta: float) -> void:
 				command -= 1.0
 			command = clampf(command, -1.0, 1.0)
 			var max_torque: float = float(props.get("max_torque", 100.0))
-			if command == 0.0 and str(props.get("when_idle", "Hold still")) == "Spin freely":
+			# Brake, 0 to 1: the shaft is held still with that share of the
+			# max torque, whatever else it is told (a hub motor's brake).
+			var braking: float = clampf(_input_value(links, "brake", 0.0), 0.0, 1.0)
+			if braking > 0.0:
+				turner["rate"] = 0.0
+				_set_turner_motor(turner, true, 0.0, max_torque * braking)
+			elif command == 0.0 and str(props.get("when_idle", "Hold still")) == "Spin freely":
 				turner["rate"] = spin   # so it picks up smoothly from whatever speed it has coasted to
 				_set_turner_motor(turner, false, 0.0, max_torque)
+			elif str(props.get("speed_input", "Target speed")) == "Torque (a throttle)":
+				# Speed as a throttle: that share of the max torque, toward max
+				# speed one way or the other. Short of max speed it pushes with
+				# just that torque, however fast the shaft is turning.
+				turner["rate"] = spin
+				_set_turner_motor(turner, true, signf(command) * top_spin, max_torque * absf(command))
 			else:
 				rate = move_toward(rate, command * top_spin, ramp * delta)
 				turner["rate"] = rate
@@ -2172,6 +2190,8 @@ func _set_turner_motor(turner: Dictionary, on: bool, wanted_spin: float, max_tor
 	if on != motor_on:
 		joint.set_flag(HingeJoint3D.FLAG_ENABLE_MOTOR, on)
 		turner["motor_on"] = on
+		if on:
+			asked = INF   # the joint still holds the speed it was last told while off: tell it again
 	if not on:
 		turner["asked"] = 0.0
 		return

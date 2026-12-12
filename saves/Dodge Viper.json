@@ -1,0 +1,8852 @@
+{
+ "block_size_m": 0.25,
+ "format": "ideal-world-build",
+ "name": "Dodge Viper",
+ "parts": [
+  {
+   "type": "wheel",
+   "material": "rubber",
+   "color": "#141414",
+   "pos": [
+    466.08,
+    1.32,
+    76.8
+   ],
+   "size": [
+    1.2,
+    2.64,
+    2.64
+   ],
+   "x_axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "settings": {
+    "free_spinning": false
+   }
+  },
+  {
+   "type": "motor",
+   "material": "steel",
+   "color": "#8a8f97",
+   "pos": [
+    466.08,
+    1.32,
+    77.64
+   ],
+   "size": [
+    0.8,
+    0.48,
+    0.8
+   ],
+   "x_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "z_axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "settings": {
+    "max_torque": 1400.0,
+    "max_speed": 3328,
+    "acceleration": 100000.0,
+    "when_idle": "Spin freely",
+    "speed_input": "Torque (a throttle)"
+   },
+   "links": {
+    "speed": {
+     "part": 188,
+     "output": "result"
+    },
+    "brake": {
+     "part": 220,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "block",
+   "material": "steel",
+   "color": "#8a8f97",
+   "pos": [
+    466.08,
+    1.88,
+    78.02
+   ],
+   "size": [
+    0.72,
+    2.0,
+    0.28
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "steel",
+   "color": "#8a8f97",
+   "pos": [
+    466.08,
+    2.8,
+    77.36
+   ],
+   "size": [
+    0.72,
+    0.16,
+    1.6
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "spring",
+   "material": "steel",
+   "color": "#8a8f97",
+   "pos": [
+    466.08,
+    2.98,
+    76.8
+   ],
+   "size": [
+    0.48,
+    0.2,
+    0.48
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "rest_length": 0.338,
+    "stiffness": 80000.0,
+    "damping": 2500.0
+   }
+  },
+  {
+   "type": "block",
+   "material": "tungsten",
+   "color": "#8a8f97",
+   "pos": [
+    466.08,
+    3.18,
+    76.8
+   ],
+   "size": [
+    0.8,
+    0.2,
+    0.8
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "servo",
+   "material": "steel",
+   "color": "#8a8f97",
+   "pos": [
+    466.08,
+    3.48,
+    76.8
+   ],
+   "size": [
+    0.56,
+    0.4,
+    0.56
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "settings": {
+    "default_angle": 0.0,
+    "positive_angle": 30.0,
+    "negative_angle": -30.0,
+    "speed": 240.0,
+    "easing": 3000.0,
+    "max_torque": 30000.0,
+    "when_idle": "Return to default angle"
+   },
+   "links": {
+    "angle": {
+     "part": 234,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#1b1c20",
+   "pos": [
+    466.08,
+    3.72,
+    76.8
+   ],
+   "size": [
+    0.8,
+    0.08,
+    0.8
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#1d3f9e",
+   "pos": [
+    466.08,
+    3.36,
+    78.06
+   ],
+   "size": [
+    0.96,
+    0.16,
+    0.36
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "wheel",
+   "material": "rubber",
+   "color": "#141414",
+   "pos": [
+    456.04,
+    1.4,
+    76.82
+   ],
+   "size": [
+    1.4,
+    2.8,
+    2.8
+   ],
+   "x_axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "settings": {
+    "free_spinning": false
+   }
+  },
+  {
+   "type": "motor",
+   "material": "steel",
+   "color": "#8a8f97",
+   "pos": [
+    456.04,
+    1.4,
+    77.76
+   ],
+   "size": [
+    0.8,
+    0.48,
+    0.8
+   ],
+   "x_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "z_axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "settings": {
+    "max_torque": 2400.0,
+    "max_speed": 3138,
+    "acceleration": 100000.0,
+    "when_idle": "Spin freely",
+    "speed_input": "Torque (a throttle)"
+   },
+   "links": {
+    "speed": {
+     "part": 201,
+     "output": "result"
+    },
+    "brake": {
+     "part": 223,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "block",
+   "material": "steel",
+   "color": "#8a8f97",
+   "pos": [
+    456.04,
+    1.96,
+    78.14
+   ],
+   "size": [
+    0.72,
+    2.16,
+    0.28
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "steel",
+   "color": "#8a8f97",
+   "pos": [
+    456.04,
+    2.96,
+    77.42
+   ],
+   "size": [
+    0.72,
+    0.16,
+    1.72
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "spring",
+   "material": "steel",
+   "color": "#8a8f97",
+   "pos": [
+    456.04,
+    3.2,
+    76.8
+   ],
+   "size": [
+    0.48,
+    0.32,
+    0.48
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "rest_length": 0.49,
+    "stiffness": 80000.0,
+    "damping": 3800.0
+   }
+  },
+  {
+   "type": "wheel",
+   "material": "rubber",
+   "color": "#141414",
+   "pos": [
+    466.08,
+    1.32,
+    83.2
+   ],
+   "size": [
+    1.2,
+    2.64,
+    2.64
+   ],
+   "x_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "settings": {
+    "free_spinning": false
+   }
+  },
+  {
+   "type": "motor",
+   "material": "steel",
+   "color": "#8a8f97",
+   "pos": [
+    466.08,
+    1.32,
+    82.36
+   ],
+   "size": [
+    0.8,
+    0.48,
+    0.8
+   ],
+   "x_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "z_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "settings": {
+    "max_torque": 1400.0,
+    "max_speed": 3328,
+    "acceleration": 100000.0,
+    "when_idle": "Spin freely",
+    "speed_input": "Torque (a throttle)"
+   },
+   "links": {
+    "speed": {
+     "part": 189,
+     "output": "result"
+    },
+    "brake": {
+     "part": 220,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "block",
+   "material": "steel",
+   "color": "#8a8f97",
+   "pos": [
+    466.08,
+    1.88,
+    81.98
+   ],
+   "size": [
+    0.72,
+    2.0,
+    0.28
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "steel",
+   "color": "#8a8f97",
+   "pos": [
+    466.08,
+    2.8,
+    82.64
+   ],
+   "size": [
+    0.72,
+    0.16,
+    1.6
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "spring",
+   "material": "steel",
+   "color": "#8a8f97",
+   "pos": [
+    466.08,
+    2.98,
+    83.2
+   ],
+   "size": [
+    0.48,
+    0.2,
+    0.48
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "rest_length": 0.338,
+    "stiffness": 80000.0,
+    "damping": 2500.0
+   }
+  },
+  {
+   "type": "block",
+   "material": "tungsten",
+   "color": "#8a8f97",
+   "pos": [
+    466.08,
+    3.18,
+    83.2
+   ],
+   "size": [
+    0.8,
+    0.2,
+    0.8
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "servo",
+   "material": "steel",
+   "color": "#8a8f97",
+   "pos": [
+    466.08,
+    3.48,
+    83.2
+   ],
+   "size": [
+    0.56,
+    0.4,
+    0.56
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "settings": {
+    "default_angle": 0.0,
+    "positive_angle": 30.0,
+    "negative_angle": -30.0,
+    "speed": 240.0,
+    "easing": 3000.0,
+    "max_torque": 30000.0,
+    "when_idle": "Return to default angle"
+   },
+   "links": {
+    "angle": {
+     "part": 234,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#1b1c20",
+   "pos": [
+    466.08,
+    3.72,
+    83.2
+   ],
+   "size": [
+    0.8,
+    0.08,
+    0.8
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#1d3f9e",
+   "pos": [
+    466.08,
+    3.36,
+    81.94
+   ],
+   "size": [
+    0.96,
+    0.16,
+    0.36
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "wheel",
+   "material": "rubber",
+   "color": "#141414",
+   "pos": [
+    456.04,
+    1.4,
+    83.18
+   ],
+   "size": [
+    1.4,
+    2.8,
+    2.8
+   ],
+   "x_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "settings": {
+    "free_spinning": false
+   }
+  },
+  {
+   "type": "motor",
+   "material": "steel",
+   "color": "#8a8f97",
+   "pos": [
+    456.04,
+    1.4,
+    82.24
+   ],
+   "size": [
+    0.8,
+    0.48,
+    0.8
+   ],
+   "x_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "z_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "settings": {
+    "max_torque": 2400.0,
+    "max_speed": 3138,
+    "acceleration": 100000.0,
+    "when_idle": "Spin freely",
+    "speed_input": "Torque (a throttle)"
+   },
+   "links": {
+    "speed": {
+     "part": 202,
+     "output": "result"
+    },
+    "brake": {
+     "part": 223,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "block",
+   "material": "steel",
+   "color": "#8a8f97",
+   "pos": [
+    456.04,
+    1.96,
+    81.86
+   ],
+   "size": [
+    0.72,
+    2.16,
+    0.28
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "steel",
+   "color": "#8a8f97",
+   "pos": [
+    456.04,
+    2.96,
+    82.58
+   ],
+   "size": [
+    0.72,
+    0.16,
+    1.72
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "spring",
+   "material": "steel",
+   "color": "#8a8f97",
+   "pos": [
+    456.04,
+    3.2,
+    83.2
+   ],
+   "size": [
+    0.48,
+    0.32,
+    0.48
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "rest_length": 0.49,
+    "stiffness": 80000.0,
+    "damping": 3800.0
+   }
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#1d3f9e",
+   "pos": [
+    468.78,
+    1.16,
+    78.18
+   ],
+   "size": [
+    2.04,
+    0.88,
+    1.96
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#1d3f9e",
+   "pos": [
+    468.78,
+    1.16,
+    81.62
+   ],
+   "size": [
+    2.04,
+    0.88,
+    2.36
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#1d3f9e",
+   "pos": [
+    468.16,
+    1.16,
+    79.8
+   ],
+   "size": [
+    0.8,
+    0.88,
+    1.28
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#1d3f9e",
+   "pos": [
+    469.54,
+    1.16,
+    79.8
+   ],
+   "size": [
+    0.52,
+    0.88,
+    1.28
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#1d3f9e",
+   "pos": [
+    468.92,
+    1.52,
+    79.8
+   ],
+   "size": [
+    0.72,
+    0.16,
+    1.28
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#0c0d10",
+   "pos": [
+    469.82,
+    1.16,
+    80.0
+   ],
+   "size": [
+    0.04,
+    0.56,
+    3.6
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "wedge",
+   "material": "cobalt_titanium",
+   "color": "#1d3f9e",
+   "pos": [
+    468.88,
+    2.0,
+    80.0
+   ],
+   "size": [
+    0.8,
+    2.24,
+    5.6
+   ],
+   "x_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "y_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    -1.0
+   ]
+  },
+  {
+   "type": "convex_curve",
+   "material": "cobalt_titanium",
+   "color": "#1d3f9e",
+   "pos": [
+    469.3,
+    1.16,
+    76.7
+   ],
+   "size": [
+    1.0,
+    1.0,
+    0.88
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "z_axis": [
+    0.0,
+    1.0,
+    0.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#1d3f9e",
+   "pos": [
+    468.28,
+    1.16,
+    76.7
+   ],
+   "size": [
+    1.04,
+    0.88,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "wedge",
+   "material": "cobalt_titanium",
+   "color": "#1d3f9e",
+   "pos": [
+    468.52,
+    2.4,
+    77.22
+   ],
+   "size": [
+    1.6,
+    1.52,
+    2.04
+   ],
+   "x_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "y_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    -1.0
+   ]
+  },
+  {
+   "type": "wedge",
+   "material": "cobalt_titanium",
+   "color": "#f1f3f6",
+   "pos": [
+    468.88,
+    2.04,
+    79.34
+   ],
+   "size": [
+    0.8,
+    2.24,
+    0.92
+   ],
+   "x_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "y_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    -1.0
+   ]
+  },
+  {
+   "type": "light_panel",
+   "material": "plastic",
+   "color": "#f4f1e6",
+   "pos": [
+    469.3,
+    1.74,
+    76.78
+   ],
+   "size": [
+    0.76,
+    0.04,
+    0.28
+   ],
+   "x_axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "y_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "settings": {
+    "color": "#fff6e0",
+    "brightness": 2.0
+   }
+  },
+  {
+   "type": "convex_curve",
+   "material": "cobalt_titanium",
+   "color": "#1d3f9e",
+   "pos": [
+    469.3,
+    1.16,
+    83.3
+   ],
+   "size": [
+    1.0,
+    1.0,
+    0.88
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "z_axis": [
+    0.0,
+    -1.0,
+    0.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#1d3f9e",
+   "pos": [
+    468.28,
+    1.16,
+    83.3
+   ],
+   "size": [
+    1.04,
+    0.88,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "wedge",
+   "material": "cobalt_titanium",
+   "color": "#1d3f9e",
+   "pos": [
+    468.52,
+    2.4,
+    82.78
+   ],
+   "size": [
+    1.6,
+    1.52,
+    2.04
+   ],
+   "x_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "y_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    -1.0
+   ]
+  },
+  {
+   "type": "wedge",
+   "material": "cobalt_titanium",
+   "color": "#f1f3f6",
+   "pos": [
+    468.88,
+    2.04,
+    80.66
+   ],
+   "size": [
+    0.8,
+    2.24,
+    0.92
+   ],
+   "x_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "y_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    -1.0
+   ]
+  },
+  {
+   "type": "light_panel",
+   "material": "plastic",
+   "color": "#f4f1e6",
+   "pos": [
+    469.3,
+    1.74,
+    83.22
+   ],
+   "size": [
+    0.76,
+    0.04,
+    0.28
+   ],
+   "x_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "y_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "settings": {
+    "color": "#fff6e0",
+    "brightness": 2.0
+   }
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#1d3f9e",
+   "pos": [
+    464.98,
+    1.6,
+    80.0
+   ],
+   "size": [
+    5.56,
+    1.6,
+    3.52
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "wedge",
+   "material": "cobalt_titanium",
+   "color": "#1d3f9e",
+   "pos": [
+    464.98,
+    2.92,
+    80.0
+   ],
+   "size": [
+    1.04,
+    5.56,
+    3.52
+   ],
+   "x_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "y_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    -1.0
+   ]
+  },
+  {
+   "type": "wedge",
+   "material": "cobalt_titanium",
+   "color": "#f1f3f6",
+   "pos": [
+    464.98,
+    2.96,
+    79.34
+   ],
+   "size": [
+    1.04,
+    5.56,
+    0.92
+   ],
+   "x_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "y_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    -1.0
+   ]
+  },
+  {
+   "type": "wedge",
+   "material": "cobalt_titanium",
+   "color": "#0c0d10",
+   "pos": [
+    465.2,
+    2.9,
+    78.56
+   ],
+   "size": [
+    0.38,
+    2.0,
+    0.48
+   ],
+   "x_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "y_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    -1.0
+   ]
+  },
+  {
+   "type": "wedge",
+   "material": "cobalt_titanium",
+   "color": "#1d3f9e",
+   "pos": [
+    467.28,
+    3.54,
+    77.18
+   ],
+   "size": [
+    0.68,
+    0.96,
+    2.12
+   ],
+   "x_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "y_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    -1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#1d3f9e",
+   "pos": [
+    465.96,
+    3.82,
+    77.18
+   ],
+   "size": [
+    1.68,
+    0.12,
+    2.12
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "wedge",
+   "material": "cobalt_titanium",
+   "color": "#1d3f9e",
+   "pos": [
+    464.76,
+    3.82,
+    77.18
+   ],
+   "size": [
+    0.12,
+    0.72,
+    2.12
+   ],
+   "x_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "y_axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#1d3f9e",
+   "pos": [
+    466.08,
+    3.56,
+    76.2
+   ],
+   "size": [
+    3.36,
+    0.4,
+    0.16
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#1d3f9e",
+   "pos": [
+    466.68,
+    3.48,
+    77.26
+   ],
+   "size": [
+    0.24,
+    0.56,
+    1.96
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#1d3f9e",
+   "pos": [
+    465.48,
+    3.48,
+    77.26
+   ],
+   "size": [
+    0.24,
+    0.56,
+    1.96
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#1d3f9e",
+   "pos": [
+    463.3,
+    2.22,
+    77.18
+   ],
+   "size": [
+    2.2,
+    3.0,
+    2.12
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#0c0d10",
+   "pos": [
+    463.24,
+    1.92,
+    76.09
+   ],
+   "size": [
+    1.52,
+    0.16,
+    0.06
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#0c0d10",
+   "pos": [
+    463.24,
+    2.24,
+    76.09
+   ],
+   "size": [
+    1.52,
+    0.16,
+    0.06
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#0c0d10",
+   "pos": [
+    463.24,
+    2.56,
+    76.09
+   ],
+   "size": [
+    1.52,
+    0.16,
+    0.06
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "wedge",
+   "material": "cobalt_titanium",
+   "color": "#f1f3f6",
+   "pos": [
+    464.98,
+    2.96,
+    80.66
+   ],
+   "size": [
+    1.04,
+    5.56,
+    0.92
+   ],
+   "x_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "y_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    -1.0
+   ]
+  },
+  {
+   "type": "wedge",
+   "material": "cobalt_titanium",
+   "color": "#0c0d10",
+   "pos": [
+    465.2,
+    2.9,
+    81.44
+   ],
+   "size": [
+    0.38,
+    2.0,
+    0.48
+   ],
+   "x_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "y_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    -1.0
+   ]
+  },
+  {
+   "type": "wedge",
+   "material": "cobalt_titanium",
+   "color": "#1d3f9e",
+   "pos": [
+    467.28,
+    3.54,
+    82.82
+   ],
+   "size": [
+    0.68,
+    0.96,
+    2.12
+   ],
+   "x_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "y_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    -1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#1d3f9e",
+   "pos": [
+    465.96,
+    3.82,
+    82.82
+   ],
+   "size": [
+    1.68,
+    0.12,
+    2.12
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "wedge",
+   "material": "cobalt_titanium",
+   "color": "#1d3f9e",
+   "pos": [
+    464.76,
+    3.82,
+    82.82
+   ],
+   "size": [
+    0.12,
+    0.72,
+    2.12
+   ],
+   "x_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "y_axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#1d3f9e",
+   "pos": [
+    466.08,
+    3.56,
+    83.8
+   ],
+   "size": [
+    3.36,
+    0.4,
+    0.16
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#1d3f9e",
+   "pos": [
+    466.68,
+    3.48,
+    82.74
+   ],
+   "size": [
+    0.24,
+    0.56,
+    1.96
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#1d3f9e",
+   "pos": [
+    465.48,
+    3.48,
+    82.74
+   ],
+   "size": [
+    0.24,
+    0.56,
+    1.96
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#1d3f9e",
+   "pos": [
+    463.3,
+    2.22,
+    82.82
+   ],
+   "size": [
+    2.2,
+    3.0,
+    2.12
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#0c0d10",
+   "pos": [
+    463.24,
+    1.92,
+    83.91
+   ],
+   "size": [
+    1.52,
+    0.16,
+    0.06
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#0c0d10",
+   "pos": [
+    463.24,
+    2.24,
+    83.91
+   ],
+   "size": [
+    1.52,
+    0.16,
+    0.06
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#0c0d10",
+   "pos": [
+    463.24,
+    2.56,
+    83.91
+   ],
+   "size": [
+    1.52,
+    0.16,
+    0.06
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "aluminum",
+   "color": "#8a8f97",
+   "pos": [
+    461.2,
+    0.7,
+    80.0
+   ],
+   "size": [
+    6.0,
+    0.2,
+    3.36
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#1b1c20",
+   "pos": [
+    459.96,
+    0.88,
+    80.0
+   ],
+   "size": [
+    4.48,
+    0.16,
+    6.24
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#1b1c20",
+   "pos": [
+    459.96,
+    1.4,
+    80.0
+   ],
+   "size": [
+    4.48,
+    0.88,
+    0.96
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#1d3f9e",
+   "pos": [
+    459.96,
+    1.88,
+    76.5
+   ],
+   "size": [
+    4.48,
+    2.64,
+    0.76
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#0c0d10",
+   "pos": [
+    460.0,
+    1.28,
+    76.12
+   ],
+   "size": [
+    3.2,
+    0.16,
+    0.04
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#1d3f9e",
+   "pos": [
+    459.96,
+    1.88,
+    83.5
+   ],
+   "size": [
+    4.48,
+    2.64,
+    0.76
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#0c0d10",
+   "pos": [
+    460.0,
+    1.28,
+    83.88
+   ],
+   "size": [
+    3.2,
+    0.16,
+    0.04
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#0c0d10",
+   "pos": [
+    461.5,
+    2.6,
+    80.0
+   ],
+   "size": [
+    1.4,
+    1.2,
+    6.24
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "seat",
+   "material": "foam",
+   "color": "#0c0d10",
+   "pos": [
+    459.04,
+    2.16,
+    78.4
+   ],
+   "size": [
+    2.24,
+    2.4,
+    2.32
+   ],
+   "x_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    -1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "foam",
+   "color": "#0c0d10",
+   "pos": [
+    458.84,
+    1.36,
+    81.6
+   ],
+   "size": [
+    1.92,
+    0.8,
+    2.08
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "foam",
+   "color": "#0c0d10",
+   "pos": [
+    458.08,
+    2.56,
+    81.6
+   ],
+   "size": [
+    0.4,
+    1.6,
+    2.08
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "camera",
+   "material": "plastic",
+   "color": "#0c0d10",
+   "pos": [
+    458.7,
+    4.18,
+    78.5
+   ],
+   "size": [
+    0.2,
+    0.2,
+    0.2
+   ],
+   "x_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "settings": {
+    "fov": 78.0
+   },
+   "links": {
+    "seat": {
+     "part": 79,
+     "output": "occupied"
+    }
+   }
+  },
+  {
+   "type": "wedge",
+   "material": "acrylic",
+   "color": "#20262e",
+   "pos": [
+    461.0,
+    4.12,
+    80.0
+   ],
+   "size": [
+    1.36,
+    2.4,
+    5.6
+   ],
+   "x_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "y_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    -1.0
+   ]
+  },
+  {
+   "type": "wedge",
+   "material": "cobalt_titanium",
+   "color": "#1d3f9e",
+   "pos": [
+    461.0,
+    4.12,
+    77.04
+   ],
+   "size": [
+    1.36,
+    2.4,
+    0.32
+   ],
+   "x_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "y_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    -1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "acrylic",
+   "color": "#20262e",
+   "pos": [
+    459.0,
+    3.88,
+    76.92
+   ],
+   "size": [
+    1.6,
+    1.36,
+    0.08
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#1d3f9e",
+   "pos": [
+    457.96,
+    4.0,
+    77.0
+   ],
+   "size": [
+    0.48,
+    1.6,
+    0.4
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#1d3f9e",
+   "pos": [
+    459.0,
+    4.68,
+    77.0
+   ],
+   "size": [
+    1.6,
+    0.24,
+    0.4
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "half_cylinder",
+   "material": "cobalt_titanium",
+   "color": "#f1f3f6",
+   "pos": [
+    458.76,
+    4.92,
+    79.34
+   ],
+   "size": [
+    1.08,
+    0.24,
+    2.08
+   ],
+   "x_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    -1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "type": "wedge",
+   "material": "cobalt_titanium",
+   "color": "#1d3f9e",
+   "pos": [
+    461.0,
+    4.12,
+    82.96
+   ],
+   "size": [
+    1.36,
+    2.4,
+    0.32
+   ],
+   "x_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "y_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    -1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "acrylic",
+   "color": "#20262e",
+   "pos": [
+    459.0,
+    3.88,
+    83.08
+   ],
+   "size": [
+    1.6,
+    1.36,
+    0.08
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#1d3f9e",
+   "pos": [
+    457.96,
+    4.0,
+    83.0
+   ],
+   "size": [
+    0.48,
+    1.6,
+    0.4
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#1d3f9e",
+   "pos": [
+    459.0,
+    4.68,
+    83.0
+   ],
+   "size": [
+    1.6,
+    0.24,
+    0.4
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "half_cylinder",
+   "material": "cobalt_titanium",
+   "color": "#f1f3f6",
+   "pos": [
+    458.76,
+    4.92,
+    80.66
+   ],
+   "size": [
+    1.08,
+    0.24,
+    2.08
+   ],
+   "x_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    -1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#1d3f9e",
+   "pos": [
+    458.76,
+    4.72,
+    80.0
+   ],
+   "size": [
+    2.08,
+    0.16,
+    5.92
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#1d3f9e",
+   "pos": [
+    456.04,
+    1.08,
+    80.0
+   ],
+   "size": [
+    3.36,
+    1.04,
+    3.04
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#1d3f9e",
+   "pos": [
+    456.04,
+    3.68,
+    80.0
+   ],
+   "size": [
+    3.36,
+    0.32,
+    4.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#1d3f9e",
+   "pos": [
+    456.04,
+    2.56,
+    81.4
+   ],
+   "size": [
+    3.36,
+    1.92,
+    0.24
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#1d3f9e",
+   "pos": [
+    456.04,
+    2.56,
+    78.6
+   ],
+   "size": [
+    3.36,
+    1.92,
+    0.24
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#1d3f9e",
+   "pos": [
+    456.04,
+    3.6,
+    77.04
+   ],
+   "size": [
+    3.36,
+    0.48,
+    1.92
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#1d3f9e",
+   "pos": [
+    453.26,
+    2.28,
+    77.04
+   ],
+   "size": [
+    2.2,
+    3.12,
+    1.92
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#1d3f9e",
+   "pos": [
+    456.04,
+    3.6,
+    82.96
+   ],
+   "size": [
+    3.36,
+    0.48,
+    1.92
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#1d3f9e",
+   "pos": [
+    453.26,
+    2.28,
+    82.96
+   ],
+   "size": [
+    2.2,
+    3.12,
+    1.92
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#1d3f9e",
+   "pos": [
+    453.26,
+    2.28,
+    80.0
+   ],
+   "size": [
+    2.2,
+    3.12,
+    4.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "wedge",
+   "material": "cobalt_titanium",
+   "color": "#20262e",
+   "pos": [
+    456.16,
+    4.32,
+    80.0
+   ],
+   "size": [
+    0.96,
+    3.12,
+    5.6
+   ],
+   "x_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "y_axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "wedge",
+   "material": "cobalt_titanium",
+   "color": "#1d3f9e",
+   "pos": [
+    456.16,
+    4.32,
+    76.88
+   ],
+   "size": [
+    0.96,
+    3.12,
+    0.64
+   ],
+   "x_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "y_axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "wedge",
+   "material": "cobalt_titanium",
+   "color": "#f1f3f6",
+   "pos": [
+    456.16,
+    4.36,
+    79.34
+   ],
+   "size": [
+    0.96,
+    3.12,
+    0.92
+   ],
+   "x_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "y_axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#f1f3f6",
+   "pos": [
+    453.38,
+    3.86,
+    79.34
+   ],
+   "size": [
+    2.44,
+    0.04,
+    0.92
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "wedge",
+   "material": "cobalt_titanium",
+   "color": "#1d3f9e",
+   "pos": [
+    456.16,
+    4.32,
+    83.12
+   ],
+   "size": [
+    0.96,
+    3.12,
+    0.64
+   ],
+   "x_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "y_axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "wedge",
+   "material": "cobalt_titanium",
+   "color": "#f1f3f6",
+   "pos": [
+    456.16,
+    4.36,
+    80.66
+   ],
+   "size": [
+    0.96,
+    3.12,
+    0.92
+   ],
+   "x_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "y_axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#f1f3f6",
+   "pos": [
+    453.38,
+    3.86,
+    80.66
+   ],
+   "size": [
+    2.44,
+    0.04,
+    0.92
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "wedge",
+   "material": "cobalt_titanium",
+   "color": "#1d3f9e",
+   "pos": [
+    452.48,
+    3.96,
+    80.0
+   ],
+   "size": [
+    0.24,
+    0.64,
+    7.2
+   ],
+   "x_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "y_axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "light_panel",
+   "material": "plastic",
+   "color": "#b3121b",
+   "pos": [
+    452.13,
+    3.24,
+    77.34
+   ],
+   "size": [
+    1.72,
+    0.06,
+    0.4
+   ],
+   "x_axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "y_axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "settings": {
+    "color": "#ff1a1a",
+    "brightness": 3.0
+   },
+   "links": {
+    "on": {
+     "part": 241,
+     "output": "is_true"
+    }
+   }
+  },
+  {
+   "type": "light_panel",
+   "material": "plastic",
+   "color": "#b3121b",
+   "pos": [
+    452.13,
+    3.24,
+    82.66
+   ],
+   "size": [
+    1.72,
+    0.06,
+    0.4
+   ],
+   "x_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "y_axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "settings": {
+    "color": "#ff1a1a",
+    "brightness": 3.0
+   },
+   "links": {
+    "on": {
+     "part": 241,
+     "output": "is_true"
+    }
+   }
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#1b1c20",
+   "pos": [
+    452.46,
+    0.6,
+    80.0
+   ],
+   "size": [
+    0.68,
+    0.24,
+    5.6
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#1b1c20",
+   "pos": [
+    452.96,
+    0.56,
+    82.24
+   ],
+   "size": [
+    1.68,
+    0.32,
+    0.16
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#1b1c20",
+   "pos": [
+    452.96,
+    0.56,
+    81.12
+   ],
+   "size": [
+    1.68,
+    0.32,
+    0.16
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#1b1c20",
+   "pos": [
+    452.96,
+    0.56,
+    80.0
+   ],
+   "size": [
+    1.68,
+    0.32,
+    0.16
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#1b1c20",
+   "pos": [
+    452.96,
+    0.56,
+    78.88
+   ],
+   "size": [
+    1.68,
+    0.32,
+    0.16
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#1b1c20",
+   "pos": [
+    452.96,
+    0.56,
+    77.76
+   ],
+   "size": [
+    1.68,
+    0.32,
+    0.16
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "cylinder",
+   "material": "steel",
+   "color": "#8a8f97",
+   "pos": [
+    452.02,
+    1.28,
+    79.52
+   ],
+   "size": [
+    0.48,
+    0.28,
+    0.48
+   ],
+   "x_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "y_axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "cylinder",
+   "material": "steel",
+   "color": "#8a8f97",
+   "pos": [
+    452.02,
+    1.28,
+    80.48
+   ],
+   "size": [
+    0.48,
+    0.28,
+    0.48
+   ],
+   "x_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "y_axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "servo",
+   "material": "cobalt_titanium",
+   "color": "#1b1c20",
+   "pos": [
+    468.92,
+    1.12,
+    80.02
+   ],
+   "size": [
+    0.56,
+    0.84,
+    0.56
+   ],
+   "x_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "z_axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "settings": {
+    "default_angle": 12.0,
+    "positive_angle": 12.0,
+    "negative_angle": 12.0,
+    "speed": 60.0,
+    "easing": 400.0,
+    "max_torque": 60000.0,
+    "when_idle": "Return to default angle"
+   }
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#1b1c20",
+   "pos": [
+    468.92,
+    0.96,
+    79.48
+   ],
+   "size": [
+    0.4,
+    0.88,
+    0.24
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "aero_panel",
+   "material": "cobalt_titanium",
+   "color": "#1b1c20",
+   "pos": [
+    469.24,
+    0.46,
+    80.0
+   ],
+   "size": [
+    1.84,
+    0.12,
+    6.88
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#1b1c20",
+   "pos": [
+    453.2,
+    4.16,
+    80.0
+   ],
+   "size": [
+    0.56,
+    0.64,
+    0.32
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "servo",
+   "material": "cobalt_titanium",
+   "color": "#1b1c20",
+   "pos": [
+    453.2,
+    4.76,
+    80.02
+   ],
+   "size": [
+    0.56,
+    0.84,
+    0.56
+   ],
+   "x_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "z_axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "settings": {
+    "default_angle": 12.0,
+    "positive_angle": 12.0,
+    "negative_angle": 12.0,
+    "speed": 60.0,
+    "easing": 400.0,
+    "max_torque": 60000.0,
+    "when_idle": "Return to default angle"
+   },
+   "links": {
+    "angle": {
+     "part": 239,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#1b1c20",
+   "pos": [
+    453.2,
+    4.88,
+    79.48
+   ],
+   "size": [
+    0.4,
+    0.64,
+    0.24
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "aero_panel",
+   "material": "cobalt_titanium",
+   "color": "#1b1c20",
+   "pos": [
+    453.16,
+    5.26,
+    80.0
+   ],
+   "size": [
+    1.84,
+    0.12,
+    7.04
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "aero_panel",
+   "material": "cobalt_titanium",
+   "color": "#1b1c20",
+   "pos": [
+    452.2,
+    5.56,
+    80.0
+   ],
+   "size": [
+    0.88,
+    0.08,
+    7.04
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#1b1c20",
+   "pos": [
+    452.92,
+    5.32,
+    76.44
+   ],
+   "size": [
+    2.48,
+    0.88,
+    0.08
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#1b1c20",
+   "pos": [
+    453.32,
+    4.32,
+    78.18
+   ],
+   "size": [
+    0.72,
+    0.96,
+    0.12
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#1b1c20",
+   "pos": [
+    452.92,
+    5.32,
+    83.56
+   ],
+   "size": [
+    2.48,
+    0.88,
+    0.08
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#1b1c20",
+   "pos": [
+    453.32,
+    4.32,
+    81.82
+   ],
+   "size": [
+    0.72,
+    0.96,
+    0.12
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "speed_sensor",
+   "material": "plastic",
+   "color": "#0c0d10",
+   "pos": [
+    460.64,
+    1.12,
+    81.36
+   ],
+   "size": [
+    0.32,
+    0.32,
+    0.32
+   ],
+   "x_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    -1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "type": "instrument",
+   "material": "plastic",
+   "color": "#0c0d10",
+   "pos": [
+    460.78,
+    2.8,
+    78.52
+   ],
+   "size": [
+    0.56,
+    0.56,
+    0.04
+   ],
+   "x_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "settings": {
+    "kind": "Airspeed",
+    "top": 100.0,
+    "label": "m/s"
+   }
+  },
+  {
+   "type": "gamepad_input",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    4.5,
+    0.25,
+    4.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "control": "RT / R2 trigger",
+    "mode": "Hold",
+    "curve": 1.0,
+    "deadzone": 0.04,
+    "scale": 1.0,
+    "output": "One control"
+   }
+  },
+  {
+   "type": "gamepad_input",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    6.0,
+    0.25,
+    4.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "control": "LT / L2 trigger",
+    "mode": "Hold",
+    "curve": 1.0,
+    "deadzone": 0.04,
+    "scale": 1.0,
+    "output": "One control"
+   }
+  },
+  {
+   "type": "gamepad_input",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    7.5,
+    0.25,
+    4.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "control": "RB / R1",
+    "mode": "Hold",
+    "curve": 1.0,
+    "deadzone": 0.08,
+    "scale": 1.0,
+    "output": "One control"
+   }
+  },
+  {
+   "type": "gamepad_input",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    9.0,
+    0.25,
+    4.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "control": "Left stick X (right +)",
+    "mode": "Hold",
+    "curve": 1.5,
+    "deadzone": 0.12,
+    "scale": 1.0,
+    "output": "One control"
+   }
+  },
+  {
+   "type": "input_block",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    10.5,
+    0.25,
+    4.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "key": "W",
+    "mode": "Hold",
+    "output": "Boolean",
+    "second_key": ""
+   }
+  },
+  {
+   "type": "input_block",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    12.0,
+    0.25,
+    4.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "key": "S",
+    "mode": "Hold",
+    "output": "Boolean",
+    "second_key": ""
+   }
+  },
+  {
+   "type": "input_block",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    13.5,
+    0.25,
+    4.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "key": "Shift",
+    "mode": "Hold",
+    "output": "Boolean",
+    "second_key": ""
+   }
+  },
+  {
+   "type": "input_block",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    15.0,
+    0.25,
+    4.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "key": "D",
+    "mode": "Hold",
+    "output": "Number from two keys",
+    "second_key": "A"
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    16.5,
+    0.25,
+    4.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Max",
+    "value": 0.0
+   },
+   "links": {
+    "a": {
+     "part": 136,
+     "output": "value"
+    },
+    "b": {
+     "part": 140,
+     "output": "value"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    18.0,
+    0.25,
+    4.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Max",
+    "value": 0.0
+   },
+   "links": {
+    "a": {
+     "part": 137,
+     "output": "value"
+    },
+    "b": {
+     "part": 141,
+     "output": "value"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    19.5,
+    0.25,
+    4.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Max",
+    "value": 0.0
+   },
+   "links": {
+    "a": {
+     "part": 138,
+     "output": "value"
+    },
+    "b": {
+     "part": 142,
+     "output": "value"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    21.0,
+    0.25,
+    4.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Add",
+    "value": 0.0
+   },
+   "links": {
+    "a": {
+     "part": 139,
+     "output": "value"
+    },
+    "b": {
+     "part": 143,
+     "output": "value"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    22.5,
+    0.25,
+    4.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Min",
+    "value": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 147,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    24.0,
+    0.25,
+    4.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Max",
+    "value": -1.0
+   },
+   "links": {
+    "a": {
+     "part": 148,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    4.5,
+    0.25,
+    6.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Max",
+    "value": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 134,
+     "output": "forward"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    6.0,
+    0.25,
+    6.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Constant",
+    "value": 85.58892355694228
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    7.5,
+    0.25,
+    6.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Divide",
+    "value": 0.0
+   },
+   "links": {
+    "a": {
+     "part": 151,
+     "output": "result"
+    },
+    "b": {
+     "part": 150,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    9.0,
+    0.25,
+    6.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Min",
+    "value": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 152,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    10.5,
+    0.25,
+    6.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Multiply",
+    "value": 0.0
+   },
+   "links": {
+    "a": {
+     "part": 144,
+     "output": "result"
+    },
+    "b": {
+     "part": 153,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    12.0,
+    0.25,
+    6.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Compare",
+    "value": 0.6
+   },
+   "links": {
+    "a": {
+     "part": 134,
+     "output": "forward"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    13.5,
+    0.25,
+    6.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Compare",
+    "value": 0.15
+   },
+   "links": {
+    "a": {
+     "part": 145,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    15.0,
+    0.25,
+    6.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Compare",
+    "value": 0.05
+   },
+   "links": {
+    "a": {
+     "part": 144,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    16.5,
+    0.25,
+    6.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "NOR"
+   },
+   "links": {
+    "a": {
+     "part": 155,
+     "output": "is_true"
+    },
+    "b": {
+     "part": 157,
+     "output": "is_true"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    18.0,
+    0.25,
+    6.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "AND"
+   },
+   "links": {
+    "a": {
+     "part": 156,
+     "output": "is_true"
+    },
+    "b": {
+     "part": 158,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "pid_controller",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    19.5,
+    0.25,
+    6.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "kp": 0.0,
+    "ki": 5.0,
+    "kd": 0.0,
+    "output_min": 0.0,
+    "output_max": 1.0
+   },
+   "links": {
+    "setpoint": {
+     "part": 159,
+     "output": "result"
+    },
+    "measurement": {
+     "part": 160,
+     "output": "output"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    21.0,
+    0.25,
+    6.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Compare",
+    "value": 0.7
+   },
+   "links": {
+    "a": {
+     "part": 160,
+     "output": "output"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    22.5,
+    0.25,
+    6.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "AND"
+   },
+   "links": {
+    "a": {
+     "part": 159,
+     "output": "result"
+    },
+    "b": {
+     "part": 161,
+     "output": "is_true"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    24.0,
+    0.25,
+    6.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Compare",
+    "value": -9.0
+   },
+   "links": {
+    "a": {
+     "part": 134,
+     "output": "forward"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    4.5,
+    0.25,
+    7.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "AND"
+   },
+   "links": {
+    "a": {
+     "part": 162,
+     "output": "result"
+    },
+    "b": {
+     "part": 163,
+     "output": "is_true"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    6.0,
+    0.25,
+    7.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Multiply",
+    "value": 0.4
+   },
+   "links": {
+    "a": {
+     "part": 145,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    7.5,
+    0.25,
+    7.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Select",
+    "value": 0.0
+   },
+   "links": {
+    "a": {
+     "part": 164,
+     "output": "result"
+    },
+    "b": {
+     "part": 165,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    9.0,
+    0.25,
+    7.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Subtract",
+    "value": 0.0
+   },
+   "links": {
+    "a": {
+     "part": 154,
+     "output": "result"
+    },
+    "b": {
+     "part": 166,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    10.5,
+    0.25,
+    7.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Multiply",
+    "value": -1.0
+   },
+   "links": {
+    "a": {
+     "part": 167,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    12.0,
+    0.25,
+    7.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Absolute value",
+    "value": 0.0
+   },
+   "links": {
+    "a": {
+     "part": 134,
+     "output": "forward"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    13.5,
+    0.25,
+    7.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Multiply",
+    "value": 1.08
+   },
+   "links": {
+    "a": {
+     "part": 169,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    15.0,
+    0.25,
+    7.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Add",
+    "value": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 170,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    16.5,
+    0.25,
+    7.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Multiply",
+    "value": -0.025
+   },
+   "links": {
+    "a": {
+     "part": 134,
+     "output": "forward"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    18.0,
+    0.25,
+    7.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Add",
+    "value": 1.75
+   },
+   "links": {
+    "a": {
+     "part": 172,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    19.5,
+    0.25,
+    7.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Constant",
+    "value": 0.2
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    21.0,
+    0.25,
+    7.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Clamp",
+    "value": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 173,
+     "output": "result"
+    },
+    "c": {
+     "part": 174,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    22.5,
+    0.25,
+    7.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Multiply",
+    "value": 0.0345576
+   },
+   "links": {
+    "a": {
+     "part": 1,
+     "output": "shaft_speed"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    24.0,
+    0.25,
+    7.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Absolute value",
+    "value": 0.0
+   },
+   "links": {
+    "a": {
+     "part": 176,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    4.5,
+    0.25,
+    9.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Subtract",
+    "value": 0.0
+   },
+   "links": {
+    "a": {
+     "part": 177,
+     "output": "result"
+    },
+    "b": {
+     "part": 171,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    6.0,
+    0.25,
+    9.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Map range",
+    "value": 2.5
+   },
+   "links": {
+    "a": {
+     "part": 178,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    7.5,
+    0.25,
+    9.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Clamp",
+    "value": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 179,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    9.0,
+    0.25,
+    9.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Multiply",
+    "value": 0.0345576
+   },
+   "links": {
+    "a": {
+     "part": 15,
+     "output": "shaft_speed"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    10.5,
+    0.25,
+    9.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Absolute value",
+    "value": 0.0
+   },
+   "links": {
+    "a": {
+     "part": 181,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    12.0,
+    0.25,
+    9.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Subtract",
+    "value": 0.0
+   },
+   "links": {
+    "a": {
+     "part": 182,
+     "output": "result"
+    },
+    "b": {
+     "part": 171,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    13.5,
+    0.25,
+    9.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Map range",
+    "value": 2.5
+   },
+   "links": {
+    "a": {
+     "part": 183,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    15.0,
+    0.25,
+    9.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Clamp",
+    "value": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 184,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    16.5,
+    0.25,
+    9.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Min",
+    "value": 0.0
+   },
+   "links": {
+    "a": {
+     "part": 180,
+     "output": "result"
+    },
+    "b": {
+     "part": 185,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    18.0,
+    0.25,
+    9.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Multiply",
+    "value": 0.0
+   },
+   "links": {
+    "a": {
+     "part": 186,
+     "output": "result"
+    },
+    "b": {
+     "part": 175,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    19.5,
+    0.25,
+    9.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Multiply",
+    "value": 0.0
+   },
+   "links": {
+    "a": {
+     "part": 167,
+     "output": "result"
+    },
+    "b": {
+     "part": 187,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    21.0,
+    0.25,
+    9.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Multiply",
+    "value": 0.0
+   },
+   "links": {
+    "a": {
+     "part": 168,
+     "output": "result"
+    },
+    "b": {
+     "part": 187,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    22.5,
+    0.25,
+    9.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Multiply",
+    "value": 0.036652
+   },
+   "links": {
+    "a": {
+     "part": 10,
+     "output": "shaft_speed"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    24.0,
+    0.25,
+    9.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Absolute value",
+    "value": 0.0
+   },
+   "links": {
+    "a": {
+     "part": 190,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    4.5,
+    0.25,
+    10.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Subtract",
+    "value": 0.0
+   },
+   "links": {
+    "a": {
+     "part": 191,
+     "output": "result"
+    },
+    "b": {
+     "part": 171,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    6.0,
+    0.25,
+    10.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Map range",
+    "value": 2.5
+   },
+   "links": {
+    "a": {
+     "part": 192,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    7.5,
+    0.25,
+    10.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Clamp",
+    "value": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 193,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    9.0,
+    0.25,
+    10.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Multiply",
+    "value": 0.036652
+   },
+   "links": {
+    "a": {
+     "part": 24,
+     "output": "shaft_speed"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    10.5,
+    0.25,
+    10.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Absolute value",
+    "value": 0.0
+   },
+   "links": {
+    "a": {
+     "part": 195,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    12.0,
+    0.25,
+    10.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Subtract",
+    "value": 0.0
+   },
+   "links": {
+    "a": {
+     "part": 196,
+     "output": "result"
+    },
+    "b": {
+     "part": 171,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    13.5,
+    0.25,
+    10.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Map range",
+    "value": 2.5
+   },
+   "links": {
+    "a": {
+     "part": 197,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    15.0,
+    0.25,
+    10.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Clamp",
+    "value": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 198,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    16.5,
+    0.25,
+    10.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Min",
+    "value": 0.0
+   },
+   "links": {
+    "a": {
+     "part": 194,
+     "output": "result"
+    },
+    "b": {
+     "part": 199,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    18.0,
+    0.25,
+    10.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Multiply",
+    "value": 0.0
+   },
+   "links": {
+    "a": {
+     "part": 167,
+     "output": "result"
+    },
+    "b": {
+     "part": 200,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    19.5,
+    0.25,
+    10.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Multiply",
+    "value": 0.0
+   },
+   "links": {
+    "a": {
+     "part": 168,
+     "output": "result"
+    },
+    "b": {
+     "part": 200,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    21.0,
+    0.25,
+    10.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Select",
+    "value": 0.0
+   },
+   "links": {
+    "a": {
+     "part": 162,
+     "output": "result"
+    },
+    "c": {
+     "part": 145,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    22.5,
+    0.25,
+    10.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Multiply",
+    "value": 0.9
+   },
+   "links": {
+    "a": {
+     "part": 169,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    24.0,
+    0.25,
+    10.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Subtract",
+    "value": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 204,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    4.5,
+    0.25,
+    12.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Subtract",
+    "value": 0.0
+   },
+   "links": {
+    "a": {
+     "part": 205,
+     "output": "result"
+    },
+    "b": {
+     "part": 177,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    6.0,
+    0.25,
+    12.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Map range",
+    "value": 3.0
+   },
+   "links": {
+    "a": {
+     "part": 206,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    7.5,
+    0.25,
+    12.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Clamp",
+    "value": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 207,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    9.0,
+    0.25,
+    12.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Subtract",
+    "value": 0.0
+   },
+   "links": {
+    "a": {
+     "part": 205,
+     "output": "result"
+    },
+    "b": {
+     "part": 182,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    10.5,
+    0.25,
+    12.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Map range",
+    "value": 3.0
+   },
+   "links": {
+    "a": {
+     "part": 209,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    12.0,
+    0.25,
+    12.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Clamp",
+    "value": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 210,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    13.5,
+    0.25,
+    12.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Min",
+    "value": 0.0
+   },
+   "links": {
+    "a": {
+     "part": 208,
+     "output": "result"
+    },
+    "b": {
+     "part": 211,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    15.0,
+    0.25,
+    12.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Subtract",
+    "value": 0.0
+   },
+   "links": {
+    "a": {
+     "part": 205,
+     "output": "result"
+    },
+    "b": {
+     "part": 191,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    16.5,
+    0.25,
+    12.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Map range",
+    "value": 3.0
+   },
+   "links": {
+    "a": {
+     "part": 213,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    18.0,
+    0.25,
+    12.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Clamp",
+    "value": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 214,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    19.5,
+    0.25,
+    12.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Subtract",
+    "value": 0.0
+   },
+   "links": {
+    "a": {
+     "part": 205,
+     "output": "result"
+    },
+    "b": {
+     "part": 196,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    21.0,
+    0.25,
+    12.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Map range",
+    "value": 3.0
+   },
+   "links": {
+    "a": {
+     "part": 216,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    22.5,
+    0.25,
+    12.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Clamp",
+    "value": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 217,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    24.0,
+    0.25,
+    12.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Min",
+    "value": 0.0
+   },
+   "links": {
+    "a": {
+     "part": 215,
+     "output": "result"
+    },
+    "b": {
+     "part": 218,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    4.5,
+    0.25,
+    13.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Multiply",
+    "value": 0.0
+   },
+   "links": {
+    "a": {
+     "part": 203,
+     "output": "result"
+    },
+    "b": {
+     "part": 212,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    6.0,
+    0.25,
+    13.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Multiply",
+    "value": 0.6
+   },
+   "links": {
+    "a": {
+     "part": 203,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    7.5,
+    0.25,
+    13.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Multiply",
+    "value": 0.0
+   },
+   "links": {
+    "a": {
+     "part": 221,
+     "output": "result"
+    },
+    "b": {
+     "part": 219,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    9.0,
+    0.25,
+    13.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Max",
+    "value": 0.0
+   },
+   "links": {
+    "a": {
+     "part": 222,
+     "output": "result"
+    },
+    "b": {
+     "part": 146,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    10.5,
+    0.25,
+    13.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Multiply",
+    "value": 0.0
+   },
+   "links": {
+    "a": {
+     "part": 150,
+     "output": "result"
+    },
+    "b": {
+     "part": 150,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    12.0,
+    0.25,
+    13.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Constant",
+    "value": 1869.699
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    13.5,
+    0.25,
+    13.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Divide",
+    "value": 0.0
+   },
+   "links": {
+    "a": {
+     "part": 225,
+     "output": "result"
+    },
+    "b": {
+     "part": 224,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    15.0,
+    0.25,
+    13.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Absolute value",
+    "value": 0.0
+   },
+   "links": {
+    "a": {
+     "part": 134,
+     "output": "sideways"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    16.5,
+    0.25,
+    13.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Divide",
+    "value": 0.0
+   },
+   "links": {
+    "a": {
+     "part": 227,
+     "output": "result"
+    },
+    "b": {
+     "part": 150,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    18.0,
+    0.25,
+    13.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Multiply",
+    "value": 57.3
+   },
+   "links": {
+    "a": {
+     "part": 228,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    19.5,
+    0.25,
+    13.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Subtract",
+    "value": 3.0
+   },
+   "links": {
+    "a": {
+     "part": 229,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    21.0,
+    0.25,
+    13.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Multiply",
+    "value": 1.3
+   },
+   "links": {
+    "a": {
+     "part": 230,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    22.5,
+    0.25,
+    13.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Max",
+    "value": 0.0
+   },
+   "links": {
+    "a": {
+     "part": 226,
+     "output": "result"
+    },
+    "b": {
+     "part": 231,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    24.0,
+    0.25,
+    13.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Min",
+    "value": 35.0
+   },
+   "links": {
+    "a": {
+     "part": 232,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    4.5,
+    0.25,
+    15.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Multiply",
+    "value": 0.0
+   },
+   "links": {
+    "a": {
+     "part": 149,
+     "output": "result"
+    },
+    "b": {
+     "part": 233,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    6.0,
+    0.25,
+    15.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Compare",
+    "value": 0.4
+   },
+   "links": {
+    "a": {
+     "part": 203,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    7.5,
+    0.25,
+    15.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Compare",
+    "value": 25.0
+   },
+   "links": {
+    "a": {
+     "part": 134,
+     "output": "forward"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    9.0,
+    0.25,
+    15.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "AND"
+   },
+   "links": {
+    "a": {
+     "part": 235,
+     "output": "is_true"
+    },
+    "b": {
+     "part": 236,
+     "output": "is_true"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    10.5,
+    0.25,
+    15.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Multiply",
+    "value": 26.0
+   },
+   "links": {
+    "a": {
+     "part": 237,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    12.0,
+    0.25,
+    15.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Add",
+    "value": 12.0
+   },
+   "links": {
+    "a": {
+     "part": 238,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    13.5,
+    0.25,
+    15.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Max",
+    "value": 0.0
+   },
+   "links": {
+    "a": {
+     "part": 203,
+     "output": "result"
+    },
+    "b": {
+     "part": 146,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    15.0,
+    0.25,
+    15.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Compare",
+    "value": 0.05
+   },
+   "links": {
+    "a": {
+     "part": 240,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    16.5,
+    0.25,
+    15.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Multiply",
+    "value": 3.6
+   },
+   "links": {
+    "a": {
+     "part": 169,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "hud_indicator",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    457.1,
+    1.85,
+    80.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "label": "KM/H",
+    "color": "#ffffff",
+    "show_value": true
+   },
+   "links": {
+    "value": {
+     "part": 242,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "hud_indicator",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    455.98,
+    1.85,
+    80.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "label": "R",
+    "color": "#ffb020",
+    "show_value": false
+   },
+   "links": {
+    "on": {
+     "part": 162,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "hud_indicator",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    454.86,
+    1.85,
+    80.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "label": "PARKING BRAKE",
+    "color": "#ff5040",
+    "show_value": false
+   },
+   "links": {
+    "on": {
+     "part": 246,
+     "output": "is_true"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    18.0,
+    0.25,
+    15.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Compare",
+    "value": 0.5
+   },
+   "links": {
+    "a": {
+     "part": 146,
+     "output": "result"
+    }
+   }
+  }
+ ],
+ "version": 1,
+ "pad_width_blocks": 512
+}

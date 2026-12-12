@@ -799,6 +799,23 @@ static func make_shape(part_id: String, size_m: Vector3, moving: bool = false) -
 	return convex
 
 
+## A spawned wheel's tyre: a true cylinder rather than the drawn tyre's 24
+## flats, which a fast-rolling wheel would hop over, each one. Along the
+## wheel's own X (its axle): put it in place with WHEEL_TURN. Null if the
+## wheel isn't round (its two other sides differ).
+static func wheel_shape(size_m: Vector3) -> Shape3D:
+	if absf(size_m.y - size_m.z) > 0.001:
+		return null
+	var cylinder := CylinderShape3D.new()
+	cylinder.radius = size_m.y * 0.5
+	cylinder.height = size_m.x
+	return cylinder
+
+
+## Turns a cylinder's axis (its Y) onto a wheel's axle (its X).
+const WHEEL_TURN := Basis(Vector3(0.0, -1.0, 0.0), Vector3(1.0, 0.0, 0.0), Vector3(0.0, 0.0, 1.0))
+
+
 ## The collision shapes for a part, as a list: one shape for most parts.
 ## A hollow part (concave curve, arch, ring, pipe, torus) on a moving body
 ## can't use one hollow shape, so it is split into solid convex pieces that

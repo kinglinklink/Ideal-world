@@ -46,6 +46,7 @@ static func _build_table() -> void:
 		_number("max_speed", "Max speed", "RPM", 600.0, 0.0, 100000.0, 1.0),
 		_number("acceleration", "Acceleration", "RPM/s", 600.0, 0.0, 1000000.0, 1.0),
 		_choice("when_idle", "With no input", ["Hold still", "Spin freely"]),
+		_choice("speed_input", "Speed input sets", ["Target speed", "Torque (a throttle)"]),
 	]
 	var servo := [
 		_number("default_angle", "Default angle", "°", 0.0, -180.0, 180.0, 1.0),
