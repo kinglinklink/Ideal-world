@@ -6,7 +6,8 @@ part's own axes, so a wedge or a servo can be turned any quarter-turn way.
 """
 import json
 
-X0 = 128.0          # the build's centreline
+X0 = 128.0          # the build's centreline on the old 256-block pad
+WIDE_X0 = 256.0     # and on the 512-block pad of Build 42 on
 
 
 def cross(a, b):
@@ -30,8 +31,12 @@ def r5(v):
 
 
 class Build:
-    def __init__(self, name):
+    def __init__(self, name, pad_width=None):
+        """pad_width: the pad's width in blocks the file is laid out for. Left
+        out, the game takes it as the old 256 and centres the build on the
+        wider pad as it loads."""
         self.name = name
+        self.pad_width = pad_width
         self.parts = []
 
     # --- placing -------------------------------------------------------------
@@ -106,6 +111,8 @@ class Build:
     def write(self, path):
         data = {"block_size_m": 0.25, "format": "ideal-world-build", "name": self.name,
                 "parts": self.parts, "version": 1}
+        if self.pad_width:
+            data["pad_width_blocks"] = self.pad_width
         with open(path, "w") as f:
             json.dump(data, f, indent=1)
 

@@ -76,7 +76,8 @@ var _measuring := false
 
 ## Builds the slab beside the pad: `pad_size` is the build pad's size.
 func setup(pad_size: Vector3) -> void:
-	var middle := Vector2(pad_size.x + 8.0 + SIZE * 0.5, pad_size.z * 0.5)
+	# West of the pad (since Build 42, when the pad grew east and south).
+	var middle := Vector2(-8.0 - SIZE * 0.5, pad_size.z * 0.5)
 	var highest := 0.0
 	var lowest := 0.0
 	if terrain != null:
