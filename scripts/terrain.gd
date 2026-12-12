@@ -13,8 +13,9 @@ extends Node3D
 ##
 ## Also here: the lake surface, and the wall round the edge of the world: the
 ## four straight sides of a rectangle round the lake, square to north. The
-## trees are in forest.gd, the airports and buildings in landmarks.gd, and
-## the real towns (roads, houses, bridges) in towns.gd.
+## trees are in forest.gd, the airports and buildings in landmarks.gd, the
+## real towns (roads, houses, bridges) in towns.gd, and the eight-lane
+## highway round the lake and the Wild Horse bridge in highways.gd.
 ##
 ## Re-centring (origin.gd): everything here is laid out in map positions under
 ## this node, and main.gd moves this node by the world offset. So children
@@ -28,6 +29,7 @@ const Units = preload("res://scripts/units.gd")
 const Forest = preload("res://scripts/forest.gd")
 const Landmarks = preload("res://scripts/landmarks.gd")
 const Towns = preload("res://scripts/towns.gd")
+const Highways = preload("res://scripts/highways.gd")
 const Towers = preload("res://scripts/towers.gd")
 const Weather = preload("res://scripts/weather.gd")
 const Caves = preload("res://scripts/caves.gd")
@@ -67,6 +69,7 @@ var world: Dictionary = {}         # world.json
 var forest: Node3D = null          # forest.gd
 var landmarks: Node3D = null       # landmarks.gd
 var towns: Node3D = null           # towns.gd
+var highways: Node3D = null        # highways.gd
 var towers: Node3D = null          # towers.gd
 var caves: Node3D = null           # caves.gd
 var extra_sources: Array = []      # other things that need solid ground under them: objects with body_motions()
@@ -123,6 +126,11 @@ func setup(player: Node3D, spawner: Node3D, noise: NoiseTexture2D) -> void:
 	towns.name = "Towns"
 	add_child(towns)
 	towns.setup(world)
+
+	highways = Highways.new()
+	highways.name = "Highways"
+	add_child(highways)
+	highways.setup(self)
 
 	towers = Towers.new()
 	towers.name = "Towers"

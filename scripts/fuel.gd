@@ -12,6 +12,7 @@ extends Node
 ## Ideal-mode engines burn nothing, so they never need it.
 
 const Origin = preload("res://scripts/origin.gd")
+const MapInfo = preload("res://scripts/map_info.gd")
 const Profile = preload("res://scripts/profile.gd")
 const Sound = preload("res://scripts/sound.gd")
 
@@ -60,7 +61,11 @@ func setup() -> void:
 			var bounds: Array = terrain.world.get("bounds", [-11520.0, -27648.0, 17408.0, 22528.0])
 			if middle.x < float(bounds[0]) or middle.y < float(bounds[1]) or middle.x > float(bounds[2]) or middle.y > float(bounds[3]):
 				continue
-			var found: Array = roads.nearest(middle)
+			# Beside the eight-lane highway if it passes the town, else the main road.
+			var found: Array = roads.nearest(middle, true)
+			if found.is_empty() or Vector2((roads.lines[found[0]] as PackedVector3Array)[found[1]].x,
+					(roads.lines[found[0]] as PackedVector3Array)[found[1]].z).distance_to(middle) > 2500.0:
+				found = roads.nearest(middle)
 			if found.is_empty():
 				continue
 			var line: PackedVector3Array = roads.lines[found[0]]
@@ -70,7 +75,14 @@ func setup() -> void:
 			var next := line[mini(int(found[1]) + 1, line.size() - 1)]
 			var prior := line[maxi(int(found[1]) - 1, 0)]
 			var right := (next - prior).normalized().cross(Vector3.UP).normalized()
+			# Beside the road: on the left of a town road, off an edge of a
+			# highway (its line runs one way, down one carriageway): the
+			# right-hand edge, or the far one if that is the lake side.
 			var spot := point - right * 16.0
+			if roads.is_highway(found[0]):
+				spot = point + right * (roads.edge_right(found[0]) + 10.0)
+				if terrain.is_lake(spot.x, spot.z) or terrain.height_at(spot.x, spot.z) < MapInfo.LAKE_Y + 1.0:
+					spot = point - right * (roads.edge_left(found[0]) + 10.0)
 			_add("%s fuel" % str(town["name"]), Vector2(spot.x, spot.z), 6.0, false)
 	for item in terrain.landmarks.map_points:
 		var point: Array = item

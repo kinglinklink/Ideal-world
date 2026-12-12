@@ -148,7 +148,11 @@ func setup(the_terrain: Node, the_roads: RefCounted) -> void:
 	for race in CAR_RACES:
 		if not towns.has(race[2]) or roads.lines.is_empty():
 			continue
-		var found: Array = roads.nearest(towns[race[2]])
+		# On the eight-lane highway if it passes the town, else the main road.
+		var found: Array = roads.nearest(towns[race[2]], true)
+		if found.is_empty() or Vector2((roads.lines[found[0]] as PackedVector3Array)[found[1]].x,
+				(roads.lines[found[0]] as PackedVector3Array)[found[1]].z).distance_to(towns[race[2]]) > 3000.0:
+			found = roads.nearest(towns[race[2]])
 		if found.is_empty():
 			continue
 		var line: PackedVector3Array = roads.lines[found[0]]
@@ -158,6 +162,11 @@ func setup(the_terrain: Node, the_roads: RefCounted) -> void:
 		var direction := (next - prior).normalized()
 		var right := direction.cross(Vector3.UP).normalized()
 		var host_point := point + right * 12.0
+		if roads.is_highway(found[0]):
+			# Off the right-hand edge, or the far one if that is the lake side.
+			host_point = point + right * (roads.edge_right(found[0]) + 6.5)
+			if terrain.is_lake(host_point.x, host_point.z) or terrain.height_at(host_point.x, host_point.z) < MapInfo.LAKE_Y + 1.0:
+				host_point = point - right * (roads.edge_left(found[0]) + 6.5)
 		host_point.y = terrain.height_at(host_point.x, host_point.z)
 		_add_host("%s car races" % race[2], host_point, "", [], [race], found)
 
@@ -600,11 +609,11 @@ func _boat_course(race: Array, host: Dictionary) -> Dictionary:
 			var wet := 0
 			for step in 24:
 				var around := candidate + Vector2(cos(TAU * step / 24.0), sin(TAU * step / 24.0)) * radius
-				if terrain.is_lake(around.x, around.y):
+				if _open_water(around.x, around.y):
 					wet += 1
 			for step in 6:
 				var between := Vector2(water.x, water.z).lerp(candidate, float(step) / 6.0)
-				if terrain.is_lake(between.x, between.y):
+				if _open_water(between.x, between.y):
 					wet += 2
 			if wet > best_wet:
 				best_wet = wet
@@ -617,10 +626,10 @@ func _boat_course(race: Array, host: Dictionary) -> Dictionary:
 			var angle := atan2(-out.y, -out.x) + TAU * float(index + 1) / float(count + 1)
 			var spot := middle + Vector2(cos(angle), sin(angle)) * radius * random.randf_range(0.8, 1.05)
 			var tries := 0
-			while not terrain.is_lake(spot.x, spot.y) and tries < 12:
+			while not _open_water(spot.x, spot.y) and tries < 12:
 				spot = spot.lerp(middle, 0.2)
 				tries += 1
-			if not terrain.is_lake(spot.x, spot.y):
+			if not _open_water(spot.x, spot.y):
 				clear = false
 			gates.append(Vector3(spot.x, MapInfo.LAKE_Y + 1.5, spot.y))
 		for index in gates.size() - 1:
@@ -628,7 +637,7 @@ func _boat_course(race: Array, host: Dictionary) -> Dictionary:
 			var b: Vector3 = gates[index + 1]
 			for step in 10:
 				var probe := a.lerp(b, float(step) / 10.0)
-				if not terrain.is_lake(probe.x, probe.z):
+				if not _open_water(probe.x, probe.z):
 					clear = false
 		if clear:
 			var from_dock := Vector3(water.x, 0.0, water.z) + Vector3(out.x, 0.0, out.y) * 12.0
@@ -636,7 +645,7 @@ func _boat_course(race: Array, host: Dictionary) -> Dictionary:
 					+ [Vector3(water.x, 0.0, water.z) + Vector3(out.x, 0.0, out.y) * 30.0], 10.0)
 			var dry := 0
 			for point in check:
-				if not terrain.is_lake(point.x, point.z):
+				if not _open_water(point.x, point.z):
 					dry += 1
 			if dry == 0:
 				break
@@ -650,6 +659,14 @@ func _boat_course(race: Array, host: Dictionary) -> Dictionary:
 	for index in path.size():
 		path[index].y = MapInfo.LAKE_Y
 	return {"start": start, "heading": atan2(-out.x, -out.y), "rings": gates, "path": path, "radius": 14.0, "grid": 20.0}
+
+
+## Open water for a boat course: the lake, and not right by a bridge pier.
+func _open_water(x: float, z: float) -> bool:
+	if not terrain.is_lake(x, z):
+		return false
+	var highways: Node = terrain.get("highways")
+	return highways == null or not highways.near_footing(x, z, 22.0)
 
 
 func _boat_mesh(color: Color) -> Mesh:
