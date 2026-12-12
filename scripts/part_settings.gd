@@ -241,6 +241,11 @@ static func _build_table() -> void:
 		_text("label_d", "Name of line D", "D"),
 		_flag("on_screen", "Also show on screen while seated", true),
 	]
+	# A machine with this seat flies without the wear that hard manoeuvres
+	# put on parts: only knocks against something count as crashes then.
+	_table["seat"] = [
+		_flag("g_proof", "No wear from hard flying (knocks still count)", false),
+	]
 	_table["impact_detector"] = [
 		_number("threshold", "Trigger above", "g", 10.0, 0.0, 100000.0, 0.1),
 		_number("pulse", "Signal length", "s", 0.1, 0.0, 1000.0, 0.01),

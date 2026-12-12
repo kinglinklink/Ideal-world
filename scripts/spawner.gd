@@ -172,6 +172,8 @@ var _floats: Dictionary = {}       # body -> [PackedVector3Array points in the b
 var _air: Dictionary = {}          # body -> [PackedVector3Array, PackedFloat32Array]: sealed air, merged into cubes
 var _drag: Dictionary = {}         # body -> {"count": pieces it was worked out for, "axes": [[area m², point in the body], x3]}
 var _speed_history: Dictionary = {} # body -> Array of its last CRASH_WINDOW + 1 velocities, for crash damage
+var _g_proof := false              # a seat asks for no wear from hard flying: only knocks do crash damage
+var _since_touch: Dictionary = {}  # body -> ticks since it last touched anything (with _g_proof)
 var _alive_time := 0.0             # seconds since spawning
 var _parked: Dictionary = {}       # body -> [linear velocity, angular velocity] while parked far from the player
 var parked := false
@@ -365,6 +367,12 @@ func spawn(grid: Node3D) -> Dictionary:
 	for uid in _records:
 		_next_uid = maxi(_next_uid, int(uid) + 1)
 	_find_reload_payloads()
+	_g_proof = false
+	for uid in _records:
+		var record: Dictionary = _records[uid]
+		if str(record["type"]) == "seat" and bool((record.get("props", {}) as Dictionary).get("g_proof", false)):
+			_g_proof = true
+	_since_touch.clear()
 	_alive_time = 0.0
 	_parked.clear()
 	parked = false
@@ -3220,6 +3228,11 @@ func _run_crash_damage(delta: float) -> void:
 		_speed_history.clear()
 		return
 	var damage: Dictionary = {}
+	var own: Dictionary = {}   # instance ids of this machine's bodies (with _g_proof)
+	if _g_proof:
+		for item in _bodies:
+			if is_instance_valid(item):
+				own[(item as Object).get_instance_id()] = true
 	for item in _bodies:
 		var body: RigidBody3D = item
 		if not is_instance_valid(body) or body.freeze:
@@ -3231,6 +3244,13 @@ func _run_crash_damage(delta: float) -> void:
 		_speed_history[body] = history
 		if _alive_time < CRASH_GRACE or history.size() <= CRASH_WINDOW:
 			continue
+		if _g_proof:
+			# Hard flying wears nothing: only a change of speed while the body
+			# touched something outside its own machine in the window is a knock.
+			var since: int = 0 if _touches_outside(body, own) else int(_since_touch.get(body, CRASH_WINDOW + 1)) + 1
+			_since_touch[body] = since
+			if since > CRASH_WINDOW:
+				continue
 		var change: Vector3 = (history[history.size() - 1] as Vector3) - (history[0] as Vector3)
 		var g: float = change.length() / (CRASH_WINDOW * delta) / 9.81
 		if g <= CRASH_SAFE_G:
@@ -3257,6 +3277,17 @@ func _run_crash_damage(delta: float) -> void:
 				listed.append(str(names.get(uid, "part")))
 			FailureLog.note("Crash at %.0f g (over %.0f ms): %d part%s destroyed (%s%s)" % [worst_g, CRASH_WINDOW * delta * 1000.0,
 					smashed.size(), "s" if smashed.size() != 1 else "", ", ".join(listed), ", ..." if smashed.size() > 4 else ""])
+
+
+## Whether a body touches anything that isn't one of `own` (instance ids).
+func _touches_outside(body: RigidBody3D, own: Dictionary) -> bool:
+	var state := PhysicsServer3D.body_get_direct_state(body.get_rid())
+	if state == null:
+		return false
+	for i in state.get_contact_count():
+		if not own.has(state.get_contact_collider_id(i)):
+			return true
+	return false
 
 
 ## Draws the belts between pulleys that share one: two straight runs from

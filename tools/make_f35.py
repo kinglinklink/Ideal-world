@@ -238,7 +238,7 @@ half("half_cylinder", cbox(CAN_W, CAN_BASE, CAN_TOP, 3.75, 4.95), FWD, UP, GLASS
 half("half_cylinder", cbox(CAN_W + 0.01, CAN_BASE, CAN_TOP + 0.01, 3.73, 3.77), FWD, UP, DARK)
 rounded(cbox(CAN_W, CAN_BASE, CAN_TOP, 4.95, 6.6), AFT, UP, BLUE)
 SEAT = part("seat", cbox(0.11, YC + 0.08, YC + 0.3, 4.1, 4.32), ([-1, 0, 0], [0, 1, 0], [0, 0, -1]), GREY,
-            settings={})
+            settings={"g_proof": True})   # no G limit: hard flying wears nothing, knocks still do
 CAMERA = b.add("camera", cbox(0.018, 2.8, 2.836, 4.18, 4.216), ([-1, 0, 0], [0, 1, 0], [0, 0, -1]),
                DARK, material="plastic", settings={"fov": 80.0})
 b.link(CAMERA, "seat", SEAT, "occupied")
@@ -535,13 +535,14 @@ for s in SIDES:
 # bay that ties the keels to the body.
 BAY_W = 0.5                                 # the bay's half width (the keels' inner faces)
 KEEL = 0.055
-HINGE_H = lerp_table(YB, MAIN_M) + MW_D / 2 + 0.15   # the main legs' hinges, m up
-LEG = HINGE_H - MW_D / 2                    # hinge to axle: how far back the wheel swings
-# The legs fold back, so stowed the wheels trail their hinges and the air
-# holds them home; folded forward, the air at very high speed pries them out.
-# They stop at 82 degrees, short of touching the well: pressed against it,
-# the wheel shook and wore the legs out in hard turns.
-SLOT = (BAY_W + KEEL, WHEEL_W[1] + 0.02, MAIN_M - MW_D / 2 - 0.06, MAIN_M + LEG + MW_D / 2 + 0.06)
+# The main wheels go straight up into their wells on pistons. Swinging legs
+# folded under the jet's own weight on the takeoff roll: a servo holds at
+# most 1,000,000 N m, and on a leg this long a jet this heavy needs more as
+# soon as a bump tips it a few degrees. A piston takes the weight along its
+# length, where it can push with up to 100,000,000 N.
+MAIN_TOP = lerp_table(YB, MAIN_M) + 0.65    # the main pistons' tops, m up
+MAIN_TRAVEL = MW_D + 0.1                    # how far the wheels rise, m
+SLOT = (BAY_W + KEEL, WHEEL_W[1] + 0.02, MAIN_M - MW_D / 2 - 0.12, MAIN_M + MW_D / 2 + 0.12)
 YB_MID, YT_MID = lerp_table(YB, 9.0), lerp_table(YT, 9.0)
 for s in SIDES:
     box_(sbox(s, BAY_W, BAY_W + KEEL, YB_MID + SKIN, YT_MID - SKIN, BAY_M[0] - 0.1, SLOT[3] + 0.1), DARK)
@@ -565,10 +566,9 @@ for s in SIDES:
 belly_skin(holes)
 
 # ---------------------------------------------------------------------------
-# Landing gear. The nose leg slides up into its well on a piston; the main
-# legs swing back into their slots on servos.
+# Landing gear. Every leg slides straight up into its well on a piston.
 GEAR_MAT = "titanium"     # the legs: heavy enough not to shake on so heavy a jet, far stronger than steel
-GEAR_PISTONS, MAIN_SERVOS = [], []
+GEAR_PISTONS, MAIN_PISTONS = [], []
 NW_D, NW_W, NW_DX = 0.55, 0.15, 0.17       # nose wheels: diameter, width, centre out from the middle, m
 WELL_TOP = YC - 0.12
 BARREL = WELL_TOP - 0.1
@@ -595,17 +595,22 @@ for o in (-NW_DX, NW_DX):
          IDENT, "#151515", material=MAT, settings={"free_spinning": True, "friction": 20.0})
 
 for s in SIDES:
-    sx0, sx1 = BAY_W + KEEL, BAY_W + KEEL + 0.07
-    servo = part("servo", sbox(s, sx0, sx1, HINGE_H - 0.07, HINGE_H + 0.07, MAIN_M - 0.07, MAIN_M + 0.07),
-                 ([0, 0, s], [s, 0, 0], [0, 1, 0]), GREY, material=GEAR_MAT,
-                 settings={"default_angle": 0.0, "positive_angle": 82.0 * s, "negative_angle": 0.0,
-                           "speed": 60.0, "easing": 160.0, "max_torque": 60000000.0,
-                           "when_idle": "Return to default angle"})
-    MAIN_SERVOS.append(servo)
+    # Clear of the keel by a gap, so that the moving rod and leg are not
+    # fastened to it: only the mount above the piston touches the keel.
+    sx0, sx1 = BAY_W + KEEL + 0.02, BAY_W + KEEL + 0.09
+    piston = part("piston", sbox(s, sx0, sx1, MAIN_TOP - 0.1, MAIN_TOP, MAIN_M - 0.07, MAIN_M + 0.07),
+                  ([1, 0, 0], [0, -1, 0], [0, 0, -1]), GREY, material=GEAR_MAT,
+                  settings={"current_length": MAIN_TRAVEL * M, "target_length": 0.0, "max_length": MAIN_TRAVEL * M,
+                            "speed": 1.2, "easing": 2.0, "max_force": 40000000.0,
+                            "when_idle": "Return to starting length"})
+    GEAR_PISTONS.append(piston)
+    MAIN_PISTONS.append(piston)
+    # The piston's mount, on the keel beside the weapon bay.
+    box_(sbox(s, BAY_W + KEEL, sx1, MAIN_TOP, MAIN_TOP + 0.1, MAIN_M - 0.1, MAIN_M + 0.1), METAL, material=GEAR_MAT)
     axle_h = MW_D / 2
-    box_(sbox(s, sx1, sx1 + 0.05, axle_h - 0.08, HINGE_H + 0.06, MAIN_M - 0.1, MAIN_M + 0.1), METAL,
+    box_(sbox(s, sx0, sx1, axle_h - 0.08, MAIN_TOP - 0.1, MAIN_M - 0.1, MAIN_M + 0.1), METAL,
          material=GEAR_MAT)
-    box_(sbox(s, sx1 + 0.05, WHEEL_W[0], axle_h - 0.07, axle_h + 0.07, MAIN_M - 0.07, MAIN_M + 0.07), METAL,
+    box_(sbox(s, sx1, WHEEL_W[0], axle_h - 0.07, axle_h + 0.07, MAIN_M - 0.07, MAIN_M + 0.07), METAL,
          material=GEAR_MAT)
     part("wheel", sbox(s, WHEEL_W[0], WHEEL_W[1], 0.0, MW_D, MAIN_M - MW_D / 2, MAIN_M + MW_D / 2),
          IDENT, "#151515", material=MAT, settings={"free_spinning": True, "friction": 20.0})
@@ -753,11 +758,14 @@ SIDE_RATING = 10000000.0
 ROLL_RATING = 6000000.0
 # VTOL.
 VTOL_CLIMB = 12.0          # m/s climbing while RB is held
-VTOL_SINK = 4.0            # m/s down while D-pad down is held (slower near the ground)
+VTOL_SINK = 20.0           # m/s down while D-pad down is held (slowing to a touch near the ground)
+VTOL_DRIFT = 1.5           # degrees of tilt per m/s of drift that a hover leans against with the stick centred
+VTOL_DRIFT_MAX = 10.0      # degrees at most
 VTOL_EXIT = 110.0          # m/s forward: hovering gives way to flying
 VTOL_ENTER = 80.0          # m/s forward or less to start hovering
 VTOL_TILT = 15.0           # degrees of pitch and bank the stick asks for in a hover
 LIFT_RATING = 2.5 * WEIGHT
+ASSIST_G = (1.5, 4.0)      # g of straight lift the fan and nozzle add at full stick in flight (normal, hyper)
 LIFT_F_M, LIFT_R_M = 5.9, 14.2
 ROLL_W_POS = 4.0           # m out: the roll posts
 
@@ -979,7 +987,9 @@ slow_enough = gate("Compare", R(gate("Constant", value=VTOL_ENTER)), (SPEED, "fo
 vtol_go = bgate("AND", (rb_held, "result"), T(slow_enough))
 too_fast = gate("Compare", (SPEED, "forward"), value=VTOL_EXIT)
 on_ground = bgate("NOT", T(gate("Compare", (DIST, "distance"), value=GROUND_READ + 0.7)))
-nothing_held = bgate("NOT", (rb_held, "result"))
+# Landed, the hover ends once RB and D-pad down are both let go: still held
+# down, D-pad down would turn straight into reverse thrust.
+nothing_held = bgate("NOT", (bgate("OR", (rb_held, "result"), (down_held, "result")), "result"))
 resting = bgate("AND", (on_ground, "result"), (nothing_held, "result"))
 rest_n = gate("Multiply", (resting, "result"), value=1.0)
 rest_s = lag(R(rest_n), 2.0)
@@ -1043,10 +1053,16 @@ lift_total = gate("Multiply", R(lift_g), R(hover))
 lift_total = gate("Multiply", R(lift_total), value=WEIGHT)
 
 # Hover attitude: the stick asks for pitch and bank angles, D-pad for a turn.
+# With the stick centred it leans against any drift, so a hover stays over
+# one spot; the lean fades out as the stick moves.
+def drift_lean(stick, drift, sign):
+    lean = sym_clamp(gate("Multiply", drift, value=sign * VTOL_DRIFT), VTOL_DRIFT_MAX)
+    free = gate("Subtract", R(one), R(gate("Clamp", R(gate("Absolute value", R(stick))), value=1.0)))
+    return gate("Add", R(gate("Multiply", R(stick), value=VTOL_TILT)), R(gate("Multiply", R(lean), R(free))))
 vp_pid = logic("pid_controller", {"kp": 0.06, "ki": 0.02, "kd": 0.05, "output_min": -0.6, "output_max": 0.6},
-               {"setpoint": R(gate("Multiply", R(pitch_in), value=VTOL_TILT)), "measurement": (ATT, "pitch")})
+               {"setpoint": R(drift_lean(pitch_in, (SPEED, "forward"), 1.0)), "measurement": (ATT, "pitch")})
 vr_pid = logic("pid_controller", {"kp": 0.06, "ki": 0.02, "kd": 0.05, "output_min": -0.6, "output_max": 0.6},
-               {"setpoint": R(gate("Multiply", R(roll_in), value=VTOL_TILT)), "measurement": (ATT, "roll")})
+               {"setpoint": R(drift_lean(roll_in, (SPEED, "sideways"), -1.0)), "measurement": (ATT, "roll")})
 vy_pid = logic("pid_controller", {"kp": 0.02, "ki": 0.01, "kd": 0.0, "output_min": -0.6, "output_max": 0.6},
                {"setpoint": R(gate("Multiply", R(yaw_in), value=30.0)), "measurement": (ATT, "yaw_rate")})
 # Pitch: the lift moves between the fan and the nozzle. The share at the
@@ -1056,13 +1072,25 @@ FRONT_SHARE = (LIFT_R_M - CG_M) / (LIFT_R_M - LIFT_F_M)
 front = gate("Add", O(vp_pid), value=FRONT_SHARE)
 front = gate("Clamp", R(front), value=1.0)
 back = gate("Subtract", R(one), R(front))
-lift_f = gate("Multiply", R(lift_total), R(front))
-lift_r = gate("Multiply", R(lift_total), R(back))
+# In flight the lift fan and the nozzle add a straight push along the
+# jet's up with the stick (a game enhancement): it adds to the wings' lift
+# in a turn, balanced about the centre of mass so it turns the path, not
+# the nose.
+assist_k = gate("Multiply", O(hb), value=(ASSIST_G[1] - ASSIST_G[0]) * WEIGHT)
+assist_k = gate("Add", R(assist_k), value=ASSIST_G[0] * WEIGHT)
+assist = gate("Multiply", R(pitch_in), R(assist_k))
+assist = gate("Multiply", R(assist), R(not_hover))
+clear_of_ground = gate("Compare", (DIST, "distance"), value=GROUND_READ + 4.0)
+assist = gate("Multiply", R(assist), T(clear_of_ground))   # not on the runway: it would rock the jet on its wheels
+lift_f = gate("Add", R(gate("Multiply", R(lift_total), R(front))), R(gate("Multiply", R(assist), value=FRONT_SHARE)))
+lift_r = gate("Add", R(gate("Multiply", R(lift_total), R(back))), R(gate("Multiply", R(assist), value=1.0 - FRONT_SHARE)))
 b.link(LIFT_F, "throttle", gate("Multiply", R(lift_f), value=1.0 / LIFT_RATING), "result")
 b.link(LIFT_R, "throttle", gate("Multiply", R(lift_r), value=1.0 / LIFT_RATING), "result")
 hover_on = gate("Compare", R(hover), value=0.001)
-b.link(LIFT_F, "on", hover_on, "is_true")
-b.link(LIFT_R, "on", hover_on, "is_true")
+assisting = gate("Compare", R(gate("Absolute value", R(assist))), value=1000.0)
+lift_on = bgate("OR", T(hover_on), T(assisting))
+b.link(LIFT_F, "on", lift_on, "result")
+b.link(LIFT_R, "on", lift_on, "result")
 
 
 def stability_axis(stick, rate_limit, measured, pid_settings, direct_gain, extra=None, share=None):
@@ -1287,8 +1315,6 @@ b.link(gear_up, "a", raise_gear, "result")
 b.link(gear_up, "b", lower_gear, "result")
 for p_ in GEAR_PISTONS:
     b.link(p_, "extend", gear_up, "result")
-for sv in MAIN_SERVOS:
-    b.link(sv, "go_positive", gear_up, "result")
 
 # ---------------------------------------------------------------------------
 # Surfaces.
@@ -1384,9 +1410,10 @@ names = {"seat": SEAT, "camera": CAMERA, "att": ATT, "speed": SPEED, "dist": DIS
          "lift_f": LIFT_F, "lift_r": LIFT_R, "roll_L": ROLLS[1], "roll_R": ROLLS[-1],
          "stab_L": STABS[1], "stab_R": STABS[-1], "fin_L": FINS[1], "fin_R": FINS[-1],
          "gun_L": GUNS[0], "gun_R": GUNS[1], "tip_L": TIPS[1], "tip_R": TIPS[-1],
-         "main_L": MAIN_SERVOS[0], "main_R": MAIN_SERVOS[1],
+         "main_L": MAIN_PISTONS[0], "main_R": MAIN_PISTONS[1],
          "g_hyper": hyper, "g_hb": hb, "g_burn": burn, "g_accel": dv_s, "g_aoa": aoa, "g_P": P_, "g_R": R_, "g_Y": Y_,
-         "g_vtol": vtol, "g_hover": hover, "g_vz": vz, "g_hold": hold_h, "g_lift": lift_total}
+         "g_vtol": vtol, "g_hover": hover, "g_vz": vz, "g_hold": hold_h, "g_lift": lift_total,
+         "g_gearup": gear_up, "g_raise": raise_gear, "g_climbed": climbed_past, "g_goup": go_up, "g_tap": tap}
 for (s_, i, half_), idx in SURFACES.items():
     names["flap%d_%s_%s" % (i, "L" if s_ > 0 else "R", half_)] = idx
 for i, p_ in enumerate(GEAR_PISTONS):

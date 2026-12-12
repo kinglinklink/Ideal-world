@@ -109,8 +109,9 @@ const VTOL := [
 	[6.0, {"D-pad right": 1.0}, "rudder: hover yaw"],
 	[8.0, {}, "hold"],
 	[0.5, {"D-pad up": 1.0}, "D-pad up: gear down"],
-	[150.0, {"D-pad down": 1.0}, "D-pad down held: vertical descent"],
-	[6.0, {}, "on the ground"],
+	[75.0, {"D-pad down": 1.0}, "D-pad down held: vertical descent"],
+	[6.0, {}, "on the ground: let go"],
+	[3.0, {"D-pad down": 1.0}, "D-pad down again: reverse thrust"],
 	[1.0, {}, "done"],
 ]
 const STOP := [
@@ -125,7 +126,7 @@ const BENCH := [
 	["level_speed", 3000.0, 300.0, 3.0, 60.0, {RT: 1.0, LT: 1.0}, false],
 	["accel_dry", 2000.0, 150.0, 3.0, 20.0, {RT: 1.0}, false],
 	["accel_burn", 2000.0, 150.0, 3.0, 20.0, {RT: 1.0, LT: 1.0}, false],
-	["climb", 1000.0, 250.0, 3.0, 25.0, {RT: 1.0, LT: 1.0, PY: 1.0}, false],
+	["climb", 3000.0, 250.0, 3.0, 10.0, {RT: 1.0, LT: 1.0}, false],
 	["turn", 3000.0, 250.0, 3.0, 4.0, {RT: 1.0, PY: 1.0}, false],
 	["turn_hyper", 3000.0, 250.0, 3.0, 4.0, {RT: 1.0, PY: 1.0}, true],
 	["turn_fast", 3000.0, 600.0, 3.0, 4.0, {RT: 1.0, LT: 1.0, PY: 1.0}, false],
@@ -135,6 +136,8 @@ const BENCH := [
 	["high_aoa", 3000.0, 150.0, 3.0, 3.0, {RT: 1.0, PY: 1.0}, true],
 	["recover", 3000.0, 150.0, 3.0, 1.2, {RT: 1.0, PY: 1.0}, true],
 ]
+const CLIMB_PITCH := 80.0    # degrees: the climb holds the nose here
+var _last_pitch := 0.0
 var bench_i := -1
 var bench_phase := ""         # settle, run, recover
 var samples: Array = []       # [t, Vector3 v, alt, w_local, pitch, aoa, fwd]
@@ -192,7 +195,7 @@ func _attitude() -> String:
 func _systems() -> String:
 	var line := "noz %s stab %s/%s fin %s/%s flap %s/%s | gear nose %s main %s %s doors %s %s steer %s" % [
 		_angle("nozzle"), _angle("stab_L"), _angle("stab_R"), _angle("fin_L"), _angle("fin_R"),
-		_angle("flap2_L_top"), _angle("flap2_R_top"), _length("gear_0"), _angle("main_L"), _angle("main_R"),
+		_angle("flap2_L_top"), _angle("flap2_R_top"), _length("gear_0"), _length("main_L"), _length("main_R"),
 		_angle("door_0"), _angle("door_1"), _angle("steer")]
 	line += " | thr %.0fk burn %.0fk vec %.0fk yaw %.0fk liftF %.0fk liftR %.0fk rollL %.0fk" % [
 		_out("thrust", "thrust") / 1000.0, _out("burner", "thrust") / 1000.0, _out("vert", "thrust") / 1000.0,
@@ -271,8 +274,9 @@ func _process(delta: float) -> bool:
 		weather.gust = 0.0
 	if frame == 12 and mode in ["takeoff", "vtol", "stop"]:
 		_to_runway()
-	if OS.get_environment("F35_DIST") != "" and frame >= 2 and frame <= 80 and frame % 2 == 0:
-		print("F35: f%d dist %.2f main %s %s" % [frame, _out("dist", "distance"), _angle("main_L"), _angle("main_R")])
+	if OS.get_environment("F35_DIST") != "" and frame >= 2 and frame <= int(OS.get_environment("F35_DIST")) and frame % 12 == 0:
+		print("F35: f%d dist %.2f main %s %s | up %s raise %s climbed %s goup %s tap %s" % [frame, _out("dist", "distance"), _length("main_L"), _length("main_R"),
+				_out("g_gearup", "result"), _out("g_raise", "result"), _out("g_climbed", "result"), _out("g_goup", "result"), _out("g_tap", "result")])
 	if frame == 12 and mode in ["air", "hyper"]:
 		_pad_y = Origin.to_map(main_body.global_position).y
 		_reset_to(Origin.to_map(main_body.global_position) + Vector3(0, _cruise_height(), 0),
@@ -509,6 +513,12 @@ func _bench(delta: float) -> bool:
 				clock = float(spec[4])
 		if spec[0] == "recover" and clock >= 0.6:
 			held = {RT: 1.0, PY: -1.0}
+		if spec[0] == "climb":
+			# Pull up and hold the nose at CLIMB_PITCH: a zoom climb, not a loop.
+			var pitch_now := rad_to_deg(asin(clampf(main_body.global_transform.basis.z.y, -1, 1)))
+			var pitch_rate := (pitch_now - _last_pitch) / delta if clock > 0.0 else 0.0
+			_last_pitch = pitch_now
+			held[PY] = clampf((CLIMB_PITCH - pitch_now) / 15.0 - pitch_rate / 40.0, -1.0, 1.0)
 		_sample()
 	Gamepad.fake = held
 	clock += delta
@@ -601,10 +611,9 @@ func _bench_result() -> void:
 			r["max_climb_rate"] = best_vy
 			r["max_vertical_accel"] = best_ay
 			r["height_gained_10s"] = float(_at(10.0)[2]) - float(first[2])
-			r["height_gained_25s"] = float(last[2]) - float(first[2])
 			r["t_to_vertical"] = -1.0
 			for s in samples:
-				if float(s[4]) >= 80.0:
+				if float(s[4]) >= CLIMB_PITCH - 5.0:
 					r["t_to_vertical"] = float(s[0])
 					break
 		"turn", "turn_hyper", "turn_fast":
