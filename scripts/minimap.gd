@@ -31,6 +31,7 @@ var enemy_jets: Node = null    # enemy_jets.gd: each jet is marked
 var waypoint := Vector2.ZERO    # map x and z, set on the full map (world_map.gd)
 var has_waypoint := false
 const WAYPOINT := Color(1.0, 0.3, 0.35)
+const RADAR_DOT := Color(1.0, 0.12, 0.1)
 
 
 func _ready() -> void:
@@ -204,6 +205,22 @@ func _draw() -> void:
 			var beside := Vector2(-way.y, way.x)
 			draw_colored_polygon(PackedVector2Array([jet_spot + way * 7.0, jet_spot - way * 4.0 + beside * 4.5,
 					jet_spot - way * 4.0 - beside * 4.5]), Color(1.0, 0.25, 0.2))
+
+	# Your radar (defence.gd), while you sit in a build with one: a ring at
+	# its range and a red dot on every contact, air and ground.
+	for brain in get_tree().get_nodes_in_group("logic"):
+		var panel: Dictionary = brain.defence_view()
+		if panel.is_empty() or float(panel["radar"]) <= 0.0:
+			continue
+		var ring := float(panel["radar"]) * pixels_per_metre
+		draw_arc(extent * 0.5, ring, 0.0, TAU, 64, Color(1.0, 0.3, 0.25, 0.35), 1.5)
+		for item in brain.radar_contacts():
+			var contact: Dictionary = item
+			var contact_at := Origin.to_map(contact["position"])
+			var contact_spot := _to_map(contact_at.x, contact_at.z, centre, pixels_per_metre)
+			if Rect2(Vector2.ZERO, extent).has_point(contact_spot):
+				draw_circle(contact_spot, 3.5 if bool(contact["ground"]) else 2.5, RADAR_DOT)
+		break
 
 	# Fleet vehicles: small green squares.
 	for item in vehicle_spots():

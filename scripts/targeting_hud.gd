@@ -5,6 +5,11 @@ extends CanvasLayer
 ## the missiles already let go are chasing. A build with seekers for both
 ## air and ground targets gets both, the ground one in orange. logic.gd's
 ## seeker_views says what to draw.
+##
+## With a radar, countermeasures, an ECM pod, a stealth system or HUD
+## indicators on board (defence.gd), a panel on the left: the lit
+## indicators (modes, weapons left), the radar's contacts, flares and chaff
+## left, the ECM's state and whether stealth is on.
 
 const LOCK_COLOR := Color(1.0, 0.25, 0.2)
 const SIGHT_COLOR := Color(0.55, 1.0, 0.55, 0.8)
@@ -15,6 +20,7 @@ const GROUND_SIGHT := Color(1.0, 0.8, 0.45, 0.8)
 
 var _canvas: Control
 var _views: Array = []
+var _panel: Dictionary = {}
 
 
 func _ready() -> void:
@@ -28,19 +34,26 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
-	var had := not _views.is_empty()
+	var had := not (_views.is_empty() and _panel.is_empty())
 	_views = []
+	_panel = {}
 	for node in get_tree().get_nodes_in_group("logic"):
 		var views: Array = node.seeker_views()
-		if not views.is_empty():
+		var panel: Dictionary = node.defence_view()
+		if not views.is_empty() or not panel.is_empty():
 			_views = views
+			_panel = panel
 			break
-	if had or not _views.is_empty():
+	if had or not (_views.is_empty() and _panel.is_empty()):
 		_canvas.queue_redraw()   # nothing to draw, nothing to clear: no redraw
 
 
 func _draw_targets() -> void:
-	if _views.is_empty() or not visible:
+	if not visible:
+		return
+	if not _panel.is_empty():
+		_draw_panel()
+	if _views.is_empty():
 		return
 	var camera := get_viewport().get_camera_3d()
 	if camera == null:
@@ -121,6 +134,42 @@ func _draw_view(camera: Camera3D, view: Dictionary, line_y: float) -> void:
 				var side := Vector2(-direction.y, direction.x)
 				_canvas.draw_colored_polygon(PackedVector2Array([edge + direction * 16.0, edge + side * 9.0,
 						edge - side * 9.0]), lock_color)
+
+
+## The defence panel, low on the left above the minimap's row.
+func _draw_panel() -> void:
+	var font := ThemeDB.fallback_font
+	var lines: Array = []   # [text, colour]
+	for item in _panel["indicators"]:
+		lines.append([str(item[0]), item[1]])
+	if float(_panel["radar"]) > 0.0:
+		lines.append(["RADAR  %d contacts  %s" % [int(_panel["contacts"]), _distance_text(float(_panel["radar"]))],
+				LOCK_COLOR if int(_panel["contacts"]) > 0 else TEXT_COLOR])
+	if bool(_panel["dispensers"]):
+		var low := int(_panel["flares"]) < 8 or int(_panel["chaff"]) < 8
+		lines.append(["FLR %d   CHF %d" % [int(_panel["flares"]), int(_panel["chaff"])], CHASE_COLOR if low else TEXT_COLOR])
+	var ecm: Dictionary = _panel["ecm"]
+	if not ecm.is_empty():
+		if bool(ecm["jamming"]):
+			lines.append(["ECM  JAMMING %.0f s" % ceilf(float(ecm["left"])), Color(0.45, 0.75, 1.0)])
+		elif float(ecm["cool"]) > 0.0:
+			lines.append(["ECM  cooling %.0f s" % ceilf(float(ecm["cool"])), Color(1, 1, 1, 0.6)])
+		else:
+			lines.append(["ECM  READY", TEXT_COLOR])
+	if bool(_panel["stealth"]):
+		if bool(_panel["stealth_on"]):
+			lines.append(["STEALTH  ON  (seen at %d%%)" % int(round(float(_panel["stealth_share"]) * 100.0)), TEXT_COLOR])
+		else:
+			lines.append(["STEALTH  OFF", CHASE_COLOR])
+	if lines.is_empty():
+		return
+	var top := _canvas.size.y - 230.0 - 22.0 * float(lines.size())
+	var box := Rect2(Vector2(14.0, top - 20.0), Vector2(250.0, 22.0 * float(lines.size()) + 12.0))
+	_canvas.draw_rect(box, Color(0, 0, 0, 0.35))
+	for index in lines.size():
+		var line: Array = lines[index]
+		_canvas.draw_string(font, Vector2(22.0, top + 22.0 * float(index)), str(line[0]), HORIZONTAL_ALIGNMENT_LEFT,
+				-1, 16, line[1])
 
 
 ## [centre on the screen, half its size in pixels], or [] when it is behind

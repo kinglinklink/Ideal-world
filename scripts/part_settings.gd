@@ -226,6 +226,25 @@ static func _build_table() -> void:
 		_number("fuse", "Near output within (proximity fuse, 0 off)", "m", 0.0, 0.0, 1000.0, 0.5),
 		_flag("spread", "Split the targets with others let go at once", true),
 	]
+	_table["radar"] = [_number("range", "Range", "m", 6000.0, 100.0, 100000.0, 10.0)]
+	_table["countermeasures"] = [
+		_choice("kind", "Lets go", ["Flares", "Chaff"]),
+		_number("salvo", "Per press", "", 4.0, 1.0, 50.0, 1.0),
+		_number("gap", "Between each in a salvo", "s", 0.12, 0.0, 5.0, 0.01),
+		_number("load", "Carried", "", 60.0, 1.0, 1000.0, 1.0),
+	]
+	_table["ecm_pod"] = [
+		_number("burst", "Jams for", "s", 8.0, 0.5, 120.0, 0.5),
+		_number("cooldown", "Then cools down for", "s", 20.0, 0.0, 600.0, 0.5),
+	]
+	_table["stealth_system"] = [
+		_number("share", "Enemy radars see you at this share of their range", "", 0.35, 0.05, 1.0, 0.01),
+	]
+	_table["hud_indicator"] = [
+		_text("label", "Text on the screen", "MODE"),
+		_color("color", "Colour", Color(0.55, 1.0, 0.6)),
+		_flag("show_value", "Show the Value after the text", false),
+	]
 	_table["instrument"] = [
 		_choice("kind", "Shows", ["Airspeed", "Altitude", "Artificial horizon", "Fuel", "Value"]),
 		_number("top", "Top of the dial (Airspeed m/s, Altitude m, Value)", "", 100.0, 0.000001, 1000000000.0, 0.001),

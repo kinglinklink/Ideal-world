@@ -16,6 +16,7 @@ const Origin = preload("res://scripts/origin.gd")
 const Aero = preload("res://scripts/aero.gd")
 const Weather = preload("res://scripts/weather.gd")
 const Profiler = preload("res://scripts/profiler.gd")
+const Defence = preload("res://scripts/defence.gd")
 
 const GATE_PASSES := 4       # chains of up to this many gates settle in one tick
 const GRAVITY := 9.81
@@ -53,6 +54,7 @@ var _vanish: Array = []       # {"uid", "gone"}
 var _props: Array = []        # {"uid", "radius", "advance", "factor"}
 var _tanks: Array = []        # {"uid", "lift"}
 var _seekers: Array = []      # see _new_seeker
+var defence: RefCounted = null   # defence.gd: radars, countermeasures, ECM, stealth, HUD indicators
 var _air_frame := -1          # the physics frame _air and _ground were gathered on
 var _air: Array = []          # every air target (blimps.gd air_targets) this tick
 var _ground: Array = []       # and every ground target (ground_targets.gd)
@@ -65,6 +67,7 @@ var _graph_draw := 0.0
 
 func setup(the_spawner: Node3D) -> void:
 	spawner = the_spawner
+	defence = Defence.new(self, spawner)
 	add_to_group("logic")
 
 
@@ -133,6 +136,8 @@ func _physics_tick(delta: float) -> void:
 					else:
 						_run_compiled(entry, delta, true)
 				break
+	if defence != null and not defence.is_empty():
+		defence.run(delta)
 	_run_vanish()
 	_run_propellers()
 	_run_tanks()
@@ -229,6 +234,8 @@ func _add_part(uid: int, record: Dictionary) -> void:
 	elif type == "seeker":
 		_seekers.append(_new_seeker(uid, props))
 		_owned[uid] = spawner.outputs_of(uid)
+	elif Defence.handles(type):
+		_owned[uid] = defence.add(uid, type, props)
 	elif type == "light_panel":
 		_lights.append(_new_light(uid, props, size_m))
 	elif type == "vanish_block":
@@ -270,6 +277,8 @@ func _clear() -> void:
 	_props.clear()
 	_tanks.clear()
 	_seekers.clear()
+	if defence != null:
+		defence.clear()
 	_owned.clear()
 	_entry_of.clear()
 	_looping = false
@@ -1116,6 +1125,14 @@ func _run_seekers(delta: float) -> void:
 				ground = kind
 				if best >= 0:
 					break
+			if best < 0 and defence != null:
+				# Nothing in its own sight: the build's radar can cue it
+				# onto a contact anywhere within its range.
+				for kind in kinds:
+					best = _radar_cued(kind, from, reach, claims, dropped, ids[kind])
+					ground = kind
+					if best >= 0:
+						break
 			seeker["ground"] = ground
 			seeker["target"] = best
 			if dropped and best >= 0:
@@ -1145,6 +1162,23 @@ func _run_seekers(delta: float) -> void:
 	if gone and Engine.get_physics_frames() % 60 == 0:
 		_seekers = _seekers.filter(func(entry: Dictionary) -> bool:
 			return not spawner.record_of(int(entry["uid"])).is_empty())
+
+
+## A radar contact for a seeker with nothing in its own sight: the nearest
+## within its range, passing over those other seekers let go are after
+## where there are others. -1 for none.
+func _radar_cued(ground: bool, from: Vector3, reach: float, claims: Dictionary, dropped: bool, by_id: Dictionary) -> int:
+	var cued: Array = defence.radar_cue(ground, from, reach)
+	var first := -1
+	for item in cued:
+		var id := int(item)
+		if not by_id.has(id):
+			continue
+		if first < 0:
+			first = id
+		if not dropped or int(claims.get(_claim_key(ground, id), 0)) == 0:
+			return id
+	return first
 
 
 ## The target a seeker would pick from `targets`: anything within its
@@ -1553,6 +1587,20 @@ func chasing(id: int) -> Array:
 		if not frame.is_empty():
 			points.append((frame[0] as Transform3D).origin)
 	return points
+
+
+## The defence panel and radar contacts for the HUD and the minimap, while
+## you sit in this build: {} otherwise.
+func defence_view() -> Dictionary:
+	if defence == null or spawner == null or not bool(spawner.spawned) or int(spawner.occupied_seat) == 0:
+		return {}
+	return defence.view()
+
+
+func radar_contacts() -> Array:
+	if defence == null or spawner == null or not bool(spawner.spawned) or int(spawner.occupied_seat) == 0:
+		return []
+	return defence.contacts()
 
 
 func seeker_views() -> Array:

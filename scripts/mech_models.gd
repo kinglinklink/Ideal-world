@@ -18,7 +18,7 @@ const IDS := [
 	"piston", "solenoid", "spring", "gear", "bevel_gear", "rack", "pulley",
 	"crankshaft", "wheel", "linkage_bar", "clutch", "brake",
 	"light_panel", "impact_detector", "explosive_block", "machine_gun", "hitscan_gun", "large_cannon", "ammo_generator",
-	"reload_gate", "ladder", "seeker",
+	"reload_gate", "ladder", "seeker", "radar", "countermeasures", "ecm_pod", "stealth_system", "hud_indicator",
 	"fluid_cylinder", "pump", "valve", "fluid_pipe", "fuel_tank", "pressure_tank",
 	"combustion_cylinder", "compressor", "combustor", "turbine", "nozzle", "thruster", "solid_rocket",
 	"aero_panel", "aero_panel_triangle", "aero_panel_dragless", "aero_panel_triangle_dragless",
@@ -510,6 +510,37 @@ static func build(part_id: String, options: Dictionary = {}) -> ArrayMesh:
 			Kit.add_cylinder(body, Vector3(0.0, 0.0, -0.25), Z, 0.36, 0.12, 20)
 			Kit.add_sphere(detail, Vector3(0.0, 0.0, -0.3), 0.28)
 			detail_look = Kit.lens_material()
+		"radar":
+			# A low drum with a flat dish on top that faces every way: a
+			# white radome over a dark base ring.
+			Kit.add_cylinder(body, Vector3(0.0, -0.3, 0.0), Y, 0.5, 0.4, 24)
+			Kit.add_cylinder(detail, Vector3(0.0, 0.1, 0.0), Y, 0.46, 0.4, 24)
+			detail_look = Kit.tinted_material(Color(0.93, 0.94, 0.96))
+		"countermeasures":
+			# A box with a grid of round tubes on its face (-Y), where the
+			# flares or chaff come out.
+			Kit.add_box(body, Vector3(0.0, 0.1, 0.0), Vector3(1.0, 0.8, 1.0))
+			for tube_x in [-0.25, 0.0, 0.25]:
+				for tube_z in [-0.25, 0.0, 0.25]:
+					Kit.add_cylinder(detail, Vector3(tube_x, -0.38, tube_z), Y, 0.09, 0.24, 8)
+			detail_look = Kit.tinted_material(Color(0.95, 0.6, 0.15))
+		"ecm_pod":
+			# A slim pod along Z with a blue antenna strip down its side.
+			Kit.add_cylinder(body, Vector3.ZERO, Z, 0.42, 0.8, 16)
+			Kit.add_sphere(body, Vector3(0.0, 0.0, -0.4), 0.42)
+			Kit.add_sphere(body, Vector3(0.0, 0.0, 0.4), 0.42)
+			Kit.add_box(detail, Vector3(0.0, 0.38, 0.0), Vector3(0.18, 0.1, 0.8))
+			detail_look = Kit.tinted_material(Color(0.3, 0.6, 1.0))
+		"stealth_system":
+			# A faceted black box: angled plates over a core.
+			Kit.add_box(body, Vector3.ZERO, Vector3(0.9, 0.9, 0.9))
+			Kit.add_box(detail, Vector3(0.0, 0.45, 0.0), Vector3(0.7, 0.1, 0.7))
+			detail_look = Kit.tinted_material(Color(0.35, 0.38, 0.45))
+		"hud_indicator":
+			# A small panel with a lit green bar on top.
+			Kit.add_box(body, Vector3(0.0, -0.1, 0.0), Vector3(1.0, 0.8, 1.0))
+			Kit.add_box(detail, Vector3(0.0, 0.35, 0.0), Vector3(0.7, 0.3, 0.3))
+			detail_look = Kit.tinted_material(Color(0.55, 1.0, 0.6))
 		"reload_gate":
 			# A mount with a yellow rail on its payload side (+Y): whatever is
 			# built on the rail is let go, then made again.

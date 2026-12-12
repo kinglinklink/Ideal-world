@@ -789,6 +789,24 @@ DIST = part("distance_sensor", cbox(0.035, YB_MID - 0.005, YB_MID + 0.03, 10.6, 
             ([1, 0, 0], [0, 0, -1], [0, 1, 0]), DARK, settings={"range": 3000.0})
 
 # ---------------------------------------------------------------------------
+# Sensors and defences. The omnidirectional radar is a low white dome on the
+# spine behind the canopy fairing, looking every way out to RADAR_RANGE.
+# Under the tail, flare and chaff dispensers with their tubes facing down;
+# inside the body, an ECM pod and the stealth system.
+RADAR_RANGE = 6000.0
+RADAR = part("radar", cbox(0.34, YT_MID - 0.02, YT_MID + 0.16, 6.75, 7.43), IDENT, WHITE,
+             settings={"range": RADAR_RANGE})
+CM_M = 12.55
+DISPENSERS = []
+for s_ in SIDES:
+    yb = lerp_table(YB, CM_M + 0.3)
+    for k_, (m0, m1) in (("Flares", (CM_M, CM_M + 0.24)), ("Chaff", (CM_M + 0.3, CM_M + 0.54))):
+        DISPENSERS.append(part("countermeasures", sbox(s_, 0.3, 0.54, yb - 0.08, yb + 0.16, m0, m1), IDENT, DARK,
+                               settings={"kind": k_, "salvo": 4.0, "gap": 0.12, "load": 30.0}))
+ECM = part("ecm_pod", cbox(0.12, 1.2, 1.44, 10.75, 11.35), IDENT, DARK, settings={"burst": 8.0, "cooldown": 20.0})
+STEALTH = part("stealth_system", cbox(0.12, 1.2, 1.44, 11.42, 11.66), IDENT, DARK, settings={"share": 0.35})
+
+# ---------------------------------------------------------------------------
 # The engine's core inside the back of the body: its weight, where a real
 # engine's is. The push itself is on hidden thrusters set into it.
 CORE_M = (10.6, 14.3)
@@ -803,9 +821,10 @@ FILL = {"wedge": 0.5, "corner_wedge": 1 / 6, "cylinder": 0.785, "cone": 0.262, "
         "aero_panel_triangle_dragless": 0.5, "servo": 0.5, "door_hinge_servo": 0.5, "piston": 0.5,
         "wheel": 0.5, "light_panel": 0.5, "impact_detector": 0.4, "explosive_block": 0.8, "reload_gate": 0.8,
         "ladder": 0.3, "seat": 0.4, "attitude_sensor": 0.3, "speed_sensor": 0.3, "distance_sensor": 0.3,
-        "seeker": 0.4, "thruster": 0.4, "solid_rocket": 0.5}
+        "seeker": 0.4, "thruster": 0.4, "solid_rocket": 0.5, "radar": 0.45, "countermeasures": 0.6,
+        "ecm_pod": 0.5, "stealth_system": 0.5}
 LOGIC = {"gamepad_input", "input_block", "number_gate", "boolean_gate", "pid_controller", "pwm_generator",
-         "camera"}
+         "camera", "hud_indicator"}
 DENSITY = {MAT: DENSITY_ALLOY, "aluminum": 2700.0, "steel": 7850.0, "plastic": 1050.0}
 
 
@@ -1599,6 +1618,45 @@ one_at_a_time([b_[0] for b_ in BOMBS], bomb_go)
 for (rack, fuse, exp, seek) in BOMBS:
     b.link(exp, "detonate", fuse, "result")
 
+# Countermeasures: Cross (or Y) lets go a salvo of flares and chaff from
+# each dispenser and starts the ECM pod jamming, if it is ready. Stealth is
+# on except while the bay doors are open.
+cm_press = bgate("OR", P(pad("A / Cross", mode="Pulse")), P(key("Y", mode="Pulse")))
+for d_ in DISPENSERS:
+    b.link(d_, "fire", cm_press, "result")
+b.link(ECM, "jam", cm_press, "result")
+doors_shut = bgate("NOT", R(doors_open))
+b.link(STEALTH, "on", doors_shut, "result")
+
+
+# The HUD: modes, weapons left and what just happened.
+def indicator(label, color, on=None, value=None):
+    links = {}
+    if on is not None:
+        links["on"] = on
+    if value is not None:
+        links["value"] = value
+    return logic("hud_indicator", {"label": label, "color": color, "show_value": value is not None}, links)
+
+
+def total(sources):
+    run = gate("Add", sources[0], sources[1])
+    for src in sources[2:]:
+        run = gate("Add", R(run), src)
+    return run
+
+
+missiles_left = total([(m_[0], "loaded") for m_ in MISSILES])
+bombs_left = total([(b_[0], "loaded") for b_ in BOMBS])
+indicator("HYPER", "#ffb030", on=R(hyper))
+indicator("VTOL", "#60d8ff", on=(vtol, "result"))
+indicator("BAY OPEN", "#ffb030", on=R(doors_open))
+indicator("MSL", "#8cff9a", value=R(missiles_left))
+indicator("BOMB", "#8cff9a", value=R(bombs_left))
+indicator("MISSILE AWAY", "#ffd040", on=R(bgate("Timer", R(missile_shot), seconds=1.5)))
+indicator("BOMB AWAY", "#ffd040", on=R(bgate("Timer", R(bomb_go), seconds=1.5)))
+indicator("COUNTERMEASURES", "#ffd040", on=R(bgate("Timer", R(cm_press), seconds=1.2)))
+
 b.write(OUT)
 
 names = {"seat": SEAT, "camera": CAMERA, "att": ATT, "speed": SPEED, "dist": DIST, "alt": ALT, "accel": ACCEL,
@@ -1628,6 +1686,12 @@ for i, (rack, fuse, exp, seek) in enumerate(BOMBS):
 names["g_missile_shot"] = missile_shot
 names["g_bomb_shot"] = bomb_shot
 names["g_doors"] = doors_open
+names["radar"] = RADAR
+names["ecm"] = ECM
+names["stealth"] = STEALTH
+names["g_cm"] = cm_press
+for i, d_ in enumerate(DISPENSERS):
+    names["dispenser_%d" % i] = d_
 with open(OUT + ".names.json", "w") as f:
     json.dump(names, f)
 

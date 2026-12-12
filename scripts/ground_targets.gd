@@ -462,7 +462,7 @@ func _fight(vehicle: Dictionary, aim: Dictionary, delta: float) -> void:
 	var reach := 0.0
 	match kind:
 		"launcher":
-			reach = SAM_RANGE if airborne and float(aim["height"]) >= 40.0 else 0.0
+			reach = SAM_RANGE * fire.radar_share() if airborne and float(aim["height"]) >= 40.0 else 0.0
 		"carrier":
 			if not airborne:
 				reach = GUN_REACH
@@ -521,7 +521,7 @@ func _fire_one(vehicle: Dictionary, shell: String, muzzle: Vector3, lead: Vector
 ## The launcher's radar holds you; after LOCK_TIME a missile goes.
 func _launch_sam(vehicle: Dictionary, aim: Dictionary, top: Vector3, delta: float) -> void:
 	fire.lock("sam%d" % int(vehicle["id"]), "SAM site", top, "sam")
-	vehicle["lock"] = float(vehicle["lock"]) + delta
+	vehicle["lock"] = float(vehicle["lock"]) + delta * fire.radar_lock_rate()
 	if float(vehicle["lock"]) < LOCK_TIME or float(vehicle["reload"]) > 0.0 or not fire.can_launch():
 		return
 	var where: Vector3 = aim["position"]

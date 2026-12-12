@@ -163,6 +163,27 @@ const PORTS := {
 			["near", "Near (proximity fuse)", "bool"],
 		],
 	},
+	"radar": {
+		"inputs": [["on", "On (on if not linked)", "bool"]],
+		"outputs": [["contacts", "Contacts", "number"], ["air", "Air contacts", "number"],
+				["ground", "Ground contacts", "number"], ["nearest", "Nearest contact (m)", "number"]],
+	},
+	"countermeasures": {
+		"inputs": [["fire", "Fire (a salvo each press)", "bool"]],
+		"outputs": [["left", "Left", "number"], ["firing", "Firing", "bool"]],
+	},
+	"ecm_pod": {
+		"inputs": [["jam", "Jam (a burst each press)", "bool"]],
+		"outputs": [["jamming", "Jamming", "bool"], ["ready", "Ready", "bool"]],
+	},
+	"stealth_system": {
+		"inputs": [["on", "On (on if not linked)", "bool"]],
+		"outputs": [["active", "Active", "bool"]],
+	},
+	"hud_indicator": {
+		"inputs": [["on", "Lit (lit if not linked)", "bool"], ["value", "Value", "number"]],
+		"outputs": [],
+	},
 	"ammo_generator": {
 		"inputs": [],
 		"outputs": [["ammo", "Ammo supply", "ammo"], ["stored", "Ammo stored", "number"]],

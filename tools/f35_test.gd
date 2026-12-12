@@ -123,7 +123,49 @@ const VTOL := [
 ]
 const CIRCLE := "B / Circle"
 const SQUARE := "X / Square"
+const CROSS := "A / Cross"
+## Defence modes (run like the weapon modes, level at 1500 m):
+## radar: jets near and far and a ground site; prints what the radar sees.
+## flare: an R-73 fired from 1.5 km behind, Cross 1 s later. chaff: an R-77
+## from 5 km ahead, Cross 1.5 s later. ecm: an R-77 from 9 km ahead, Cross
+## at once (jamming; its chaff is let go too). stealth: a SAM site 7 km
+## ahead; prints the distance its lock starts at. F35_NOCM=1 leaves Cross
+## out, to compare; F35_NOSTEALTH=1 takes the stealth system out.
+const DEFENCE := ["radar", "flare", "chaff", "ecm", "stealth"]
 const WEAPONS := {
+	"radar": [
+		[3.0, {}, "level", true, ""],
+		[0.5, {}, "jets 3 km behind and beside, one 9 km ahead, a site 4 km ahead", true, "radar_scene"],
+		[3.0, {}, "watch the radar", true, ""],
+		[1.0, {}, "done", true, ""],
+	],
+	"flare": [
+		[3.0, {}, "level", true, ""],
+		[1.0, {}, "an R-73 fired from 1.5 km behind", true, "r73_behind"],
+		[0.1, {CROSS: 1.0}, "Cross: countermeasures", true, ""],
+		[15.0, {}, "watch it", true, ""],
+		[1.0, {}, "done", true, ""],
+	],
+	"chaff": [
+		[3.0, {}, "level", true, ""],
+		[1.5, {}, "an R-77 fired from 5 km ahead", true, "r77_ahead"],
+		[0.1, {CROSS: 1.0}, "Cross: countermeasures", true, ""],
+		[15.0, {}, "watch it", true, ""],
+		[1.0, {}, "done", true, ""],
+	],
+	"ecm": [
+		[3.0, {}, "level", true, ""],
+		[0.1, {}, "an R-77 fired from 9 km ahead", true, "r77_far"],
+		[0.1, {CROSS: 1.0}, "Cross: countermeasures and jamming", true, ""],
+		[20.0, {}, "watch it", true, ""],
+		[1.0, {}, "done", true, ""],
+	],
+	"stealth": [
+		[3.0, {}, "level", true, ""],
+		[0.5, {}, "a SAM site 7 km ahead", true, "sam_ahead"],
+		[26.0, {}, "fly at it", true, ""],
+		[1.0, {}, "done", true, ""],
+	],
 	"missile": [
 		[3.0, {}, "level", true, ""],
 		[0.5, {}, "an enemy jet 4.5 km ahead", true, "jet_ahead"],
@@ -376,7 +418,9 @@ func _process(delta: float) -> bool:
 		step += 1
 		clock = 0.0
 		if step >= script.size():
-			if WEAPONS.has(mode):
+			if mode in DEFENCE:
+				_defence_report()
+			elif WEAPONS.has(mode):
 				_weapons_report()
 			_health_report()
 			print("F35: %d parts lost" % lost)
@@ -387,13 +431,24 @@ func _process(delta: float) -> bool:
 			_set_up(str(script[step][4]))
 	var held: Dictionary = (script[step][1] as Dictionary).duplicate()
 	if WEAPONS.has(mode):
+		if mode in DEFENCE and OS.get_environment("F35_NOCM") != "":
+			held.erase(CROSS)
 		_watch_weapons(delta)
+		if mode in DEFENCE:
+			_watch_defence(delta)
 	if mode in ["air", "hyper"] or WEAPONS.has(mode):
 		_pilot(held, bool(script[step].size() > 3 and script[step][3]), _cruise_height_map())
 	Gamepad.fake = held
 	if mode == "stop":
 		_stop_watch()
 	clock += delta
+	# F35_SNAP=t1,t2: save a picture of the screen at those seconds (run it
+	# under xvfb with opengl3, not headless, for a real picture).
+	for at in OS.get_environment("F35_SNAP").split(",", false):
+		if clock >= float(at) and clock - delta < float(at):
+			DirAccess.make_dir_recursive_absolute("/tmp/shots")
+			root.get_viewport().get_texture().get_image().save_png("/tmp/shots/f35_%s_%s.png" % [mode, at])
+			print("F35: picture saved at %ss" % at)
 	if fmod(clock, 0.5) < delta:
 		print("F35: %5.1fs %s" % [clock, _attitude()])
 		print("F35:        %s" % _systems())
@@ -877,6 +932,7 @@ func _heading_of(dir: Vector3) -> float:
 
 ## Puts up what a weapons test shoots at, relative to the jet now.
 func _set_up(what: String) -> void:
+	_fire_node = main.get_node("EnemyFire")
 	var here := Origin.to_map(main_body.global_position)
 	var fwd := _flat(main_body.global_transform.basis.z)
 	var right := fwd.cross(Vector3.UP)
@@ -891,6 +947,26 @@ func _set_up(what: String) -> void:
 			_jets_node.add_flight(here + fwd * 3500.0 - right * 500.0 + Vector3(0, 100, 0), h + PI, 1, false, "MiG-29")
 			_jets_node.add_flight(here + fwd * 4500.0 + Vector3(0, -150, 0), h + PI, 1, false, "Su-47")
 			_jets_node.add_flight(here + fwd * 5500.0 + right * 600.0 + Vector3(0, 200, 0), h + PI, 1, false, "MiG-29")
+		"radar_scene":
+			_jets_node.add_flight(here - fwd * 3000.0 + Vector3(0, 100, 0), h, 1, false, "MiG-29")
+			_jets_node.add_flight(here + right * 3000.0 + Vector3(0, -200, 0), h, 1, false, "Su-47")
+			_jets_node.add_flight(here + fwd * 9000.0 + Vector3(0, 100, 0), h + PI, 1, false, "MiG-29")
+			_put_site(here, fwd, right, [4000.0, 3500.0, 4500.0])
+		"r73_behind", "r77_ahead", "r77_far":
+			load("res://scripts/enemy_fire.gd").enabled = true
+			var kind := "R-73" if what == "r73_behind" else "R-77"
+			var offset := -fwd * 1500.0 if what == "r73_behind" else fwd * (5000.0 if what == "r77_ahead" else 9000.0)
+			var from := Origin.to_world(here + offset + Vector3(0, 50, 0))
+			var toward := (main_body.global_position - from).normalized()
+			_fire_node.launch(kind, from, toward * 300.0, "a test " + kind)
+			print("F35: %s launched %.0f m from the jet" % [kind, from.distance_to(main_body.global_position)])
+		"sam_ahead":
+			load("res://scripts/enemy_fire.gd").enabled = true
+			_put_site(here, fwd, right, [7000.0, 7500.0, 6500.0])
+			# F35_NOSTEALTH=1 takes the stealth system out, to compare.
+			if OS.get_environment("F35_NOSTEALTH") != "":
+				main.get_node("Logic").defence._stealth.clear()
+				print("F35: stealth system taken out for this run")
 		"site_ahead":
 			var added := -1
 			for ahead in [4000.0, 3500.0, 4500.0, 3000.0, 5000.0]:
@@ -911,6 +987,55 @@ func _set_up(what: String) -> void:
 	for t in _sites_node.ground_targets():
 		var rel: Vector3 = main_body.global_transform.affine_inverse() * (t["position"] as Vector3)
 		print("F35: ground target %d %s at %s m" % [int(t["id"]), t["name"], str(rel.snapped(Vector3.ONE))])
+
+
+func _put_site(here: Vector3, fwd: Vector3, right: Vector3, aheads: Array) -> void:
+	var added := -1
+	for ahead in aheads:
+		for across in [0.0, 300.0, -300.0, 600.0, -600.0]:
+			var spot: Vector3 = here + fwd * float(ahead) + right * float(across)
+			added = _sites_node.add_site(Vector2(spot.x, spot.z), 5)
+			if added >= 0:
+				break
+		if added >= 0:
+			break
+	print("F35: site %d put up" % added)
+
+
+var _fire_node: Node = null
+var _lock_seen := false
+var _def_clock := 0.0
+
+
+func _watch_defence(delta: float) -> void:
+	if _fire_node == null:
+		_fire_node = main.get_node("EnemyFire")
+	_def_clock += delta
+	var brain: Node = main.get_node("Logic")
+	if fmod(_def_clock, 0.5) < delta:
+		var panel: Dictionary = brain.defence_view()
+		var line := "F35: %.1fs defence %s | stealth share %.2f lock rate %.2f | decoys %d | breaks %s" % [_def_clock,
+				str(panel), _fire_node.radar_share(), _fire_node.radar_lock_rate(), _fire_node.decoys().size(),
+				str(_fire_node.lock_breaks())]
+		print(line)
+		for missile in _fire_node.missiles():
+			print("F35:    %s %s age %.1f dist %.0f lost %s why %s on decoy %s" % [missile["kind"],
+					"done" if bool(missile["done"]) else "flying", float(missile["age"]), float(missile["distance"]),
+					str(missile["lost"]), str(missile["why"]), str(not (missile["decoy"] as Dictionary).is_empty())])
+		if mode == "radar":
+			for contact in brain.radar_contacts():
+				print("F35:    contact %s %s %.0f m" % ["ground" if bool(contact["ground"]) else "air", str(contact["name"]),
+						float(contact["distance"])])
+	if mode == "stealth" and not _lock_seen and not _fire_node.locks().is_empty():
+		_lock_seen = true
+		var lock: Dictionary = _fire_node.locks()[0]
+		print("F35: %.1fs LOCK by %s at %.0f m" % [_def_clock, str(lock["name"]),
+				(lock["position"] as Vector3).distance_to(main_body.global_position)])
+
+
+func _defence_report() -> void:
+	print("F35: === enemy missiles %s | lost %s | missile hits %d | locks seen %s" % [str(_fire_node.stats["missiles"]),
+			str(_fire_node.stats["lost"]), int(_fire_node.stats["missile_hits"]), str(_lock_seen)])
 
 
 func _target_pos(seeker: Dictionary) -> Variant:

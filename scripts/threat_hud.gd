@@ -9,6 +9,8 @@ extends CanvasLayer
 ##
 ## Enemy jets get a small red diamond with their name and distance, or a red
 ## mark at the edge of the screen toward one off it within EDGE_REACH.
+## LOCK BROKEN in green for a moment when your flares, chaff or jamming
+## take a missile off you (enemy_fire.gd lock_breaks).
 ## Sitting in a build with fixed machine guns, a gun sight shows where their
 ## rounds go, GUN_SIGHT_DISTANCE m out.
 
@@ -18,6 +20,7 @@ const MISSILE_COLOR := Color(1.0, 0.18, 0.12)
 const LOCK_COLOR := Color(1.0, 0.7, 0.15)
 const JET_COLOR := Color(1.0, 0.3, 0.25, 0.9)
 const SIGHT_COLOR := Color(0.55, 1.0, 0.6, 0.85)
+const BREAK_COLOR := Color(0.45, 1.0, 0.55)
 const RING := 120.0               # px: the arrows sit on a ring this far from the middle
 const MARK_REACH := 15000.0       # m: jets marked within this
 const EDGE_REACH := 8000.0        # m: and marked at the screen's edge within this
@@ -29,6 +32,7 @@ var player: Node3D = null         # player.gd
 var _canvas: Control
 var _threats: Array = []
 var _locks: Array = []
+var _breaks: Array = []
 var _jets: Array = []
 var _sight: Array = []            # [world point the guns point at] or []
 var _beep := 0.0
@@ -47,9 +51,11 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	var had := not (_threats.is_empty() and _locks.is_empty() and _jets.is_empty() and _sight.is_empty())
+	var had := not (_threats.is_empty() and _locks.is_empty() and _jets.is_empty() and _sight.is_empty()
+			and _breaks.is_empty())
 	_threats = fire.threats() if fire != null else []
 	_locks = fire.locks() if fire != null else []
+	_breaks = fire.lock_breaks() if fire != null else []
 	_jets = []
 	for node in get_tree().get_nodes_in_group("enemy_jets"):
 		_jets.append_array(node.air_targets())
@@ -63,7 +69,8 @@ func _process(delta: float) -> void:
 		elif not _locks.is_empty():
 			Sound.play_ui("beep")
 			_beep = 0.45
-	var has := not (_threats.is_empty() and _locks.is_empty() and _jets.is_empty() and _sight.is_empty())
+	var has := not (_threats.is_empty() and _locks.is_empty() and _jets.is_empty() and _sight.is_empty()
+			and _breaks.is_empty())
 	if had or has:
 		_canvas.queue_redraw()
 
@@ -181,6 +188,15 @@ func _draw_threats() -> void:
 				names.append(label)
 		_canvas.draw_string(font, Vector2(middle.x - 300.0, line_y), "LOCK  " + ", ".join(names), HORIZONTAL_ALIGNMENT_CENTER,
 				600.0, 22, LOCK_COLOR)
+		line_y += 30.0
+	if not _breaks.is_empty():
+		var whys: Array = []
+		for item in _breaks:
+			var why := str((item as Dictionary)["why"]).to_upper()
+			if not whys.has(why):
+				whys.append(why)
+		_canvas.draw_string(font, Vector2(middle.x - 300.0, line_y), "LOCK BROKEN  " + ", ".join(whys),
+				HORIZONTAL_ALIGNMENT_CENTER, 600.0, 22, BREAK_COLOR)
 
 
 ## Which way on the screen a world point is, from the middle: a unit vector.
