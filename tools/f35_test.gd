@@ -121,6 +121,23 @@ const VTOL := [
 	[3.0, {"D-pad down": 1.0}, "D-pad down again: reverse thrust"],
 	[1.0, {}, "done"],
 ]
+const L3 := "Left stick click (L3)"
+## flip: at 600 m/s, 1500 m up, decoupled flight on (L3), the nose pitched up
+## to about 90 degrees so the jet flies broadside, held, then pitched back.
+## Logs speed, pitch, angle of attack and g every 0.1 s. F35_NODC=1 leaves
+## L3 out, to compare the same stick in normal flight.
+const FLIP := [
+	[1.0, {LT: 1.0}, "level at 600 m/s, afterburner", true],
+	[0.15, {L3: 1.0, LT: 1.0}, "L3 tap: decoupled on", true],
+	[0.6, {LT: 1.0}, "decoupled, hands off: the attitude should hold", false],
+	[1.2, {RT: 0.0}, "stick back until the nose is about 88 degrees up the airflow", false],
+	[1.5, {RT: 0.0}, "hands off: hold it broadside", false],
+	[1.2, {RT: 0.0}, "stick forward until the nose is back on the airflow", false],
+	[0.5, {RT: 0.0}, "hands off", false],
+	[0.15, {L3: 1.0}, "L3 tap: decoupled off", false],
+	[8.0, {}, "the test pilot levels it", true],
+	[1.0, {}, "done", true],
+]
 const CIRCLE := "B / Circle"
 const SQUARE := "X / Square"
 const CROSS := "A / Cross"
@@ -259,7 +276,7 @@ func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	file = args[0]
 	for arg in args:
-		if arg in ["air", "hyper", "ground", "takeoff", "vtol", "bench", "stop"] or WEAPONS.has(arg):
+		if arg in ["air", "hyper", "ground", "takeoff", "vtol", "bench", "stop", "flip"] or WEAPONS.has(arg):
 			mode = arg
 	no_fail = args.has("nofail")
 	if FileAccess.file_exists(file + ".names.json"):
@@ -386,7 +403,9 @@ func _process(delta: float) -> bool:
 	if frame == 12 and WEAPONS.has(mode):
 		cruise = 250.0
 		_quiet_enemies()
-	if frame == 12 and (mode in ["air", "hyper"] or WEAPONS.has(mode)):
+	if frame == 12 and mode == "flip":
+		cruise = 600.0
+	if frame == 12 and (mode in ["air", "hyper", "flip"] or WEAPONS.has(mode)):
 		_pad_y = Origin.to_map(main_body.global_position).y
 		_reset_to(Origin.to_map(main_body.global_position) + Vector3(0, _cruise_height(), 0),
 				_flat(main_body.global_transform.basis.z), cruise)
@@ -413,7 +432,7 @@ func _process(delta: float) -> bool:
 	if mode == "bench":
 		return _bench(delta)
 	var script: Array = WEAPONS[mode] if WEAPONS.has(mode) else {"ground": GROUND, "takeoff": TAKEOFF, "air": AIR,
-			"hyper": HYPER, "vtol": VTOL, "stop": STOP}[mode]
+			"hyper": HYPER, "vtol": VTOL, "stop": STOP, "flip": FLIP}[mode]
 	if step == -1 or clock >= float(script[step][0]):
 		step += 1
 		clock = 0.0
@@ -422,6 +441,8 @@ func _process(delta: float) -> bool:
 				_defence_report()
 			elif WEAPONS.has(mode):
 				_weapons_report()
+			if mode == "flip":
+				_flip_report()
 			_health_report()
 			print("F35: %d parts lost" % lost)
 			return true
@@ -436,7 +457,11 @@ func _process(delta: float) -> bool:
 		_watch_weapons(delta)
 		if mode in DEFENCE:
 			_watch_defence(delta)
-	if mode in ["air", "hyper"] or WEAPONS.has(mode):
+	if mode == "flip":
+		if OS.get_environment("F35_NODC") != "":
+			held.erase(L3)
+		_watch_flip(held, delta)
+	if mode in ["air", "hyper", "flip"] or WEAPONS.has(mode):
 		_pilot(held, bool(script[step].size() > 3 and script[step][3]), _cruise_height_map())
 	Gamepad.fake = held
 	if mode == "stop":
@@ -447,7 +472,7 @@ func _process(delta: float) -> bool:
 	for at in OS.get_environment("F35_SNAP").split(",", false):
 		if clock >= float(at) and clock - delta < float(at):
 			DirAccess.make_dir_recursive_absolute("/tmp/shots")
-			root.get_viewport().get_texture().get_image().save_png("/tmp/shots/f35_%s_%s.png" % [mode, at])
+			root.get_viewport().get_texture().get_image().save_png("/tmp/shots/f35_%s_s%d_%s.png" % [mode, step, at])
 			print("F35: picture saved at %ss" % at)
 	if fmod(clock, 0.5) < delta:
 		print("F35: %5.1fs %s" % [clock, _attitude()])
@@ -460,6 +485,8 @@ func _cruise_height() -> float:
 	var asked := OS.get_environment("F35_HEIGHT")
 	if asked != "":
 		return float(asked)
+	if mode == "flip":
+		return 1500.0
 	if mode == "bombfloor":
 		return 400.0
 	return 1500.0 if WEAPONS.has(mode) else 400.0
@@ -1135,3 +1162,53 @@ func _weapons_report() -> void:
 		if not bool(b[3]):
 			nearest = minf(nearest, float(b[1]))
 	print("F35:   nearest live blast to the jet %.0f m" % nearest)
+
+
+# The flip's record: from the stick-back step to the end of the hands-off step after it.
+var _flip_v0 := -1.0
+var _flip_t := 0.0
+var _flip_peak_g := 0.0
+var _flip_peak_aoa := 0.0
+var _flip_vmin := INF
+var _flip_last_v := Vector3.ZERO
+var _flip_lost0 := 0
+var _flip_log := 0.0
+var _flip_end_v := 0.0
+
+
+func _watch_flip(held: Dictionary, delta: float) -> void:
+	var v: Vector3 = main_body.linear_velocity
+	var bb := main_body.global_transform.basis
+	# Angle of attack in the pitch plane, nose above the airflow positive.
+	var aoa_s := rad_to_deg(atan2(-v.dot(bb.y), v.dot(bb.z)))
+	if step == 3:
+		held[PY] = clampf((88.0 - aoa_s) * 0.05, 0.0, 1.0)
+	elif step == 5:
+		held[PY] = clampf(-aoa_s * 0.05, -1.0, 1.0)
+	var accel := (v - _flip_last_v) / delta if _flip_last_v != Vector3.ZERO else Vector3.ZERO
+	_flip_last_v = v
+	if step < 3 or step > 6:
+		return
+	if _flip_v0 < 0.0:
+		_flip_v0 = v.length()
+		_flip_lost0 = lost
+	_flip_t += delta
+	var nose := main_body.global_transform.basis.z
+	var aoa := rad_to_deg(nose.angle_to(v)) if v.length() > 1.0 else 0.0
+	var g := accel.length() / 9.81
+	_flip_peak_g = maxf(_flip_peak_g, g)
+	_flip_peak_aoa = maxf(_flip_peak_aoa, aoa)
+	_flip_vmin = minf(_flip_vmin, v.length())
+	_flip_end_v = v.length()
+	_flip_log += delta
+	if _flip_log >= 0.1 - 0.0001:
+		_flip_log = 0.0
+		print("F35: flip t %.2f | v %.1f pitch %.1f aoa %.1f (%.1f) g %.1f | dc %d vert %.0fk lost %d" % [_flip_t, v.length(),
+				rad_to_deg(asin(clampf(nose.y, -1, 1))), aoa, aoa_s, g, int(_out("g_decoupled", "is_true")),
+				_out("vert", "thrust") / 1000.0, lost - _flip_lost0])
+
+
+func _flip_report() -> void:
+	print("F35: FLIP %s: speed %.0f -> lowest %.0f m/s (end %.0f) over %.1f s, peak AoA %.0f, peak %.1f g, %d parts lost during it" % [
+			"normal flight" if OS.get_environment("F35_NODC") != "" else "decoupled", _flip_v0, _flip_vmin,
+			_flip_end_v, _flip_t, _flip_peak_aoa, _flip_peak_g, lost - _flip_lost0])
