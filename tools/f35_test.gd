@@ -170,6 +170,10 @@ const CROSS := "A / Cross"
 ## ahead; prints the distance its lock starts at. F35_NOCM=1 leaves Cross
 ## out, to compare; F35_NOSTEALTH=1 takes the stealth system out.
 const DEFENCE := ["radar", "flare", "chaff", "ecm", "stealth"]
+## F35_NOECM=1 takes the ECM pod out, so a chaff or flare run shows the
+## dispensers on their own. radarcue: one enemy jet 3.5 km off the right
+## wing, outside the seekers' cone and all-round zone but inside the radar's
+## range; Circle fires a missile that only the radar can cue onto it.
 const WEAPONS := {
 	"radar": [
 		[3.0, {}, "level", true, ""],
@@ -231,6 +235,14 @@ const WEAPONS := {
 		[0.4, {}, "", true, ""],
 		[0.1, {CIRCLE: 1.0}, "Circle 4", true, ""],
 		[30.0, {}, "watch them", true, ""],
+		[1.0, {}, "done", true, ""],
+	],
+	"radarcue": [
+		[3.0, {}, "level", true, ""],
+		[0.5, {}, "an enemy jet 3.5 km off the right wing", true, "jet_beside"],
+		[1.0, {}, "let the radar see it", true, ""],
+		[0.1, {CIRCLE: 1.0}, "Circle: one missile", true, ""],
+		[30.0, {}, "watch it", true, ""],
 		[1.0, {}, "done", true, ""],
 	],
 	"fallback": [
@@ -1029,6 +1041,8 @@ func _set_up(what: String) -> void:
 	match what:
 		"jet_ahead":
 			_jets_node.add_flight(here + fwd * 4500.0 + Vector3(0, 100, 0), h + PI, 1, false, "MiG-29")
+		"jet_beside":
+			_jets_node.add_flight(here + right * 3500.0 + Vector3(0, 100, 0), h, 1, false, "MiG-29")
 		"zones":
 			_jets_node.add_flight(here - fwd * 1500.0 + right * 100.0, h, 1, false, "MiG-29")
 			_jets_node.add_flight(here + fwd * 5000.0 + Vector3(0, 150, 0), h + PI, 1, false, "Su-47")
@@ -1047,6 +1061,9 @@ func _set_up(what: String) -> void:
 			var offset := -fwd * 1500.0 if what == "r73_behind" else fwd * (5000.0 if what == "r77_ahead" else 9000.0)
 			var from := Origin.to_world(here + offset + Vector3(0, 50, 0))
 			var toward := (main_body.global_position - from).normalized()
+			if OS.get_environment("F35_NOECM") != "":
+				main.get_node("Logic").defence._ecms.clear()
+				print("F35: ECM pod taken out for this run")
 			_fire_node.launch(kind, from, toward * 300.0, "a test " + kind)
 			print("F35: %s launched %.0f m from the jet" % [kind, from.distance_to(main_body.global_position)])
 		"sam_ahead":
