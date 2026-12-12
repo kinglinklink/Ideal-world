@@ -349,10 +349,14 @@ func _attitude() -> String:
 
 
 func _systems() -> String:
-	var line := "noz %s stab %s/%s fin %s/%s flap %s/%s | gear nose %s main %s %s doors %s %s steer %s" % [
+	var line := "noz %s stab %s/%s fin %s/%s flap %s/%s | gear nose %s main %s %s doors %s %s steer %s | nose leg %s doors %s/%s" % [
 		_angle("nozzle"), _angle("stab_L"), _angle("stab_R"), _angle("fin_L"), _angle("fin_R"),
 		_angle("flap2_L_top"), _angle("flap2_R_top"), _length("gear_0"), _length("main_L"), _length("main_R"),
-		_angle("door_0"), _angle("door_1"), _angle("steer")]
+		_angle("door_0"), _angle("door_1"), _angle("steer"), _angle("nose_hinge"), _angle("nose_door_0"),
+		_angle("nose_door_1")]
+	if uids.has("g_ng_lock"):
+		line += " cmd %d open %d lock %d up %d" % [int(_out("g_ng_doors_cmd", "result")), int(_out("g_ng_doors_open", "is_true")),
+				int(_out("g_ng_lock", "result")), int(_out("g_ng_leg_up", "is_true"))]
 	line += " | thr %.0fk burn %.0fk vec %.0fk yaw %.0fk liftF %.0fk liftR %.0fk rollL %.0fk" % [
 		_out("thrust", "thrust") / 1000.0, _out("burner", "thrust") / 1000.0, _out("vert", "thrust") / 1000.0,
 		_out("yaw", "thrust") / 1000.0, _out("lift_f", "thrust") / 1000.0, _out("lift_r", "thrust") / 1000.0,

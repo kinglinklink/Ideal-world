@@ -206,19 +206,30 @@ half("half_cone", cbox(NOSE_W / 2, YC, YC + NOSE_TOP / 2, 0.0, 1.4), FWD, UP, LI
 half("half_frustum", cbox(NOSE_W, YC, YC + NOSE_TOP, 1.4, NOSE_M), FWD, UP, BLUE)
 half("half_cone", cbox(NOSE_W / 2, YC - NOSE_LOW / 2, YC, 0.0, 1.4), FWD, DOWN, LIGHT)
 half("half_frustum", cbox(NOSE_W, YC - NOSE_LOW, YC, 1.4, NOSE_M), FWD, DOWN, BLUE)
-# The nose gear's well cuts the cockpit section's lower half.
+# The nose gear's well cuts the cockpit section's lower half: the leg
+# folds back into it, under the cockpit floor (build_kit.nose_gear), so the
+# well runs from just ahead of the leg back past the seat into the first
+# body piece. The lower half is deep enough back there to meet the belly.
 NOSE_GEAR_M = 3.75
-NOSE_WELL = (3.35, 4.15)
+NG_HINGE_H = 1.56                 # m up: the hinge, with the folded wheels between the doors and the roof
+NG_ROOF_H = 1.9                   # the well's roof, under the cockpit (YC)
+NG_BELLY_H = 1.12                 # the doors, level with the body's belly
+NG_W = 0.42                       # the well's half width
+NG_HS = 0.19                      # the hinge servo's size
+NW_D, NW_W, NW_DX = 0.55, 0.15, 0.17       # nose wheels: diameter, width, centre out from the middle, m
+NG_WALL = 0.02
+NOSE_WELL = (NOSE_GEAR_M - (NG_HS / 2 + 0.1 / M + NG_WALL),
+             NOSE_GEAR_M + (NG_HINGE_H - NW_D / 2) + NW_D / 2 + 0.4 / M + NG_WALL)
 CK_W = 0.9            # the cockpit section's half width
-CK_LOW = [(2.8, 0.6), (3.8, 0.75), (4.9, 0.88)]
-for (m0, m1) in [(2.8, NOSE_WELL[0]), (NOSE_WELL[1], 4.9)]:
-    d = lerp_table(CK_LOW, (m0 + m1) / 2)
-    half("half_cylinder", cbox(CK_W, YC - d, YC, m0, m1), FWD, DOWN, BLUE)
-d_w = lerp_table(CK_LOW, NOSE_GEAR_M)
-for s in SIDES:
-    quarter(sbox(s, 0.42, CK_W, YC - d_w, YC, NOSE_WELL[0], NOSE_WELL[1]), (s, 0, 0), DOWN, BLUE)
-# The nose gear's barrel hangs from this.
-box_(cbox(0.42, YC - 0.12, YC, NOSE_WELL[0], NOSE_WELL[1]), DARK)
+CK_LOW = [(2.8, 0.62), (3.5, 0.86), (4.9, 0.88)]
+d = lerp_table(CK_LOW, (2.8 + NOSE_WELL[0]) / 2)
+half("half_cylinder", cbox(CK_W, YC - d, YC, 2.8, NOSE_WELL[0]), FWD, DOWN, BLUE)
+for (m0, m1) in [(NOSE_WELL[0], 4.1), (4.1, 4.9)]:
+    d_w = lerp_table(CK_LOW, (m0 + m1) / 2)
+    for s in SIDES:
+        quarter(sbox(s, NG_W, CK_W, YC - d_w, YC, m0, m1), (s, 0, 0), DOWN, BLUE)
+# The well's floor plate under the cockpit, the roof's backing.
+box_(cbox(NG_W, NG_ROOF_H + NG_WALL, YC, NOSE_WELL[0], 4.9), DARK)
 # The upper half, widening a little to the canopy. Under the canopy it is
 # a tub the seat sits in: a floor, and either side a wall rounded like the
 # rest out to the chines.
@@ -330,7 +341,23 @@ def belly_skin(holes_m):
             box_((snap(X0 + w0 * M), snap(X0 + w1 * M), snap(yb_n * M), snap((yb_n + SKIN) * M),
                   snap(Z(a1)), snap(Z(a0))), NAVY)
         if yb_n - yb_w > 0.005:
-            wedge(cbox(wb, yb_w, yb_n, m0, m1), FWD if yb0 < yb1 else AFT, UP, NAVY)
+            # The belly's slope, under the skin; a hole over it (the nose
+            # gear's well) leaves it open under the doors, the slope going on
+            # behind the hole.
+            down = FWD if yb0 < yb1 else AFT
+            over = [h for h in hs if h[2] <= m0 + 0.001]
+            if not over:
+                wedge(cbox(wb, yb_w, yb_n, m0, m1), down, UP, NAVY)
+            else:
+                w0, w1, _, a1 = over[0]
+                for (x0_, x1_) in [(-wb, w0), (w1, wb)]:
+                    if x1_ - x0_ > 0.005:
+                        wedge((snap(X0 + x0_ * M), snap(X0 + x1_ * M), snap(yb_w * M), snap(yb_n * M),
+                               snap(Z(m1)), snap(Z(m0))), down, UP, NAVY)
+                if m1 - a1 > 0.005:
+                    y_at = lerp_table(YB, a1)
+                    wedge((snap(X0 + w0 * M), snap(X0 + w1 * M), snap(yb_w * M), snap(y_at * M),
+                           snap(Z(m1)), snap(Z(a1))), down, UP, NAVY)
         for sd in SIDES:
             wb_w = max(lerp_table(WB, m0), lerp_table(WB, m1))
             if wb_w - wb > 0.005 and not (m0 < INLET_FACE - 0.01 and m1 > INLET_LIP):
@@ -644,36 +671,21 @@ holes = [(-BAY_W, BAY_W, BAY_M[0], BAY_M[1])]
 for s in SIDES:
     a, c = sorted((s * SLOT[0], s * SLOT[1]))
     holes.append((a, c, SLOT[2], SLOT[3]))
+holes.append((-NG_W, NG_W, NOSE_WELL[0], NOSE_WELL[1]))
 belly_skin(holes)
 
 # ---------------------------------------------------------------------------
 # Landing gear. Every leg slides straight up into its well on a piston.
 GEAR_MAT = "titanium"     # the legs: heavy enough not to shake on so heavy a jet, far stronger than steel
 GEAR_PISTONS, MAIN_PISTONS = [], []
-NW_D, NW_W, NW_DX = 0.55, 0.15, 0.17       # nose wheels: diameter, width, centre out from the middle, m
-WELL_TOP = YC - 0.12
-BARREL = WELL_TOP - 0.1
-NOSE_TRAVEL = 1.3 * M                       # cells: the wheels' bottom up to just inside the well
-STRUT_TOP = BARREL
-STEER_TOP, STEER_BOT = 0.58, 0.44
-nose_piston = part("piston", cbox(0.06, BARREL, WELL_TOP, NOSE_GEAR_M - 0.06, NOSE_GEAR_M + 0.06),
-                   ([1, 0, 0], [0, -1, 0], [0, 0, -1]), GREY, material=MAT,
-                   settings={"current_length": NOSE_TRAVEL, "target_length": 0.0, "max_length": NOSE_TRAVEL,
-                             "speed": 1.4, "easing": 2.0, "max_force": 4000000.0,
-                             "when_idle": "Return to starting length"})
-GEAR_PISTONS.append(nose_piston)
-box_(cbox(0.05, STEER_TOP, STRUT_TOP, NOSE_GEAR_M - 0.05, NOSE_GEAR_M + 0.05), METAL, material=GEAR_MAT)
-NOSE_STEER = part("servo", cbox(0.06, STEER_BOT, STEER_TOP, NOSE_GEAR_M - 0.06, NOSE_GEAR_M + 0.06),
-                  ([1, 0, 0], [0, -1, 0], [0, 0, -1]), GREY, material=GEAR_MAT,
-                  settings={"default_angle": 0.0, "positive_angle": 35.0, "negative_angle": -35.0,
-                            "speed": 60.0, "easing": 400.0, "max_torque": 1500000.0,
-                            "when_idle": "Return to default angle"})
-box_(cbox(NW_DX - NW_W / 2, NW_D / 2 - 0.05, STEER_BOT, NOSE_GEAR_M - 0.05, NOSE_GEAR_M + 0.05), METAL,
-     material=GEAR_MAT)
-for o in (-NW_DX, NW_DX):
-    part("wheel", (snap(X0 + (o - NW_W / 2) * M), snap(X0 + (o + NW_W / 2) * M), 0.0, snap(NW_D * M),
-                   snap(Z(NOSE_GEAR_M + NW_D / 2)), snap(Z(NOSE_GEAR_M - NW_D / 2))),
-         IDENT, "#151515", material=MAT, settings={"free_spinning": True, "friction": 20.0})
+# The nose leg swings back into its well on a hinge servo (build_kit.nose_gear).
+NOSE_GEAR = build_kit.nose_gear(
+    b, x0=X0, z_hinge=snap(Z(NOSE_GEAR_M)), y_hinge=snap(NG_HINGE_H * M), wheel_d=snap(NW_D * M),
+    wheel_w=snap(NW_W * M), wheel_dx=snap(NW_DX * M), belly=snap(NG_BELLY_H * M), roof=snap(NG_ROOF_H * M),
+    well_w=snap(NG_W * M), fold=1, hinge_size=snap(NG_HS * M), steer_size=snap(0.12 * M), skin=snap(SKIN * M),
+    wall=snap(NG_WALL * M), material=GEAR_MAT, hinge_material=MAT, leg_color=METAL, servo_color=GREY, door_color=NAVY,
+    wheel_material=MAT, steer_torque=1500000.0, well_material=MAT)
+NOSE_STEER = NOSE_GEAR["steer"]
 
 for s in SIDES:
     # Clear of the keel by a gap, so that the moving rod and leg are not
@@ -1631,6 +1643,7 @@ b.link(gear_up, "b", lower_gear, "result")
 ladder_away = bgate("OR", T(engines_on), (gear_up, "result"))
 b.link(LADDER, "stowed", ladder_away, "result")
 b.link(WALKWAY, "stowed", ladder_away, "result")
+NOSE_GATES = build_kit.nose_gear_logic(b, logic, NOSE_GEAR, (gear_up, "result"))
 for p_ in GEAR_PISTONS:
     b.link(p_, "extend", gear_up, "result")
 
@@ -1884,6 +1897,13 @@ names = {"seat": SEAT, "camera": CAMERA, "att": ATT, "speed": SPEED, "dist": DIS
          "g_gearup": gear_up, "g_raise": raise_gear, "g_climbed": climbed_past, "g_goup": go_up, "g_tap": tap}
 for (s_, i, half_), idx in SURFACES.items():
     names["flap%d_%s_%s" % (i, "L" if s_ > 0 else "R", half_)] = idx
+names["nose_hinge"] = NOSE_GEAR["hinge"]
+names["nose_brake"] = NOSE_GEAR["brake"]
+names["nose_pin"] = NOSE_GEAR["pin"]
+names["nose_door_0"] = NOSE_GEAR["doors"][0]
+names["nose_door_1"] = NOSE_GEAR["doors"][1]
+for k_, g_ in NOSE_GATES.items():
+    names["g_ng_" + k_] = g_
 for i, p_ in enumerate(GEAR_PISTONS):
     names["gear_%d" % i] = p_
 for i, d_ in enumerate(DOOR_SERVOS):

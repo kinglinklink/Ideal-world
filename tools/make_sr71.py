@@ -18,6 +18,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
+import build_kit  # noqa: E402
 from build_kit import Build, X0, side_box, holes_cut, IDENT, cross  # noqa: E402
 
 ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
@@ -208,7 +209,15 @@ rounded((X0 - LENS_W, X0 + LENS_W, YC, YC + LENS_H, TE_BODY, BODY_END), AFT, UP,
 # its edges, with the nose wheel well in the middle; behind the inlets it
 # spans the nacelles, hollow, with the missile bays and the main wheel wells.
 FORE_KEEL, FORE_PAN = 2.0, 5.5
-NOSE_WELL = (168.5, 173.5)          # z of the nose wheel well
+# The nose leg folds back into its well (build_kit.nose_gear): the hinge at
+# NOSE_Z, the folded wheels back by the leg's length, all under the chine line.
+NOSE_Z = 171.0
+NG_W = FORE_KEEL           # the well's half width: the keel's
+NG_HINGE_Y = 12.2          # the hinge, with the folded wheels clear of the doors
+NG_ROOF = 13.9             # the well's roof, just under the chine line
+NW_D, NW_W, NW_DX = 3.0, 0.9, 1.15
+NG_HS = 1.0                # the hinge servo
+NOSE_WELL = (NOSE_Z - (NG_HINGE_Y - NW_D / 2) - NW_D / 2 - 0.4, NOSE_Z + NG_HS / 2 + 0.1)  # z of the nose wheel well
 AFT_PAN0, AFT_PAN1 = 62.0, 132.0    # z of the wide pan
 AFT_BOX = 15.0                      # its flat bottom's half-width; rounded out to LENS_W
 SKIN = 0.5
@@ -463,33 +472,17 @@ for s in SIDES:
 b.box((X0 - 2.0, X0 + 2.0, LIFT_Y0, LIFT_Y1, INLET, 210.0), BLACK, ptype="aero_panel_dragless")
 
 # ---------------------------------------------------------------------------
-# Landing gear. The nose leg slides up into its well on a piston; the main
-# legs swing forward into theirs on servos, each wheel turning into a slot
-# beside the missile bays.
-NOSE_TRAVEL = PAN_Y + 0.1
+# Landing gear. The nose leg swings back into its well on a hinge servo
+# (build_kit.nose_gear); the main legs swing forward into theirs on servos,
+# each wheel turning into a slot beside the missile bays.
 GEAR_PISTONS, MAIN_SERVOS = [], []
-NOSE_Z = (NOSE_WELL[0] + NOSE_WELL[1]) / 2
-# Piston barrel at the opening, on plates to the well's front and back walls.
-nose_piston = b.add("piston", (X0 - 0.6, X0 + 0.6, PAN_Y, PAN_Y + 1.5, NOSE_Z - 0.6, NOSE_Z + 0.6),
-                    ([1, 0, 0], [0, -1, 0], [0, 0, -1]), GREY, material="steel",
-                    settings={"current_length": NOSE_TRAVEL, "target_length": 0.0, "max_length": NOSE_TRAVEL,
-                              "speed": 1.4, "easing": 2.0, "max_force": 3000000.0,
-                              "when_idle": "Return to starting length"})
-GEAR_PISTONS.append(nose_piston)
-for (z0, z1) in [(NOSE_WELL[0], NOSE_Z - 0.6), (NOSE_Z + 0.6, NOSE_WELL[1])]:
-    b.box((X0 - 0.4, X0 + 0.4, PAN_Y + 0.4, PAN_Y + 1.5, z0, z1), DARK, material="aluminum")
-NOSE_STEER = b.add("servo", (X0 - 0.6, X0 + 0.6, 2.1, 3.3, NOSE_Z - 0.6, NOSE_Z + 0.6),
-                   ([1, 0, 0], [0, -1, 0], [0, 0, -1]), GREY, material="steel",
-                   settings={"default_angle": 0.0, "positive_angle": 35.0, "negative_angle": -35.0,
-                             "speed": 60.0, "easing": 400.0, "max_torque": 300000.0,
-                             "when_idle": "Return to default angle"})
-b.box((X0 - 0.4, X0 + 0.4, 3.3, PAN_Y, NOSE_Z - 0.4, NOSE_Z + 0.4), METAL, material="steel")
-NW_D, NW_W, NW_DX = 3.0, 0.9, 1.15
-b.box((X0 - NW_DX + NW_W / 2, X0 + NW_DX - NW_W / 2, NW_D / 2 - 0.6, 2.1, NOSE_Z - 0.5, NOSE_Z + 0.5), METAL,
-      material="steel")
-for o in (-NW_DX, NW_DX):
-    b.add("wheel", (X0 + o - NW_W / 2, X0 + o + NW_W / 2, 0.0, NW_D, NOSE_Z - NW_D / 2, NOSE_Z + NW_D / 2),
-          IDENT, "#151515", material="aluminum", settings={"free_spinning": True, "friction": 20.0})
+NOSE_GEAR = build_kit.nose_gear(
+    b, x0=X0, z_hinge=NOSE_Z, y_hinge=NG_HINGE_Y, wheel_d=NW_D, wheel_w=NW_W, wheel_dx=NW_DX, belly=PAN_Y,
+    roof=NG_ROOF, well_w=NG_W, fold=1, hinge_size=NG_HS, steer_size=1.2, skin=SKIN, material="steel",
+    leg_color=METAL, servo_color=GREY, door_color=BLACK, steer_torque=300000.0, well_material="balsa")
+assert abs(NOSE_GEAR["well"][2] - NOSE_WELL[0]) < 0.02 and abs(NOSE_GEAR["well"][3] - NOSE_WELL[1]) < 0.02, \
+    (NOSE_GEAR["well"], NOSE_WELL)
+NOSE_STEER = NOSE_GEAR["steer"]
 
 # Main legs: the servo sits beside the well on an aluminium mount from the
 # rib to the pan's roof; the leg hangs from its outboard face, the wheel
@@ -896,6 +889,7 @@ b.link(gear_up, "a", raise_gear, "result")
 b.link(gear_up, "b", lower_gear, "result")
 for p in GEAR_PISTONS:
     b.link(p, "extend", gear_up, "result")
+NOSE_GATES = build_kit.nose_gear_logic(b, logic, NOSE_GEAR, (gear_up, "result"))
 for sv in MAIN_SERVOS:
     b.link(sv, "go_positive", gear_up, "result")
 
@@ -943,6 +937,12 @@ for (s_, name, half_), idx in SURFACES.items():
     names["%s_%s_%s" % (name, "L" if s_ > 0 else "R", half_)] = idx
 for i, p_ in enumerate(GEAR_PISTONS):
     names["gear_%d" % i] = p_
+for k_ in ("hinge", "brake", "pin"):
+    names["nose_" + k_] = NOSE_GEAR[k_]
+for i, d_ in enumerate(NOSE_GEAR["doors"]):
+    names["nose_door_%d" % i] = d_
+for k_, g_ in NOSE_GATES.items():
+    names["g_ng_" + k_] = g_
 for i, d_ in enumerate(DOOR_SERVOS):
     names["door_%d" % i] = d_
 for i, (rack, rocket, det, exp) in enumerate(MISSILES):

@@ -42,6 +42,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
 from build_kit import Build, X0, side_box, holes_cut, IDENT, cross  # noqa: E402
+import build_kit  # noqa: E402
 
 ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
 OUT = ARGS[0] if len(ARGS) > 0 else "/tmp/b1.json"
@@ -120,9 +121,16 @@ RB = 2.0                 # the bottom edges'
 # starts at z 172: a bomb's nose under that lip would catch on it.
 BAYS = {"front": (145.0, 172.0), "middle": (114.0, 142.0), "aft": (80.0, 104.0)}
 BAY_DX = 7.5             # each bay runs out this far each side of the centreline
-NOSE_GEAR_Z = 184.0
-NOSE_WELL = (-3.0, 3.0, 180.0, 188.0)       # dx0, dx1, z0, z1
-NOSE_POCKET = (-3.0, 3.0, 176.5, 180.0)     # where the nose door waits
+# The nose gear folds aft into a well under the cockpit floor (y 20), its
+# hinge far enough forward that the folded wheels stop short of the front
+# bay's end wall at z 172.5.
+NOSE_GEAR_Z = 186.5
+NG_W = 3.0               # the well's half width
+NG_HINGE_Y = 13.5        # the hinge: the folded wheels sit between 11.7 and 15.3
+NG_ROOF = 19.5           # the well's roof, half a block under the cockpit floor
+NW_D, NW_W, NW_DX = 3.6, 1.2, 1.6
+NG_HS = 1.2              # the hinge servo
+NOSE_WELL = (NOSE_GEAR_Z - (NG_HINGE_Y - NW_D / 2) - NW_D / 2 - 0.4, NOSE_GEAR_Z + NG_HS / 2 + 0.1)   # z0, z1
 # Nacelles: two engines side by side in each, under the gloves.
 NAC_IN, NAC_OUT = FW, 23.0
 NAC_Y0, NAC_Y1 = 9.0, 19.0
@@ -332,8 +340,7 @@ box_((X0 - FW + WALL, X0 + FW - WALL, BELLY + WALL, DECK - WALL, CONE_Z - WALL, 
 # sloping down onto the nose, the roof, and a long fairing behind running
 # back onto the spine.
 CK_Z0 = 172.0
-fuselage_run(CK_Z0, CONE_Z, [(X0 + NOSE_WELL[0], X0 + NOSE_WELL[1], NOSE_WELL[2], NOSE_WELL[3]),
-                             (X0 + NOSE_POCKET[0], X0 + NOSE_POCKET[1], NOSE_POCKET[2], NOSE_POCKET[3])])
+fuselage_run(CK_Z0, CONE_Z, [(X0 - NG_W, X0 + NG_W, NOSE_WELL[0], NOSE_WELL[1])])
 HUMP_W, HUMP_TOP = 6.0, 30.5
 rounded((X0 - HUMP_W, X0 + HUMP_W, DECK - 1.0, HUMP_TOP, 192.0, 201.0), FWD, UP, GLASS)
 half("half_cylinder", (X0 - HUMP_W, X0 + HUMP_W, DECK - 1.0, HUMP_TOP, 182.0, 192.0), FWD, UP, SKIN)
@@ -352,9 +359,6 @@ b.link(CAMERA, "seat", SEAT, "occupied")
 for (sx, sz) in [(-3.0, 186.0), (-1.6, 178.0), (1.6, 178.0)]:
     box_((X0 + sx - 1.2, X0 + sx + 1.2, 20.5, 21.5, sz, sz + 2.5), GREY)
     box_((X0 + sx - 1.2, X0 + sx + 1.2, 20.5, 24.0, sz - 0.5, sz), GREY)
-# Nose wheel well walls, up to the cockpit floor.
-for s in SIDES:
-    box_(side_box(s, 3.0, 3.5, BELLY + WALL, 20.0, NOSE_WELL[2], NOSE_WELL[3]), DARK)
 
 # The middle of the fuselage, the bays cut from its belly, and the main
 # keel beams either side of the bays that carry it all.
@@ -623,13 +627,18 @@ def door(x0, x1, floor, pocket_z0, pocket_z1, travel):
     return d
 
 
-NOSE_TRAVEL = 8.0
 MAIN_TRAVEL = 7.5
 # The wheels are clear of the pillar each piston hangs from, so they can
 # rise past it into the well.
-_, NOSE_STEER = gear_leg(X0, NOSE_GEAR_Z, BELLY, NOSE_TRAVEL, 3.6, 1.2, [-1.6, 1.6], steer=True)
-box_((X0 - 0.9, X0 + 0.9, BELLY + 1.5, 20.0, NOSE_GEAR_Z - 0.9, NOSE_GEAR_Z + 0.9), DARK)
-door(X0 + NOSE_POCKET[0], X0 + NOSE_POCKET[1], BELLY, NOSE_POCKET[2], NOSE_POCKET[3], NOSE_WELL[3] - NOSE_WELL[2])
+# The nose leg swings aft on a hinge servo into its well, behind two doors.
+NOSE_GEAR = build_kit.nose_gear(
+    b, x0=X0, z_hinge=NOSE_GEAR_Z, y_hinge=NG_HINGE_Y, wheel_d=NW_D, wheel_w=NW_W, wheel_dx=NW_DX, belly=BELLY,
+    roof=NG_ROOF, well_w=NG_W, fold=1, hinge_size=NG_HS, steer_size=1.8, skin=WALL, material="steel",
+    leg_color=METAL, servo_color=GREY, door_color=SKIN, wheel_material=MAT, steer_torque=1000000.0,
+    well_material=MAT)
+assert abs(NOSE_GEAR["well"][2] - NOSE_WELL[0]) < 0.02 and abs(NOSE_GEAR["well"][3] - NOSE_WELL[1]) < 0.02, \
+    (NOSE_GEAR["well"], NOSE_WELL)
+NOSE_STEER = NOSE_GEAR["steer"]
 for s in SIDES:
     cx = X0 + s * MAIN_DX
     gear_leg(cx, MAIN_Z, NAC_Y0, MAIN_TRAVEL, 4.8, 1.8, [-1.9, 1.9])
@@ -979,6 +988,7 @@ for p in GEAR_PISTONS:
     b.link(p, "extend", retract, "result")
 for p in DOOR_PISTONS:
     b.link(p, "extend", doors_shut, "result")
+NOSE_GATES = build_kit.nose_gear_logic(b, logic, NOSE_GEAR, (gear_up, "result"))
 
 # Air brake: D-pad down (or Q) opens the outer surfaces both ways, and the
 # inner ones too with the wings spread; less when fast.
@@ -1203,6 +1213,12 @@ names = {"seat": SEAT, "camera": CAMERA, "att": ATT, "speed": SPEED, "dist": DIS
          "g_burn": burn, "g_P": P_, "g_R": R_, "g_Y": Y_, "g_sweep": sweep}
 for (s_, name, half_), idx in SURFACES.items():
     names["%s_%s_%s" % (name, "L" if s_ > 0 else "R", half_)] = idx
+for k_ in ("hinge", "brake", "pin"):
+    names["nose_" + k_] = NOSE_GEAR[k_]
+for i, d_ in enumerate(NOSE_GEAR["doors"]):
+    names["nose_door_%d" % i] = d_
+for k_, g_ in NOSE_GATES.items():
+    names["g_ng_" + k_] = g_
 for i, p_ in enumerate(GEAR_PISTONS):
     names["gear_%d" % i] = p_
 for i, p_ in enumerate(DOOR_PISTONS):

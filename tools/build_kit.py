@@ -144,3 +144,237 @@ def holes_cut(rect, holes):
                 out.append((m0, m1, h[3], b1))
         pieces = out
     return pieces
+
+
+# --- Nose landing gear -------------------------------------------------------------------
+
+def nose_gear(b, *, x0, z_hinge, y_hinge, wheel_d, wheel_w, wheel_dx, belly, roof, well_w, fold=1,
+              leg_w=None, hinge_size=None, strut_w=None, steer_size=None, skin=None, wall=None,
+              material="steel", leg_color="#5a5e66", servo_color="#3a3e46", door_color="#3a3e46",
+              wheel_material="aluminum", steer_torque=1000000.0, fold_angle=90.0, wells=True, wheel_friction=20.0,
+              hinge_material=None, well_material=None):
+    """A nose leg that swings on a hinge servo about the side-to-side axis
+    and folds back (fold=1) or forward (fold=-1) into a well in the lower
+    nose, with doors over the well. Everything in cells; +Z is the nose, y 0
+    the ground. Returns the parts the logic needs (nose_gear_logic).
+
+    Down, the leg stands upright with the hinge straight above the axle, so
+    the jet's weight goes through the hinge's pin and not its motor. A brake
+    on the same pin locks it down (the down-lock: rolling drag and bumps
+    would otherwise turn an aft-folding leg toward retracting), and a stop on
+    the well's wall stops it going past upright the other way. The steering
+    servo is on the leg below the hinge.
+
+    The well runs from belly (the underside of the skin) up to roof, and
+    from the hinge to past where the wheels lie folded; well_w is its half
+    width. The caller cuts the well's hole in its belly skin and keeps
+    everything else out of that space; the cockpit floor must be above roof.
+    """
+    hs = hinge_size or max(0.6, round(wheel_d * 0.35 * 4) / 4)
+    lw = leg_w or hs
+    sw = strut_w or hs * 0.7
+    ss = steer_size or hs
+    skin = skin or 0.25
+    wall = wall or 0.25
+    r = wheel_d / 2.0
+    axle_y = r
+    L = y_hinge - axle_y
+    f = fold
+    assert y_hinge - r >= belly + skin + 0.1 - 1e-6, ("nose gear: folded wheels would stick out of the belly",
+                                                     y_hinge - r, belly + skin)
+    assert y_hinge + max(r, hs / 2) + 0.1 <= roof + 1e-6, ("nose gear: folded wheels would reach past the roof",
+                                                          y_hinge + r, roof)
+    assert well_w >= wheel_dx + wheel_w / 2 + 0.2, ("nose gear: well too narrow for the wheels", well_w)
+    hmat = hinge_material or material
+    wmat = well_material or material
+    sn = lambda v: round(v * 100.0) / 100.0   # noqa: E731
+
+    real = b
+
+    class _Snap:
+        # Every edge on a hundredth of a cell, so neighbouring pieces meet
+        # exactly and never overlap by a rounding.
+        def add(self, ptype, bx, *a, **kw):
+            return real.add(ptype, tuple(sn(v) for v in bx), *a, **kw)
+    b = _Snap()
+    X = lambda dx0, dx1: (x0 + dx0, x0 + dx1)   # noqa: E731
+    # The well's ends: the hinge end just past the leg's top, the far end
+    # past the folded wheels.
+    gap = 0.1
+    near = z_hinge + f * (hs / 2 + gap)
+    far = z_hinge - f * (L + r + 0.4)
+    wz0, wz1 = min(near, far), max(near, far)
+    out = {"well": (x0 - well_w, x0 + well_w, wz0, wz1), "doors": []}
+
+    def box(bx, color, mat=material, ptype="block"):
+        return b.add(ptype, bx, ([1, 0, 0], [0, 1, 0], [0, 0, 1]), color, material=mat)
+
+    def wbox(bx):
+        return box(bx, door_color, wmat)
+
+    if wells:
+        # Side walls, roof, and the two end walls (the hinge end is the stop).
+        for s in (1, -1):
+            a, c = sorted((x0 + s * well_w, x0 + s * (well_w + wall)))
+            wbox((a, c, belly + skin, roof + wall, wz0, wz1))
+        wbox((x0 - well_w - wall, x0 + well_w + wall, roof, roof + wall, wz0, wz1))
+        if f > 0:
+            wbox((x0 - well_w, x0 + well_w, belly + skin, roof, wz1, wz1 + wall))
+            wbox((x0 - well_w, x0 + well_w, belly + skin, roof, wz0 - wall, wz0))
+        else:
+            wbox((x0 - well_w, x0 + well_w, belly + skin, roof, wz0 - wall, wz0))
+            wbox((x0 - well_w, x0 + well_w, belly + skin, roof, wz1, wz1 + wall))
+        # The stop: from the hinge-end wall to just short of the strut, low
+        # down, so the leg can't swing past upright.
+        stop_y0 = max(belly + skin + 0.05, axle_y + r + 0.3)
+        stop_y1 = min(stop_y0 + 0.6, y_hinge - hs / 2 - 0.2)
+        if stop_y1 > stop_y0 + 0.1:
+            face = z_hinge + f * (sw / 2 + gap)
+            za, zb = sorted((face, near))
+            if zb - za > 0.05:
+                wbox((x0 - sw / 2, x0 + sw / 2, stop_y0, stop_y1, za, zb))
+
+    zc = (z_hinge - hs / 2, z_hinge + hs / 2)
+    yc = (y_hinge - hs / 2, y_hinge + hs / 2)
+    # The hinge servo on the left of the leg, its top (+Y) facing the leg
+    # (+X); positive turns about +X, swinging the bottom back (-Z).
+    hinge = b.add("servo", (*X(-lw / 2 - hs, -lw / 2), *yc, *zc), ([0, 0, 1], [1, 0, 0], [0, 1, 0]), servo_color,
+                  material=hmat,
+                  settings={"default_angle": 0.0, "positive_angle": f * fold_angle, "negative_angle": 0.0,
+                            "speed": 45.0, "easing": 200.0, "max_torque": 1000000.0,
+                            "when_idle": "Hold position"})
+    # Its mount: out to the well's left wall.
+    box((x0 - well_w, x0 - lw / 2 - hs, *yc, *zc), servo_color, hmat)
+    # The leg's head between the servo and the brake, as deep (fore and aft)
+    # as the strut, so the lock pin can drop in right behind it.
+    zs = (z_hinge - sw / 2, z_hinge + sw / 2)
+    box((*X(-lw / 2, lw / 2), *yc, *zs), leg_color)
+    # The down-lock pin: a piston on the well's roof, just behind the leg on
+    # the side the leg folds to. Down, it pushes a pin down past the leg's
+    # head, so the leg can't swing toward folding however hard the wheels
+    # are dragged; it is drawn up out of the way before the leg folds. Drawn
+    # up, it sits above where the folding leg passes.
+    pin_gap = 0.05
+    pw = sw * 0.8
+    pd = min(hs * 0.6, 1.0)
+    p_near = z_hinge - f * (sw / 2 + pin_gap)
+    p_far = p_near - f * pd
+    pz = (min(p_near, p_far), max(p_near, p_far))
+    hp = min(1.0, (roof - y_hinge) * 0.3)
+    pin_bot = y_hinge + sw / 2 + 0.1
+    pin_top = roof - hp
+    assert pin_top - pin_bot >= 0.4, ("nose gear: no room above the folded leg for the lock pin", pin_top - pin_bot)
+    # Reach as far down the strut as the skin allows, so the pin bears on
+    # the strut well below the hinge, not beside it.
+    pin_low = min(belly + skin + 0.3, y_hinge - hs / 2 - 0.5)
+    stroke = pin_bot - pin_low
+    pin = b.add("piston", (*X(-pw / 2, pw / 2), pin_top, roof, *pz), ([1, 0, 0], [0, -1, 0], [0, 0, -1]), servo_color,
+                material=hmat,
+                settings={"current_length": 0.0, "target_length": round(stroke, 3), "max_length": round(stroke, 3),
+                          "speed": 2.0, "easing": 20.0, "max_force": 100000000.0,
+                          "when_idle": "Return to starting length"})
+    # Heavy, so the slide it rides on stays stiff against the strut.
+    box((*X(-pw / 2, pw / 2), pin_bot, pin_top, *pz), leg_color, "tungsten")
+    # The down-lock: a brake on the same pin, its caliper (+X face) held up
+    # to the well's roof by a bracket.
+    brake = b.add("brake", (*X(lw / 2, lw / 2 + hs), *yc, *zc), ([0, 1, 0], [1, 0, 0], [0, 0, -1]), servo_color,
+                  material=hmat, settings={"max_torque": 1000000.0})
+    box((*X(lw / 2 + 0.15 * hs, lw / 2 + hs), y_hinge + hs / 2, roof, *zc), servo_color, hmat)
+    # The strut down to the steering servo, the steering servo (top down),
+    # and the fork with the axle.
+    fork_h = max(0.3, r * 0.5)
+    steer_bot = axle_y + fork_h
+    steer_top = steer_bot + ss
+    assert steer_top < y_hinge - hs / 2 - 0.05, ("nose gear: leg too short for the steering servo", steer_top)
+    box((*X(-sw / 2, sw / 2), steer_top, y_hinge - hs / 2, z_hinge - sw / 2, z_hinge + sw / 2), leg_color)
+    steer = b.add("servo", (*X(-ss / 2, ss / 2), steer_bot, steer_top, z_hinge - ss / 2, z_hinge + ss / 2),
+                  ([1, 0, 0], [0, -1, 0], [0, 0, -1]), servo_color, material=material,
+                  settings={"default_angle": 0.0, "positive_angle": 35.0, "negative_angle": -35.0,
+                            "speed": 60.0, "easing": 400.0, "max_torque": steer_torque,
+                            "when_idle": "Return to default angle"})
+    fk = min(ss, wheel_d * 0.3)
+    box((*X(-(wheel_dx - wheel_w / 2), wheel_dx - wheel_w / 2), axle_y - fk / 2, steer_bot,
+         z_hinge - fk / 2, z_hinge + fk / 2), leg_color)
+    for o in (-wheel_dx, wheel_dx):
+        b.add("wheel", (*X(o - wheel_w / 2, o + wheel_w / 2), 0.0, wheel_d, z_hinge - r, z_hinge + r),
+              ([1, 0, 0], [0, 1, 0], [0, 0, 1]), "#151515", material=wheel_material,
+              settings={"free_spinning": True, "friction": wheel_friction})
+
+    # Doors: one along each side of the well, hinged at its edge, swinging
+    # down. Their inner edges meet in the middle, but for a notch the strut
+    # stands in with the leg down.
+    dt = min(0.6, well_w * 0.3)
+    notch = (z_hinge - sw / 2 - gap, z_hinge + sw / 2 + gap)
+    for s in (1, -1):
+        across = (-s, 0, 0)
+        x_axis = cross(list(across), [0, 1, 0])
+        a, c = sorted((x0 + s * (well_w - dt), x0 + s * well_w))
+        servo = b.add("door_hinge_servo", (a, c, belly, belly + dt, wz0 + 0.05, wz1 - 0.05),
+                      (x_axis, list(across), [0, 1, 0]), door_color, material=wmat,
+                      settings={"default_angle": 0.0, "positive_angle": -100.0, "negative_angle": 0.0,
+                                "speed": 240.0, "easing": 2000.0, "max_torque": 1000000.0,
+                                "when_idle": "Return to default angle"})
+        out["doors"].append(servo)
+        pieces = [(wz0 + 0.05, notch[0], 0.02), (notch[0], notch[1], sw / 2 + gap), (notch[1], wz1 - 0.05, 0.02)]
+        for (za, zb, inner) in pieces:
+            if zb - za < 0.05:
+                continue
+            a, c = sorted((x0 + s * inner, x0 + s * (well_w - dt)))
+            b.add("block", (a, c, belly, belly + skin, za, zb), ([1, 0, 0], [0, 1, 0], [0, 0, 1]), door_color,
+                  material=wmat)
+    out.update({"hinge": hinge, "brake": brake, "steer": steer, "pin": pin, "fold_angle": fold_angle,
+                "leg_length": L, "axle_y": axle_y})
+    return out
+
+
+def nose_gear_logic(b, logic, gear, gear_up):
+    """The nose gear's sequence. gear_up: (part, output) that is on while the
+    gear should be up. Going either way the doors open first, then the leg
+    swings, then the doors close; the brake holds the leg while it is down.
+    Returns the gates, for test readouts."""
+    def bg(op, a=None, b_=None):
+        links = {}
+        if a is not None:
+            links["a"] = a
+        if b_ is not None:
+            links["b"] = b_
+        return logic("boolean_gate", {"operation": op, "seconds": 1.0}, links)
+
+    def ng(op, a=None, value=0.0):
+        return logic("number_gate", {"operation": op, "value": value}, {"a": a} if a is not None else None)
+
+    leg = ng("Absolute value", (gear["hinge"], "angle"))
+    leg_up = ng("Compare", (leg, "result"), gear["fold_angle"] - 3.0)
+    leg_moved = ng("Compare", (leg, "result"), 2.0)
+    leg_down = bg("NOT", (leg_moved, "is_true"))
+    want_down = bg("NOT", gear_up)
+    # The down-lock latches on once the leg is down with the gear wanted
+    # down, and lets go only when the gear is asked up, so a knock that moves
+    # the leg a little can't unlock it.
+    down_now = bg("AND", (want_down, "result"), (leg_down, "result"))
+    lock = bg("Latch", (down_now, "result"), gear_up)
+    unlocked = bg("NOT", (lock, "result"))
+    not_up = bg("NOT", (leg_up, "is_true"))
+    going_up = bg("AND", gear_up, (not_up, "result"))
+    moved_free = bg("AND", (leg_moved, "is_true"), (unlocked, "result"))
+    going_down = bg("AND", (want_down, "result"), (moved_free, "result"))
+    doors_cmd = bg("OR", (going_up, "result"), (going_down, "result"))
+    door = ng("Absolute value", (gear["doors"][0], "angle"))
+    doors_open = ng("Compare", (door, "result"), 90.0)
+    # The lock pin goes in once the leg is locked down and comes out as soon
+    # as the gear is asked up; the leg folds only with the pin out.
+    pin_out = ng("Compare", (gear["pin"], "length"), 0.05)
+    pin_in = bg("NOT", (pin_out, "is_true"))
+    clear = bg("AND", (doors_open, "is_true"), (pin_in, "result"))
+    swing_up = bg("AND", gear_up, (clear, "result"))
+    # Down, the servo keeps driving the leg to upright: while the doors are
+    # open on the way down, and on from there while it is locked.
+    down_drive = bg("OR", (doors_open, "is_true"), (lock, "result"))
+    swing_down = bg("AND", (want_down, "result"), (down_drive, "result"))
+    for d in gear["doors"]:
+        b.link(d, "go_positive", doors_cmd, "result")
+    b.link(gear["hinge"], "go_positive", swing_up, "result")
+    b.link(gear["hinge"], "go_negative", swing_down, "result")
+    b.link(gear["brake"], "brake", lock, "result")
+    b.link(gear["pin"], "extend", lock, "result")
+    return {"doors_cmd": doors_cmd, "doors_open": doors_open, "lock": lock, "leg_up": leg_up}
