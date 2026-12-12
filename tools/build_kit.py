@@ -6,7 +6,8 @@ part's own axes, so a wedge or a servo can be turned any quarter-turn way.
 """
 import json
 
-X0 = 128.0          # the build's centreline
+X0 = 128.0          # the build's centreline on the old 256-block pad
+WIDE_X0 = 256.0     # and on the 512-block pad of Build 42 on
 
 
 def cross(a, b):
@@ -30,8 +31,12 @@ def r5(v):
 
 
 class Build:
-    def __init__(self, name):
+    def __init__(self, name, pad_width=None):
+        """pad_width: the pad's width in blocks the file is laid out for. Left
+        out, the game takes it as the old 256 and centres the build on the
+        wider pad as it loads."""
         self.name = name
+        self.pad_width = pad_width
         self.parts = []
 
     # --- placing -------------------------------------------------------------
@@ -106,14 +111,16 @@ class Build:
     def write(self, path):
         data = {"block_size_m": 0.25, "format": "ideal-world-build", "name": self.name,
                 "parts": self.parts, "version": 1}
+        if self.pad_width:
+            data["pad_width_blocks"] = self.pad_width
         with open(path, "w") as f:
             json.dump(data, f, indent=1)
 
 
-def side_box(s, dx0, dx1, y0, y1, z0, z1):
+def side_box(s, dx0, dx1, y0, y1, z0, z1, x0=X0):
     """A box given by distances out from the centreline, on side s (+1 left
-    of the pilot, -1 right)."""
-    a, b = X0 + s * dx0, X0 + s * dx1
+    of the pilot, -1 right). x0: the centreline (WIDE_X0 on the wide pad)."""
+    a, b = x0 + s * dx0, x0 + s * dx1
     return (min(a, b), max(a, b), y0, y1, z0, z1)
 
 

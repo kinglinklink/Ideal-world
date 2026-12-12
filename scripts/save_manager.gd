@@ -221,6 +221,7 @@ static func save_build(grid: Node, save_name: String) -> String:
 		"version": VERSION,
 		"name": save_name,
 		"block_size_m": Units.CELL,
+		"pad_width_blocks": BuildGrid.SIZE.x,
 		"parts": entries,
 	}
 	var file := FileAccess.open(path_for(save_name), FileAccess.WRITE)
@@ -360,6 +361,12 @@ static func load_build(grid: Node, save_name: String) -> Dictionary:
 		result["error"] = "\"%s\" is not an Ideal World build file." % save_name
 		return result
 
+	# A build saved on a narrower pad (before Build 42 every pad was 256
+	# blocks wide) moves across so it stands where it stood: in the middle.
+	var width := int(data.get("pad_width_blocks", BuildGrid.OLD_WIDTH))
+	var shift := Vector3i((BuildGrid.SIZE.x - width) / 2 * Units.UNITS_PER_CELL, 0, 0) if width < BuildGrid.SIZE.x \
+			else Vector3i.ZERO
+
 	var records: Array = []      # [position in the file, record, that part's links as written]
 	var skipped := 0
 	var position := 0
@@ -369,6 +376,8 @@ static func load_build(grid: Node, save_name: String) -> Dictionary:
 		if entry is Dictionary:
 			record = _entry_to_record(entry)
 			written_links = (entry as Dictionary).get("links")
+			if not record.is_empty() and shift != Vector3i.ZERO:
+				record["pos"] = (record["pos"] as Vector3i) + shift
 		if record.is_empty():
 			skipped += 1
 		else:

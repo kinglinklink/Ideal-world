@@ -13,7 +13,10 @@ const MaterialLibrary = preload("res://scripts/material_library.gd")
 const PartSettings = preload("res://scripts/part_settings.gd")
 const Aero = preload("res://scripts/aero.gd")
 
-const SIZE := Vector3i(256, 128, 256)   # cells: X width, Y height, Z length (64 × 32 × 64 m)
+const SIZE := Vector3i(512, 128, 512)   # cells: X width, Y height, Z length (128 × 32 × 128 m)
+## The pad was 256 × 256 cells until Build 42: builds saved before then are
+## moved across on loading so they stand in the middle of the wider pad.
+const OLD_WIDTH := 256
 const MAX_SIZE_UNITS := 64 * 200        # largest single part: 64 cells per side
 const EPSILON := 0.0001                 # metres; keeps touching parts from counting as overlapping
 const HISTORY_LIMIT := 100              # how many steps Undo can go back

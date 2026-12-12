@@ -123,7 +123,7 @@ func _ready() -> void:
 	var pad_size: Vector3 = grid.size_metres()
 	var map_features: Array = _make_garage(pad_size)
 	map_features.append([Rect2(0.0, 0.0, pad_size.x, pad_size.z), Color(0.20, 0.26, 0.36), "Build pad"])
-	map_features.append([Rect2(pad_size.x + 8.0, pad_size.z * 0.5 - TestStand.SIZE * 0.5, TestStand.SIZE, TestStand.SIZE),
+	map_features.append([Rect2(-8.0 - TestStand.SIZE, pad_size.z * 0.5 - TestStand.SIZE * 0.5, TestStand.SIZE, TestStand.SIZE),
 			Color(0.5, 0.48, 0.4), "Test stand"])
 
 	var player: CharacterBody3D = Player.new()

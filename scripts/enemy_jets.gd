@@ -418,7 +418,7 @@ func _update_flight(flight: Dictionary, aim: Dictionary) -> void:
 	if _aggro(flight):
 		flight["engaged"] = nearest < LET_GO * 1.5
 	elif bool(aim["airborne"]):
-		if not bool(flight["engaged"]) and nearest < SEE:
+		if not bool(flight["engaged"]) and nearest < SEE * (fire.radar_share() if fire != null else 1.0):
 			flight["engaged"] = true
 			var name := str(KINDS[flight["kind"]]["name"])
 			var many := members.size()
@@ -748,7 +748,7 @@ func _missiles(jet: Dictionary, aim: Dictionary, distance: float, forward: Vecto
 	var kind := ""
 	if left.has("R-73") and distance > 400.0 and distance < 3500.0 and off < 35.0:
 		kind = "R-73"
-	elif left.has("R-77") and distance > 3000.0 and distance < 9000.0 and off < 30.0:
+	elif left.has("R-77") and distance > 3000.0 and distance < 9000.0 * fire.radar_share() and off < 30.0:
 		kind = "R-77"
 	if kind == "" or (kind != str(jet["lock_kind"]) and float(jet["lock"]) > 0.0):
 		jet["lock"] = 0.0
@@ -758,7 +758,9 @@ func _missiles(jet: Dictionary, aim: Dictionary, distance: float, forward: Vecto
 	var spec: Dictionary = KINDS[jet["kind"]]
 	var body: AnimatableBody3D = jet["body"]
 	fire.lock("jet%d" % int(jet["id"]), str(spec["name"]), body.global_position, "jet")
-	jet["lock"] = float(jet["lock"]) + 1.0 / float(Engine.physics_ticks_per_second)
+	# Jamming slows a radar lock; the R-73 looks for your heat, not with radar.
+	var rate: float = fire.radar_lock_rate() if kind == "R-77" else 1.0
+	jet["lock"] = float(jet["lock"]) + rate / float(Engine.physics_ticks_per_second)
 	var hold := 1.5 if kind == "R-73" else 2.5
 	if float(jet["lock"]) >= hold and fire.can_launch():
 		left.erase(kind)

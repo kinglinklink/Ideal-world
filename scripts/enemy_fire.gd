@@ -25,6 +25,14 @@ extends Node3D
 ## of sight, with hardly any of your speed toward or away from them. A missile
 ## that has lost you flies on blind and blows itself up at the end of its
 ## life. One that keeps you goes off as soon as you are inside its fuse.
+##
+## Your defences (defence.gd) work on all of this. Flares and chaff are
+## decoys: a heat-seeking missile after you that sees a fresh flare within
+## its gimbal may swap to the flare, a radar missile to chaff; it flies at the
+## decoy, and when the decoy is spent it has lost you. Jamming (ECM) makes
+## radar locks take longer and can make a radar missile lose you, though not
+## closer than JAM_BURN_THROUGH, where its radar burns through. Stealth makes
+## enemy radars see you only at a share of their range: target()["stealth"].
 
 const Origin = preload("res://scripts/origin.gd")
 const Units = preload("res://scripts/units.gd")
@@ -49,6 +57,14 @@ const MAX_ROUNDS := 260
 const INSIDE_SHARE := 0.2        # logic parts and sensors sit inside a build: they take this share of enemy damage
 const SAFE_ZONE := 500.0         # m round the build pad: on the ground there, nothing shoots at you
 const LEAD_TURN := 40.0          # degrees a missile may leave the rail turned toward its lead
+const FLARE_LIFE := 4.0          # s a flare burns
+const CHAFF_LIFE := 5.0          # s a chaff cloud hangs
+const FLARE_PULL := 0.3          # chance one fresh flare in its gimbal takes a heat seeker off you
+const CHAFF_PULL := 0.25         # and one chaff cloud a radar seeker
+const DECOY_FRESH := 0.6         # s: a decoy can only pull a missile away this soon after it is let go
+const JAM_BURN_THROUGH := 2000.0 # m: closer than this a radar seeker sees through jamming
+const JAM_LOSE_RATE := 0.3       # chance a second that a jammed radar missile loses you
+const JAM_LOCK_RATE := 0.5       # radar locks build at this share of their speed while you jam
 
 ## Missiles. boost: the motor's push in g, for burn s; max_g at full_g_speed
 ## m/s or faster; gimbal: degrees off the nose the seeker sees; track: degrees
@@ -88,6 +104,8 @@ var _rounds: Array = []          # {"at" (map), "velocity", "kind", "life", "ski
 var _missiles: Array = []        # see launch()
 var _locks: Dictionary = {}      # key -> {"name", "at" (map), "kind", "frame"}
 var _effects: Array = []         # [node, time left, full time] fading puffs
+var _decoys: Array = []          # {"kind": "flare" or "chaff", "at" (map), "velocity", "age", "node"}
+var _breaks: Array = []          # [what broke a lock, seconds the message stays]
 var _target: Dictionary = {}
 var _target_frame := -1
 var _flying := false
@@ -131,9 +149,10 @@ func _find_target() -> Dictionary:
 		var at: Vector3 = test_target["position"]
 		return {"kind": "test", "position": Origin.to_world(at), "velocity": test_target.get("velocity", Vector3.ZERO),
 				"airborne": bool(test_target.get("airborne", true)), "height": at.y - _floor(at),
-				"radius": float(test_target.get("radius", 8.0)), "spawner": null, "body": null}
+				"radius": float(test_target.get("radius", 8.0)), "spawner": null, "body": null,
+				"stealth": float(test_target.get("stealth", 1.0)), "jamming": bool(test_target.get("jamming", false))}
 	if player == null or bool(player.get("dead")):
-		return {"kind": "none"}
+		return {"kind": "none", "stealth": 1.0, "jamming": false}
 	if bool(player.get("seated")):
 		for node in get_tree().get_nodes_in_group("combat"):
 			var spawner: Node = node.spawner
@@ -145,16 +164,24 @@ func _find_target() -> Dictionary:
 			var at := Origin.to_map(body.global_position)
 			var height := at.y - _floor(at)
 			_update_flying(height, body.linear_velocity.length())
+			var stealth := 1.0
+			var jamming := false
+			for brain in get_tree().get_nodes_in_group("logic"):
+				if brain.spawner == spawner and brain.defence != null:
+					stealth = brain.defence.stealth_share()
+					jamming = brain.defence.jamming()
+					break
 			return {"kind": "ride", "position": body.global_position, "velocity": body.linear_velocity,
 					"airborne": _flying, "height": height, "radius": _ride_radius(spawner, body),
-					"spawner": spawner, "body": body, "combat": node}
+					"spawner": spawner, "body": body, "combat": node, "stealth": stealth, "jamming": jamming}
 	_flying = false
 	_low_time = 0.0
 	var middle := player.global_position + Vector3(0.0, 0.9, 0.0)
 	var velocity: Vector3 = player.get("velocity") if player.get("velocity") != null else Vector3.ZERO
 	var map_at := Origin.to_map(middle)
 	return {"kind": "foot", "position": middle, "velocity": velocity, "airborne": false,
-			"height": map_at.y - _floor(map_at), "radius": 0.5, "spawner": null, "body": null}
+			"height": map_at.y - _floor(map_at), "radius": 0.5, "spawner": null, "body": null,
+			"stealth": 1.0, "jamming": false}
 
 
 func _update_flying(height: float, speed: float) -> void:
@@ -232,6 +259,16 @@ func locks() -> Array:
 	return list
 
 
+## How far an enemy radar sees you, as a share of its range: your stealth.
+func radar_share() -> float:
+	return clampf(float(target().get("stealth", 1.0)), 0.0, 1.0)
+
+
+## How fast a radar lock on you builds, as a share: slower while you jam.
+func radar_lock_rate() -> float:
+	return JAM_LOCK_RATE if bool(target().get("jamming", false)) else 1.0
+
+
 ## Missiles still after you.
 func chasing() -> int:
 	var count := 0
@@ -265,7 +302,8 @@ func launch(kind: String, from: Vector3, velocity: Vector3, who: String, skip: A
 		skip_rids.append(item)
 	_missiles.append({"kind": kind, "at": Origin.to_map(from), "velocity": velocity, "accel": Vector3.ZERO,
 			"age": 0.0, "lost": false, "done": false, "over": 0.0, "notched": 0.0, "node": node, "who": who,
-			"skip": skip_rids, "why": "", "closest": INF, "closing": 0.0, "distance": INF})
+			"skip": skip_rids, "why": "", "closest": INF, "closing": 0.0, "distance": INF, "decoy": {},
+			"seen_decoys": {}})
 	Sound.play_at("fire_whoosh", from, 4.0, 300.0, 0.8)
 
 
@@ -316,7 +354,7 @@ static func intercept(offset: Vector3, velocity: Vector3, speed: float) -> float
 func threats() -> Array:
 	var list: Array = []
 	for missile in _missiles:
-		if bool(missile["lost"]) or bool(missile["done"]):
+		if bool(missile["lost"]) or bool(missile["done"]) or not (missile["decoy"] as Dictionary).is_empty():
 			continue
 		var closing: float = missile["closing"]
 		var distance: float = missile["distance"]
@@ -328,6 +366,133 @@ func threats() -> Array:
 ## Every missile in the air: tests.
 func missiles() -> Array:
 	return _missiles
+
+
+# --- Decoys and jamming ------------------------------------------------------------------
+
+## Lets go a decoy: kind "flare" or "chaff", at `from` (world), moving at
+## `velocity`.
+func drop_decoy(kind: String, from: Vector3, velocity: Vector3) -> void:
+	if _decoys.size() > 80:
+		var old: Dictionary = _decoys.pop_front()
+		if is_instance_valid(old["node"]):
+			(old["node"] as Node).queue_free()
+	var node := _decoy_look(kind)
+	add_child(node)
+	node.global_position = from
+	_decoys.append({"kind": kind, "at": Origin.to_map(from), "velocity": velocity, "age": 0.0, "node": node,
+			"id": randi()})
+
+
+## Decoys in the air: tests.
+func decoys() -> Array:
+	return _decoys
+
+
+## Locks you broke lately, for the warning: [{"why": "flare", "chaff" or
+## "jamming"}].
+func lock_breaks() -> Array:
+	var list: Array = []
+	for item in _breaks:
+		list.append({"why": item[0]})
+	return list
+
+
+func _run_decoys(delta: float) -> void:
+	for index in range(_decoys.size() - 1, -1, -1):
+		var decoy: Dictionary = _decoys[index]
+		var flare := str(decoy["kind"]) == "flare"
+		decoy["age"] = float(decoy["age"]) + delta
+		var velocity: Vector3 = decoy["velocity"]
+		# A flare is light and slows hard; chaff stops almost at once and drifts down.
+		velocity *= exp(-delta * (1.5 if flare else 4.0))
+		velocity += Vector3.DOWN * (GRAVITY * 0.6 if flare else 1.5) * delta
+		decoy["velocity"] = velocity
+		decoy["at"] = (decoy["at"] as Vector3) + velocity * delta
+		var node: Node3D = decoy["node"]
+		var life := FLARE_LIFE if flare else CHAFF_LIFE
+		if float(decoy["age"]) >= life:
+			if is_instance_valid(node):
+				node.queue_free()
+			_decoys.remove_at(index)
+			continue
+		if is_instance_valid(node):
+			node.global_position = Origin.to_world(decoy["at"])
+			var left := 1.0 - float(decoy["age"]) / life
+			if flare:
+				node.scale = Vector3.ONE * (0.6 + left)
+			else:
+				node.scale = Vector3.ONE * (1.0 + float(decoy["age"]) * 3.0)
+	for index in range(_breaks.size() - 1, -1, -1):
+		_breaks[index][1] = float(_breaks[index][1]) - delta
+		if float(_breaks[index][1]) <= 0.0:
+			_breaks.remove_at(index)
+
+
+## A missile after you looks at the fresh decoys of its kind that it can see:
+## each may pull it off you. Jamming works on a radar missile here too.
+func _seduce(missile: Dictionary, aim: Dictionary, delta: float) -> void:
+	var spec: Dictionary = MISSILES[missile["kind"]]
+	var radar := bool(spec["radar"])
+	var at: Vector3 = missile["at"]
+	var velocity: Vector3 = missile["velocity"]
+	var forward := velocity.normalized()
+	var seen: Dictionary = missile["seen_decoys"]
+	for item in _decoys:
+		var decoy: Dictionary = item
+		if (str(decoy["kind"]) == "chaff") != radar or float(decoy["age"]) > DECOY_FRESH:
+			continue
+		if seen.has(decoy["id"]):
+			continue
+		var to := (decoy["at"] as Vector3) - at
+		if rad_to_deg(forward.angle_to(to)) > float(spec["gimbal"]):
+			continue
+		seen[decoy["id"]] = true
+		if randf() < (CHAFF_PULL if radar else FLARE_PULL):
+			missile["decoy"] = decoy
+			_breaks.append(["chaff" if radar else "flare", 2.5])
+			return
+	if radar and bool(aim.get("jamming", false)) and float(missile["distance"]) > JAM_BURN_THROUGH:
+		if randf() < JAM_LOSE_RATE * delta:
+			_lose(missile, "jamming")
+			_breaks.append(["jamming", 2.5])
+
+
+func _decoy_alive(id: int) -> bool:
+	for item in _decoys:
+		if int(item["id"]) == id:
+			return true
+	return false
+
+
+func _decoy_look(kind: String) -> Node3D:
+	var node := MeshInstance3D.new()
+	var ball := SphereMesh.new()
+	ball.radial_segments = 8
+	ball.rings = 4
+	var look := StandardMaterial3D.new()
+	look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	if kind == "flare":
+		ball.radius = 0.8
+		ball.height = 1.6
+		look.albedo_color = Color(1.0, 0.85, 0.45, 0.95)
+		look.emission_enabled = true
+		look.emission = Color(1.0, 0.7, 0.3)
+		look.emission_energy_multiplier = 6.0
+		var glow := OmniLight3D.new()
+		glow.light_color = Color(1.0, 0.75, 0.4)
+		glow.light_energy = 4.0
+		glow.omni_range = 40.0
+		node.add_child(glow)
+	else:
+		ball.radius = 2.0
+		ball.height = 4.0
+		look.albedo_color = Color(0.75, 0.78, 0.82, 0.45)
+	node.mesh = ball
+	node.material_override = look
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return node
 
 
 # --- Rounds ----------------------------------------------------------------------------
@@ -369,6 +534,7 @@ func _physics_process(delta: float) -> void:
 	var started := Profiler.start()
 	_clock += delta
 	_run_rounds(delta)
+	_run_decoys(delta)
 	_run_missiles(delta)
 	_fade(delta)
 	Profiler.add("enemies", started)
@@ -565,7 +731,13 @@ func _run_missiles(delta: float) -> void:
 		if float(missile["age"]) >= float(spec["life"]):
 			_explode(missile, to)
 			continue
-		# The fuse works whether or not the seeker still has you.
+		# The fuse works whether or not the seeker still has you; a missile
+		# that has swapped to a decoy goes off at the decoy instead.
+		var on_decoy: Dictionary = missile["decoy"]
+		if not on_decoy.is_empty():
+			if float(missile["age"]) >= ARM_TIME and next.distance_to(on_decoy["at"]) <= float(spec["fuse"]):
+				_explode(missile, to)
+			continue
 		if float(missile["age"]) >= ARM_TIME and _in_fuse(missile, aim, to, space):
 			_explode(missile, to)
 
@@ -579,6 +751,14 @@ func _steer(missile: Dictionary, aim: Dictionary, delta: float) -> void:
 	var speed := maxf(velocity.length(), 1.0)
 	var forward := velocity / speed
 	var wanted := Vector3.ZERO
+	if not bool(missile["lost"]) and (missile["decoy"] as Dictionary).is_empty() and float(missile["age"]) > 0.3:
+		_seduce(missile, aim, delta)
+	var decoy: Dictionary = missile["decoy"]
+	if not decoy.is_empty() and not bool(missile["lost"]):
+		if not _decoy_alive(int(decoy["id"])):
+			_lose(missile, str(decoy["kind"]))   # the decoy is spent: you are gone
+		else:
+			aim = {"kind": "decoy", "position": Origin.to_world(decoy["at"]), "velocity": decoy["velocity"]}
 	if not bool(missile["lost"]):
 		if aim.is_empty() or str(aim.get("kind", "none")) == "none":
 			_lose(missile, "no target")
@@ -877,3 +1057,8 @@ func clear() -> void:
 			node.queue_free()
 	_missiles.clear()
 	_locks.clear()
+	for decoy in _decoys:
+		if is_instance_valid(decoy["node"]):
+			(decoy["node"] as Node).queue_free()
+	_decoys.clear()
+	_breaks.clear()

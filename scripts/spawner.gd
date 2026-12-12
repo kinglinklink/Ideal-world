@@ -172,6 +172,8 @@ var _floats: Dictionary = {}       # body -> [PackedVector3Array points in the b
 var _air: Dictionary = {}          # body -> [PackedVector3Array, PackedFloat32Array]: sealed air, merged into cubes
 var _drag: Dictionary = {}         # body -> {"count": pieces it was worked out for, "axes": [[area m², point in the body], x3]}
 var _speed_history: Dictionary = {} # body -> Array of its last CRASH_WINDOW + 1 velocities, for crash damage
+var _g_proof := false              # a seat asks for no wear from hard flying: only knocks do crash damage
+var _since_touch: Dictionary = {}  # body -> ticks since it last touched anything (with _g_proof)
 var _alive_time := 0.0             # seconds since spawning
 var _parked: Dictionary = {}       # body -> [linear velocity, angular velocity] while parked far from the player
 var parked := false
@@ -215,7 +217,7 @@ var _joints: Array = []        # {"node", "uid", "a", "b", "local"}: local is th
 var _seats: Dictionary = {}    # seat uid -> [piece, its transform inside the body, its size in metres]
 var _cameras: Dictionary = {}  # camera uid -> [the piece it rides on, its transform from that piece]
 var _thrusters: Array = []     # [piece, transform inside the body, thrust in newtons, links, flame]
-var _panels: Array = []        # aero panels: [piece, centre inside the body, normal inside it, area, dragless]
+var _panels: Array = []        # aero panels: [piece, centre inside the body, normal inside it, area, dragless, living skin]
 var _inputs: Dictionary = {}   # input block uid -> its keys and what it is putting out
 var _mice: Dictionary = {}     # mouse click block uid -> {"button", "mode", "was_down", "latched", "pressed", "x", "y"}
 var _pads: Dictionary = {}     # controller input block uid -> its settings and state; see _new_pad_state
@@ -365,6 +367,12 @@ func spawn(grid: Node3D) -> Dictionary:
 	for uid in _records:
 		_next_uid = maxi(_next_uid, int(uid) + 1)
 	_find_reload_payloads()
+	_g_proof = false
+	for uid in _records:
+		var record: Dictionary = _records[uid]
+		if str(record["type"]) == "seat" and bool((record.get("props", {}) as Dictionary).get("g_proof", false)):
+			_g_proof = true
+	_since_touch.clear()
 	_alive_time = 0.0
 	_parked.clear()
 	parked = false
@@ -1208,7 +1216,7 @@ func _build_piece(body: RigidBody3D, piece: int, centre: Vector3) -> bool:
 		# The air acts at the middle of the panel's area. Its flat faces
 		# look along its own Y axis.
 		_panels.append([piece, BuildGrid.centroid_of(record) - centre, rot.y, area,
-				PartLibrary.is_dragless(type)])
+				PartLibrary.is_dragless(type), PartLibrary.is_living_skin(type)])
 	return true
 
 
@@ -3220,6 +3228,11 @@ func _run_crash_damage(delta: float) -> void:
 		_speed_history.clear()
 		return
 	var damage: Dictionary = {}
+	var own: Dictionary = {}   # instance ids of this machine's bodies (with _g_proof)
+	if _g_proof:
+		for item in _bodies:
+			if is_instance_valid(item):
+				own[(item as Object).get_instance_id()] = true
 	for item in _bodies:
 		var body: RigidBody3D = item
 		if not is_instance_valid(body) or body.freeze:
@@ -3231,6 +3244,13 @@ func _run_crash_damage(delta: float) -> void:
 		_speed_history[body] = history
 		if _alive_time < CRASH_GRACE or history.size() <= CRASH_WINDOW:
 			continue
+		if _g_proof:
+			# Hard flying wears nothing: only a change of speed while the body
+			# touched something outside its own machine in the window is a knock.
+			var since: int = 0 if _touches_outside(body, own) else int(_since_touch.get(body, CRASH_WINDOW + 1)) + 1
+			_since_touch[body] = since
+			if since > CRASH_WINDOW:
+				continue
 		var change: Vector3 = (history[history.size() - 1] as Vector3) - (history[0] as Vector3)
 		var g: float = change.length() / (CRASH_WINDOW * delta) / 9.81
 		if g <= CRASH_SAFE_G:
@@ -3257,6 +3277,17 @@ func _run_crash_damage(delta: float) -> void:
 				listed.append(str(names.get(uid, "part")))
 			FailureLog.note("Crash at %.0f g (over %.0f ms): %d part%s destroyed (%s%s)" % [worst_g, CRASH_WINDOW * delta * 1000.0,
 					smashed.size(), "s" if smashed.size() != 1 else "", ", ".join(listed), ", ..." if smashed.size() > 4 else ""])
+
+
+## Whether a body touches anything that isn't one of `own` (instance ids).
+func _touches_outside(body: RigidBody3D, own: Dictionary) -> bool:
+	var state := PhysicsServer3D.body_get_direct_state(body.get_rid())
+	if state == null:
+		return false
+	for i in state.get_contact_count():
+		if not own.has(state.get_contact_collider_id(i)):
+			return true
+	return false
 
 
 ## Draws the belts between pulleys that share one: two straight runs from
@@ -3723,6 +3754,9 @@ func _run_aero(delta: float) -> void:
 	var lift_slope := 4.0
 	var stall_low := deg_to_rad(Aero.STALL_ANGLE - Aero.STALL_BLEND)
 	var stall_high := deg_to_rad(Aero.STALL_ANGLE + Aero.STALL_BLEND)
+	var skin_max := Aero.SKIN_CL_MAX
+	var skin_hold := deg_to_rad(Aero.SKIN_HOLD_TO)
+	var skin_fade := (PI / 2.0) / (PI / 2.0 - skin_hold)
 	for panel in _panels:
 		var entry: Variant = _pieces.get(panel[0])
 		if entry == null:
@@ -3760,7 +3794,13 @@ func _run_aero(delta: float) -> void:
 		var across: Vector3 = normal - heading * facing
 		if across.length_squared() > 0.00000001:
 			var angle: float = asin(sine)
-			var coefficient: float = lerpf(lift_slope * angle, sin(2.0 * angle), smoothstep(stall_low, stall_high, angle))
+			var coefficient: float
+			if panel[5]:
+				# A living skin: no stall (Aero.skin_lift_coefficient, inline).
+				coefficient = minf(lift_slope * angle, skin_max) if angle <= skin_hold \
+						else skin_max * sin((PI / 2.0 - angle) * skin_fade)
+			else:
+				coefficient = lerpf(lift_slope * angle, sin(2.0 * angle), smoothstep(stall_low, stall_high, angle))
 			force += across.normalized() * (-signf(facing) * pressure * coefficient)
 		# A tiny, light body in a fast airflow could be thrown about by one
 		# tick's force. Never push harder than would stop it dead in two ticks.
