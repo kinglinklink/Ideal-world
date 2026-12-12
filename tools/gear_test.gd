@@ -5,6 +5,7 @@ extends SceneTree
 ## by its generator) for nose_hinge, nose_door_0 and nose_door_1.
 ##     godot --headless --path . -s tools/gear_test.gd -- <plane.json> [speed m/s]
 ## The speed (default 90) is the one it is flown and landed at.
+## GT_PITCH=4 places it nose up for the landing (the B-2 stands nose up).
 ## GT_TOGGLE=0 for a plane with no D-pad up gear button (the B-2): its gear
 ## is cycled by height alone.
 
@@ -177,14 +178,18 @@ func _touching() -> String:
 			item.max_contacts_reported = 8
 			continue
 		var hit := false
+		var what := ""
 		for other in item.get_colliding_bodies():
 			if not mine.has(other):
 				hit = true
+				if OS.get_environment("GT_WHAT") != "":
+					var at: Vector3 = inv * item.global_position
+					what += " %s(%s) at x%.0f" % [other.name, other.get_parent().name if other.get_parent() else "", at.x]
 		if hit:
 			var kinds := {}
 			for piece in spawner._body_pieces.get(item, []):
 				kinds[spawner._records.get(spawner._uid_of(piece), {}).get("type", "?")] = true
-			txt += "[%s z%.0f] " % [",".join(kinds.keys()), (inv * item.global_position).z]
+			txt += "[%s z%.0f%s] " % [",".join(kinds.keys()) if what == "" else "", (inv * item.global_position).z, what]
 	return txt
 
 
@@ -265,6 +270,10 @@ func _place(height: float, v: float, back := 0.0) -> void:
 	var dir := Vector3(along.x, 0.0, along.y).normalized()
 	# Level first, about the main body.
 	var level := Basis(Vector3.UP.cross(dir).normalized(), Vector3.UP, dir)
+	# GT_PITCH: degrees nose up for the landing placement, for a plane that
+	# stands nose up on its gear (the B-2), so it lands main wheels first.
+	if height < 1.0 and OS.get_environment("GT_PITCH") != "":
+		level = Basis(level.x, -deg_to_rad(float(OS.get_environment("GT_PITCH")))) * level
 	var turn := level * main_body.global_transform.basis.inverse()
 	if height == 0.0:
 		turn = Basis(Vector3.UP, atan2(along.x, along.y) - atan2(nose.x, nose.z))
@@ -372,7 +381,7 @@ func _process(delta: float) -> bool:
 					leg_min = leg
 				held[RT] = clampf((8.0 - _fwd()) * 0.1 + 0.25, 0.0, 0.6)
 				held[RUDDER_R] = 1.0
-				held[PX] = 1.0
+				held[PX] = float(OS.get_environment("GT_PX")) if OS.get_environment("GT_PX") != "" else 1.0
 				leg_max = maxf(leg_max, leg)
 				leg_min = minf(leg_min, leg)
 			else:
@@ -390,8 +399,11 @@ func _process(delta: float) -> bool:
 				if toggle:
 					_next("down")
 				else:
-					_place(60.0, speed)
-					_next("land")
+					# Gear by height only: down by itself below its height.
+					if OS.get_environment("GT_LAND") != "":
+						land_speed = float(OS.get_environment("GT_LAND"))
+					_place(25.0, speed)
+					_next("lower")
 		"down":
 			_fly(held, 0.0, true)
 			if clock < 0.3:
@@ -408,9 +420,11 @@ func _process(delta: float) -> bool:
 				_next("lower")
 		"lower":
 			_fly(held, 0.0, true)
-			if clock < 0.3:
+			if clock < 0.3 and toggle:
 				held[GEAR] = 1.0
 			if clock > 8.0:
+				if not toggle:
+					_say("below its height, gear down: nose leg %.1f deg, doors %s" % [leg, _doors()])
 				# Just over the runway's start with the gear down, so the
 				# jet touches down with the whole runway ahead of it.
 				if OS.get_environment("GT_LAND") != "":
@@ -439,8 +453,11 @@ func _process(delta: float) -> bool:
 					return _end()
 			else:
 				held[RT] = 0.0
-				held[REVERSE] = 1.0
-				held[PY] = -0.3
+				# GT_ROLL=0: no reverse thrust and no stick on the roll-out,
+				# for a plane with neither for the runway (the B-2).
+				if OS.get_environment("GT_ROLL") != "0":
+					held[REVERSE] = 1.0
+					held[PY] = -0.3
 				leg_max = maxf(leg_max, leg)
 				leg_min = minf(leg_min, leg)
 				if clock > 25.0 or (clock > 3.0 and absf(_fwd()) < 1.0):
