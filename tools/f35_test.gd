@@ -10,6 +10,13 @@ extends SceneTree
 ## same height and speed, the jet's own pose reset), so two jets can be
 ## compared fairly; F35_ONLY=<name> runs one. stop: acceleration from a stop
 ## on the runway, full afterburner.
+## Weapons, from 1500 m (or F35_HEIGHT) at 250 m/s, enemies put up by the
+## test and nothing else coming: missile: one enemy jet 4.5 km ahead, one
+## press of Circle. zones: one enemy 1.5 km behind and one 5 km ahead, two
+## presses: the one behind goes first. spread: three ahead, four presses:
+## the missiles share them out. fallback: no aircraft, vehicles ahead: the
+## missile takes a vehicle. bomb: vehicles ahead, Square twice. bombfloor:
+## at 400 m (under the bombs' floor), Square: nothing should drop.
 ## Works for the J-27 too: it reads the jet's names file only for its readouts.
 
 const SaveManager = preload("res://scripts/save_manager.gd")
@@ -114,6 +121,63 @@ const VTOL := [
 	[3.0, {"D-pad down": 1.0}, "D-pad down again: reverse thrust"],
 	[1.0, {}, "done"],
 ]
+const CIRCLE := "B / Circle"
+const SQUARE := "X / Square"
+const WEAPONS := {
+	"missile": [
+		[3.0, {}, "level", true, ""],
+		[0.5, {}, "an enemy jet 4.5 km ahead", true, "jet_ahead"],
+		[0.1, {CIRCLE: 1.0}, "Circle: one missile", true, ""],
+		[25.0, {}, "watch it", true, ""],
+		[1.0, {}, "done", true, ""],
+	],
+	"zones": [
+		[3.0, {}, "level", true, ""],
+		[0.5, {}, "an enemy 1.5 km behind and one 5 km ahead", true, "zones"],
+		[0.1, {CIRCLE: 1.0}, "Circle: first missile", true, ""],
+		[12.0, {}, "watch it", true, ""],
+		[0.1, {CIRCLE: 1.0}, "Circle: second missile", true, ""],
+		[25.0, {}, "watch it", true, ""],
+		[1.0, {}, "done", true, ""],
+	],
+	"spread": [
+		[3.0, {}, "level", true, ""],
+		[0.5, {}, "three enemy jets ahead", true, "three_ahead"],
+		[0.1, {CIRCLE: 1.0}, "Circle 1", true, ""],
+		[0.4, {}, "", true, ""],
+		[0.1, {CIRCLE: 1.0}, "Circle 2", true, ""],
+		[0.4, {}, "", true, ""],
+		[0.1, {CIRCLE: 1.0}, "Circle 3", true, ""],
+		[0.4, {}, "", true, ""],
+		[0.1, {CIRCLE: 1.0}, "Circle 4", true, ""],
+		[30.0, {}, "watch them", true, ""],
+		[1.0, {}, "done", true, ""],
+	],
+	"fallback": [
+		[3.0, {}, "level", true, ""],
+		[0.5, {}, "vehicles ahead, no aircraft", true, "site_ahead"],
+		[0.1, {CIRCLE: 1.0}, "Circle: one missile", true, ""],
+		[30.0, {}, "watch it", true, ""],
+		[1.0, {}, "done", true, ""],
+	],
+	"bomb": [
+		[3.0, {}, "level", true, ""],
+		[0.5, {}, "vehicles ahead", true, "site_ahead"],
+		[0.1, {SQUARE: 1.0}, "Square: one bomb", true, ""],
+		[25.0, {}, "watch it", true, ""],
+		[0.1, {SQUARE: 1.0}, "Square: the other bomb", true, ""],
+		[25.0, {}, "watch it", true, ""],
+		[1.0, {}, "done", true, ""],
+	],
+	"bombfloor": [
+		[3.0, {}, "level", true, ""],
+		[0.1, {SQUARE: 1.0}, "Square under the bombs' floor", true, ""],
+		[4.0, {}, "nothing should drop", true, ""],
+		[0.1, {CIRCLE: 1.0}, "Circle: missiles still fire this low", true, ""],
+		[3.0, {}, "watch", true, ""],
+		[1.0, {}, "done", true, ""],
+	],
+}
 const STOP := [
 	[3.0, {}, "idle on the runway"],
 	[20.0, {RT: 1.0, LT: 1.0}, "full afterburner from a stop, hands off"],
@@ -153,7 +217,7 @@ func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	file = args[0]
 	for arg in args:
-		if arg in ["air", "hyper", "ground", "takeoff", "vtol", "bench", "stop"]:
+		if arg in ["air", "hyper", "ground", "takeoff", "vtol", "bench", "stop"] or WEAPONS.has(arg):
 			mode = arg
 	no_fail = args.has("nofail")
 	if FileAccess.file_exists(file + ".names.json"):
@@ -277,7 +341,10 @@ func _process(delta: float) -> bool:
 	if OS.get_environment("F35_DIST") != "" and frame >= 2 and frame <= int(OS.get_environment("F35_DIST")) and frame % 12 == 0:
 		print("F35: f%d dist %.2f main %s %s | up %s raise %s climbed %s goup %s tap %s" % [frame, _out("dist", "distance"), _length("main_L"), _length("main_R"),
 				_out("g_gearup", "result"), _out("g_raise", "result"), _out("g_climbed", "result"), _out("g_goup", "result"), _out("g_tap", "result")])
-	if frame == 12 and mode in ["air", "hyper"]:
+	if frame == 12 and WEAPONS.has(mode):
+		cruise = 250.0
+		_quiet_enemies()
+	if frame == 12 and (mode in ["air", "hyper"] or WEAPONS.has(mode)):
 		_pad_y = Origin.to_map(main_body.global_position).y
 		_reset_to(Origin.to_map(main_body.global_position) + Vector3(0, _cruise_height(), 0),
 				_flat(main_body.global_transform.basis.z), cruise)
@@ -303,18 +370,25 @@ func _process(delta: float) -> bool:
 		_jolts()
 	if mode == "bench":
 		return _bench(delta)
-	var script: Array = {"ground": GROUND, "takeoff": TAKEOFF, "air": AIR, "hyper": HYPER, "vtol": VTOL,
-			"stop": STOP}[mode]
+	var script: Array = WEAPONS[mode] if WEAPONS.has(mode) else {"ground": GROUND, "takeoff": TAKEOFF, "air": AIR,
+			"hyper": HYPER, "vtol": VTOL, "stop": STOP}[mode]
 	if step == -1 or clock >= float(script[step][0]):
 		step += 1
 		clock = 0.0
 		if step >= script.size():
+			if WEAPONS.has(mode):
+				_weapons_report()
 			_health_report()
 			print("F35: %d parts lost" % lost)
 			return true
-		print("F35: --- ", script[step][2])
+		if str(script[step][2]) != "":
+			print("F35: --- ", script[step][2])
+		if WEAPONS.has(mode) and str(script[step][4]) != "":
+			_set_up(str(script[step][4]))
 	var held: Dictionary = (script[step][1] as Dictionary).duplicate()
-	if mode in ["air", "hyper"]:
+	if WEAPONS.has(mode):
+		_watch_weapons(delta)
+	if mode in ["air", "hyper"] or WEAPONS.has(mode):
 		_pilot(held, bool(script[step].size() > 3 and script[step][3]), _cruise_height_map())
 	Gamepad.fake = held
 	if mode == "stop":
@@ -329,7 +403,11 @@ func _process(delta: float) -> bool:
 var _pad_y := 0.0
 func _cruise_height() -> float:
 	var asked := OS.get_environment("F35_HEIGHT")
-	return float(asked) if asked != "" else 400.0
+	if asked != "":
+		return float(asked)
+	if mode == "bombfloor":
+		return 400.0
+	return 1500.0 if WEAPONS.has(mode) else 400.0
 
 
 func _cruise_height_map() -> float:
@@ -701,7 +779,7 @@ func _health_report() -> void:
 	var worn: Array = []
 	for uid in grid.all_uids():
 		var full: float = spawner.full_health_of(uid)
-		if full <= 0.0 or is_inf(full):
+		if full <= 0.0 or is_inf(full) or spawner.is_dropped_payload(uid):
 			continue
 		var share: float = spawner.health_of(uid) / full
 		if share < 0.999:
@@ -721,7 +799,11 @@ func _health_report() -> void:
 				str(Vector3(record.get("pos", Vector3i.ZERO)) / 200.0), float(item[0]) * 100.0])
 
 
-func _on_destroyed(uid: int, type: String, _at_pos: Vector3, _props: Dictionary) -> void:
+func _on_destroyed(uid: int, type: String, at_pos: Vector3, props: Dictionary) -> void:
+	if spawner.is_payload(uid):
+		if type == "explosive_block":
+			_blast(uid, at_pos, props)
+		return
 	lost += 1
 	var record: Dictionary = grid.get_part(uid)
 	print("F35:   LOST part %d (%s) built at %s m from the nose tip line, %s" % [uid, type,
@@ -756,3 +838,175 @@ func _jolts() -> void:
 				var t: String = spawner.record_of(spawner._uid_of(piece)).get("type", "?")
 				kinds[t] = int(kinds.get(t, 0)) + 1
 			print("F35:   jolt %.0f g, %.0f kg body %s" % [g, body.mass, str(kinds)])
+
+
+# --- Weapons -------------------------------------------------------------------
+
+var _jets_node: Node
+var _sites_node: Node
+var _released := {}          # seeker uid -> {"t", "kind", "logged"}
+var _wclock := 0.0
+var _blasts: Array = []      # [radius, from the jet, nearest target, dud]
+var _seen_targets := {}      # seeker uid -> [target ids it chased]
+var _killed_start := 0
+var _vehicles_start := 0
+
+
+func _quiet_enemies() -> void:
+	_jets_node = main.get_node("EnemyJets")
+	_sites_node = main.get_node("GroundTargets")
+	# Scripted runs start with the enemies off (settings.gd), and with them
+	# off any put up are cleared away; on, but with nothing new coming and
+	# nothing firing back.
+	load("res://scripts/enemy_fire.gd").enabled = false
+	load("res://scripts/enemy_jets.gd").enabled = true
+	load("res://scripts/ground_targets.gd").enabled = true
+	_jets_node._waiting = 1.0e9
+	_sites_node._waiting = 1.0e9
+	_jets_node.clear()
+	_sites_node.clear()
+	if OS.get_environment("F35_BLIMPS") == "":
+		var blimps: Node = main.get_node("Blimps")
+		blimps.clear()
+		blimps._waiting = 1.0e9
+
+
+func _heading_of(dir: Vector3) -> float:
+	return atan2(dir.x, -dir.z)
+
+
+## Puts up what a weapons test shoots at, relative to the jet now.
+func _set_up(what: String) -> void:
+	var here := Origin.to_map(main_body.global_position)
+	var fwd := _flat(main_body.global_transform.basis.z)
+	var right := fwd.cross(Vector3.UP)
+	var h := _heading_of(fwd)
+	match what:
+		"jet_ahead":
+			_jets_node.add_flight(here + fwd * 4500.0 + Vector3(0, 100, 0), h + PI, 1, false, "MiG-29")
+		"zones":
+			_jets_node.add_flight(here - fwd * 1500.0 + right * 100.0, h, 1, false, "MiG-29")
+			_jets_node.add_flight(here + fwd * 5000.0 + Vector3(0, 150, 0), h + PI, 1, false, "Su-47")
+		"three_ahead":
+			_jets_node.add_flight(here + fwd * 3500.0 - right * 500.0 + Vector3(0, 100, 0), h + PI, 1, false, "MiG-29")
+			_jets_node.add_flight(here + fwd * 4500.0 + Vector3(0, -150, 0), h + PI, 1, false, "Su-47")
+			_jets_node.add_flight(here + fwd * 5500.0 + right * 600.0 + Vector3(0, 200, 0), h + PI, 1, false, "MiG-29")
+		"site_ahead":
+			var added := -1
+			for ahead in [4000.0, 3500.0, 4500.0, 3000.0, 5000.0]:
+				for across in [0.0, 300.0, -300.0, 600.0, -600.0]:
+					var spot := here + fwd * float(ahead) + right * float(across)
+					added = _sites_node.add_site(Vector2(spot.x, spot.z), 5)
+					if added >= 0:
+						break
+				if added >= 0:
+					break
+			print("F35: site %d put up" % added)
+			_vehicles_start = _sites_node.ground_targets().size()
+	_killed_start = int(_jets_node.stats["shot_down"])
+	for t in _jets_node.air_targets():
+		var rel: Vector3 = main_body.global_transform.affine_inverse() * (t["position"] as Vector3)
+		print("F35: air target %d %s at %s m (jet frame: x left, y up, z ahead)" % [int(t["id"]), t["name"],
+				str(rel.snapped(Vector3.ONE))])
+	for t in _sites_node.ground_targets():
+		var rel: Vector3 = main_body.global_transform.affine_inverse() * (t["position"] as Vector3)
+		print("F35: ground target %d %s at %s m" % [int(t["id"]), t["name"], str(rel.snapped(Vector3.ONE))])
+
+
+func _target_pos(seeker: Dictionary) -> Variant:
+	var id := int(seeker["target"])
+	if id < 0:
+		return null
+	var t: Dictionary = _sites_node.ground_target(id) if bool(seeker["ground"]) else _jets_node.air_target(id)
+	return null if t.is_empty() else t["position"]
+
+
+func _watch_weapons(delta: float) -> void:
+	_wclock += delta
+	var logic: Node = main.get_node("Logic")
+	if fmod(_wclock, 0.25) < delta and OS.get_environment("F35_ENEMY") != "":
+		var player_at := Origin.to_map(main.get_node("Player").global_position)
+		var line := "F35: %.2fs player %.0f m from the jet %s |" % [_wclock, player_at.distance_to(Origin.to_map(main_body.global_position)), str(_jets_node.stats)]
+		for jet in _jets_node._jets:
+			var rel: Vector3 = main_body.global_transform.affine_inverse() * Origin.to_world(jet["at"])
+			line += " jet %d %s rel %s hp %.0f ground %.0f%s" % [int(jet["id"]), jet["kind"], str(rel.snapped(Vector3.ONE)), float(jet["health"]), (jet["at"] as Vector3).y - _jets_node._ground(Vector2(jet["at"].x, jet["at"].z)), " DEAD" if bool(jet["dead"]) else ""]
+		print(line)
+	if fmod(_wclock, 0.25) < delta and (_out("g_doors", "result") > 0.0 or _angle("door_0") not in ["0", "-0"]):
+		print("F35: %.2fs doors %s %s" % [_wclock, _angle("door_0"), _angle("door_1")])
+	for item in logic._seekers:
+		var seeker: Dictionary = item
+		var uid := int(seeker["uid"])
+		if not bool(seeker["dropped"]) or spawner.record_of(uid).is_empty():
+			continue
+		if not _released.has(uid):
+			_released[uid] = {"t": _wclock, "n": _released.size()}
+			print("F35: %.2fs RELEASE #%d (%s seeker)" % [_wclock, _released.size(), "ground" if bool(seeker["ground"]) else "air"])
+		var info: Dictionary = _released[uid]
+		var since := _wclock - float(info["t"])
+		var every := 0.1 if since < 3.0 else 1.0
+		var tid := int(seeker["target"])
+		if tid >= 0:
+			var chased: Array = _seen_targets.get(uid, [])
+			var key := "%s%d" % ["g" if bool(seeker["ground"]) else "a", tid]
+			if not chased.has(key):
+				chased.append(key)
+				_seen_targets[uid] = chased
+				print("F35: %.2fs  #%d locks %s target %d" % [_wclock, int(info["n"]) + 1, "ground" if bool(seeker["ground"]) else "air", tid])
+		if fmod(since, every) >= delta:
+			continue
+		var fb: Array = spawner.part_frame(uid)
+		if fb.is_empty():
+			continue
+		var at: Vector3 = (fb[0] as Transform3D).origin
+		var body := fb[1] as RigidBody3D
+		var rel: Vector3 = main_body.global_transform.affine_inverse() * at
+		var v := body.linear_velocity
+		var aim := "-"
+		var gap := "-"
+		var tp: Variant = _target_pos(seeker)
+		if tp != null:
+			aim = "%.0f°" % rad_to_deg(v.angle_to((tp as Vector3) - at))
+			gap = "%.0f m" % (tp as Vector3).distance_to(at)
+		var burn := 0.0
+		var det := ""
+		for piece in spawner._body_pieces.get(body, []):
+			var rec: Dictionary = spawner.record_of(spawner._uid_of(piece))
+			if rec.get("type", "") == "solid_rocket":
+				burn = maxf(burn, float(spawner.outputs_of(spawner._uid_of(piece)).get("thrust", 0.0)))
+			if rec.get("type", "") == "impact_detector" and det == "":
+				var o: Dictionary = spawner.outputs_of(spawner._uid_of(piece))
+				det = " det %.0fg%s" % [float(o.get("acceleration", 0.0)), "!" if float(o.get("triggered", 0.0)) > 0.0 else ""]
+		var nose: Vector3 = -(fb[0] as Transform3D).basis.z.normalized()
+		det += " nose-v %.0f° near %d w %.1f" % [rad_to_deg(nose.angle_to(v)), int(float(seeker["out"].get("near", 0.0))),
+				body.angular_velocity.length()]
+		print("F35: %.2fs  #%d +%.1fs rel %s v %.0f locked %d target %d to target %s off-aim %s motor %.0f kN%s" % [_wclock,
+				int(info["n"]) + 1, since, str(rel.snapped(Vector3.ONE)), v.length(),
+				int(float(seeker["out"].get("locked", 0.0))), tid, gap, aim, burn / 1000.0, det])
+
+
+func _blast(uid: int, at: Vector3, props: Dictionary) -> void:
+	var from_jet := at.distance_to(main_body.global_position) if is_instance_valid(main_body) else -1.0
+	var nearest := INF
+	for t in _jets_node.air_targets() + _sites_node.ground_targets():
+		nearest = minf(nearest, (t["position"] as Vector3).distance_to(at))
+	var dud: bool = spawner.is_dropped_payload(uid) and spawner.is_payload_safe(uid)
+	_blasts.append([float(props.get("blast_radius", 0.0)), from_jet, nearest, dud])
+	print("F35: %.2fs BLAST %.0f m%s, %.0f m from the jet, nearest live target %.0f m, height %.0f m" % [_wclock,
+			float(props.get("blast_radius", 0.0)), " (dud)" if dud else "", from_jet, nearest, Origin.to_map(at).y - _pad_y])
+
+
+func _weapons_report() -> void:
+	var dead_vehicles := 0
+	for v in _sites_node._vehicles:
+		if bool(v["dead"]):
+			dead_vehicles += 1
+	print("F35: === released %d | blasts %d | enemy jets shot down %d, still flying %d | vehicles knocked out %d of %d" % [
+			_released.size(), _blasts.size(), int(_jets_node.stats["shot_down"]) - _killed_start, _jets_node.jet_count(),
+			dead_vehicles, _sites_node._vehicles.size()])
+	for uid in _seen_targets:
+		print("F35:   seeker %d chased %s" % [uid, str(_seen_targets[uid])])
+	var nearest := INF
+	for b in _blasts:
+		if not bool(b[3]):
+			nearest = minf(nearest, float(b[1]))
+	print("F35:   nearest live blast to the jet %.0f m" % nearest)

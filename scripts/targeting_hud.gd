@@ -67,6 +67,8 @@ func _draw_view(camera: Camera3D, view: Dictionary, line_y: float) -> void:
 		status = title + ("  LOCK" if locked_id >= 0 else "  searching")
 	if float(view["range"]) > 0.0:
 		status += "   range %.1f km  cone %d°" % [float(view["range"]) / 1000.0, int(round(rad_to_deg(float(view["cone"]))))]
+	if float(view.get("all_round", 0.0)) > 0.0:
+		status += "  all round %.1f km" % (float(view["all_round"]) / 1000.0)
 	var status_color := lock_color if locked_id >= 0 else TEXT_COLOR
 	_canvas.draw_string(font, Vector2(screen.x * 0.5 - 300.0, line_y), status, HORIZONTAL_ALIGNMENT_CENTER, 600.0, 18, status_color)
 	var chased_count := (view["chased"] as Array).size()

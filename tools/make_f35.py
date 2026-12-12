@@ -631,6 +631,141 @@ for s in SIDES:
     box_(sbox(s, 0.004, BAY_W - 0.07, YB_MID, YB_MID + SKIN, BAY_M[0] + 0.01, BAY_M[1] - 0.01), NAVY)
 
 # ---------------------------------------------------------------------------
+# Weapons, all in the alloy. Each missile and bomb hangs on a reload gate,
+# built like the J-27's (tools/make_j27.py): a seeker, a contact fuse and a
+# gate that sets the warhead off on a hit or as it passes its target, the
+# warhead, and fins. The seekers look ahead in a cone and, closer in, all
+# round (see the seeker's settings in scripts/part_settings.gd).
+MISSILE_D = 0.18           # m across
+MISSILE_L = 3.0            # m long
+MISSILE_BLAST = 100.0      # m
+MISSILE_G = 25.0           # the motor's push, in g of the missile's own weight
+MISSILE_RELOAD = 4.0       # s before the rail hangs a fresh one
+MISSILE_SAFE = 1.5         # s after leaving the rail before its warhead is armed
+# The seeker locks as the missile drops; the motor lights once it has fallen
+# clear of the wing, and it turns onto its target once the motor has carried
+# it out ahead of the jet. Turning before that (tried first) pulled it back
+# up into the wing when the target was higher than the jet.
+MISSILE_SEEK = {"looks_for": "Air, then ground", "range": 6500.0, "cone": 30.0, "all_round": 2000.0,
+                "steer": "When let go", "turn_g": 60.0, "delay": 1.2, "fuse": 40.0, "spread": True}
+MISSILE_IGNITE = 0.5       # s after the drop
+MISSILE_PUSH = 12.0        # m/s off the rail
+DETECT_G = 150.0           # the contact fuse: well past what turning and the motor put on it
+MISSILE_FLOOR = 20.0       # m above the ground, at least, to fire
+RAIL_H = YC - WTH          # the wing's underside
+BOMB_D = 0.3
+BOMB_BLAST = 500.0
+BOMB_RELOAD = 4.0
+BOMB_SAFE = 2.0
+BOMB_SEEK = {"looks_for": "Ground targets", "range": 6500.0, "cone": 75.0, "all_round": 2000.0,
+             "steer": "When let go", "turn_g": 25.0, "delay": 0.6, "fuse": 25.0, "spread": True}
+BOMB_FLOOR = 550.0         # m above the ground, at least, to drop: the jet clear of its own 500 m blast
+BOMB_RELEASE = 0.4         # s after the press: the doors are open
+MISSILES = []              # (gate, rocket, fuse gate, warhead, seeker)
+BOMBS = []                 # (gate, fuse gate, warhead, seeker)
+PAYLOAD_PARTS = []         # every weapon part
+MISSILE_PART_SETS = []     # each missile's parts, to weigh one for its motor
+
+
+def fins(s_axes, cx_w, side, h, m0, chord, span, color):
+    """Small triangular fins round a round body centred `cx_w` out on `side`,
+    `h` up, from m0 back: one each way in s_axes, each `span` long."""
+    for (ux, uy) in s_axes:
+        if ux:
+            w_a = cx_w + ux * WEAPON_R
+            w_b = w_a + ux * span
+            fb = sbox(side, min(w_a, w_b), max(w_a, w_b), h - 0.005, h + 0.005, m0, m0 + chord)
+            u = (ux * side, 0, 0)
+        else:
+            y_a = h + uy * WEAPON_R
+            fb = sbox(side, cx_w - 0.005, cx_w + 0.005, min(y_a, y_a + uy * span), max(y_a, y_a + uy * span),
+                      m0, m0 + chord)
+            u = (0, uy, 0)
+        PAYLOAD_PARTS.append(tri_panel(fb, u, FWD, color))
+
+
+def round_body(ptype, side, w, h, r, m0, m1, color, direction=FWD, **kw):
+    idx = along(ptype, sbox(side, w - r, w + r, h - r, h + r, m0, m1), direction, color, **kw)
+    PAYLOAD_PARTS.append(idx)
+    return idx
+
+
+def guts(side, w, h, m0, seek_settings, inner):
+    """The seeker, contact fuse and the gate between them, inside a body
+    from m0 back, `inner` m across."""
+    q = inner / 2
+    seek = part("seeker", sbox(side, w - q, w + q, h - q, h + q, m0, m0 + 0.1), ([-1, 0, 0], [0, 1, 0], [0, 0, -1]),
+                DARK, settings=dict(seek_settings))
+    det = part("impact_detector", sbox(side, w - q, w + q, h - q, h + q, m0 + 0.1, m0 + 0.2), IDENT, RED,
+               settings={"threshold": DETECT_G, "pulse": 0.2})
+    fuse = part("boolean_gate", sbox(side, w - q, w + q, h - q / 2, h + q / 2, m0 + 0.2, m0 + 0.3), IDENT, DARK,
+                settings={"operation": "OR", "seconds": 1.0, "visible_after_spawn": True},
+                links={"a": {"part": det, "output": "triggered"}, "b": {"part": seek, "output": "near"}})
+    PAYLOAD_PARTS.extend([seek, det, fuse])
+    return seek, fuse
+
+
+def missile(side, w, nose_m):
+    """An air-to-air missile under the wing, `w` m out, its nose `nose_m`
+    back: white, with a red band behind the warhead."""
+    global WEAPON_R
+    WEAPON_R = MISSILE_D / 2
+    first = len(PAYLOAD_PARTS)
+    r, h, t = MISSILE_D / 2, RAIL_H - 0.12 - MISSILE_D / 2, nose_m
+    round_body("cone", side, w, h, r, t, t + 0.4, WHITE)
+    exp = part("explosive_block", sbox(side, w - r, w + r, h - r, h + r, t + 0.4, t + 0.7), IDENT, WHITE,
+               settings={"blast_radius": MISSILE_BLAST})
+    PAYLOAD_PARTS.append(exp)
+    round_body("cylinder", side, w, h, r, t + 0.7, t + 0.8, RED)
+    round_body("cylinder", side, w, h, r, t + 0.8, t + 1.6, WHITE)
+    seek, fuse = guts(side, w, h, t + 0.85, MISSILE_SEEK, MISSILE_D * 0.66)
+    rocket = part("solid_rocket", sbox(side, w - r, w + r, h - r, h + r, t + 1.6, t + MISSILE_L),
+                  ([-1, 0, 0], [0, 1, 0], [0, 0, -1]), WHITE, settings={"thrust": 0.0, "burn_time": 10.0, "ideal": False})
+    PAYLOAD_PARTS.append(rocket)
+    fins([(1, 0), (-1, 0), (0, -1)], w, side, h, t + 0.9, 0.3, 0.1, WHITE)
+    fins([(1, 0), (-1, 0), (0, -1)], w, side, h, t + 2.5, 0.45, 0.16, WHITE)
+    rack = part("reload_gate", sbox(side, w - 0.05, w + 0.05, h + r, RAIL_H, t + 1.0, t + 2.4),
+                ([1, 0, 0], [0, -1, 0], [0, 0, -1]), GREY,
+                settings={"reload_time": MISSILE_RELOAD, "reloads": 0.0, "safe_time": MISSILE_SAFE, "push_speed": MISSILE_PUSH})
+    MISSILES.append((rack, rocket, fuse, exp, seek))
+    MISSILE_PART_SETS.append(PAYLOAD_PARTS[first:])
+
+
+BOMB_ROOF = YT_MID - SKIN - 0.06       # the bay roof's underside
+
+
+def bomb(side, w):
+    """A guided bomb in the bay, `w` m off the centreline: a long round
+    body, a red band behind the warhead, a tapered tail with four fins."""
+    global WEAPON_R
+    WEAPON_R = BOMB_D / 2
+    r, h = BOMB_D / 2, YB_MID + SKIN + 0.13 + BOMB_D / 2
+    t0, t1 = BAY_M[0] + 0.15, BAY_M[1] - 0.15
+    round_body("cone", side, w, h, r, t0, t0 + 0.3, WHITE)
+    exp = part("explosive_block", sbox(side, w - r, w + r, h - r, h + r, t0 + 0.3, t0 + 0.7), IDENT, WHITE,
+               settings={"blast_radius": BOMB_BLAST})
+    PAYLOAD_PARTS.append(exp)
+    round_body("cylinder", side, w, h, r, t0 + 0.7, t0 + 0.8, RED)
+    round_body("cylinder", side, w, h, r, t0 + 0.8, t1 - 0.3, WHITE)
+    seek, fuse = guts(side, w, h, t0 + 0.85, BOMB_SEEK, BOMB_D * 0.6)
+    round_body("cone", side, w, h, r, t1 - 0.3, t1, WHITE, direction=AFT)
+    fins([(1, 0), (-1, 0), (0, -1), (0, 1)], w, side, h, t1 - 0.5, 0.45, 0.06, WHITE)
+    rack = part("reload_gate", sbox(side, w - 0.05, w + 0.05, h + r, BOMB_ROOF, t0 + 0.5, t0 + 1.4),
+                ([1, 0, 0], [0, -1, 0], [0, 0, -1]), GREY,
+                settings={"reload_time": BOMB_RELOAD, "reloads": 0.0, "safe_time": BOMB_SAFE, "push_speed": 4.0})
+    BOMBS.append((rack, fuse, exp, seek))
+
+
+WEAPON_R = 0.0
+# Fired outer pair first, a side at a time, so the jet stays balanced.
+for s in SIDES:
+    missile(s, 3.5, 7.75)
+for s in SIDES:
+    missile(s, 2.4, 7.1)
+for s in SIDES:
+    bomb(s, 0.25)
+
+# ---------------------------------------------------------------------------
 # The gun: a cannon in each shoulder above the inlets, firing straight ahead
 # over the leading-edge extensions.
 GUN_RATE = 25.0
@@ -717,6 +852,11 @@ if SHAPE_ONLY:
 # differs: one engine, all-moving tailplanes in place of canards, no g
 # limits, roll posts for hyper mode, and a vertical take-off and landing mode.
 AIR_MASS, AIR_CG, LIFT_Z, AREA = weigh(b.parts)
+# One missile's mass, for its motor.
+MISSILE_MASS = weigh([b.parts[i] for i in MISSILE_PART_SETS[0]])[0]
+MISSILE_THRUST = round(MISSILE_G * 9.81 * MISSILE_MASS, -1)
+for m_ in MISSILES:
+    b.parts[m_[1]]["settings"]["thrust"] = MISSILE_THRUST
 # The gear, fins, nozzle and tailplanes are bodies of their own in the game, so
 # the main body's centre of mass sits 0.07 game m (0.02 m here) above the whole
 # jet's (measured in Godot); with the afterburner's push that much off-line
@@ -1403,6 +1543,62 @@ for l in LIGHTS_CORE:
     b.link(l, "green", core_g, "result")
     b.link(l, "blue", core_b, "result")
 
+# ---------------------------------------------------------------------------
+# Weapons. Circle (or R) fires one missile a press, Square (or T) drops one
+# bomb a press; Triangle (or the left mouse button) is the guns, above.
+# Each press lets go the first gate in line that is loaded, so the rest stay
+# on their rails for the next press.
+
+
+def one_at_a_time(racks, shot):
+    """Links each rack's release to `shot` (a one-tick pulse) when it is the
+    first rack in the list still loaded. Returns the release gates."""
+    out = []
+    none_before = None
+    for rack in racks:
+        go = bgate("AND", R(shot), (rack, "loaded"))
+        if none_before is not None:
+            go = bgate("AND", R(go), R(none_before))
+        b.link(rack, "release", go, "result")
+        out.append(go)
+        empty = bgate("NOT", (rack, "loaded"))
+        none_before = empty if none_before is None else bgate("AND", R(none_before), R(empty))
+    return out
+
+
+def pulse_after(src, seconds):
+    """On for a moment, `seconds` after `src` switches on."""
+    longer = bgate("Timer", R(src), seconds=seconds + 0.05)
+    shorter = bgate("Timer", R(src), seconds=seconds)
+    return bgate("AND", R(longer), (bgate("NOT", R(shorter)), "result"))
+
+
+# Missiles: dropped off the rail, they fall clear, the seeker picks its
+# target and turns the missile toward it, and the motor lights.
+missile_press = bgate("OR", P(pad("B / Circle", mode="Pulse")), P(key("R", mode="Pulse")))
+missile_high = gate("Compare", (DIST, "distance"), value=MISSILE_FLOOR)
+missile_shot = bgate("AND", R(missile_press), T(missile_high))
+for go, (rack, rocket, fuse, exp, seek) in zip(one_at_a_time([m_[0] for m_ in MISSILES], missile_shot), MISSILES):
+    b.link(rocket, "ignite", pulse_after(go, MISSILE_IGNITE), "result")
+    b.link(exp, "detonate", fuse, "result")
+
+# Bombs: the bay doors swing open, a bomb drops a moment later, and the
+# doors close behind it. Only high enough to be clear of its blast.
+bomb_press = bgate("OR", P(pad("X / Square", mode="Pulse")), P(key("T", mode="Pulse")))
+bomb_high = gate("Compare", (DIST, "distance"), value=BOMB_FLOOR)
+bomb_shot = bgate("AND", R(bomb_press), T(bomb_high))
+doors_open = bgate("Timer", R(bomb_shot), seconds=1.6)
+for sv in DOOR_SERVOS:
+    b.link(sv, "go_positive", doors_open, "result")
+waiting = bgate("Timer", R(bomb_shot), seconds=BOMB_RELEASE)
+waited = bgate("NOT", R(waiting))
+# A Timer of no length is on for the one tick its input switches on.
+waited_edge = bgate("Timer", R(waited), seconds=0.0)
+bomb_go = bgate("AND", R(waited_edge), R(doors_open))
+one_at_a_time([b_[0] for b_ in BOMBS], bomb_go)
+for (rack, fuse, exp, seek) in BOMBS:
+    b.link(exp, "detonate", fuse, "result")
+
 b.write(OUT)
 
 names = {"seat": SEAT, "camera": CAMERA, "att": ATT, "speed": SPEED, "dist": DIST, "alt": ALT, "accel": ACCEL,
@@ -1420,11 +1616,23 @@ for i, p_ in enumerate(GEAR_PISTONS):
     names["gear_%d" % i] = p_
 for i, d_ in enumerate(DOOR_SERVOS):
     names["door_%d" % i] = d_
+for i, (rack, rocket, fuse, exp, seek) in enumerate(MISSILES):
+    names["missile_%d" % i] = rocket
+    names["mseeker_%d" % i] = seek
+    names["mrack_%d" % i] = rack
+    names["mwarhead_%d" % i] = exp
+for i, (rack, fuse, exp, seek) in enumerate(BOMBS):
+    names["bseeker_%d" % i] = seek
+    names["brack_%d" % i] = rack
+    names["bwarhead_%d" % i] = exp
+names["g_missile_shot"] = missile_shot
+names["g_bomb_shot"] = bomb_shot
+names["g_doors"] = doors_open
 with open(OUT + ".names.json", "w") as f:
     json.dump(names, f)
 
 mass, cg, lift_z, area = weigh(b.parts)
 print("parts %d logic %d | ~%.1f t, centre of mass %.2f m back %.2f m up, lift %.2f m back, area %.0f m2 | "
-      "thrust line %.2f m up | T/W dry %.2f wet %.1f" % (
+      "thrust line %.2f m up | T/W dry %.2f wet %.1f | missile %.0f kg, %.0f N" % (
           len(b.parts), _logic_slot[0], mass / 1000.0, to_m(cg[2]), cg[1] / M, to_m(lift_z), area, TY_M,
-          DRY / (mass * 9.81), (DRY + BURN) / (mass * 9.81)))
+          DRY / (mass * 9.81), (DRY + BURN) / (mass * 9.81), MISSILE_MASS, MISSILE_THRUST))

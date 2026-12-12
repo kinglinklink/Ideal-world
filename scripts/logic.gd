@@ -995,6 +995,10 @@ func _new_seeker(uid: int, props: Dictionary) -> Dictionary:
 	spawner.set_outputs(uid, out)
 	return {"uid": uid, "out": out, "target": -1, "dropped": false, "since": 0.0,
 			"ground": str(props.get("looks_for", "Air targets")) == "Ground targets",
+			# "Air, then ground": looks for air targets, and for ground
+			# targets only while there is no air target for it.
+			"fallback": str(props.get("looks_for", "Air targets")) == "Air, then ground",
+			"all_round": maxf(float(props.get("all_round", 0.0)), 0.0),
 			"range": maxf(float(props.get("range", 4000.0)), 0.0),
 			"cone": deg_to_rad(clampf(float(props.get("cone", 30.0)), 0.5, 89.0)),
 			"steer": maxi(steer_modes.find(str(props.get("steer", "When let go"))), 0),
@@ -1062,8 +1066,6 @@ func _run_seekers(delta: float) -> void:
 		var seeker: Dictionary = item
 		var uid: int = seeker["uid"]
 		var ground: bool = seeker["ground"]
-		var targets: Array = lists[ground]
-		var by_id: Dictionary = ids[ground]
 		var record: Dictionary = spawner.record_of(uid)
 		var frame_and_body: Array = spawner.part_frame(uid) if not record.is_empty() else []
 		if frame_and_body.is_empty():
@@ -1089,33 +1091,36 @@ func _run_seekers(delta: float) -> void:
 		var nose := -frame.basis.z.normalized()
 		var reach: float = seeker["range"]
 		var cone: float = seeker["cone"]
+		var all_round: float = seeker["all_round"]
 		var steering: bool = seeker["steer"] == 1 or (seeker["steer"] == 0 and dropped)
 		# Keep the lock while the target stays in sight (a little past the
-		# cone and range, so it doesn't flicker at the edge).
-		var current: Dictionary = by_id.get(old, {})
-		var keep := not current.is_empty() and _surface_distance(current, from) <= reach * 1.1 \
-				and _off_nose(nose, from, current) <= (maxf(cone * 1.25, deg_to_rad(75.0)) if steering else cone * 1.25)
+		# cone and range, or the all-round reach, so it doesn't flicker at
+		# the edge).
+		var current: Dictionary = (ids[ground] as Dictionary).get(old, {})
+		var keep := false
+		if not current.is_empty():
+			var how_far := _surface_distance(current, from)
+			keep = how_far <= all_round * 1.1 or (how_far <= reach * 1.1 \
+					and _off_nose(nose, from, current) <= (maxf(cone * 1.25, deg_to_rad(75.0)) if steering else cone * 1.25))
+		if bool(seeker["fallback"]) and keep and ground and _any_in_sight(lists[false], nose, from, seeker):
+			keep = false   # chasing a ground target, and an air target has come into sight
 		if dropped and not was_dropped:
 			keep = false   # just let go: choose again, splitting from the others
 		if not keep:
-			if was_dropped and old >= 0 and by_id.has(old):
+			if was_dropped and old >= 0 and (ids[ground] as Dictionary).has(old):
 				claims[_claim_key(ground, old)] = int(claims.get(_claim_key(ground, old), 0)) - 1
 			var best := -1
-			var best_score := INF
-			for candidate in targets:
-				var angle := _off_nose(nose, from, candidate)
-				if angle > cone or _surface_distance(candidate, from) > reach:
-					continue
-				var score := rad_to_deg(angle)
-				if dropped and bool(seeker["spread"]):
-					score += 1000.0 * float(claims.get(_claim_key(ground, int(candidate["id"])), 0))
-				if score < best_score:
-					best_score = score
-					best = int(candidate["id"])
+			var kinds: Array = [false, true] if bool(seeker["fallback"]) else [ground]
+			for kind in kinds:
+				best = _choose_target(lists[kind], nose, from, seeker, claims, kind, dropped)
+				ground = kind
+				if best >= 0:
+					break
+			seeker["ground"] = ground
 			seeker["target"] = best
 			if dropped and best >= 0:
 				claims[_claim_key(ground, best)] = int(claims.get(_claim_key(ground, best), 0)) + 1
-			current = by_id.get(best, {})
+			current = (ids[ground] as Dictionary).get(best, {})
 		if current.is_empty():
 			for key in out:
 				out[key] = 0.0
@@ -1140,6 +1145,45 @@ func _run_seekers(delta: float) -> void:
 	if gone and Engine.get_physics_frames() % 60 == 0:
 		_seekers = _seekers.filter(func(entry: Dictionary) -> bool:
 			return not spawner.record_of(int(entry["uid"])).is_empty())
+
+
+## The target a seeker would pick from `targets`: anything within its
+## all-round reach, in any direction, comes first, the nearest first; then
+## what is within its cone and range, the nearest to where it points first.
+## Let go with "Split the targets" on, it passes over targets that other
+## seekers let go are already after, where there are others.
+func _choose_target(targets: Array, nose: Vector3, from: Vector3, seeker: Dictionary, claims: Dictionary,
+		ground: bool, dropped: bool) -> int:
+	var best := -1
+	var best_score := INF
+	var all_round: float = seeker["all_round"]
+	for candidate in targets:
+		var how_far := _surface_distance(candidate, from)
+		var score := 0.0
+		if how_far <= all_round:
+			score = -100000.0 + how_far / 10.0   # all round: well ahead of anything in the cone, near first
+		else:
+			var angle := _off_nose(nose, from, candidate)
+			if angle > float(seeker["cone"]) or how_far > float(seeker["range"]):
+				continue
+			score = rad_to_deg(angle)
+		if dropped and bool(seeker["spread"]):
+			score += 1000000.0 * float(claims.get(_claim_key(ground, int(candidate["id"])), 0))
+		if score < best_score:
+			best_score = score
+			best = int(candidate["id"])
+	return best
+
+
+## Whether any of `targets` is in a seeker's sight: all round, or in its cone.
+func _any_in_sight(targets: Array, nose: Vector3, from: Vector3, seeker: Dictionary) -> bool:
+	for candidate in targets:
+		var how_far := _surface_distance(candidate, from)
+		if how_far <= float(seeker["all_round"]):
+			return true
+		if how_far <= float(seeker["range"]) and _off_nose(nose, from, candidate) <= float(seeker["cone"]):
+			return true
+	return false
 
 
 ## Turns a homing body toward where its target will be: a sideways push
@@ -1540,7 +1584,8 @@ func _seeker_view(ground: bool) -> Dictionary:
 			aiming = seeker
 	if aiming.is_empty() and chased.is_empty():
 		return {}
-	var view := {"locked": {}, "in_sight": [], "chased": [], "range": 0.0, "cone": 0.0, "on": false, "ground": ground}
+	var view := {"locked": {}, "in_sight": [], "chased": [], "range": 0.0, "cone": 0.0, "all_round": 0.0, "on": false,
+			"ground": ground}
 	var targets := _targets(ground)
 	var by_id: Dictionary = {}
 	for item in targets:
@@ -1558,10 +1603,13 @@ func _seeker_view(ground: bool) -> Dictionary:
 	var nose := -frame.basis.z.normalized()
 	view["range"] = aiming["range"]
 	view["cone"] = aiming["cone"]
+	view["all_round"] = aiming["all_round"]
 	view["on"] = spawner.input_value(spawner.record_of(int(aiming["uid"])).get("links", {}), "on", 1.0) != 0.0
 	view["locked"] = by_id.get(int(aiming["target"]), {})
 	for item in targets:
-		if _surface_distance(item, from) <= float(aiming["range"]) and _off_nose(nose, from, item) <= float(aiming["cone"]):
+		var how_far := _surface_distance(item, from)
+		if how_far <= float(aiming["all_round"]) \
+				or (how_far <= float(aiming["range"]) and _off_nose(nose, from, item) <= float(aiming["cone"])):
 			view["in_sight"].append(item)
 	return view
 

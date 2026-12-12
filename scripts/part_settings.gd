@@ -216,9 +216,10 @@ static func _build_table() -> void:
 	]
 	_table["distance_sensor"] = [_number("range", "Range", "m", 100.0, 0.0, 100000.0, 0.1)]
 	_table["seeker"] = [
-		_choice("looks_for", "Looks for", ["Air targets", "Ground targets"]),
+		_choice("looks_for", "Looks for", ["Air targets", "Ground targets", "Air, then ground"]),
 		_number("range", "Range", "m", 4000.0, 0.0, 100000.0, 1.0),
 		_number("cone", "Cone (each way from its front)", "°", 30.0, 0.5, 89.0, 0.5),
+		_number("all_round", "Also sees all round within (0 off)", "m", 0.0, 0.0, 100000.0, 1.0),
 		_choice("steer", "Steers what it is on", ["When let go", "Always", "Never"]),
 		_number("turn_g", "Turn limit", "g", 20.0, 0.0, 200.0, 0.5),
 		_number("delay", "Starts steering after being let go", "s", 0.5, 0.0, 30.0, 0.05),
