@@ -32,6 +32,7 @@ const PORTS := {
 	},
 	"servo": {"inputs": SERVO_IN, "outputs": ANGLE_OUT},
 	"door_hinge_servo": {"inputs": SERVO_IN, "outputs": ANGLE_OUT},
+	"sweep_actuator": {"inputs": SERVO_IN, "outputs": ANGLE_OUT},
 	"hinge": {"inputs": [], "outputs": ANGLE_OUT},
 	"bearing": {"inputs": [], "outputs": SPEED_OUT},
 	"piston": {

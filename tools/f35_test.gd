@@ -42,6 +42,7 @@ var seen_breaks := 0
 var lost := 0
 var cruise := 150.0
 
+const Aero = preload("res://scripts/aero.gd")
 const RT := "RT / R2 trigger"
 const LT := "LT / L2 trigger"
 const PY := "Left stick Y (up +)"
@@ -137,6 +138,26 @@ const FLIP := [
 	[0.15, {L3: 1.0}, "L3 tap: decoupled off", false],
 	[8.0, {}, "the test pilot levels it", true],
 	[1.0, {}, "done", true],
+]
+## Morphing wings in flight: the automatic sweep against speed, the ease
+## forward in a hard pull at middling speed, the L3-hold modes, and a full
+## roll with the wings forward and back.
+const SWEEP := [
+	[4.0, {}, "level at 250 m/s: Auto", true],
+	[6.0, {RT: 1.0, LT: 1.0}, "afterburner: the sweep follows the speed", true],
+	[10.0, {"D-pad down": 1.0}, "air brake, throttle off: back down toward 300 m/s", true],
+	[2.0, {PY: 1.0, RT: 0.7}, "hard pull at middling speed: the wings ease forward", false],
+	[3.0, {RT: 0.7}, "let go", true],
+	[1.3, {L3: 1.0, RT: 0.7}, "L3 held: Forward", true],
+	[6.0, {RT: 0.7}, "held Forward", true],
+	[1.5, {PX: 1.0, RT: 0.7}, "full roll, wings forward", false],
+	[4.0, {RT: 0.7}, "let go", true],
+	[1.3, {L3: 1.0, RT: 0.7}, "L3 held: Back", true],
+	[6.0, {RT: 0.7}, "held Back", true],
+	[1.5, {PX: 1.0, RT: 0.7}, "full roll, wings back", false],
+	[4.0, {RT: 0.7}, "let go", true],
+	[1.3, {L3: 1.0, RT: 0.7}, "L3 held: Auto again", true],
+	[3.0, {RT: 0.7}, "done", true],
 ]
 const CIRCLE := "B / Circle"
 const SQUARE := "X / Square"
@@ -276,7 +297,7 @@ func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	file = args[0]
 	for arg in args:
-		if arg in ["air", "hyper", "ground", "takeoff", "vtol", "bench", "stop", "flip"] or WEAPONS.has(arg):
+		if arg in ["air", "hyper", "ground", "takeoff", "vtol", "bench", "stop", "flip", "ladder", "liftcheck", "sweep"] or WEAPONS.has(arg):
 			mode = arg
 	no_fail = args.has("nofail")
 	if FileAccess.file_exists(file + ".names.json"):
@@ -327,6 +348,11 @@ func _systems() -> String:
 	line += " | hyper %d hb %.2f vtol %d hover %.2f vz %.1f hold %.0f g %.1f" % [int(_out("g_hyper", "result")),
 		_out("g_hb", "output"), int(_out("g_vtol", "result")), _out("g_hover", "output"), _out("g_vz", "output"),
 		_out("g_hold", "output"), _out("accel", "acceleration")]
+	if uids.has("pivot_L"):
+		line += " | sweep cmd %.1f L %s R %s mode %.1f" % [_out("g_sweep_cmd", "result"), _angle("pivot_L"),
+				_angle("pivot_R"), _out("g_wing_mode", "result")]
+	if uids.has("le_L2"):
+		line += " | LE flap cmd %.0f L %s" % [_out("g_le_droop", "result"), _angle("le_L2")]
 	return line
 
 
@@ -371,7 +397,8 @@ func _process(delta: float) -> bool:
 		spawner.part_destroyed.connect(_on_destroyed)
 		print("F35: %d bodies, main body %.0f kg, inertia %s" % [spawner.all_bodies().size(), main_body.mass,
 				str(main_body.inertia.snapped(Vector3.ONE * 1000.0))])
-		print("F35: seated ", main.get_node("BuildController").sit_in(spawner))
+		if mode != "ladder":
+			print("F35: seated ", main.get_node("BuildController").sit_in(spawner))
 		if OS.get_environment("F35_BODIES") != "":
 			for item in spawner.all_bodies():
 				var body := item as RigidBody3D
@@ -405,7 +432,9 @@ func _process(delta: float) -> bool:
 		_quiet_enemies()
 	if frame == 12 and mode == "flip":
 		cruise = 600.0
-	if frame == 12 and (mode in ["air", "hyper", "flip"] or WEAPONS.has(mode)):
+	if frame == 12 and mode == "sweep":
+		cruise = 250.0
+	if frame == 12 and (mode in ["air", "hyper", "flip", "sweep"] or WEAPONS.has(mode)):
 		_pad_y = Origin.to_map(main_body.global_position).y
 		_reset_to(Origin.to_map(main_body.global_position) + Vector3(0, _cruise_height(), 0),
 				_flat(main_body.global_transform.basis.z), cruise)
@@ -431,8 +460,12 @@ func _process(delta: float) -> bool:
 		_jolts()
 	if mode == "bench":
 		return _bench(delta)
+	if mode == "ladder":
+		return _ladder_test(delta)
+	if mode == "liftcheck":
+		return _lift_check(delta)
 	var script: Array = WEAPONS[mode] if WEAPONS.has(mode) else {"ground": GROUND, "takeoff": TAKEOFF, "air": AIR,
-			"hyper": HYPER, "vtol": VTOL, "stop": STOP, "flip": FLIP}[mode]
+			"hyper": HYPER, "vtol": VTOL, "stop": STOP, "flip": FLIP, "sweep": SWEEP}[mode]
 	if step == -1 or clock >= float(script[step][0]):
 		step += 1
 		clock = 0.0
@@ -461,12 +494,41 @@ func _process(delta: float) -> bool:
 		if OS.get_environment("F35_NODC") != "":
 			held.erase(L3)
 		_watch_flip(held, delta)
-	if mode in ["air", "hyper", "flip"] or WEAPONS.has(mode):
+	if mode == "sweep":
+		_watch_sweep(delta)
+	if mode in ["air", "hyper", "flip", "sweep"] or WEAPONS.has(mode):
 		_pilot(held, bool(script[step].size() > 3 and script[step][3]), _cruise_height_map())
 	Gamepad.fake = held
 	if mode == "stop":
 		_stop_watch()
 	clock += delta
+	# F35_KILL=name,name@t: destroy those named parts t seconds into the run
+	# (F35_HURT=0.5 takes that share of their health instead), to check what
+	# damage does.
+	_kill_t += delta
+	var kill := OS.get_environment("F35_KILL")
+	if kill != "" and not _killed and _kill_t >= float(kill.get_slice("@", 1)):
+		_killed = true
+		var share := float(OS.get_environment("F35_HURT")) if OS.get_environment("F35_HURT") != "" else 1.0
+		for name in kill.get_slice("@", 0).split(",", false):
+			if not uids.has(name):
+				print("F35: KILL no part named ", name)
+				continue
+			var uid := int(uids[name])
+			if share >= 1.0:
+				spawner.destroy_part(uid)
+				print("F35: KILL %.1fs destroyed %s" % [_kill_t, name])
+			else:
+				spawner.damage_part(uid, spawner.health_of(uid) * share)
+				print("F35: KILL %.1fs %s at %.0f%% health, outputs %s" % [_kill_t, name,
+						100.0 * spawner.health_of(uid) / spawner.full_health_of(uid), str(spawner.outputs_of(uid))])
+	# F35_PERF=1: the mean physics step time from 5 s on.
+	_perf_t += delta
+	if OS.get_environment("F35_PERF") != "" and _perf_t > 5.0:
+		_perf_sum += Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS)
+		_perf_n += 1
+		if _perf_n % 600 == 0:
+			print("F35: PERF mean physics step %.2f ms over %d ticks" % [1000.0 * _perf_sum / _perf_n, _perf_n])
 	# F35_SNAP=t1,t2: save a picture of the screen at those seconds (run it
 	# under xvfb with opengl3, not headless, for a real picture).
 	for at in OS.get_environment("F35_SNAP").split(",", false):
@@ -485,7 +547,7 @@ func _cruise_height() -> float:
 	var asked := OS.get_environment("F35_HEIGHT")
 	if asked != "":
 		return float(asked)
-	if mode == "flip":
+	if mode in ["flip", "sweep"]:
 		return 1500.0
 	if mode == "bombfloor":
 		return 400.0
@@ -1205,10 +1267,258 @@ func _watch_flip(held: Dictionary, delta: float) -> void:
 		_flip_log = 0.0
 		print("F35: flip t %.2f | v %.1f pitch %.1f aoa %.1f (%.1f) g %.1f | dc %d vert %.0fk lost %d" % [_flip_t, v.length(),
 				rad_to_deg(asin(clampf(nose.y, -1, 1))), aoa, aoa_s, g, int(_out("g_decoupled", "is_true")),
-				_out("vert", "thrust") / 1000.0, lost - _flip_lost0])
+				_out("vert", "thrust") / 1000.0, lost - _flip_lost0], " | LE %s sweep %s" % [_angle("le_L2"), _angle("pivot_L")])
 
 
 func _flip_report() -> void:
 	print("F35: FLIP %s: speed %.0f -> lowest %.0f m/s (end %.0f) over %.1f s, peak AoA %.0f, peak %.1f g, %d parts lost during it" % [
 			"normal flight" if OS.get_environment("F35_NODC") != "" else "decoupled", _flip_v0, _flip_vmin,
 			_flip_end_v, _flip_t, _flip_peak_aoa, _flip_peak_g, lost - _flip_lost0])
+
+
+# ladder: on foot by the boarding ladder (the jet parked on the runway, the
+# engines off), push the stick into it, climb, carry on along the walkway
+# toward the seat, then ask for the seat the way pressing E does.
+var _lad_out := Vector3.ZERO
+var _lad_reached := false
+var _lad_top := 0.0
+var _lad_best := -INF
+var _lad_climbed := false
+var _lad_clock := 0.0
+var _lad_step := -1
+
+
+func _ladder_test(delta: float) -> bool:
+	var player: Node = main.get_node("Player")
+	var controller: Node = main.get_node("BuildController")
+	if _lad_step == -1:
+		if frame < int(OS.get_environment("F35_WAIT") if OS.get_environment("F35_WAIT") != "" else "60"):
+			return false
+		var ladder: Array = spawner.part_frame(int(uids.get("ladder", 0)))
+		var seat: Array = spawner.seat_frame(int(uids.get("seat", 0)))
+		var at: Vector3 = (ladder[0] as Transform3D).origin
+		# The ladder's collision shape, where it really is.
+		var lbody := ladder[1] as RigidBody3D
+		var shape_idx := 0
+		for owner_id in lbody.get_shape_owners():
+			for k in lbody.shape_owner_get_shape_count(owner_id):
+				if spawner.part_of_shape(lbody, shape_idx) == int(uids["ladder"]):
+					var shape_at: Vector3 = lbody.global_transform * lbody.shape_owner_get_transform(owner_id).origin
+					print("F35: ladder frame at %s, its shape at %s" % [str(at), str(shape_at)])
+					at = shape_at
+				shape_idx += 1
+		var seat_at: Vector3 = (seat[0] as Transform3D).origin
+		var inv := main_body.global_transform.affine_inverse()
+		var side := (inv * at).x - (inv * seat_at).x
+		_lad_out = (ladder[0] as Transform3D).basis.z.normalized()   # its face looks along +Z
+		if _lad_out.dot(main_body.global_transform.basis.x * signf(side)) < 0.0:
+			_lad_out = -_lad_out
+		_lad_out.y = 0.0
+		_lad_out = _lad_out.normalized()
+		var ground := _surface_below(at + _lad_out * 1.2 + Vector3.UP * 2.0)
+		var feet := Vector3(at.x, ground + 0.1, at.z) + _lad_out * 1.0
+		_lad_top = at.y + (ladder[1] as Vector3).y * 0.5 if ladder.size() > 1 and ladder[1] is Vector3 else at.y
+		print("F35: ladder %s, seat at height %.2f m over the ground, ladder middle %.2f m; stowed %s" % [
+				str(uids.has("ladder")), seat_at.y - ground, at.y - ground,
+				str(spawner.input_value(spawner.record_of(int(uids["ladder"])).get("links", {}), "stowed", 0.0))])
+		player.teleport(feet, atan2(_lad_out.x, _lad_out.z))
+		if OS.get_environment("F35_ONTOP") != "":
+			# For pictures only: start on the walkway beside the seat, facing it.
+			var top := seat_at + _lad_out * 1.85
+			top.y = seat_at.y + 0.35
+			player.teleport(top, atan2(_lad_out.x, _lad_out.z))
+			_lad_climbed = true
+		print("F35: --- on foot by the ladder, feet %.2f m up" % (feet.y - ground))
+		_lad_step = 0
+		_lad_clock = 0.0
+		return false
+	_lad_clock += delta
+	var shot_t := _lad_clock + 100.0 * _lad_step
+	for at in OS.get_environment("F35_SNAP").split(",", false):
+		if shot_t >= float(at) and shot_t - delta < float(at):
+			DirAccess.make_dir_recursive_absolute("/tmp/shots")
+			root.get_viewport().get_texture().get_image().save_png("/tmp/shots/f35_ladder_%s.png" % at)
+			print("F35: picture saved at %s" % at)
+	var y: float = player.global_position.y
+	_lad_best = maxf(_lad_best, y)
+	if player._ladder != Vector3.ZERO:
+		_lad_climbed = true
+	var seat2: Array = spawner.seat_frame(int(uids.get("seat", 0)))
+	var chest: Vector3 = player.global_position + Vector3(0, 0.9, 0)
+	var reach: float = chest.distance_to((seat2[0] as Transform3D).origin)
+	if _lad_step == 0:
+		Gamepad.fake = {} if _lad_clock < 1.0 else {"Left stick Y (up +)": 1.0}
+		# Off the top of the ladder onto the walkway: turn to face along it
+		# toward the seat, as a player would, and stop once in reach.
+		if _lad_climbed and player._ladder == Vector3.ZERO and player.is_on_floor() \
+				and y - (main_body.global_position.y) > 1.5:
+			var to_seat: Vector3 = (seat2[0] as Transform3D).origin - player.global_position
+			to_seat.y = 0.0
+			player.yaw = atan2(-to_seat.x, -to_seat.z)
+			if reach < 2.4:
+				Gamepad.fake = {}
+				if not _lad_reached:
+					_lad_reached = true
+					print("F35: --- on the walkway, %.2f m from the seat after %.2f s: asking for the seat" % [reach, _lad_clock])
+					_lad_clock = 1e9
+		if fmod(_lad_clock, float(OS.get_environment("F35_LOGDT") if OS.get_environment("F35_LOGDT") != "" else "0.5")) < delta:
+			var hits := ""
+			for index in player.get_slide_collision_count():
+				var hit: KinematicCollision3D = player.get_slide_collision(index)
+				var who: Object = hit.get_collider()
+				var kind := "?"
+				if who is RigidBody3D:
+					var uid: int = spawner.part_of_shape(who, hit.get_collider_shape_index())
+					kind = str(spawner.record_of(uid).get("type", "?")) + "@" + str(spawner.record_of(uid).get("pos", "?"))
+				hits += " %s n%s at %s" % [kind, str(hit.get_normal().snapped(Vector3.ONE * 0.01)), str(hit.get_position().snapped(Vector3.ONE * 0.01))]
+			hits += " player %s" % str(player.global_position.snapped(Vector3.ONE * 0.01))
+			hits += " LADDER %s jet v %s" % [str(((spawner.part_frame(int(uids["ladder"]))[0]) as Transform3D).origin.snapped(Vector3.ONE * 0.01)), str(main_body.linear_velocity.snapped(Vector3.ONE * 0.01))]
+			print("F35:  %.2fs feet %.2f m on the ladder %s, %.2f m from the seat, yaw %.0f out %s |%s" % [_lad_clock, y - main_body.global_position.y,
+					str(player._ladder != Vector3.ZERO), reach, rad_to_deg(player.yaw), str(_lad_out.snapped(Vector3.ONE * 0.01)), hits])
+		if _lad_clock >= float(OS.get_environment("F35_CLIMB") if OS.get_environment("F35_CLIMB") != "" else "15"):
+			Gamepad.fake = {}
+			print("F35: --- climbed: %s; now %.2f m from the seat (reach 2.5)" % [str(_lad_climbed), reach])
+			controller._seat_request = true
+			_lad_step = 1
+			_lad_clock = 0.0
+		return false
+	if _lad_step == 1 and _lad_clock >= 0.3:
+		print("F35: --- asked for the seat: seated %s" % str(player.seated))
+		_lad_step = 2
+		_lad_clock = 0.0
+		return false
+	if _lad_step == 2:
+		# A touch of throttle: the ladder and the walkway should fold away.
+		Gamepad.fake = {RT: 0.2}
+		if _lad_clock >= 1.0:
+			Gamepad.fake = {}
+			for name in ["ladder", "walkway"]:
+				print("F35: --- throttle on: %s stowed %s" % [name,
+						str(spawner.input_value(spawner.record_of(int(uids[name])).get("links", {}), "stowed", 0.0))])
+			return true
+	return false
+
+
+# --- liftcheck: the wing's lift and where it acts, at each sweep -----------
+# Parked on the pad, the air forces the game's own panel formula would give
+# with the jet in still air at 300 m/s, 4 degrees nose up (sea level), summed
+# over every aero panel: lift, drag, and the lift centre from the mass centre
+# along the nose. The wings are stepped Forward and Back with L3 held.
+var _lc_clock := 0.0
+var _lc_cam: Camera3D = null
+var _perf_sum := 0.0
+var _kill_t := 0.0
+var _killed := false
+var _perf_n := 0
+var _perf_t := 0.0
+var _lc_done := {}
+func _lift_check(delta: float) -> bool:
+	_lc_clock += delta
+	var t := _lc_clock
+	var held := (t > 1.5 and t < 2.8) or (t > 3.2 and t < 4.5) or (t > 12.0 and t < 13.3)
+	Gamepad.fake = {L3: 1.0} if held else {}
+	# F35_SNAP=t1,t2 with F35_CAM=top or quarter: pictures of the wings from
+	# a camera set over the jet (under xvfb with opengl3).
+	if OS.get_environment("F35_CAM") != "":
+		if _lc_cam == null:
+			_lc_cam = Camera3D.new()
+			root.add_child(_lc_cam)
+			_lc_cam.fov = 40.0
+		var f := main_body.global_transform
+		var nose := f.basis.z.normalized()
+		var side := f.basis.x.normalized()
+		var c := f.origin - nose * 1.5
+		if OS.get_environment("F35_CAM") == "top":
+			_lc_cam.global_position = c + Vector3.UP * 85.0
+			_lc_cam.look_at(c, nose)
+		else:
+			_lc_cam.global_position = c + nose * 30.0 + side * 26.0 + Vector3.UP * 22.0
+			_lc_cam.look_at(c, Vector3.UP)
+		_lc_cam.make_current()
+	for at in OS.get_environment("F35_SNAP").split(",", false):
+		if t >= float(at) and t - delta < float(at):
+			DirAccess.make_dir_recursive_absolute("/tmp/shots")
+			root.get_viewport().get_texture().get_image().save_png("/tmp/shots/f35_wing_%s_%s.png" % [OS.get_environment("F35_CAM"), at])
+			print("F35: picture saved at %s: sweep L %s mode %.1f" % [at, _angle("pivot_L"), _out("g_wing_mode", "result")])
+	for at in [1.0, 11.5, 19.0]:
+		if t >= at and not _lc_done.has(at):
+			_lc_done[at] = true
+			print("F35: lift check at %.1fs: sweep L %s R %s mode %.1f | %s" % [t, _angle("pivot_L"), _angle("pivot_R"),
+					_out("g_wing_mode", "result"), _lift_sum(300.0, 4.0)])
+	return t >= 19.5
+
+
+func _lift_sum(speed: float, aoa_deg: float) -> String:
+	var frame := main_body.global_transform
+	var nose := frame.basis.z.normalized()
+	var up := frame.basis.y.normalized()
+	var a := deg_to_rad(aoa_deg)
+	var heading := (nose * cos(a) - up * sin(a)).normalized()   # where the jet moves
+	var lift_dir := heading.cross(nose.cross(up)).normalized()
+	if lift_dir.dot(up) < 0.0:
+		lift_dir = -lift_dir
+	var mass := 0.0
+	var centre := Vector3.ZERO
+	for item in spawner.all_bodies():
+		var rb := item as RigidBody3D
+		mass += rb.mass
+		centre += rb.mass * (rb.global_transform * rb.center_of_mass)
+	centre /= mass
+	var density := 1.225
+	var lift := 0.0
+	var drag := 0.0
+	var moment := 0.0
+	var skin_hold := deg_to_rad(Aero.SKIN_HOLD_TO)
+	var skin_fade := (PI / 2.0) / (PI / 2.0 - skin_hold)
+	for panel in spawner._panels:
+		var entry: Variant = spawner._pieces.get(panel[0])
+		if entry == null:
+			continue
+		var body: RigidBody3D = entry["body"]
+		var basis := body.global_transform.basis
+		var at: Vector3 = body.global_transform.origin + basis * (panel[1] as Vector3)
+		var normal: Vector3 = basis * (panel[2] as Vector3)
+		var facing: float = heading.dot(normal)
+		var sine: float = minf(absf(facing), 1.0)
+		var pressure: float = 0.5 * density * speed * speed * float(panel[3])
+		var force := Vector3.ZERO
+		if not panel[4]:
+			force = -heading * (pressure * (0.01 + 2.0 * sine * sine))
+		var across: Vector3 = normal - heading * facing
+		if across.length_squared() > 0.00000001:
+			var angle: float = asin(sine)
+			var coefficient: float
+			if panel[5]:
+				coefficient = minf(4.0 * angle, Aero.SKIN_CL_MAX) if angle <= skin_hold \
+						else Aero.SKIN_CL_MAX * sin((PI / 2.0 - angle) * skin_fade)
+			else:
+				coefficient = lerpf(4.0 * angle, sin(2.0 * angle), smoothstep(deg_to_rad(Aero.STALL_ANGLE - Aero.STALL_BLEND),
+						deg_to_rad(Aero.STALL_ANGLE + Aero.STALL_BLEND), angle))
+			force += across.normalized() * (-signf(facing) * pressure * coefficient)
+		var l := force.dot(lift_dir)
+		lift += l
+		drag += -force.dot(heading)
+		moment += l * (at - centre).dot(nose)
+	return "lift %.2f MN drag %.0f kN lift centre %.2f m %s the mass centre" % [lift / 1e6, drag / 1000.0,
+			absf(moment / lift), "behind" if moment < 0.0 else "ahead of"]
+
+
+var _sw_log := 0.0
+var _sw_peak := {}
+func _watch_sweep(delta: float) -> void:
+	var v := main_body.linear_velocity.length()
+	var nose := main_body.global_transform.basis.z.normalized()
+	var roll_rate := rad_to_deg(absf(main_body.angular_velocity.dot(nose)))
+	var key := str(SWEEP[step][2])
+	if key.begins_with("full roll"):
+		_sw_peak[key] = maxf(float(_sw_peak.get(key, 0.0)), roll_rate)
+		_sw_peak[key + " speed"] = v
+	_sw_log += delta
+	if _sw_log >= 0.5 - 0.0001:
+		_sw_log = 0.0
+		print("F35: sweep | v %.0f | cmd %.1f L %s R %s mode %.1f | roll rate %.0f deg/s g %.1f | lost %d" % [v,
+				_out("g_sweep_cmd", "result"), _angle("pivot_L"), _angle("pivot_R"), _out("g_wing_mode", "result"),
+				roll_rate, _out("accel", "acceleration"), lost])
+	if step == SWEEP.size() - 1 and clock < delta:
+		for k in _sw_peak:
+			print("F35: SWEEP %s: %.0f" % [k, float(_sw_peak[k])])

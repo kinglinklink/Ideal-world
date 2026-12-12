@@ -14,7 +14,7 @@ const Y := 1
 const Z := 2
 
 const IDS := [
-	"motor", "servo", "door_hinge_servo", "hinge", "ball_joint", "bearing",
+	"motor", "servo", "sweep_actuator", "door_hinge_servo", "hinge", "ball_joint", "bearing",
 	"piston", "solenoid", "spring", "gear", "bevel_gear", "rack", "pulley",
 	"crankshaft", "wheel", "linkage_bar", "clutch", "brake",
 	"light_panel", "impact_detector", "explosive_block", "machine_gun", "hitscan_gun", "large_cannon", "ammo_generator",
@@ -71,6 +71,16 @@ static func build(part_id: String, options: Dictionary = {}) -> ArrayMesh:
 				Kit.add_box(servo_top, Vector3(0.0, 0.46875, 0.0), Vector3(0.15, 0.0625, 0.65))
 			if half != "":
 				has_detail = false   # the housing alone, or the output alone, is all one colour
+		"sweep_actuator":
+			# A squat square housing with ribs, and on top a wide turntable.
+			if half != "top":
+				Kit.add_box(body, Vector3(0.0, -0.1875, 0.0), Vector3(1.0, 0.625, 1.0))
+				Kit.add_box(detail, Vector3(0.0, -0.1875, 0.0), Vector3(1.04, 0.1, 1.04))
+			var sweep_top: SurfaceTool = body if half == "top" else detail
+			if half != "base":
+				Kit.add_cylinder(sweep_top, Vector3(0.0, 0.3125, 0.0), Y, 0.45, 0.375)
+			if half != "":
+				has_detail = false
 		"door_hinge_servo":
 			# A base, an upright leaf, the hinge barrel along their shared edge, and a drive unit.
 			# The leaf is the side that turns.

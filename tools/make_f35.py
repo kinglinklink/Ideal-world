@@ -219,8 +219,16 @@ for s in SIDES:
     quarter(sbox(s, 0.42, CK_W, YC - d_w, YC, NOSE_WELL[0], NOSE_WELL[1]), (s, 0, 0), DOWN, BLUE)
 # The nose gear's barrel hangs from this.
 box_(cbox(0.42, YC - 0.12, YC, NOSE_WELL[0], NOSE_WELL[1]), DARK)
-# The upper half, widening a little to the canopy.
-half("half_cylinder", cbox(CK_W, YC, YC + 0.68, 2.8, 4.9), FWD, UP, BLUE)
+# The upper half, widening a little to the canopy. Under the canopy it is
+# a tub the seat sits in: a floor, and either side a wall rounded like the
+# rest out to the chines.
+TUB_M = (3.95, 4.45)
+TUB_FLOOR = YC + 0.42
+half("half_cylinder", cbox(CK_W, YC, YC + 0.68, 2.8, TUB_M[0]), FWD, UP, BLUE)
+half("half_cylinder", cbox(CK_W, YC, YC + 0.68, TUB_M[1], 4.9), FWD, UP, BLUE)
+box_(cbox(0.46, YC, TUB_FLOOR, TUB_M[0], TUB_M[1]), GREY)
+for s in SIDES:
+    quarter(sbox(s, 0.46, CK_W, YC, YC + 0.585, TUB_M[0], TUB_M[1]), (s, 0, 0), UP, BLUE)
 # Thin chine strakes from the nose back to the inlets: sharp edges along the
 # join, widening as they go.
 for s in SIDES:
@@ -245,11 +253,22 @@ rounded(cbox(CAN_W, CAN_BASE, CAN_TOP, 2.95, 3.75), FWD, UP, GLASS)
 half("half_cylinder", cbox(CAN_W, CAN_BASE, CAN_TOP, 3.75, 4.95), FWD, UP, GLASS)
 half("half_cylinder", cbox(CAN_W + 0.01, CAN_BASE, CAN_TOP + 0.01, 3.73, 3.77), FWD, UP, DARK)
 rounded(cbox(CAN_W, CAN_BASE, CAN_TOP, 4.95, 6.6), AFT, UP, BLUE)
-SEAT = part("seat", cbox(0.11, YC + 0.08, YC + 0.3, 4.1, 4.32), ([-1, 0, 0], [0, 1, 0], [0, 0, -1]), GREY,
+SEAT = part("seat", cbox(0.11, TUB_FLOOR, TUB_FLOOR + 0.22, 4.1, 4.32), ([-1, 0, 0], [0, 1, 0], [0, 0, -1]), GREY,
             settings={"g_proof": True})   # no G limit: hard flying wears nothing, knocks still do
-CAMERA = b.add("camera", cbox(0.018, 2.8, 2.836, 4.18, 4.216), ([-1, 0, 0], [0, 1, 0], [0, 0, -1]),
+CAMERA = b.add("camera", cbox(0.018, 2.9, 2.936, 4.18, 4.216), ([-1, 0, 0], [0, 1, 0], [0, 0, -1]),
                DARK, material="plastic", settings={"fov": 80.0})
 b.link(CAMERA, "seat", SEAT, "occupied")
+
+# Boarding, on the left: a ladder up the side ahead of the shoulder, from
+# the ground to the canopy's sill, and a walkway along the sill back beside
+# the seat (a ladder laid flat: something to stand on that folds away). Both
+# fold away while the engines run or the gear is up.
+SILL = YC + 0.585
+LADDER_M = (3.22, 3.52)
+LADDER = part("ladder", sbox(1, 1.0, 1.02, 0.05, SILL + 0.05, LADDER_M[0], LADDER_M[1]),
+              ([0, 0, -1], [0, 1, 0], [1, 0, 0]), GREY)
+WALKWAY = part("ladder", sbox(1, 0.47, 1.0, SILL, SILL + 0.03, LADDER_M[0], 4.42),
+               ([0, 0, 1], [1, 0, 0], [0, 1, 0]), GREY)
 
 # ---------------------------------------------------------------------------
 # The body from the inlets back: a hollow faceted shell. In each piece a
@@ -411,44 +430,96 @@ def wbox(s, w0, w1, h0, h1, m0, m1):
     return sbox(s, w0, w1, h0, h1, m0, m1)
 
 
-def flaperon(s, i, a, c, hinge):
+def flaperon(s, i, a, c, hinge, dy=0.0):
     """A split flaperon from a to c metres out: the door hinge servos at
-    `hinge` metres back, the panels behind them back to the trailing edge."""
+    `hinge` metres back, the panels behind them back to the trailing edge,
+    `dy` m below where the glove's are."""
     settings = {"default_angle": 0.0, "positive_angle": 70.0, "negative_angle": -70.0,
                 "speed": 220.0, "easing": 2000.0, "max_torque": 40000000.0,
                 "when_idle": "Return to default angle"}
     a_, c_ = a + 0.004, c - 0.004
     hm = 0.07                                 # the hinge servos' depth, m
-    top = part("door_hinge_servo", wbox(s, a_, c_, YC, YC + WTH, hinge, hinge + hm), TOP_AXES, DARK,
+    y = YC + dy
+    top = part("door_hinge_servo", wbox(s, a_, c_, y, y + WTH, hinge, hinge + hm), TOP_AXES, DARK,
                settings=dict(settings))
-    bottom = part("door_hinge_servo", wbox(s, a_, c_, YC - WTH, YC, hinge, hinge + hm), BOTTOM_AXES, DARK,
+    bottom = part("door_hinge_servo", wbox(s, a_, c_, y - WTH, y, hinge, hinge + hm), BOTTOM_AXES, DARK,
                   settings=dict(settings))
     t = 0.014
     te_a, te_c = te_at(a_), te_at(c)
-    for (h0, h1) in [(YC + WTH - t, YC + WTH), (YC - WTH, YC - WTH + t)]:
+    for (h0, h1) in [(y + WTH - t, y + WTH), (y - WTH, y - WTH + t)]:
         box_(wbox(s, a_, c_, h0, h1, hinge + hm, te_c), BLUE, ptype=SKIN_SQ)
         tri_panel(wbox(s, a_, c_, h0, h1, te_c, te_a), (s, 0, 0), AFT, BLUE, ptype=SKIN_TRI)
     SURFACES[(s, i, "top")] = top
     SURFACES[(s, i, "bottom")] = bottom
 
 
-edges = [WING_SIDE + (TIP - WING_SIDE) * k / SEGMENTS for k in range(SEGMENTS + 1)]
+# Morphing wings (Phase 5): each wing is a fixed glove out to GLOVE_W and an
+# outer wing that swings on a sweep actuator under the glove's edge, from 15
+# degrees ahead of the built sweep to 35 behind it (the leading edge from
+# about 20 to 70 degrees). The outer wing sits just under the glove's plane,
+# so it slides beneath it, as the B-1B's and the F-14's do. The glove keeps
+# the first flaperon; the outer wing carries the other two, the roll post,
+# the outer missile and the tip.
+GLOVE_W = 3.3                  # m out: the glove's edge
+PIVOT_W, PIVOT_M = 3.15, 9.6   # the pivot: under the glove, near the middle of the chord there
+OUT_DY = -(2 * WTH + 0.005)    # the outer wing's drop below the glove, a hair clear of it
+SWEEP_FWD, SWEEP_BACK = -15.0, 35.0    # degrees from the built sweep
+AUTO_FWD = 0.0                 # Auto in flight goes no further forward than built: forward of
+                               # that the lift sits nearer the mass centre and the jet departed
+                               # in the high-maneuverability turn test
+edges = [WING_SIDE, GLOVE_W, (GLOVE_W + TIP) / 2, TIP]
 HINGES = [te_at(edges[i]) - FLAP_CHORD for i in range(SEGMENTS)]
+PIVOTS = {}
+LEFLAPS = {}                   # (side, segment) -> leading-edge flap servo
+LE_HM = 0.07                   # m: their hinge servos' depth
+LE_MAT = MAT
+LE_AXES = ([1, 0, 0], [0, 0, 1], [0, -1, 0])   # leaf on top, plate aft; positive droops
 for s in SIDES:
     for i in range(SEGMENTS):
         a, c = edges[i], edges[i + 1]
         hinge = HINGES[i]
+        dy = 0.0 if i == 0 else OUT_DY
         le_a, le_c = le_at(a), le_at(c)
-        box_(wbox(s, a, c, YC - WTH, YC + WTH, le_c, hinge), BLUE, ptype=SKIN_SQ)
-        tri_panel(wbox(s, a, c, YC - WTH, YC + WTH, le_a, le_c), (s, 0, 0), FWD, BLUE, ptype=SKIN_TRI)
-        # The white leading edge stripe: a thin strip on top along the edge.
-        # The outermost one stops at the white tip, which is fixed.
-        flaperon(s, i, a, c if i < SEGMENTS - 1 else TIP - 0.12, hinge)
+        if i < SEGMENTS - 1:
+            # The glove's and the middle segment's leading edges stay fixed:
+            # hinged flaps there were flung up past 90 degrees for a moment
+            # in the 55 g flip at 600 m/s in testing, whatever they were
+            # told (the outermost flap held), so only the outer third droops.
+            box_(wbox(s, a, c, YC - WTH + dy, YC + WTH + dy, le_c, hinge), BLUE, ptype=SKIN_SQ)
+            tri_panel(wbox(s, a, c, YC - WTH + dy, YC + WTH + dy, le_a, le_c), (s, 0, 0), FWD, BLUE, ptype=SKIN_TRI)
+        else:
+            # The outer leading-edge flap: the swept triangle ahead of
+            # a crosswise hinge (a door hinge servo, its leaf on top and its
+            # plate welded to the wing behind), drooping at high angles of
+            # attack; a hair in from each end, held by the hinge alone.
+            c_le = c if i < SEGMENTS - 1 else TIP - 0.12      # clear of the white tip
+            le_h = le_at(c_le)                                 # the flap's hinge line
+            LEFLAPS[(s, i)] = part("door_hinge_servo", wbox(s, a + 0.004, c_le - 0.004, YC - WTH + dy, YC + WTH + dy,
+                                                             le_h, le_h + LE_HM),
+                                   LE_AXES, DARK, settings={"default_angle": 0.0, "positive_angle": 35.0,
+                                                            "negative_angle": 0.0, "speed": 60.0, "easing": 600.0,
+                                                            "max_torque": 1000000.0,
+                                                            "when_idle": "Return to default angle"})
+            box_(wbox(s, a, c, YC - WTH + dy, YC + WTH + dy, le_h + LE_HM, hinge), BLUE, ptype=SKIN_SQ)
+            tri_panel(wbox(s, a + 0.004, c_le - 0.004, YC - WTH + dy, YC + WTH + dy, le_at(a + 0.004), le_h),
+                      (s, 0, 0), FWD, BLUE, ptype=SKIN_TRI, material=LE_MAT)
+        flaperon(s, i, a, c if i < SEGMENTS - 1 else TIP - 0.12, hinge, dy)
     # Into the body.
     box_(wbox(s, WING_ROOT, WING_SIDE, YC - WTH, YC + WTH, LE_ROOT, TE_ROOT), BLUE, ptype=SKIN_SQ)
+    # The outer wing's root plate, reaching in under the glove round the
+    # pivot (plain metal: it adds no lift where it hides under the glove),
+    # and the sweep actuator between it and the glove, its turntable down.
+    box_(wbox(s, PIVOT_W - 0.15, GLOVE_W, YC - WTH + OUT_DY, YC + WTH + OUT_DY, PIVOT_M - 0.4, PIVOT_M + 0.4), DARK)
+    PIVOTS[s] = part("sweep_actuator", wbox(s, PIVOT_W - 0.1, PIVOT_W + 0.1, YC + WTH + OUT_DY, YC,
+                                            PIVOT_M - 0.1, PIVOT_M + 0.1),
+                     ([1, 0, 0], [0, -1, 0], [0, 0, -1]), DARK,
+                     settings={"default_angle": 0.0, "positive_angle": 0.0, "negative_angle": 0.0,
+                               "speed": 20.0, "easing": 60.0, "max_torque": 60000000.0,
+                               "when_idle": "Hold position"})
     # White wingtips.
-    box_(wbox(s, TIP - 0.12, TIP, YC - WTH - 0.004, YC + WTH + 0.004, LE_TIP, TE_TIP), WHITE)
-    TIPS[s] = part("light_panel", wbox(s, TIP, TIP + 0.01, YC - 0.02, YC + 0.02, LE_TIP + 0.3, LE_TIP + 0.45),
+    box_(wbox(s, TIP - 0.12, TIP, YC - WTH - 0.004 + OUT_DY, YC + WTH + 0.004 + OUT_DY, LE_TIP, TE_TIP), WHITE)
+    TIPS[s] = part("light_panel", wbox(s, TIP, TIP + 0.01, YC - 0.02 + OUT_DY, YC + 0.02 + OUT_DY,
+                                       LE_TIP + 0.3, LE_TIP + 0.45),
                    ([0, 0, 1], [s, 0, 0], [0, s, 0]), "#ff2222" if s > 0 else "#22ff44",
                    settings={"color": "#ff2222" if s > 0 else "#22ff44", "brightness": 2.0})
 
@@ -715,13 +786,14 @@ def guts(side, w, h, m0, seek_settings, inner):
     return seek, fuse
 
 
-def missile(side, w, nose_m):
+def missile(side, w, nose_m, dy=0.0):
     """An air-to-air missile under the wing, `w` m out, its nose `nose_m`
     back: white, with a red band behind the warhead."""
     global WEAPON_R
     WEAPON_R = MISSILE_D / 2
     first = len(PAYLOAD_PARTS)
-    r, h, t = MISSILE_D / 2, RAIL_H - 0.12 - MISSILE_D / 2, nose_m
+    rail = RAIL_H + dy
+    r, h, t = MISSILE_D / 2, rail - 0.12 - MISSILE_D / 2, nose_m
     round_body("cone", side, w, h, r, t, t + 0.4, WHITE)
     exp = part("explosive_block", sbox(side, w - r, w + r, h - r, h + r, t + 0.4, t + 0.7), IDENT, WHITE,
                settings={"blast_radius": MISSILE_BLAST})
@@ -734,7 +806,7 @@ def missile(side, w, nose_m):
     PAYLOAD_PARTS.append(rocket)
     fins([(1, 0), (-1, 0), (0, -1)], w, side, h, t + 0.9, 0.3, 0.1, WHITE)
     fins([(1, 0), (-1, 0), (0, -1)], w, side, h, t + 2.5, 0.45, 0.16, WHITE)
-    rack = part("reload_gate", sbox(side, w - 0.05, w + 0.05, h + r, RAIL_H, t + 1.0, t + 2.4),
+    rack = part("reload_gate", sbox(side, w - 0.05, w + 0.05, h + r, rail, t + 1.0, t + 2.4),
                 ([1, 0, 0], [0, -1, 0], [0, 0, -1]), GREY,
                 settings={"reload_time": MISSILE_RELOAD, "reloads": 0.0, "safe_time": MISSILE_SAFE, "push_speed": MISSILE_PUSH})
     MISSILES.append((rack, rocket, fuse, exp, seek))
@@ -769,7 +841,7 @@ def bomb(side, w):
 WEAPON_R = 0.0
 # Fired outer pair first, a side at a time, so the jet stays balanced.
 for s in SIDES:
-    missile(s, 3.5, 7.75)
+    missile(s, 3.5, 7.75, OUT_DY)    # on the outer wing: it swings with it
 for s in SIDES:
     missile(s, 2.4, 7.1)
 for s in SIDES:
@@ -828,7 +900,7 @@ along("cylinder", cbox(0.5, NOZ_H - 0.5, NOZ_H + 0.5, CORE_M[0], CORE_M[1]), FWD
 FILL = {"wedge": 0.5, "corner_wedge": 1 / 6, "cylinder": 0.785, "cone": 0.262, "pipe": 0.283,
         "half_cylinder": 0.785, "half_cone": 0.262, "half_frustum": 0.458, "rounded_wedge": 0.524,
         "curved_wedge": 0.667, "convex_curve": 0.785, "aero_panel_triangle": 0.5,
-        "aero_panel_triangle_dragless": 0.5, "aero_panel_triangle_skin": 0.5, "servo": 0.5, "door_hinge_servo": 0.5, "piston": 0.5,
+        "aero_panel_triangle_dragless": 0.5, "aero_panel_triangle_skin": 0.5, "servo": 0.5, "sweep_actuator": 0.5, "door_hinge_servo": 0.5, "piston": 0.5,
         "wheel": 0.5, "light_panel": 0.5, "impact_detector": 0.4, "explosive_block": 0.8, "reload_gate": 0.8,
         "ladder": 0.3, "seat": 0.4, "attitude_sensor": 0.3, "speed_sensor": 0.3, "distance_sensor": 0.3,
         "seeker": 0.4, "thruster": 0.4, "solid_rocket": 0.5, "radar": 0.45, "countermeasures": 0.6,
@@ -969,7 +1041,7 @@ LIFT_R = part("thruster", cbox(0.2, NOZ_H - 0.2, NOZ_H + 0.2, LIFT_R_M - 0.1, LI
 ROLLS = {}
 for s in SIDES:
     m_mid = (le_at(ROLL_W_POS) + te_at(ROLL_W_POS)) / 2
-    ROLLS[s] = part("thruster", sbox(s, ROLL_W_POS - 0.05, ROLL_W_POS + 0.05, YC - 0.035, YC + 0.035,
+    ROLLS[s] = part("thruster", sbox(s, ROLL_W_POS - 0.05, ROLL_W_POS + 0.05, YC - 0.035 + OUT_DY, YC + 0.035 + OUT_DY,
                                      m_mid - 0.05, m_mid + 0.05), UPWARD, BLUE,
                     settings={"thrust": ROLL_RATING, "ideal": True})
 
@@ -1555,8 +1627,64 @@ raise_gear = bgate("OR", (go_up, "result"), (climbed_past, "result"))
 lower_gear = bgate("OR", (go_down, "result"), (sank_past, "result"))
 b.link(gear_up, "a", raise_gear, "result")
 b.link(gear_up, "b", lower_gear, "result")
+# The boarding ladder and walkway fold away while the engines run or the gear is up.
+ladder_away = bgate("OR", T(engines_on), (gear_up, "result"))
+b.link(LADDER, "stowed", ladder_away, "result")
+b.link(WALKWAY, "stowed", ladder_away, "result")
 for p_ in GEAR_PISTONS:
     b.link(p_, "extend", gear_up, "result")
+
+# Morphing wings: the sweep, in degrees behind the built sweep (the servos
+# turn the other way on each side). On Auto it follows the speed, fully
+# as built up to 150 m/s and fully back from 450 m/s, and swings back to
+# the built sweep in a full pull from 300 m/s up (as the F-14's eased
+# forward); with the gear down or in VTOL it goes fully forward. Holding L3 (or N) about a
+# second steps the mode: Auto, then held Forward, then held Back.
+sw_t = gate("Subtract", (SPEED, "speed"), value=150.0)
+sw_t = gate("Multiply", R(sw_t), value=1.0 / 300.0)
+sw_t = gate("Clamp", R(sw_t), value=1.0)
+sw_auto = gate("Multiply", R(sw_t), value=SWEEP_BACK - AUTO_FWD)
+sw_auto = gate("Add", R(sw_auto), value=AUTO_FWD)
+sw_pull = gate("Clamp", R(pitch_in), value=1.0)    # a pull only: 0 to 1
+sw_mid = gate("Subtract", (SPEED, "speed"), value=150.0)
+sw_mid = gate("Multiply", R(sw_mid), value=1.0 / 150.0)
+sw_mid = gate("Clamp", R(sw_mid), value=1.0)
+sw_ease = gate("Multiply", R(sw_pull), R(sw_mid))
+sw_ease = gate("Multiply", R(sw_ease), value=SWEEP_BACK)
+sw_auto = gate("Subtract", R(sw_auto), R(sw_ease))
+sw_auto = gate("Max", R(sw_auto), value=AUTO_FWD)
+sw_low = bgate("OR", (vtol, "result"), (bgate("NOT", (gear_up, "result")), "result"))
+sw_low_n = gate("Multiply", (sw_low, "result"), value=1.0)
+sw_auto = gate("Select", R(sw_low_n), value=SWEEP_FWD, c=R(sw_auto))
+wing_steps = logic("pid_controller", {"kp": 0.0, "ki": 240.0, "kd": 0.0, "output_min": 0.0, "output_max": 1.0e6},
+                   {"setpoint": (l3_long_go, "result")})
+wing_mode = gate("Add", O(wing_steps), value=0.5)
+wing_mode = gate("Modulo", R(wing_mode), value=3.0)      # 0.5 Auto, 1.5 Forward, 2.5 Back
+wing_back = gate("Compare", R(wing_mode), value=2.0)
+wing_held = gate("Compare", R(wing_mode), value=1.0)
+wing_auto = bgate("NOT", T(wing_held))
+wing_fwd = bgate("AND", T(wing_held), (bgate("NOT", T(wing_back)), "result"))
+sw_cmd = gate("Select", R(wing_held), value=SWEEP_FWD, c=R(sw_auto))
+sw_cmd = gate("Select", R(wing_back), value=SWEEP_BACK, c=R(sw_cmd))
+for s in SIDES:
+    b.link(PIVOTS[s], "angle", gate("Multiply", R(sw_cmd), value=-float(s)), "result")
+# Leading-edge flaps: drooped as the wing's angle of attack climbs past 25
+# degrees, a degree for a degree up to 30, so the swept leading edge meets
+# the air at a gentler angle in hard pulls and post-stall moves (each panel
+# here lifts on its own angle to the air, so a droop at small angles would
+# only cost lift).
+le_droop = gate("Subtract", R(aoa), value=25.0)
+le_droop = gate("Clamp", R(le_droop), value=30.0)
+le_slow = gate("Subtract", (SPEED, "speed"), value=400.0)
+le_slow = gate("Multiply", R(le_slow), value=-1.0 / 100.0)
+le_slow = gate("Clamp", R(le_slow), value=1.0)
+le_droop = gate("Multiply", R(le_droop), R(le_slow))
+for le_key in LEFLAPS:
+    b.link(LEFLAPS[le_key], "angle", le_droop, "result")
+# The leading edge's sweep as flown, for the display: the built 35 degrees
+# plus the left wing's swing.
+sw_shown = gate("Multiply", (PIVOTS[1], "angle"), value=-1.0)
+sw_shown = gate("Add", R(sw_shown), value=35.0)
 
 # ---------------------------------------------------------------------------
 # Surfaces.
@@ -1733,6 +1861,9 @@ bombs_left = total([(b_[0], "loaded") for b_ in BOMBS])
 indicator("HYPER", "#ffb030", on=R(hyper))
 indicator("VTOL", "#60d8ff", on=(vtol, "result"))
 indicator("DECOUPLED", "#ff70e0", on=(decoupled, "is_true"))
+indicator("SWEEP AUTO", "#a0e8ff", on=R(wing_auto), value=R(sw_shown))
+indicator("SWEEP FWD", "#ffe070", on=R(wing_fwd), value=R(sw_shown))
+indicator("SWEEP BACK", "#ffe070", on=T(wing_back), value=R(sw_shown))
 indicator("BAY OPEN", "#ffb030", on=R(doors_open))
 indicator("MSL", "#8cff9a", value=R(missiles_left))
 indicator("BOMB", "#8cff9a", value=R(bombs_left))
@@ -1772,6 +1903,14 @@ names["g_doors"] = doors_open
 names["radar"] = RADAR
 names["ecm"] = ECM
 names["stealth"] = STEALTH
+names["pivot_L"] = PIVOTS[1]
+names["pivot_R"] = PIVOTS[-1]
+names["g_sweep_cmd"] = sw_cmd
+names["le_L2"] = LEFLAPS[(1, 2)]
+names["g_le_droop"] = le_droop
+names["g_wing_mode"] = wing_mode
+names["ladder"] = LADDER
+names["walkway"] = WALKWAY
 names["g_decoupled"] = decoupled
 names["g_l3_held"] = l3_held
 names["g_cm"] = cm_press

@@ -84,6 +84,11 @@ const MACHINES := {
 		"pieces": [["base", Vector3(0, -0.125, 0), Vector3(1, 0.75, 1), Vector3(1, 1, 1)],
 			["top", Vector3(0, 0.375, 0), Vector3(1, 0.25, 1), Vector3(0.7, 1, 0.7)]],
 		"joints": [[0, 1, "hinge", 1, Vector3(0, 0, 0)]]},
+	# A heavy servo for swinging whole wings: the same pieces and joint.
+	"sweep_actuator": {"role": "servo",
+		"pieces": [["base", Vector3(0, -0.125, 0), Vector3(1, 0.75, 1), Vector3(1, 1, 1)],
+			["top", Vector3(0, 0.375, 0), Vector3(1, 0.25, 1), Vector3(0.7, 1, 0.7)]],
+		"joints": [[0, 1, "hinge", 1, Vector3(0, 0, 0)]]},
 	# A plate on the bottom and a leaf standing at the back (-Z), hinged
 	# along the edge they share.
 	"door_hinge_servo": {"role": "servo",
