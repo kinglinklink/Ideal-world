@@ -43,6 +43,7 @@ const PARTS := {
 	"motor": ["Motor", "Mechanical", Vector3(1, 1, 1), 0.5, Vector3(0, 0, 0), "box"],
 	"servo": ["Servo", "Mechanical", Vector3(1, 1, 1), 0.5, Vector3(0, 0, 0), "box"],
 	"door_hinge_servo": ["Door hinge servo", "Mechanical", Vector3(1, 1, 1), 0.5, Vector3(0, 0, 0), "box"],
+	"sweep_actuator": ["Sweep actuator", "Mechanical", Vector3(1, 1, 1), 0.5, Vector3(0, 0, 0), "box"],
 	"hinge": ["Hinge", "Mechanical", Vector3(1, 1, 1), 0.5, Vector3(0, 0, 0), "box"],
 	"ball_joint": ["Ball joint", "Mechanical", Vector3(1, 1, 1), 0.5, Vector3(0, 0, 0), "box"],
 	"bearing": ["Bearing block", "Mechanical", Vector3(1, 1, 1), 0.5, Vector3(0, 0, 0), "box"],
