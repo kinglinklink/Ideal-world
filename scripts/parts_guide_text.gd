@@ -101,6 +101,8 @@ const PARTS := {
 	"aero_panel_triangle": "A triangular wing surface: the same as the square panel with half the area. Delta wings and tapered tips.",
 	"aero_panel_dragless": "The same lift as the square panel with no drag at all. An idealised surface for testing and for builds that should not slow down.",
 	"aero_panel_triangle_dragless": "The triangle panel with no drag.",
+	"aero_panel_skin": "A wing surface with a living skin (after the X-65's active flow control): rows of air jets along it keep the air flowing round it far past the usual stall. It looks and works like the square panel up to 15°, but its lift keeps rising at 4.0 per radian to a lift coefficient of 2.0 (about 29°), twice the best a plain panel manages, holds 2.0 to 60°, and fades to nothing at 90°, where the air meets it square on. Drag is the plain panel's. Swap it for plain panels of the same size and turn: the wing keeps its shape and loses its stall.",
+	"aero_panel_triangle_skin": "The triangle panel with a living skin: half the square one's area.",
 	"propeller": "On a motor or bearing, pulls along its own spin axis (Y) by its speed, blade count and pitch: the pitch sets how far each turn screws it forward, and thrust falls as the incoming air catches up with that. Spun the other way it pushes the other way. It loads the motor with the torque it takes. Outputs its speed in rpm.\n\n[b]Limits.[/b] The default size is tiny (one block across): stretch it to several blocks for real thrust (8 blocks = 2 m).",
 	"lift_gas_tank": "Lifts straight up by its setting per block of its size, scaled by Amount (0 to 1; full if not linked), weakening as the air thins with height.",
 

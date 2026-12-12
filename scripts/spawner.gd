@@ -217,7 +217,7 @@ var _joints: Array = []        # {"node", "uid", "a", "b", "local"}: local is th
 var _seats: Dictionary = {}    # seat uid -> [piece, its transform inside the body, its size in metres]
 var _cameras: Dictionary = {}  # camera uid -> [the piece it rides on, its transform from that piece]
 var _thrusters: Array = []     # [piece, transform inside the body, thrust in newtons, links, flame]
-var _panels: Array = []        # aero panels: [piece, centre inside the body, normal inside it, area, dragless]
+var _panels: Array = []        # aero panels: [piece, centre inside the body, normal inside it, area, dragless, living skin]
 var _inputs: Dictionary = {}   # input block uid -> its keys and what it is putting out
 var _mice: Dictionary = {}     # mouse click block uid -> {"button", "mode", "was_down", "latched", "pressed", "x", "y"}
 var _pads: Dictionary = {}     # controller input block uid -> its settings and state; see _new_pad_state
@@ -1216,7 +1216,7 @@ func _build_piece(body: RigidBody3D, piece: int, centre: Vector3) -> bool:
 		# The air acts at the middle of the panel's area. Its flat faces
 		# look along its own Y axis.
 		_panels.append([piece, BuildGrid.centroid_of(record) - centre, rot.y, area,
-				PartLibrary.is_dragless(type)])
+				PartLibrary.is_dragless(type), PartLibrary.is_living_skin(type)])
 	return true
 
 
@@ -3754,6 +3754,9 @@ func _run_aero(delta: float) -> void:
 	var lift_slope := 4.0
 	var stall_low := deg_to_rad(Aero.STALL_ANGLE - Aero.STALL_BLEND)
 	var stall_high := deg_to_rad(Aero.STALL_ANGLE + Aero.STALL_BLEND)
+	var skin_max := Aero.SKIN_CL_MAX
+	var skin_hold := deg_to_rad(Aero.SKIN_HOLD_TO)
+	var skin_fade := (PI / 2.0) / (PI / 2.0 - skin_hold)
 	for panel in _panels:
 		var entry: Variant = _pieces.get(panel[0])
 		if entry == null:
@@ -3791,7 +3794,13 @@ func _run_aero(delta: float) -> void:
 		var across: Vector3 = normal - heading * facing
 		if across.length_squared() > 0.00000001:
 			var angle: float = asin(sine)
-			var coefficient: float = lerpf(lift_slope * angle, sin(2.0 * angle), smoothstep(stall_low, stall_high, angle))
+			var coefficient: float
+			if panel[5]:
+				# A living skin: no stall (Aero.skin_lift_coefficient, inline).
+				coefficient = minf(lift_slope * angle, skin_max) if angle <= skin_hold \
+						else skin_max * sin((PI / 2.0 - angle) * skin_fade)
+			else:
+				coefficient = lerpf(lift_slope * angle, sin(2.0 * angle), smoothstep(stall_low, stall_high, angle))
 			force += across.normalized() * (-signf(facing) * pressure * coefficient)
 		# A tiny, light body in a fast airflow could be thrown about by one
 		# tick's force. Never push harder than would stop it dead in two ticks.

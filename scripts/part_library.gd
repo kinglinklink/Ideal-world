@@ -90,6 +90,8 @@ const PARTS := {
 	"aero_panel_triangle": ["Triangle aero panel", "Aero", Vector3(1, 0.125, 1), 0.5, Vector3(-0.1667, 0, 0.1667), "convex"],
 	"aero_panel_dragless": ["Dragless square panel", "Aero", Vector3(1, 0.125, 1), 1.0, Vector3(0, 0, 0), "box"],
 	"aero_panel_triangle_dragless": ["Dragless triangle panel", "Aero", Vector3(1, 0.125, 1), 0.5, Vector3(-0.1667, 0, 0.1667), "convex"],
+	"aero_panel_skin": ["Living skin panel", "Aero", Vector3(1, 0.125, 1), 1.0, Vector3(0, 0, 0), "box"],
+	"aero_panel_triangle_skin": ["Living skin triangle", "Aero", Vector3(1, 0.125, 1), 0.5, Vector3(-0.1667, 0, 0.1667), "convex"],
 	"propeller": ["Propeller", "Aero", Vector3(1, 0.25, 1), 0.3, Vector3(0, 0, 0), "box"],
 	"lift_gas_tank": ["Lift-gas tank", "Aero", Vector3(1, 1, 1), 0.1, Vector3(0, 0, 0), "box"],
 	"input_block": ["Input", "Logic", Vector3(1, 0.5, 1), 0.5, Vector3(0, 0, 0), "box"],
@@ -212,6 +214,12 @@ static func is_aero_panel(part_id: String) -> bool:
 
 static func is_triangle_panel(part_id: String) -> bool:
 	return part_id.begins_with("aero_panel_triangle")
+
+
+## True for the living skin panels, whose air jets keep the flow attached
+## far past the usual stall (see Aero.skin_lift_coefficient).
+static func is_living_skin(part_id: String) -> bool:
+	return part_id.ends_with("_skin")
 
 
 ## True for the ideal panels, which make lift and no drag.

@@ -29,6 +29,20 @@ static func lift_coefficient(angle: float) -> float:
 	return lerpf(attached, stalled, blend)
 
 
+const SKIN_CL_MAX := 2.0           # the living skin's lift coefficient at most
+const SKIN_HOLD_TO := 60.0         # degrees: it holds that much lift to here, then fades to 0 at 90
+
+
+## The lift coefficient of a living skin panel at an angle of attack in
+## radians: 4.0 per radian with no stall, up to SKIN_CL_MAX; held to
+## SKIN_HOLD_TO degrees, then fading to nothing square on to the air.
+static func skin_lift_coefficient(angle: float) -> float:
+	var hold := deg_to_rad(SKIN_HOLD_TO)
+	if angle <= hold:
+		return minf(4.0 * angle, SKIN_CL_MAX)
+	return SKIN_CL_MAX * sin((PI / 2.0 - angle) / (PI / 2.0 - hold) * (PI / 2.0))
+
+
 ## The force of the air on one flat panel, in newtons.
 ##
 ## `moving` is the panel's velocity through still air, `normal` the direction
@@ -39,7 +53,7 @@ static func lift_coefficient(angle: float) -> float:
 ## Lift acts at right angles to the airflow, pushing the panel away from the
 ## face the air strikes, and drag acts along the airflow. A dragless panel
 ## makes the lift and no drag at all.
-static func panel_force(moving: Vector3, normal: Vector3, area: float, dragless: bool, density: float) -> Vector3:
+static func panel_force(moving: Vector3, normal: Vector3, area: float, dragless: bool, density: float, skin: bool = false) -> Vector3:
 	var speed: float = moving.length()
 	if speed < 0.05:
 		return Vector3.ZERO
@@ -55,5 +69,6 @@ static func panel_force(moving: Vector3, normal: Vector3, area: float, dragless:
 		force = -heading * (pressure * (0.01 + 2.0 * sine * sine))
 	var across: Vector3 = normal - heading * facing
 	if across.length() > 0.0001:
-		force += across.normalized() * (-signf(facing) * pressure * lift_coefficient(angle))
+		var coefficient: float = skin_lift_coefficient(angle) if skin else lift_coefficient(angle)
+		force += across.normalized() * (-signf(facing) * pressure * coefficient)
 	return force

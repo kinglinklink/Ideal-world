@@ -3681,7 +3681,7 @@
    }
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -3711,7 +3711,7 @@
    ]
   },
   {
-   "type": "aero_panel_triangle",
+   "type": "aero_panel_triangle_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -3831,7 +3831,7 @@
    }
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -3861,7 +3861,7 @@
    ]
   },
   {
-   "type": "aero_panel_triangle",
+   "type": "aero_panel_triangle_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -3891,7 +3891,7 @@
    ]
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -3921,7 +3921,7 @@
    ]
   },
   {
-   "type": "aero_panel_triangle",
+   "type": "aero_panel_triangle_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -3951,7 +3951,7 @@
    ]
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -3981,7 +3981,7 @@
    ]
   },
   {
-   "type": "aero_panel_triangle",
+   "type": "aero_panel_triangle_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -4101,7 +4101,7 @@
    }
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -4131,7 +4131,7 @@
    ]
   },
   {
-   "type": "aero_panel_triangle",
+   "type": "aero_panel_triangle_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -4161,7 +4161,7 @@
    ]
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -4191,7 +4191,7 @@
    ]
   },
   {
-   "type": "aero_panel_triangle",
+   "type": "aero_panel_triangle_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -4221,7 +4221,7 @@
    ]
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -4251,7 +4251,7 @@
    ]
   },
   {
-   "type": "aero_panel_triangle",
+   "type": "aero_panel_triangle_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -4371,7 +4371,7 @@
    }
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -4401,7 +4401,7 @@
    ]
   },
   {
-   "type": "aero_panel_triangle",
+   "type": "aero_panel_triangle_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -4431,7 +4431,7 @@
    ]
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -4461,7 +4461,7 @@
    ]
   },
   {
-   "type": "aero_panel_triangle",
+   "type": "aero_panel_triangle_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -4491,7 +4491,7 @@
    ]
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -4585,7 +4585,7 @@
    }
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -4615,7 +4615,7 @@
    ]
   },
   {
-   "type": "aero_panel_triangle",
+   "type": "aero_panel_triangle_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -4735,7 +4735,7 @@
    }
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -4765,7 +4765,7 @@
    ]
   },
   {
-   "type": "aero_panel_triangle",
+   "type": "aero_panel_triangle_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -4795,7 +4795,7 @@
    ]
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -4825,7 +4825,7 @@
    ]
   },
   {
-   "type": "aero_panel_triangle",
+   "type": "aero_panel_triangle_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -4855,7 +4855,7 @@
    ]
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -4885,7 +4885,7 @@
    ]
   },
   {
-   "type": "aero_panel_triangle",
+   "type": "aero_panel_triangle_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -5005,7 +5005,7 @@
    }
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -5035,7 +5035,7 @@
    ]
   },
   {
-   "type": "aero_panel_triangle",
+   "type": "aero_panel_triangle_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -5065,7 +5065,7 @@
    ]
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -5095,7 +5095,7 @@
    ]
   },
   {
-   "type": "aero_panel_triangle",
+   "type": "aero_panel_triangle_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -5125,7 +5125,7 @@
    ]
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -5155,7 +5155,7 @@
    ]
   },
   {
-   "type": "aero_panel_triangle",
+   "type": "aero_panel_triangle_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -5275,7 +5275,7 @@
    }
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -5305,7 +5305,7 @@
    ]
   },
   {
-   "type": "aero_panel_triangle",
+   "type": "aero_panel_triangle_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -5335,7 +5335,7 @@
    ]
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -5365,7 +5365,7 @@
    ]
   },
   {
-   "type": "aero_panel_triangle",
+   "type": "aero_panel_triangle_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -5395,7 +5395,7 @@
    ]
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -5564,7 +5564,7 @@
    ]
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -5594,7 +5594,7 @@
    ]
   },
   {
-   "type": "aero_panel_triangle",
+   "type": "aero_panel_triangle_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -5624,7 +5624,7 @@
    ]
   },
   {
-   "type": "aero_panel_triangle",
+   "type": "aero_panel_triangle_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -5759,7 +5759,7 @@
    ]
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -5789,7 +5789,7 @@
    ]
   },
   {
-   "type": "aero_panel_triangle",
+   "type": "aero_panel_triangle_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -5819,7 +5819,7 @@
    ]
   },
   {
-   "type": "aero_panel_triangle",
+   "type": "aero_panel_triangle_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -6074,7 +6074,7 @@
    ]
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -6104,7 +6104,7 @@
    ]
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -6224,7 +6224,7 @@
    ]
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -6254,7 +6254,7 @@
    ]
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -6374,7 +6374,7 @@
    ]
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -6404,7 +6404,7 @@
    ]
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -6524,7 +6524,7 @@
    ]
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -6554,7 +6554,7 @@
    ]
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -6674,7 +6674,7 @@
    ]
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -6704,7 +6704,7 @@
    ]
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -6824,7 +6824,7 @@
    ]
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -6854,7 +6854,7 @@
    ]
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -6974,7 +6974,7 @@
    ]
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -7004,7 +7004,7 @@
    ]
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -7124,7 +7124,7 @@
    ]
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -7154,7 +7154,7 @@
    ]
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -7274,7 +7274,7 @@
    ]
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -7304,7 +7304,7 @@
    ]
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -7424,7 +7424,7 @@
    ]
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -7454,7 +7454,7 @@
    ]
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -7574,7 +7574,7 @@
    ]
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -7604,7 +7604,7 @@
    ]
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -7724,7 +7724,7 @@
    ]
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -7754,7 +7754,7 @@
    ]
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -7874,7 +7874,7 @@
    ]
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -7904,7 +7904,7 @@
    ]
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -8024,7 +8024,7 @@
    ]
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -8054,7 +8054,7 @@
    ]
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -8174,7 +8174,7 @@
    ]
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -8204,7 +8204,7 @@
    ]
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -8324,7 +8324,7 @@
    ]
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#eef1f4",
    "pos": [
@@ -8354,7 +8354,7 @@
    ]
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#eef1f4",
    "pos": [
@@ -8579,7 +8579,7 @@
    ]
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -8609,7 +8609,7 @@
    ]
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -8729,7 +8729,7 @@
    ]
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -8759,7 +8759,7 @@
    ]
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -8879,7 +8879,7 @@
    ]
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -8909,7 +8909,7 @@
    ]
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -9029,7 +9029,7 @@
    ]
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -9059,7 +9059,7 @@
    ]
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -9179,7 +9179,7 @@
    ]
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -9209,7 +9209,7 @@
    ]
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -9329,7 +9329,7 @@
    ]
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -9359,7 +9359,7 @@
    ]
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -9479,7 +9479,7 @@
    ]
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -9509,7 +9509,7 @@
    ]
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -9629,7 +9629,7 @@
    ]
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -9659,7 +9659,7 @@
    ]
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -9779,7 +9779,7 @@
    ]
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -9809,7 +9809,7 @@
    ]
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -9929,7 +9929,7 @@
    ]
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -9959,7 +9959,7 @@
    ]
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -10079,7 +10079,7 @@
    ]
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -10109,7 +10109,7 @@
    ]
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -10229,7 +10229,7 @@
    ]
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -10259,7 +10259,7 @@
    ]
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -10379,7 +10379,7 @@
    ]
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -10409,7 +10409,7 @@
    ]
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -10529,7 +10529,7 @@
    ]
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -10559,7 +10559,7 @@
    ]
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -10679,7 +10679,7 @@
    ]
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -10709,7 +10709,7 @@
    ]
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#1d4f9c",
    "pos": [
@@ -10829,7 +10829,7 @@
    ]
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#eef1f4",
    "pos": [
@@ -10859,7 +10859,7 @@
    ]
   },
   {
-   "type": "aero_panel",
+   "type": "aero_panel_skin",
    "material": "cobalt_titanium",
    "color": "#eef1f4",
    "pos": [

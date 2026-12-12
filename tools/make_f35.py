@@ -125,6 +125,14 @@ def flat_tri(box, u, v, color, **kw):
     return b.flat_tri(box, u, v, color, **kw)
 
 
+# Living skin (Phase 5): the wing, tailplane and fin panels are living skin
+# panels, which look the same as plain ones but keep their lift far past the
+# stall. --plain writes them as plain panels, to compare.
+LIVING_SKIN = "--plain" not in sys.argv
+SKIN_SQ = "aero_panel_skin" if LIVING_SKIN else "aero_panel"
+SKIN_TRI = "aero_panel_triangle_skin" if LIVING_SKIN else "aero_panel_triangle"
+
+
 def tri_panel(box, u, v, color, ptype="aero_panel_triangle", **kw):
     kw.setdefault("material", MAT)
     return b.tri_panel(box, u, v, color, ptype=ptype, **kw)
@@ -418,8 +426,8 @@ def flaperon(s, i, a, c, hinge):
     t = 0.014
     te_a, te_c = te_at(a_), te_at(c)
     for (h0, h1) in [(YC + WTH - t, YC + WTH), (YC - WTH, YC - WTH + t)]:
-        box_(wbox(s, a_, c_, h0, h1, hinge + hm, te_c), BLUE, ptype="aero_panel")
-        tri_panel(wbox(s, a_, c_, h0, h1, te_c, te_a), (s, 0, 0), AFT, BLUE)
+        box_(wbox(s, a_, c_, h0, h1, hinge + hm, te_c), BLUE, ptype=SKIN_SQ)
+        tri_panel(wbox(s, a_, c_, h0, h1, te_c, te_a), (s, 0, 0), AFT, BLUE, ptype=SKIN_TRI)
     SURFACES[(s, i, "top")] = top
     SURFACES[(s, i, "bottom")] = bottom
 
@@ -431,13 +439,13 @@ for s in SIDES:
         a, c = edges[i], edges[i + 1]
         hinge = HINGES[i]
         le_a, le_c = le_at(a), le_at(c)
-        box_(wbox(s, a, c, YC - WTH, YC + WTH, le_c, hinge), BLUE, ptype="aero_panel")
-        tri_panel(wbox(s, a, c, YC - WTH, YC + WTH, le_a, le_c), (s, 0, 0), FWD, BLUE)
+        box_(wbox(s, a, c, YC - WTH, YC + WTH, le_c, hinge), BLUE, ptype=SKIN_SQ)
+        tri_panel(wbox(s, a, c, YC - WTH, YC + WTH, le_a, le_c), (s, 0, 0), FWD, BLUE, ptype=SKIN_TRI)
         # The white leading edge stripe: a thin strip on top along the edge.
         # The outermost one stops at the white tip, which is fixed.
         flaperon(s, i, a, c if i < SEGMENTS - 1 else TIP - 0.12, hinge)
     # Into the body.
-    box_(wbox(s, WING_ROOT, WING_SIDE, YC - WTH, YC + WTH, LE_ROOT, TE_ROOT), BLUE, ptype="aero_panel")
+    box_(wbox(s, WING_ROOT, WING_SIDE, YC - WTH, YC + WTH, LE_ROOT, TE_ROOT), BLUE, ptype=SKIN_SQ)
     # White wingtips.
     box_(wbox(s, TIP - 0.12, TIP, YC - WTH - 0.004, YC + WTH + 0.004, LE_TIP, TE_TIP), WHITE)
     TIPS[s] = part("light_panel", wbox(s, TIP, TIP + 0.01, YC - 0.02, YC + 0.02, LE_TIP + 0.3, LE_TIP + 0.45),
@@ -463,9 +471,11 @@ for s in SIDES:
     box_(sbox(s, 0.9, 1.2, YC - 0.12, YC + 0.12, 13.6, 15.0), NAVY)
     # The plate: a rectangle behind the swept edge, the swept edge, and the
     # trailing edge's slight sweep.
-    box_(sbox(s, STAB_ROOT, STAB_TIP, YC - 0.035, YC + 0.035, STAB_LE[1], STAB_TE[0]), BLUE, ptype="aero_panel")
-    tri_panel(sbox(s, STAB_ROOT, STAB_TIP, YC - 0.035, YC + 0.035, STAB_LE[0], STAB_LE[1]), (s, 0, 0), FWD, BLUE)
-    tri_panel(sbox(s, STAB_ROOT, STAB_TIP, YC - 0.035, YC + 0.035, STAB_TE[0], STAB_TE[1]), (-s, 0, 0), AFT, BLUE)
+    box_(sbox(s, STAB_ROOT, STAB_TIP, YC - 0.035, YC + 0.035, STAB_LE[1], STAB_TE[0]), BLUE, ptype=SKIN_SQ)
+    tri_panel(sbox(s, STAB_ROOT, STAB_TIP, YC - 0.035, YC + 0.035, STAB_LE[0], STAB_LE[1]), (s, 0, 0), FWD, BLUE,
+              ptype=SKIN_TRI)
+    tri_panel(sbox(s, STAB_ROOT, STAB_TIP, YC - 0.035, YC + 0.035, STAB_TE[0], STAB_TE[1]), (-s, 0, 0), AFT, BLUE,
+              ptype=SKIN_TRI)
     box_(sbox(s, STAB_TIP - 0.1, STAB_TIP, YC - 0.04, YC + 0.04, STAB_LE[1], STAB_TE[1]), WHITE)
 
 # ---------------------------------------------------------------------------
@@ -525,8 +535,8 @@ for s in SIDES:
         flat_tri(sbox(s, w_mid - 0.5 * fdx, w_mid + 0.5 * fdx, hb_, ht_, le_bot, le_top), FWD, UP, color)
         ym = (hb_ + ht_) / 2
         box_(sbox(s, w_mid - 0.4 * fdx, w_mid + 0.4 * fdx, ym - 0.004, ym + 0.004, le_top, te), color,
-             ptype="aero_panel")
-        part("aero_panel", sbox(s, w_mid - 0.004, w_mid + 0.004, hb_ + 0.25 * fh, ht_ - 0.25 * fh, le_top, te),
+             ptype=SKIN_SQ)
+        part(SKIN_SQ, sbox(s, w_mid - 0.004, w_mid + 0.004, hb_ + 0.25 * fh, ht_ - 0.25 * fh, le_top, te),
              ([0, 1, 0], [1, 0, 0], [0, 0, -1]), color)
 
 # ---------------------------------------------------------------------------
@@ -818,7 +828,7 @@ along("cylinder", cbox(0.5, NOZ_H - 0.5, NOZ_H + 0.5, CORE_M[0], CORE_M[1]), FWD
 FILL = {"wedge": 0.5, "corner_wedge": 1 / 6, "cylinder": 0.785, "cone": 0.262, "pipe": 0.283,
         "half_cylinder": 0.785, "half_cone": 0.262, "half_frustum": 0.458, "rounded_wedge": 0.524,
         "curved_wedge": 0.667, "convex_curve": 0.785, "aero_panel_triangle": 0.5,
-        "aero_panel_triangle_dragless": 0.5, "servo": 0.5, "door_hinge_servo": 0.5, "piston": 0.5,
+        "aero_panel_triangle_dragless": 0.5, "aero_panel_triangle_skin": 0.5, "servo": 0.5, "door_hinge_servo": 0.5, "piston": 0.5,
         "wheel": 0.5, "light_panel": 0.5, "impact_detector": 0.4, "explosive_block": 0.8, "reload_gate": 0.8,
         "ladder": 0.3, "seat": 0.4, "attitude_sensor": 0.3, "speed_sensor": 0.3, "distance_sensor": 0.3,
         "seeker": 0.4, "thruster": 0.4, "solid_rocket": 0.5, "radar": 0.45, "countermeasures": 0.6,
