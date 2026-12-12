@@ -57,6 +57,17 @@ static func _build_table() -> void:
 		_choice("when_idle", "With no input", idle_angular),
 	]
 	_table["servo"] = servo
+	# The sweep actuator: a servo strong enough to swing a fighter's wing
+	# against the air at speed, slow by default.
+	_table["sweep_actuator"] = [
+		_number("default_angle", "Default angle", "°", 0.0, -180.0, 180.0, 1.0),
+		_number("positive_angle", "Positive target", "°", 45.0, -180.0, 180.0, 1.0),
+		_number("negative_angle", "Negative target", "°", -15.0, -180.0, 180.0, 1.0),
+		_number("speed", "Speed", "°/s", 12.0, 0.0, 10000.0, 1.0),
+		_number("easing", "Easing", "°/s²", 30.0, 0.0, 100000.0, 1.0),
+		_number("max_torque", "Max torque", "N·m", 50000000.0, 0.0, 1000000000.0, 1000.0),
+		_choice("when_idle", "With no input", idle_angular),
+	]
 	_table["door_hinge_servo"] = servo
 	_table["hinge"] = [
 		_flag("limited", "Use angle limits", false),

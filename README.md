@@ -6,6 +6,24 @@ Ideal World is a single-player 3D physics sandbox built in Godot 4. Build machin
 
 Early development. **Milestone 1: Build mode** is mostly in place, and **Milestone 2: Spawn** has its first basic version.
 
+### New in Build 42
+
+- **F-35 Lightning II** in the saves folder: a single-engine stealth fighter at 3.5 times the real size, about 55 m long and 37.5 m across, about 308 t, in blue cobalt-titanium alloy with white trim. Faceted chines, caret inlets, a gold-tinted bubble canopy, all-moving tailplanes, twin canted fins and one swivelling nozzle. It spawns on the 512-block pad.
+  - **Flight**: full thrust vectoring through the nozzle and hidden reaction jets, so it points its nose well past the stall. Its parts skip the 20 g wear rule. In the test it reached about 1,430 to 1,465 m/s level, 100 / 200 / 300 m/s from a standing start in 1.6 / 3.2 / 4.7 s, and turned 58° in 4 s at 250 m/s (the J-27: 1,233 m/s, 1.7 / 3.5 / 5.2 s).
+  - **High-maneuverability mode**: **LB** (or H) on and off, or on by itself at full throttle and full afterburner.
+  - **VTOL**: hold **RB** (or V) below 80 m/s and it lifts straight up; let go and it holds its height; **D-pad down** (or Q) brings it down. It ends by itself once it's flying forward fast enough or has sat on the ground for a moment.
+  - **Living skin**: the wing, tailplane and fin panels keep part of their lift past the stall (up to 60°), so it keeps turning in a hard pull instead of mushing.
+  - **Decoupled flight**: tap **L3** (or N). The stick then turns the jet wherever you point it while it keeps flying the way it was going, with the real air forces on it: pull it sideways to the airflow at speed and it brakes hard (600 to about 160 m/s in a few seconds in the test, no parts lost). DECOUPLED shows on the screen.
+  - **Morphing wings**: the outer wings swing on a new **Sweep actuator** part under the gloves. On Auto they sweep back as it speeds up (to 35° more by about 450 m/s), ease back to the built sweep in a hard pull, and go forward for landing and VTOL. Hold **L3** (or N) for a second to step Auto, Forward and Back. The outer leading edges droop at a high angle of attack below 400 m/s. SWEEP shows the mode and angle.
+  - **Sensors and defence**: an all-round radar that puts jets and ground sites on the map and the screen; **A / Cross** (or Y) fires flares and chaff and switches on the jammer, each with a cooldown; stealth lets a SAM site lock it only from about 2 km instead of 6.
+  - **Weapons**: missiles under the wings (**B / Circle** or R), bombs in the bay (**X / Square** or T), two guns (**Y / Triangle** or the left mouse button). The weapons have only had a first test.
+  - **Getting in**: a boarding ladder and walkway up the left side to an open cockpit; the ladder folds away once it moves.
+  - Pitch and roll on the left stick (W / S, A / D), yaw on the D-pad (Z / X), throttle on RT (K, or M for cruise), afterburner on LT (Shift), gear on D-pad up (G).
+- **A wider build pad**: 128 x 128 m (512 x 512 cells), up from 64 x 128 m. Older builds load in its middle; the test stand moves west of it.
+- **Sweep actuator** (Mechanical): a servo for wings and other heavy swinging parts, strong up to 1,000 MN m where the plain servo stops at 1 MN m.
+- **Living skin panels**: look-alikes of the aero panel and triangle that keep lift past the stall.
+- tools/make_f35.py writes the build; tools/f35_test.gd flies it (takeoff, VTOL, turns, the flip, the sweep, the ladder, radar and countermeasures, and a benchmark against the J-27).
+
 ### New in Build 41
 
 - **Enemy jets**: MiG-29s and Su-47s, scaled up to about the J-27's size (24 m and 28 m long), in flights of one to three: mostly one or two, now and then three, for a 3v1. A new flight comes every so often 9 to 13 km off and patrols round you, the wingmen in formation behind the leader. A red arrowhead marks each on the mini map.
