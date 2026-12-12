@@ -1,14 +1,36 @@
 extends RefCounted
 ## The highway network, for traffic and car races: every paved motorway,
-## trunk and primary road (towns.gd), joined end to end where they meet,
-## and routes along it that keep going as straight as they can.
+## trunk and primary road (towns.gd), and both carriageways of the
+## eight-lane loop round the lake and the Wild Horse link (highways.gd),
+## joined end to end where they meet, and routes along it that keep going as
+## straight as they can.
 
 var lines: Array = []          # PackedVector3Array of map points per stretch
+## Per line: 0 for a town road, 1 for a highway carriageway (one way only,
+## down its middle).
+var kinds := PackedByteArray()
+## Per line: for a highway carriageway, metres from the line to the road's
+## edge on its right; 0 for a town road.
+var edges := PackedFloat32Array()
+var _halves := PackedFloat32Array()
 var _ends: Dictionary = {}     # Vector2i (half-metre grid) -> Array of [line index, true if it is the line's start]
 
 
-func build(towns: Node) -> void:
+func build(towns: Node, highways: Node = null) -> void:
 	lines = towns.highway_lines()
+	kinds.resize(lines.size())
+	kinds.fill(0)
+	edges.resize(lines.size())
+	edges.fill(0.0)
+	_halves.resize(lines.size())
+	_halves.fill(0.0)
+	if highways != null:
+		for item in highways.route_lines():
+			var entry: Array = item
+			lines.append(entry[0])
+			kinds.append(1)
+			edges.append(float(entry[1]))
+			_halves.append(float(entry[2]))
 	_ends.clear()
 	for index in lines.size():
 		var line: PackedVector3Array = lines[index]
@@ -26,12 +48,32 @@ func _file(key: Vector2i, entry: Array) -> void:
 	(_ends[key] as Array).append(entry)
 
 
+## True if line `index` is a highway carriageway.
+func is_highway(index: int) -> bool:
+	return index >= 0 and index < kinds.size() and kinds[index] == 1
+
+
+## How far to the right of a point on line `index` its road ends: half a
+## town road's width (about), or a highway's edge.
+func edge_right(index: int) -> float:
+	return edges[index] if is_highway(index) else 5.5
+
+
+## How far to the left of a point on line `index` its road ends: across
+## the other carriageway, on a highway.
+func edge_left(index: int) -> float:
+	return _halves[index] * 2.0 - edges[index] if is_highway(index) else 5.5
+
+
 ## The nearest highway point to a map position (x, z): [line, index], or
-## empty if there are no highways.
-func nearest(spot: Vector2) -> Array:
+## empty if there are no highways. With `carriageways_only`, only on the
+## eight-lane highways' carriageways (empty if there are none).
+func nearest(spot: Vector2, carriageways_only := false) -> Array:
 	var best := INF
 	var found: Array = []
 	for line_index in lines.size():
+		if carriageways_only and not is_highway(line_index):
+			continue
 		var line: PackedVector3Array = lines[line_index]
 		# A quick look at the ends and middle first, to skip far stretches.
 		var middle := line[line.size() >> 1]

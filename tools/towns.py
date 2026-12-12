@@ -56,21 +56,53 @@ def _game(lon_lat, offset):
     return np.stack([x - offset[0], z - offset[1]], axis=1)
 
 
-def bake_towns(path, out_dir, ground, is_water, lake_y, bounds, offset):
+def _pieces(keep):
+    """[first, end) of each run of kept samples, reaching one sample further
+    at each end that was cut, so a road runs right up to (under) a highway."""
+    out = []
+    n = len(keep)
+    i = 0
+    while i < n:
+        if not keep[i]:
+            i += 1
+            continue
+        j = i
+        while j < n and keep[j]:
+            j += 1
+        out.append((max(i - 1, 0), min(j + 1, n)))
+        i = j
+    return out
+
+
+def bake_towns(path, out_dir, ground, is_water, lake_y, bounds, offset, corridors=None):
     """`ground(x, z)` gives game heights for arrays of points, `is_water(x, z)`
     true over the lake, `offset` turns map_common's local metres into game
-    positions. Returns (world.json section, function that tells which of a set
-    of tree positions stand clear of roads and buildings)."""
+    positions. `corridors` [(points every few metres, half width)] are the
+    highways (highways.py): the main roads they replace are left out, other
+    roads stop at their edges, and buildings in their way are left out.
+    Returns (world.json section, function that tells which of a set of tree
+    positions stand clear of roads and buildings)."""
     if not os.path.exists(path):
         print("  no map/osm.json: no towns (run tools/fetch_osm.py)")
         return {"buildings": [], "bridges": [], "road_count": 0}, None
     data = json.load(open(path))
+    corridor_tree = None
+    if corridors:
+        corridor_tree = cKDTree(np.concatenate([c[0] for c in corridors]))
+        corridor_half = np.r_[np.concatenate([np.full(len(c[0]), float(c[1])) for c in corridors]), 0.0]
+
+    def in_corridor(x, z, margin):
+        if corridor_tree is None:
+            return np.zeros(len(x), dtype=bool), np.full(len(x), np.inf)
+        distance, index = corridor_tree.query(np.stack([x, z], axis=1), distance_upper_bound=150.0)
+        return distance < corridor_half[index] + margin, distance
 
     samples_out = []
     runs_out = []
     bridges = []
     road_points = []
     road_halves = []
+    replaced = 0
     for road in data.get("roads", []):
         kind = KINDS.get(road.get("kind"))
         if kind is None:
@@ -82,34 +114,54 @@ def bake_towns(path, out_dir, ground, is_water, lake_y, bounds, offset):
             continue
         # Resample, keeping every original corner.
         t = np.unique(np.r_[np.arange(0.0, total, ROAD_STEP), lengths, total])
-        x = np.interp(t, lengths, line[:, 0])
-        z = np.interp(t, lengths, line[:, 1])
-        y = ground(x, z) + ROAD_LIFT
-        wet = is_water(x, z)
-        width = WIDTHS[kind]
-        if wet.any():
-            y = _bridge(y, wet, lake_y + BRIDGE_LIFT)
-            _note_bridges(bridges, x, y, z, wet, width)
-        code = kind + (8 if (kind == 7 or str(road.get("surface")) in UNPAVED) else 0)
-        road_points.append(np.stack([x, z], axis=1))
-        road_halves.append(np.full(len(x), width * 0.5))
-        # Split into runs by 1 km square; each run ends on the first sample of
-        # the next, so the ribbons join up.
-        cells = np.floor(np.stack([x, z], axis=1) / CELL).astype(int)
-        start = 0
-        for i in range(1, len(x) + 1):
-            if i == len(x) or (cells[i] != cells[start]).any():
-                end = min(i, len(x) - 1)
-                if end > start:
-                    ci, ck = cells[start]
-                    centre_x = (ci + 0.5) * CELL
-                    centre_z = (ck + 0.5) * CELL
-                    first = sum(len(s) for s in samples_out)
-                    block = np.stack([x[start:end + 1] - centre_x, y[start:end + 1], z[start:end + 1] - centre_z], axis=1)
-                    samples_out.append(block.astype(np.float32))
-                    runs_out.append([ci, ck, first, len(block), code])
-                start = i
+        x_all = np.interp(t, lengths, line[:, 0])
+        z_all = np.interp(t, lengths, line[:, 1])
+        inside, distance = in_corridor(x_all, z_all, 1.0)
+        if kind <= 1 and np.median(distance) < 60.0:
+            replaced += 1
+            continue   # a highway now
+        for first, end in _pieces(~inside):
+            if end - first < 2:
+                continue
+            _lay_road(x_all[first:end], z_all[first:end], kind, road, ground, is_water, lake_y, bridges,
+                      road_points, road_halves, samples_out, runs_out)
+    if replaced:
+        print("  %d stretches of main road replaced by the highways" % replaced)
+    _write_roads(samples_out, runs_out, out_dir, bridges)
+    return _buildings_and_trees(data, offset, ground, is_water, bounds, road_points, road_halves, bridges,
+                                runs_out, in_corridor)
 
+
+def _lay_road(x, z, kind, road, ground, is_water, lake_y, bridges, road_points, road_halves, samples_out, runs_out):
+    """One stretch of road (samples x, z): heights, bridges, and its runs by square."""
+    y = ground(x, z) + ROAD_LIFT
+    wet = is_water(x, z)
+    width = WIDTHS[kind]
+    if wet.any():
+        y = _bridge(y, wet, lake_y + BRIDGE_LIFT)
+        _note_bridges(bridges, x, y, z, wet, width)
+    code = kind + (8 if (kind == 7 or str(road.get("surface")) in UNPAVED) else 0)
+    road_points.append(np.stack([x, z], axis=1))
+    road_halves.append(np.full(len(x), width * 0.5))
+    # Split into runs by 1 km square; each run ends on the first sample of
+    # the next, so the ribbons join up.
+    cells = np.floor(np.stack([x, z], axis=1) / CELL).astype(int)
+    start = 0
+    for i in range(1, len(x) + 1):
+        if i == len(x) or (cells[i] != cells[start]).any():
+            end = min(i, len(x) - 1)
+            if end > start:
+                ci, ck = cells[start]
+                centre_x = (ci + 0.5) * CELL
+                centre_z = (ck + 0.5) * CELL
+                first = sum(len(s) for s in samples_out)
+                block = np.stack([x[start:end + 1] - centre_x, y[start:end + 1], z[start:end + 1] - centre_z], axis=1)
+                samples_out.append(block.astype(np.float32))
+                runs_out.append([ci, ck, first, len(block), code])
+            start = i
+
+
+def _write_roads(samples_out, runs_out, out_dir, bridges):
     if samples_out:
         samples = np.concatenate(samples_out)
         runs = np.array(runs_out, dtype=np.int64)
@@ -123,8 +175,12 @@ def bake_towns(path, out_dir, ground, is_water, lake_y, bounds, offset):
     runs.tofile(os.path.join(out_dir, "road_runs.bin"))
     print("  %d stretches of road, %d samples, %d bridges" % (len(runs), len(samples), len(bridges)))
 
+
+def _buildings_and_trees(data, offset, ground, is_water, bounds, road_points, road_halves, bridges, runs_out,
+                         in_corridor):
     # Buildings.
     buildings = []
+    in_the_way = 0
     centres = []
     reaches = []
     rng = np.random.default_rng(7)
@@ -143,6 +199,11 @@ def bake_towns(path, out_dir, ground, is_water, lake_y, bounds, offset):
         under = ground(np.r_[outline[:, 0], middle[0]], np.r_[outline[:, 1], middle[1]])
         if is_water(np.array([middle[0]]), np.array([middle[1]]))[0]:
             continue   # a boathouse over the water: leave it out
+        edges = (outline + np.roll(outline, -1, axis=0)) * 0.5
+        test = np.vstack([outline, edges, middle[None, :]])
+        if in_corridor(test[:, 0], test[:, 1], 3.0)[0].any():
+            in_the_way += 1
+            continue   # in a highway's way
         height = item.get("height")
         if not height and item.get("levels"):
             height = float(item["levels"]) * 3.2 + 1.0
@@ -161,7 +222,7 @@ def bake_towns(path, out_dir, ground, is_water, lake_y, bounds, offset):
                           str(item.get("kind") or "yes")])
         centres.append(middle)
         reaches.append(float(np.max(np.linalg.norm(outline - middle, axis=1))))
-    print("  %d buildings" % len(buildings))
+    print("  %d buildings (%d left out for the highways)" % (len(buildings), in_the_way))
 
     # What stands in the way of trees.
     if road_points:
@@ -187,7 +248,7 @@ def bake_towns(path, out_dir, ground, is_water, lake_y, bounds, offset):
             keep[near] &= distance[near] > reach_array[index[near]] + 2.0
         return keep
 
-    return {"buildings": buildings, "bridges": bridges, "road_count": len(runs)}, clear_of_towns
+    return {"buildings": buildings, "bridges": bridges, "road_count": len(runs_out)}, clear_of_towns
 
 
 def obstacles(path, offset):
