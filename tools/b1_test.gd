@@ -234,6 +234,9 @@ func _radar_line() -> String:
 func _map_uids() -> void:
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(file))
 	var parts: Array = data["parts"]
+	# A build from before the wider pad loads moved across into its middle.
+	var width := int(data.get("pad_width_blocks", BuildGrid.OLD_WIDTH))
+	var shift := (BuildGrid.SIZE.x - width) / 2 * 200 if width < BuildGrid.SIZE.x else 0
 	var by_place := {}
 	for uid in grid.all_uids():
 		var record: Dictionary = grid.get_part(uid)
@@ -241,7 +244,7 @@ func _map_uids() -> void:
 	for name in names:
 		var entry: Dictionary = parts[int(names[name])]
 		var p: Array = entry["pos"]
-		var pos := Vector3i(roundi(float(p[0]) * 200.0), roundi(float(p[1]) * 200.0), roundi(float(p[2]) * 200.0))
+		var pos := Vector3i(roundi(float(p[0]) * 200.0) + shift, roundi(float(p[1]) * 200.0), roundi(float(p[2]) * 200.0))
 		uids[name] = by_place.get("%s %s" % [entry["type"], str(pos)], 0)
 
 

@@ -117,10 +117,10 @@ class Build:
             json.dump(data, f, indent=1)
 
 
-def side_box(s, dx0, dx1, y0, y1, z0, z1):
+def side_box(s, dx0, dx1, y0, y1, z0, z1, x0=X0):
     """A box given by distances out from the centreline, on side s (+1 left
-    of the pilot, -1 right)."""
-    a, b = X0 + s * dx0, X0 + s * dx1
+    of the pilot, -1 right). x0: the centreline (WIDE_X0 on the wide pad)."""
+    a, b = x0 + s * dx0, x0 + s * dx1
     return (min(a, b), max(a, b), y0, y1, z0, z1)
 
 
