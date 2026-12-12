@@ -233,6 +233,9 @@ func _systems() -> String:
 	var thrust_r: Dictionary = spawner._outputs.get(int(uids.get("thrust_R", 0)), {})
 	var burner: Dictionary = spawner._outputs.get(int(uids.get("burner_L", 0)), {})
 	line += " | thrust %.0fk %.0fk + %.0fk" % [float(thrust.get("thrust", 0.0)) / 1000.0, float(thrust_r.get("thrust", 0.0)) / 1000.0, float(burner.get("thrust", 0.0)) / 1000.0]
+	if uids.has("scram_L"):
+		var scram: Dictionary = spawner._outputs.get(int(uids["scram_L"]), {})
+		line += " + scram %.0fk" % (float(scram.get("thrust", 0.0)) / 1000.0)
 	var racks := ""
 	for name in _rack_names():
 		racks += "%d" % int(float(spawner.outputs_of(int(uids.get(name, 0))).get("loaded", 0.0)))
@@ -347,6 +350,9 @@ func _process(delta: float) -> bool:
 			var rb := body as RigidBody3D
 			rb.global_position += lift
 			rb.linear_velocity = forward * start_speed
+		# A move like a teleport: impact detectors (in every missile and
+		# bomb) would read the jump to start_speed as a crash.
+		spawner.teleported.emit()
 	if frame >= 9 and frame <= 400 and frame % 4 == 0 and OS.get_environment("SR71_GEAR") != "":
 		var line := "SR71: f%d main y %.3f vy %.2f |" % [frame, main_body.global_position.y, main_body.linear_velocity.y]
 		for item in spawner._sliders:

@@ -41,8 +41,10 @@ DIFF_THRUST = 0.35         # the most each side's throttle moves for yaw
 TOP_SPEED = 1760.0         # m/s: high up, the afterburners ease off here (the J-27 is faster still)
 A_MAX = 29.4               # m/s^2: and they push it along no harder than 3 g
 
-BLACK = "#121317"          # the Blackbird's blue-black
-DARK = "#1b1c21"
+# Colour scheme: "Habu", the Blackbird's own blue-black with a hint of
+# night blue in its darker panels, and red trim.
+BLACK = "#11131a"          # the Blackbird's blue-black
+DARK = "#191b24"
 GREY = "#3b3d44"
 GLASS = "#0f1824"
 ENGINE = "#0b0b0d"
@@ -419,6 +421,7 @@ WY0, WY1 = YC - 0.3, YC + 0.3
 WING_ROOT = NAC_DX + 2.0                  # inside the nacelle, for a deep joint
 LE_ROOT_DX, LE_ROOT_Z = NAC_DX + NAC_R, 113.2
 TIP_DX, TIP_LE_Z, TIP_TE_Z = 50.8, 85.0, 61.0
+TIP_ROUND = 4.0           # radius of the rounded back corner of each tip
 SURFACES = {}    # (side, name, "top"/"bottom") -> servo index
 TOP_AXES = ([-1, 0, 0], [0, 0, -1], [0, -1, 0])
 BOTTOM_AXES = ([1, 0, 0], [0, 0, -1], [0, 1, 0])
@@ -444,12 +447,18 @@ def split_surface(s, dx0, dx1, y0, y1, hinge_z, chord, name):
 
 TIPS = {}
 for s in SIDES:
-    b.box(side_box(s, WING_ROOT, TIP_DX, WY0, WY1, TIP_TE_Z, TIP_LE_Z), BLACK, ptype="aero_panel")
+    # The tip's back corner is rounded, as on the real wing (looks pass).
+    b.box(side_box(s, WING_ROOT, TIP_DX - TIP_ROUND, WY0, WY1, TIP_TE_Z, TIP_LE_Z), BLACK, ptype="aero_panel")
+    b.box(side_box(s, TIP_DX - TIP_ROUND, TIP_DX, WY0, WY1, TIP_TE_Z + TIP_ROUND, TIP_LE_Z), BLACK, ptype="aero_panel")
+    quarter(side_box(s, TIP_DX - TIP_ROUND, TIP_DX, WY0, WY1, TIP_TE_Z, TIP_TE_Z + TIP_ROUND), (s, 0, 0), (0, 0, -1),
+            BLACK)
     b.box(side_box(s, WING_ROOT, LE_ROOT_DX, WY0, WY1, TIP_LE_Z, LE_ROOT_Z), BLACK, ptype="aero_panel")
     b.tri_panel(side_box(s, LE_ROOT_DX, TIP_DX, WY0, WY1, TIP_LE_Z, LE_ROOT_Z), (s, 0, 0), FWD, BLACK)
     # Behind the elevons' inner end, a filler on the nacelle.
     b.box(side_box(s, WING_ROOT, 30.95, WY0, WY1, 57.0, TIP_TE_Z), BLACK, ptype="aero_panel")
-    split_surface(s, 31.0, 49.5, WY0, WY1, TIP_TE_Z, 4.0, "outboard")
+    # Shorter now the tip is rounded, so a deeper chord keeps the same area
+    # (and the roll rate it had).
+    split_surface(s, 31.0, TIP_DX - TIP_ROUND - 0.2, WY0, WY1, TIP_TE_Z, 4.75, "outboard")
     # Navigation light on each tip: red on the left, green on the right.
     TIPS[s] = b.add("light_panel", side_box(s, TIP_DX, TIP_DX + 0.125, YC - 0.25, YC + 0.25, 72.0, 74.0),
                     ([0, 0, 1], [s, 0, 0], [0, s, 0]), "#ff2222" if s > 0 else "#22ff44",

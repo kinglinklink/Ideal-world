@@ -26,12 +26,18 @@ import sys
 sys.path.insert(0, os.path.dirname(__file__))
 import build_kit  # noqa: E402
 from build_kit import Build, X0, side_box, holes_cut, IDENT, cross  # noqa: E402
+from weapons_kit import Arsenal, missile_seek, bomb_seek  # noqa: E402
 
 ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
 OUT = ARGS[0] if len(ARGS) > 0 else "/tmp/j27.json"
 DRY = float(ARGS[1]) if len(ARGS) > 1 else 400000.0          # each engine, right trigger
 BURN = float(ARGS[2]) if len(ARGS) > 2 else 14000000.0       # each engine, left trigger on top
 MAT = "cobalt_titanium"
+# --mk2 writes the J-27 Mark 2: the F-35's weapons and defences (guided bombs
+# in the bay, seeker missiles under the wings, one a press), a radar, flares,
+# chaff and ECM, partial stealth, living skin on the wings, canards and fins,
+# a g-proof seat and a HUD, on the F-35's controls. Hyper mode stays.
+MK2 = "--mk2" in sys.argv
 
 
 def material_density(name):
@@ -82,16 +88,23 @@ VERT_RATING = 1500000.0    # the hidden vectoring thrusters
 SIDE_RATING = 600000.0
 DIFF_THRUST = 0.25         # the most each side's dry throttle moves for yaw
 
-BODY = "#23262c"           # dark grey
-DARK = "#16181c"
-GREY = "#3a3e46"
+# Colour scheme. The J-27: "Low-vis grey", a blue-grey air-superiority
+# camouflage with darker panels and red trim. The Mark 2: "Midnight", a deep
+# night blue with its gold canopy, so the two never look alike on the pad.
+BODY = "#4f5764"           # low-vis blue-grey
+DARK = "#363c46"
+GREY = "#2f343c"
+if MK2:
+    BODY = "#1c2333"       # midnight blue
+    DARK = "#121826"
+    GREY = "#2a3346"
 GLASS = "#3a2f14"          # gold-tinted canopy
 ENGINE = "#0b0b0d"
 METAL = "#5a5e66"
 WHITE = "#e9e9e6"
 RED = "#a1111b"
 
-b = Build("J-27")
+b = Build("J-27 Mark 2" if MK2 else "J-27")
 SIDES = (1, -1)          # +1 the pilot's left (+X), -1 the right (-X)
 UP, DOWN, FWD, AFT = (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)
 
@@ -308,7 +321,7 @@ half("half_cylinder", (X0 - CAN_W, X0 + CAN_W, CAN_Y0, CAN_TOP, 144.0, 152.0), F
 half("half_cylinder", (X0 - CAN_W - 0.06, X0 + CAN_W + 0.06, CAN_Y0, CAN_TOP + 0.06, 151.7, 152.0), FWD, UP, DARK)
 rounded((X0 - CAN_W, X0 + CAN_W, CAN_Y0, CAN_TOP, 128.0, 144.0), AFT, UP, BODY)
 SEAT = part("seat", (X0 - 1.5, X0 + 1.5, 14.5 + LIFT, 17.5 + LIFT, 146.5, 149.5), ([-1, 0, 0], [0, 1, 0], [0, 0, -1]),
-            GREY, settings={})
+            GREY, settings={"g_proof": True} if MK2 else {})
 # The pilot's eyes: seated in first person, the view comes from here.
 CAMERA = b.add("camera", (X0 - 0.25, X0 + 0.25, 19.25 + LIFT, 19.75 + LIFT, 148.25, 148.75), ([-1, 0, 0], [0, 1, 0], [0, 0, -1]),
                DARK, material="plastic", settings={"fov": 80.0})
@@ -422,6 +435,7 @@ for s in SIDES:
         LIGHTS_RING.append(part("light_panel", (xa, xb, ya, yb, LZ0, LZ1), ([1, 0, 0], [0, 0, -1], [0, 1, 0]),
                                 ENGINE, settings={"color": "#ff5a14", "brightness": 1.5}))
 
+SKIN_FROM = len(b.parts)
 # ---------------------------------------------------------------------------
 # Canards: small flat all-moving foreplanes beside the cockpit, each on a
 # servo in the side of the fuselage turning about a crosswise axis. A swept
@@ -557,6 +571,14 @@ for s in SIDES:
                    ([0, 0, 1], [s, 0, 0], [0, s, 0]), "#ff2222" if s > 0 else "#22ff44",
                    settings={"color": "#ff2222" if s > 0 else "#22ff44", "brightness": 2.0})
 
+# Mark 2: living skin on the canards, fins and wings (the flaperons too): the
+# same panels, which keep their lift far past the stall.
+if MK2:
+    for p_ in b.parts[SKIN_FROM:]:
+        if p_["type"] in ("aero_panel", "aero_panel_triangle"):
+            p_["type"] = p_["type"].replace("aero_panel", "aero_panel_skin", 1) \
+                if p_["type"] == "aero_panel" else "aero_panel_triangle_skin"
+
 # ---------------------------------------------------------------------------
 # Landing gear. The nose leg swings back into its well on a hinge servo
 # (build_kit.nose_gear); the main legs swing forward into theirs on servos,
@@ -598,6 +620,18 @@ SEEKERS = []     # each missile's homing head
 DOOR_SERVOS = []
 RAIL = 11.0 + LIFT
 MISSILE_DENSITY = 2700.0
+# Mark 2 weapons (cells, but blasts and floors in m).
+MK2_MSL_DX = (27.0, 38.0)          # out from the centreline: inner, outer pylon
+MK2_MSL_TAIL = (88.0, 101.0)       # each missile's tail, clear ahead of the flaperons
+MK2_MSL_Y = WY0 - 1.1              # the missiles' axis, under the wing
+MK2_MSL_BLAST = 100.0
+MK2_BOMB_DX = (2.5, 5.5)
+MK2_BOMB_Y = 13.5 + 0.0
+MK2_BOMB_TAIL = 105.0
+MK2_BOMB_BLAST = 300.0
+MK2_BOMB_FLOOR = 350.0             # m above the ground to drop: clear of the bomb's own blast
+MK2_RADAR = 6000.0
+MK2_STEALTH = 0.4
 _m_vol = []
 
 
@@ -661,11 +695,29 @@ def bay_door(s, hinge_dx, toward):
 
 
 MISSILE_FIRST = len(b.parts)
-for s in SIDES:
-    missile(X0 + s * 2.4, BAY_Z[0] + 3.5, 10.0)   # the inner pair drop slower than the outer,
-    missile(X0 + s * 5.4, BAY_Z[0] + 3.5, 15.0)   # so the four spread apart before they light
-    bay_door(s, BAY_DX[1], -1)     # the outer door, hinged on the rib
-    bay_door(s, BAY_DX[0], 1)      # the inner door, hinged on the keel
+arms = None
+if not MK2:
+    for s in SIDES:
+        missile(X0 + s * 2.4, BAY_Z[0] + 3.5, 10.0)   # the inner pair drop slower than the outer,
+        missile(X0 + s * 5.4, BAY_Z[0] + 3.5, 15.0)   # so the four spread apart before they light
+        bay_door(s, BAY_DX[1], -1)     # the outer door, hinged on the rib
+        bay_door(s, BAY_DX[0], 1)      # the inner door, hinged on the keel
+else:
+    # Mark 2: four guided bombs in the bay (two a side, side by side), and
+    # four seeker missiles on pylons under the wings, outer pair first.
+    arms = Arsenal(b, logic, gate, bgate, pad, key, material=MAT, white=WHITE, red=RED, dark=DARK, metal=METAL)
+    for s in SIDES:
+        for (dx, tail) in [(MK2_MSL_DX[1], MK2_MSL_TAIL[1])]:
+            arms.missile(X0 + s * dx, MK2_MSL_Y, tail, WY0, seek=missile_seek(), blast=MK2_MSL_BLAST)
+    for s in SIDES:
+        for (dx, tail) in [(MK2_MSL_DX[0], MK2_MSL_TAIL[0])]:
+            arms.missile(X0 + s * dx, MK2_MSL_Y, tail, WY0, seek=missile_seek(), blast=MK2_MSL_BLAST)
+    for dx in MK2_BOMB_DX:
+        for s in SIDES:
+            arms.bomb(X0 + s * dx, MK2_BOMB_Y, MK2_BOMB_TAIL, TOPY - SKIN, seek=bomb_seek(), blast=MK2_BOMB_BLAST)
+    for s in SIDES:
+        bay_door(s, BAY_DX[1], -1)
+        bay_door(s, BAY_DX[0], 1)
 MISSILE_LAST = len(b.parts)
 
 # ---------------------------------------------------------------------------
@@ -686,6 +738,18 @@ RADAR = part("seeker", (X0 - 0.5, X0 + 0.5, TOPY + 0.5, TOPY + 1.5, 117.0, 118.0
                              "fuse": 0.0, "spread": False})
 BEACON = part("light_panel", (X0 - 0.5, X0 + 0.5, SPINE_Y - 0.1, SPINE_Y + 0.025, 100.0, 101.0), IDENT, "#ff1010",
               settings={"color": "#ff1010", "brightness": 3.0})
+if MK2:
+    # The radar (it cues the seekers), the ECM and the stealth system in the
+    # spine; a targeting pod in the nose (a ground seeker that only looks,
+    # for the lock box on a ground target); flares and chaff under the tail,
+    # the tubes down.
+    arms.radar((X0 - 0.5, X0 + 0.5, TOPY + 0.5, TOPY + 1.5, 106.0, 107.0), MK2_RADAR, color=DARK)
+    arms.ecm((X0 - 0.5, X0 + 0.5, TOPY + 0.5, TOPY + 1.5, 104.0, 105.0))
+    arms.stealth((X0 - 0.5, X0 + 0.5, TOPY + 0.5, TOPY + 1.5, 102.0, 103.0), MK2_STEALTH)
+    arms.targeting_pod((X0 - 0.5, X0 + 0.5, FY - 0.5, FY + 0.5, 170.0, 171.0))
+    for s in SIDES:
+        arms.dispenser(side_box(s, 3.0, 4.0, BELLY, BELLY + 1.0, 57.5, 59.0), "Flares")
+        arms.dispenser(side_box(s, 5.0, 6.0, BELLY, BELLY + 1.0, 57.5, 59.0), "Chaff")
 
 # ---------------------------------------------------------------------------
 # A weigh-in (overlaps counted twice), for the engines' height and for
@@ -696,9 +760,10 @@ FILL = {"wedge": 0.5, "corner_wedge": 1 / 6, "cylinder": 0.785, "cone": 0.262, "
         "aero_panel_triangle_dragless": 0.5, "servo": 0.5, "door_hinge_servo": 0.5, "piston": 0.5,
         "wheel": 0.5, "light_panel": 0.5, "impact_detector": 0.4, "explosive_block": 0.8, "reload_gate": 0.8,
         "ladder": 0.3, "seat": 0.4, "attitude_sensor": 0.3, "speed_sensor": 0.3, "distance_sensor": 0.3,
-        "seeker": 0.4, "thruster": 0.4, "solid_rocket": 0.5}
+        "seeker": 0.4, "thruster": 0.4, "solid_rocket": 0.5, "aero_panel_triangle_skin": 0.5,
+        "radar": 0.45, "countermeasures": 0.6, "ecm_pod": 0.5, "stealth_system": 0.5}
 LOGIC = {"gamepad_input", "input_block", "number_gate", "boolean_gate", "pid_controller", "pwm_generator",
-         "camera"}
+         "camera", "hud_indicator", "mouse_click"}
 DENSITY = {MAT: DENSITY_ALLOY, "aluminum": 2700.0, "steel": 7850.0, "plastic": 1050.0}
 
 
@@ -734,9 +799,12 @@ WEIGHT = (AIR_MASS + 4000.0) * 9.81     # with the engines' own weight, roughly
 ALPHA_SHARE = max(0.0, (ALPHA_TW * WEIGHT - 2.0 * DRY) / (2.0 * BURN))
 
 # One missile's mass, for its motor: no more than 15 g off the rail.
-_mm = weigh([p_ for p_ in b.parts[MISSILE_FIRST:MISSILE_LAST]
-             if p_["material"] == "aluminum" and p_["type"] != "reload_gate"])[0] / 4.0
-MISSILE_THRUST = round(15.0 * 9.81 * _mm, -2)
+if MK2:
+    _mm, MISSILE_THRUST = arms.set_motors(25.0)
+else:
+    _mm = weigh([p_ for p_ in b.parts[MISSILE_FIRST:MISSILE_LAST]
+                 if p_["material"] == "aluminum" and p_["type"] != "reload_gate"])[0] / 4.0
+    MISSILE_THRUST = round(15.0 * 9.81 * _mm, -2)
 for (rack, rocket, det, exp) in MISSILES:
     b.parts[rocket]["settings"]["thrust"] = MISSILE_THRUST
 
@@ -798,7 +866,8 @@ hb = lag(R(hyper_n), 4.0)
 b.link(HYPER_LIGHT, "on", hyper, "result")
 
 # Guns: B (or the left mouse button) fires both.
-guns_on = bgate("OR", P(pad("B / Circle")), P(logic("mouse_click", {"button": "Left", "mode": "Hold"})))
+guns_on = bgate("OR", P(pad("Y / Triangle" if MK2 else "B / Circle")),
+                P(logic("mouse_click", {"button": "Left", "mode": "Hold"})))
 for g in GUNS:
     b.link(g, "fire", guns_on, "result")
 
@@ -999,9 +1068,11 @@ diff_raw = gate("Multiply", R(Y_), value=DIFF_THRUST / 40.0)
 diff = gate("Multiply", R(diff_raw), R(v_fade))
 pad_rb = pad("RB / R1")
 key_n = key("N")
-key_r_hold = key("R")
+if not MK2:      # the Mark 2's R fires a missile
+    key_r_hold = key("R")
 rev_ask = bgate("OR", P(pad_rb), P(key_n))
-rev_ask = bgate("OR", (rev_ask, "result"), P(key_r_hold))
+if not MK2:
+    rev_ask = bgate("OR", (rev_ask, "result"), P(key_r_hold))
 rev_high = gate("Compare", (DIST, "distance"), value=5.0)
 rev_low = bgate("NOT", T(rev_high))
 reversing = bgate("AND", (rev_ask, "result"), (rev_low, "result"))
@@ -1208,29 +1279,36 @@ b.link(BEACON, "on", beacon, "output")
 # go together a moment later, lights them once they have dropped clear, and
 # closes the doors. The bay hangs fresh missiles after the reload time,
 # behind its closed doors. Only 20 m or more above the ground.
-pad_rb_shot = pad("RB / R1", mode="Pulse")
-key_r = key("R", mode="Pulse")
-shot_raw = bgate("OR", P(pad_rb_shot), P(key_r))
-high_enough = gate("Compare", (DIST, "distance"), value=MISSILE_FLOOR)
-shot = bgate("AND", (shot_raw, "result"), T(high_enough))
-doors_open = bgate("Timer", (shot, "result"), seconds=1.6)
+if not MK2:
+    pad_rb_shot = pad("RB / R1", mode="Pulse")
+    key_r = key("R", mode="Pulse")
+    shot_raw = bgate("OR", P(pad_rb_shot), P(key_r))
+    high_enough = gate("Compare", (DIST, "distance"), value=MISSILE_FLOOR)
+    shot = bgate("AND", (shot_raw, "result"), T(high_enough))
+    doors_open = bgate("Timer", (shot, "result"), seconds=1.6)
 
+    def pulse_at(seconds):
+        """On for a moment, `seconds` after the shot."""
+        longer = bgate("Timer", (shot, "result"), seconds=seconds + 0.05)
+        shorter = bgate("Timer", (shot, "result"), seconds=seconds)
+        return bgate("AND", (longer, "result"), (bgate("NOT", (shorter, "result")), "result"))
 
-def pulse_at(seconds):
-    """On for a moment, `seconds` after the shot."""
-    longer = bgate("Timer", (shot, "result"), seconds=seconds + 0.05)
-    shorter = bgate("Timer", (shot, "result"), seconds=seconds)
-    return bgate("AND", (longer, "result"), (bgate("NOT", (shorter, "result")), "result"))
-
-
-release = pulse_at(0.4)
-ignite = pulse_at(0.75)
-for sv in DOOR_SERVOS:
-    b.link(sv, "go_positive", doors_open, "result")
-for (rack, rocket, fuse, exp) in MISSILES:
-    b.link(rack, "release", release, "result")
-    b.link(rocket, "ignite", ignite, "result")
-    b.link(exp, "detonate", fuse, "result")
+    release = pulse_at(0.4)
+    ignite = pulse_at(0.75)
+    for sv in DOOR_SERVOS:
+        b.link(sv, "go_positive", doors_open, "result")
+    for (rack, rocket, fuse, exp) in MISSILES:
+        b.link(rack, "release", release, "result")
+        b.link(rocket, "ignite", ignite, "result")
+        b.link(exp, "detonate", fuse, "result")
+    WIRED = {"doors": doors_open}
+else:
+    # The F-35's layout: Circle (R) a missile a press, Square (T) a bomb a
+    # press (the bay doors open first), Cross (Y) flares, chaff and the
+    # ECM, Triangle (or the left mouse button) the guns. The HUD counts what
+    # is left and lights HYPER.
+    WIRED = arms.wire(DIST, missile_floor=MISSILE_FLOOR, bomb_floor=MK2_BOMB_FLOOR, bomb_doors=DOOR_SERVOS,
+                      modes=[("HYPER", "#33e0ff", (hyper, "result"), None)])
 
 # The ladder folds away while the engines run or the gear is up.
 ladder_away = bgate("OR", T(engines_on), (gear_up, "result"))
@@ -1262,6 +1340,10 @@ for k_, g_ in NOSE_GATES.items():
 for i, d_ in enumerate(DOOR_SERVOS):
     names["door_%d" % i] = d_
 names["radar"] = RADAR
+if MK2:
+    names["lockbox"] = RADAR
+    arms.names(names)
+    names["g_doors"] = WIRED["doors"]
 for i, (rack, rocket, det, exp) in enumerate(MISSILES):
     names["missile_%d" % i] = rocket
     names["seeker_%d" % i] = SEEKERS[i]
@@ -1273,5 +1355,5 @@ with open(OUT + ".names.json", "w") as f:
 mass, cg, lift_z, area = weigh(b.parts)
 print("parts %d logic %d | missiles %d (%.0f kg, %.0f N) | ~%.1f t, centre of mass (%.2f, %.2f, %.1f), "
       "of lift z %.1f, area %.0f m2 | alloy %.0f kg/m3 | alpha share %.3f" % (
-          len(b.parts), _logic_slot[0], len(MISSILES), _mm, MISSILE_THRUST, mass / 1000.0, cg[0] - X0, cg[1], cg[2],
+          len(b.parts), _logic_slot[0], len(arms.missiles) if MK2 else len(MISSILES), _mm, MISSILE_THRUST, mass / 1000.0, cg[0] - X0, cg[1], cg[2],
           lift_z, area, DENSITY_ALLOY, ALPHA_SHARE))

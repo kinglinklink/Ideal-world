@@ -1,6 +1,6 @@
 """Writes the B-2 Spirit build: a full-size flying-wing bomber in dark grey.
 
-    python3 tools/make_b2.py <out.json>
+    python3 tools/make_b2.py <out.json> [--mk2]
 
 The nose points along +Z, up is +Y, and the pilot's left is +X. Full size:
 four cells (0.25 m) to the metre, 52 m across. Ground is y 0.
@@ -9,6 +9,14 @@ What it carries: 43 small bombs (100 m blast) in a grid of bays filling the
 centre body, one huge bomb (500 m blast) in the middle, and four missiles
 under the wings that fly straight ahead. Every bay is a reload gate, so it
 hangs a fresh bomb a moment after it lets one go.
+
+--mk2 writes the B-2 Spirit Mark 2: the same wing in cobalt-titanium alloy,
+every bomb guided by a ground seeker (the huge one too), seekers on the
+four missiles, a radar that cues them, a targeting pod, flares, chaff and
+an ECM pod on one button, stealth that switches off while bombs fall from
+the open bays, and a HUD. Controls as the F-35's: Circle (R) one missile,
+Square (T) one guided bomb, Cross (Y) countermeasures and jamming;
+Triangle (2) the huge bomb and LB (1) the carpet stay its own.
 """
 import json
 import os
@@ -17,9 +25,12 @@ import sys
 sys.path.insert(0, os.path.dirname(__file__))
 from build_kit import Build, X0, side_box, holes_cut, IDENT  # noqa: E402
 import build_kit  # noqa: E402
+from weapons_kit import Arsenal, missile_seek, bomb_seek  # noqa: E402
 
-OUT = sys.argv[1] if len(sys.argv) > 1 else "/tmp/b2.json"
-THRUST = float(os.environ.get("B2_THRUST", "250000"))   # each of four engines
+MK2 = "--mk2" in sys.argv
+_args = [a for a in sys.argv[1:] if not a.startswith("--")]
+OUT = _args[0] if _args else ("/tmp/b2mk2.json" if MK2 else "/tmp/b2.json")
+THRUST = float(os.environ.get("B2_THRUST", "285000"))   # each of four engines (up from 250 kN: the looks pass's fairings and ballast add about 11 t)
 
 SMALL_RADIUS = 100.0       # m, small bombs' blast
 BIG_RADIUS = 500.0         # m, the big one's
@@ -30,6 +41,18 @@ MISSILE_RELOAD = 0.5
 SMALL_FLOOR = 160.0        # m above the ground: no small bombs below this (the blast hurts out to 150 m)
 BIG_FLOOR = 800.0          # m: nor the big one below this (its blast reaches 500 m)
 MISSILE_FLOOR = 30.0
+# Mark 2: alloy, guided bombs, seeker missiles, sensors and defences.
+MAT = "cobalt_titanium"
+MK2_RADAR = 8000.0         # m
+MK2_STEALTH = 0.2          # the share of the radar return it leaves
+MK2_SAFE = 2.0             # s before a fresh bomb or missile can go off
+MK2_RELOAD = 0.8
+MK2_BIG_SEEK = bomb_seek(range_m=9000.0, cone=75.0, all_round=2000.0, turn_g=8.0, delay=0.8, fuse=25.0)
+MK2_SMALL_SEEK = bomb_seek()
+MK2_MISSILE_SEEK = missile_seek()
+MK2_MISSILE_BLAST = 100.0  # m: past the seeker's 40 m proximity fuse, so a near miss still counts
+if MK2:
+    SMALL_RELOAD = BIG_RELOAD = MISSILE_RELOAD = MK2_RELOAD
 # Stability system: yaw from the sideslip, and the thrusters' share.
 SLIP_GAIN = 2.0            # degrees a second of turn into the airflow, for each degree of slip
 YAW_KP, YAW_KI = 4.0, 1.0
@@ -43,9 +66,15 @@ REVERSE = 0.05             # reverse thrust on the ground, a share of full: abou
 GEAR_UP_AT = 50.0          # m above the ground: the gear goes up
 GEAR_DOWN_AT = 35.0        # and comes down again below this
 
-SKIN = "#34373d"
-DARK = "#26282d"
-EDGE = "#2c2f35"
+# Colour scheme. The B-2: "Spirit grey", the real jet's dark grey with
+# darker leading edges. The Mark 2: "Obsidian", close to black all over.
+SKIN = "#3a3d42"           # spirit grey
+DARK = "#2a2c31"
+EDGE = "#30333a"
+if MK2:
+    SKIN = "#1d1f24"       # obsidian
+    DARK = "#141519"
+    EDGE = "#191b20"
 GLASS = "#1d2a38"
 BAY = "#1a1b1f"
 METAL = "#55585f"
@@ -56,7 +85,7 @@ BIG_BOMB = "#5c5f62"
 WHITE = "#e9e9e6"
 RED = "#a1111b"
 
-b = Build("B-2 Spirit")
+b = Build("B-2 Spirit Mark 2" if MK2 else "B-2 Spirit")
 SIDES = (1, -1)          # +1 the pilot's left (+X), -1 the right (-X)
 
 # ---------------------------------------------------------------------------
@@ -302,6 +331,15 @@ b.box((bx0, bx1, BOX_TOP - 1.0, BOX_TOP, BOX_Z0 + 0.5, BOX_Z1 - 0.5), SKIN, ptyp
 # Ballast in the tail: a tungsten slab that brings the weight back over the
 # lift. (Half what it was before the engines moved back onto their swivels.)
 BALLAST = b.box((X0 - 2.0, X0 + 2.0, SLAB, SLAB + 1.0, 96.0, 98.0), DARK, material="tungsten")
+if MK2:
+    # The alloy wing and the sensors in the nose bring the weight forward:
+    # more tungsten just behind, to keep it over the lift as before.
+    b.box((X0 - 2.0, X0 + 2.0, SLAB, SLAB + 1.0, 93.0, 96.0), DARK, material="tungsten")
+else:
+    # The looks pass's fairings round the humps and the cockpit sit ahead of
+    # the centre of mass: a little more tungsten just behind brings it back
+    # to where it was (about cell 124.5).
+    b.box((X0 - 2.0, X0 + 2.0, SLAB, SLAB + 1.0, 93.5, 96.0), DARK, material="tungsten")
 # Slopes down to the wing all round (the cockpit hump fills the front middle).
 for s in SIDES:
     b.wedge(side_box(s, BOX_DX, BOX_DX + 4.0, ROOF, BOX_TOP, BOX_Z0, BOX_Z1), (-s, 0, 0), (0, -1, 0), SKIN)
@@ -316,6 +354,7 @@ b.wedge((X0 - 19.0, X0 + 19.0, SLAB, BOX_TOP, BOX_Z0 - 2.5, BOX_Z0), (0, 0, 1), 
 # of the walls and its neighbours, so the gate's payload is the bomb alone.
 # A heavy steel nose keeps it falling nose first.
 BAYS = []        # (gate, explosive, detector, row, column) for the small bombs
+GUIDED = {}      # Mark 2: detector -> (fuse gate, seeker)
 
 
 def bomb(cx, z0, ceiling, dia, nose, body, tail, radius, reload_time, safe_time, colour):
@@ -330,11 +369,22 @@ def bomb(cx, z0, ceiling, dia, nose, body, tail, radius, reload_time, safe_time,
     # detector that sets it off on impact. Listed first so they keep their
     # own weight where they share space with the casing.
     q = dia * 0.34
-    exp = b.add("explosive_block", (cx - q, cx + q, yc - q, yc + q, zb0 + 1.0, zb1 - 1.5), IDENT, colour,
-                material=CASING, settings={"blast_radius": radius})
+    exp = b.add("explosive_block", (cx - q, cx + q, yc - q, yc + q, zb0 + 1.0, zb1 - (3.5 if MK2 else 1.5)),
+                IDENT, colour, material=CASING, settings={"blast_radius": radius})
     d = 0.5
     det = b.add("impact_detector", (cx - d, cx + d, yc - d, yc + d, zb1 - 1.25, zb1 - 0.25), IDENT, colour,
                 material=CASING, settings={"threshold": 30.0, "pulse": 0.2})
+    if MK2:
+        # A ground seeker behind the detector steers it once let go, and an
+        # OR gate sets the charge off on impact or when the seeker is near.
+        seek = b.add("seeker", (cx - d, cx + d, yc - d, yc + d, zb1 - 2.25, zb1 - 1.25),
+                     ([-1, 0, 0], [0, 1, 0], [0, 0, -1]), DARK, material=CASING,
+                     settings=dict(MK2_BIG_SEEK if radius >= BIG_RADIUS else MK2_SMALL_SEEK))
+        det_fuse = b.add("boolean_gate", (cx - d, cx + d, yc - 0.25, yc + 0.25, zb1 - 3.25, zb1 - 2.25), IDENT,
+                         DARK, material=CASING,
+                         settings={"operation": "OR", "seconds": 1.0, "visible_after_spawn": True},
+                         links={"a": {"part": det, "output": "triggered"}, "b": {"part": seek, "output": "near"}})
+        GUIDED[det] = (det_fuse, seek)
     b.along("cylinder", (cx - r, cx + r, y0, y1, zb0, zb1), (0, 0, 1), colour, material=CASING)
     b.along("cone", (cx - r, cx + r, y0, y1, zb1, zb1 + nose), (0, 0, 1), BOMB_NOSE, material="steel")
     b.along("cone", (cx - r, cx + r, y0, y1, z0, zb0), (0, 0, -1), colour, material=CASING)
@@ -357,14 +407,15 @@ for r_i, z0 in enumerate(ROWS):
     for s in SIDES:
         for c_i, dx in enumerate(COLS):
             rack, exp, det = bomb(X0 + s * dx, z0, DECK, 2.0, 2.5, 7.5, 2.0, SMALL_RADIUS,
-                                  SMALL_RELOAD, 1.0, BOMB)
+                                  SMALL_RELOAD, MK2_SAFE if MK2 else 1.0, BOMB)
             BAYS.append((rack, exp, det, r_i, s * (c_i + 1)))
     if r_i == 2:
         # The centre column's one small bay, in front of the big bomb.
-        rack, exp, det = bomb(X0, z0, DECK, 2.0, 2.5, 7.5, 2.0, SMALL_RADIUS, SMALL_RELOAD, 1.0, BOMB)
+        rack, exp, det = bomb(X0, z0, DECK, 2.0, 2.5, 7.5, 2.0, SMALL_RADIUS, SMALL_RELOAD,
+                              MK2_SAFE if MK2 else 1.0, BOMB)
         BAYS.append((rack, exp, det, r_i, 0))
 # The big one: a metre thick and six long, in the middle of the box.
-BIG = bomb(X0, ROWS[0], BIG_DECK, 4.0, 6.0, 15.0, 4.0, BIG_RADIUS, BIG_RELOAD, 1.5, BIG_BOMB)
+BIG = bomb(X0, ROWS[0], BIG_DECK, 4.0, 6.0, 15.0, 4.0, BIG_RADIUS, BIG_RELOAD, MK2_SAFE if MK2 else 1.5, BIG_BOMB)
 
 # ---------------------------------------------------------------------------
 # Humps over the engines and main gear.
@@ -407,6 +458,27 @@ for s in SIDES:
                                              NOTCH_TE - 5.62, NOTCH_TE - 5.5),
                              ([1, 0, 0], [0, 0, -1], [0, 1, 0]), "#ff6a1a",
                              settings={"color": "#ff6a1a", "brightness": 3.0}))
+
+# Fairings round the humps, so they blend into the wing as the real ones do
+# (looks pass): a slope down the outside of each hump to the wing, a slope
+# down the inside to the root beside the bay box, and corner pieces rounding
+# off each slope's front and back. Light balsa, not aero panels: they add
+# shape, not lift.
+FAIR_OUT = 4.0           # cells the outer slope reaches out past the hump
+for s in SIDES:
+    zf0, zf1 = HUMP_Z0 + 2.0, HUMP_Z1 - 6.0
+    # Outside: from the hump's top edge down to the middle wing's top.
+    b.wedge(side_box(s, HUMP_DX1, HUMP_DX1 + FAIR_OUT, SLAB, HUMP_TOP, zf0, zf1), (-s, 0, 0), (0, -1, 0), SKIN)
+    b.corner(side_box(s, HUMP_DX1, HUMP_DX1 + FAIR_OUT, SLAB, HUMP_TOP, zf1, HUMP_Z1), (-s, 0, 0), (0, -1, 0),
+             (0, 0, -1), EDGE)
+    b.corner(side_box(s, HUMP_DX1, HUMP_DX1 + FAIR_OUT, SLAB, HUMP_TOP, HUMP_Z0, zf0), (-s, 0, 0), (0, -1, 0),
+             (0, 0, 1), SKIN)
+    # Inside: from the hump's top edge down to the root, beside the bay box.
+    b.wedge(side_box(s, BOX_DX, HUMP_DX0, ROOF, HUMP_TOP, zf0, zf1), (s, 0, 0), (0, -1, 0), SKIN)
+    b.corner(side_box(s, BOX_DX, HUMP_DX0, ROOF, HUMP_TOP, zf1, HUMP_Z1), (s, 0, 0), (0, -1, 0), (0, 0, -1), EDGE)
+    b.corner(side_box(s, BOX_DX, HUMP_DX0, ROOF, HUMP_TOP, HUMP_Z0, zf0), (s, 0, 0), (0, -1, 0), (0, 0, 1), SKIN)
+    # Under the inside slope's front, where the root is thinner: a filler.
+    b.box(side_box(s, BOX_DX, HUMP_DX0, SLAB, ROOF, 133.0, HUMP_Z1), SKIN)
 
 # ---------------------------------------------------------------------------
 # Landing gear: each leg on a piston that pulls it up into its well, under
@@ -478,8 +550,16 @@ b.box((cx0, cx1, CP_TOP - 0.5, CP_TOP, CP_Z0, 164.0), SKIN, ptype="aero_panel")
 b.box((cx0 + 0.5, cx1 - 0.5, BOX_TOP, CP_TOP - 0.5, CP_Z0, CP_Z0 + 0.5), SKIN)   # back wall, over the bay box
 b.wedge((cx0, cx1, 14.0, CP_TOP, 164.0, CP_Z1), (0, 0, -1), (0, -1, 0), GLASS)
 b.box((cx0, cx1, SLAB, 14.0, CP_Z1 - 0.5, CP_Z1), SKIN)                             # under the windscreen
+# Its sides slope out and down into the wing, and the bay box's front face
+# is faired by a ramp, so the cockpit sits in a smooth hump (looks pass).
+CP_FAIR = 4.0
+for s in SIDES:
+    b.wedge(side_box(s, CP_DX, CP_DX + CP_FAIR, SLAB, CP_TOP - 2.0, CP_Z0, 164.0), (-s, 0, 0), (0, -1, 0), SKIN)
+    b.corner(side_box(s, CP_DX, CP_DX + CP_FAIR, SLAB, CP_TOP - 2.0, 164.0, CP_Z1), (-s, 0, 0), (0, -1, 0),
+             (0, 0, -1), SKIN)
+    b.wedge(side_box(s, CP_DX + CP_FAIR, BOX_DX, SLAB, BOX_TOP, BOX_Z1, BOX_Z1 + 6.0), (0, 0, -1), (0, -1, 0), SKIN)
 SEAT = b.add("seat", (X0 - 1.5, X0 + 1.5, CP_FLOOR, CP_FLOOR + 3.0, 150.5, 153.5), ([-1, 0, 0], [0, 1, 0], [0, 0, -1]),
-             METAL, settings={})
+             METAL, settings={"g_proof": True} if MK2 else {})   # Mark 2: its missiles may turn hard
 b.box((X0 - 3.0, X0 + 3.0, CP_FLOOR, CP_FLOOR + 3.0, 158.0, 159.0), DARK)    # instrument panel
 # The first-person view: just inside the windscreen, at a seated pilot's eye
 # height, looking ahead. (Inside the glass, it sees out through it.)
@@ -525,9 +605,16 @@ def missile(cx, z):
     MISSILES.append((rack, rocket, det, exp))
 
 
-for s in SIDES:
-    missile(X0 + s * 43.0, 102.0)
-    missile(X0 + s * 51.0, 97.0)
+if MK2:
+    arms = Arsenal(b, logic, gate, bgate, pad, key, material=MAT, white=WHITE, red=RED, dark=DARK, metal=METAL)
+    for s in SIDES:
+        for (dx, z) in ((43.0, 102.0), (51.0, 97.0)):
+            arms.missile(X0 + s * dx, MID_BOT - 0.25 - 0.6, z, MID_BOT, seek=MK2_MISSILE_SEEK, blast=MK2_MISSILE_BLAST,
+                         reload=MK2_RELOAD, safe=MK2_SAFE)
+else:
+    for s in SIDES:
+        missile(X0 + s * 43.0, 102.0)
+        missile(X0 + s * 51.0, 97.0)
 
 # ---------------------------------------------------------------------------
 # Sensors: in the cockpit, and the height finder far out under the left
@@ -541,6 +628,26 @@ DIST = b.add("distance_sensor", side_box(1, 70.0, 71.0, OUT_BOT - 0.5, OUT_BOT, 
              ([1, 0, 0], [0, 0, -1], [0, 1, 0]), DARK, settings={"range": 3000.0})
 BEACON = b.add("light_panel", (X0 - 0.5, X0 + 0.5, CP_TOP, CP_TOP + 0.125, 152.0, 153.0), IDENT, "#ff1010",
                settings={"color": "#ff1010", "brightness": 3.0})
+if MK2:
+    # Sensors and defences on the cockpit floor, ahead of the seat: the
+    # radar, the targeting pod (a ground seeker that only looks), the ECM
+    # pod and the stealth system. Flares and chaff in the wing roots,
+    # firing down.
+    arms.radar((X0 - 0.5, X0 + 0.5, CP_FLOOR, CP_FLOOR + 1.0, 156.0, 157.0), MK2_RADAR, color=DARK)
+    arms.targeting_pod((X0 - 0.5, X0 + 0.5, CP_FLOOR, CP_FLOOR + 1.0, 158.0, 159.0))
+    arms.ecm((X0 + 1.5, X0 + 2.5, CP_FLOOR, CP_FLOOR + 1.0, 156.0, 157.0))
+    arms.stealth((X0 - 2.5, X0 - 1.5, CP_FLOOR, CP_FLOOR + 1.0, 156.0, 157.0), MK2_STEALTH)
+    for s in SIDES:
+        arms.dispenser(side_box(s, 24.0, 25.5, BELLY, BELLY + 1.0, 140.0, 142.0), "Flares", load=40.0)
+        arms.dispenser(side_box(s, 26.0, 27.5, BELLY, BELLY + 1.0, 140.0, 142.0), "Chaff", load=40.0)
+    arms.set_motors(25.0)
+    # The small bombs in the order Square takes them: row by row, from the
+    # middle out, left and right in turn, so the weight stays balanced.
+    _order = sorted(range(len(BAYS)), key=lambda i: (BAYS[i][3], abs(BAYS[i][4]), -BAYS[i][4]))
+    for i in _order:
+        rack_, exp_, det_, r_, c_ = BAYS[i]
+        fuse_, seek_ = GUIDED[det_]
+        arms.bombs.append((rack_, fuse_, exp_, seek_))
 
 # ---------------------------------------------------------------------------
 # Controls. Each reads the controller and its keyboard twin together.
@@ -784,50 +891,68 @@ def button(control, k, ok):
     return bgate("AND", (either, "result"), T(ok))
 
 
-ALL = button("A / Cross", "1", small_ok)              # every small bay: the carpet
-BIG_GO = button("Y / Triangle", "2", big_ok)         # the 500 m bomb
-ROW_MID = button("X / Square", "3", small_ok)        # middle row
-CENTRE = button("B / Circle", "4", small_ok)         # the three middle columns
-HALF = {1: button("LB / L1", "5", small_ok), -1: button("RB / R1", "6", small_ok)}
-ROW_FRONT = button("D-pad up", "7", small_ok)
-ROW_REAR = button("D-pad down", "8", small_ok)
-OUTER = {1: button("D-pad left", "9", small_ok), -1: button("D-pad right", "0", small_ok)}
-ROW_BUTTON = {0: ROW_REAR, 1: ROW_MID, 2: ROW_FRONT}
-row_sig = {r: bgate("OR", (ALL, "result"), (ROW_BUTTON[r], "result")) for r in range(3)}
-_class = {}
+if MK2:
+    # The F-35's layout (no guns): Circle (R) one missile, Square (T) one
+    # guided bomb, Cross (Y) flares, chaff and jamming. Its own: Triangle
+    # (2) the huge bomb, LB (1) held drops every small bay (the carpet).
+    CARPET = button("LB / L1", "1", small_ok)
+    BIG_GO = button("Y / Triangle", "2", big_ok)
+    b.link(BIG[0], "release", BIG_GO, "result")
+    b.link(BIG[1], "detonate", GUIDED[BIG[2]][0], "result")
+    WIRED = arms.wire(DIST, missile_floor=MISSILE_FLOOR, bomb_floor=SMALL_FLOOR, bomb_also=CARPET,
+                      open_on=[CARPET, BIG_GO], open_on_drop=True,
+                      modes=[("BIG BOMB", "#8cff9a", (BIG[0], "loaded"), None)])
+else:
+    ALL = button("A / Cross", "1", small_ok)              # every small bay: the carpet
+    BIG_GO = button("Y / Triangle", "2", big_ok)         # the 500 m bomb
+    ROW_MID = button("X / Square", "3", small_ok)        # middle row
+    CENTRE = button("B / Circle", "4", small_ok)         # the three middle columns
+    HALF = {1: button("LB / L1", "5", small_ok), -1: button("RB / R1", "6", small_ok)}
+    ROW_FRONT = button("D-pad up", "7", small_ok)
+    ROW_REAR = button("D-pad down", "8", small_ok)
+    OUTER = {1: button("D-pad left", "9", small_ok), -1: button("D-pad right", "0", small_ok)}
+    ROW_BUTTON = {0: ROW_REAR, 1: ROW_MID, 2: ROW_FRONT}
+    row_sig = {r: bgate("OR", (ALL, "result"), (ROW_BUTTON[r], "result")) for r in range(3)}
+    _class = {}
 
 
-def bay_signal(r, c):
-    side = 1 if c > 0 else -1 if c < 0 else 0
-    kind = "outer" if abs(c) >= 6 else "centre" if abs(c) <= 1 else "plain"
-    k_ = (r, side, kind)
-    if k_ in _class:
-        return _class[k_]
-    base = row_sig[r] if side == 0 else bgate("OR", (row_sig[r], "result"), (HALF[side], "result"))
-    if kind == "outer":
-        sig = bgate("OR", (base, "result"), (OUTER[side], "result"))
-    elif kind == "centre":
-        sig = bgate("OR", (base, "result"), (CENTRE, "result"))
-    else:
-        sig = base
-    _class[k_] = sig
-    return sig
+    def bay_signal(r, c):
+        side = 1 if c > 0 else -1 if c < 0 else 0
+        kind = "outer" if abs(c) >= 6 else "centre" if abs(c) <= 1 else "plain"
+        k_ = (r, side, kind)
+        if k_ in _class:
+            return _class[k_]
+        base = row_sig[r] if side == 0 else bgate("OR", (row_sig[r], "result"), (HALF[side], "result"))
+        if kind == "outer":
+            sig = bgate("OR", (base, "result"), (OUTER[side], "result"))
+        elif kind == "centre":
+            sig = bgate("OR", (base, "result"), (CENTRE, "result"))
+        else:
+            sig = base
+        _class[k_] = sig
+        return sig
 
 
-for (rack, exp, det, r_i, c) in BAYS:
-    b.link(rack, "release", bay_signal(r_i, c), "result")
-    b.link(exp, "detonate", det, "triggered")
-b.link(BIG[0], "release", BIG_GO, "result")
-b.link(BIG[1], "detonate", BIG[2], "triggered")
+    for (rack, exp, det, r_i, c) in BAYS:
+        b.link(rack, "release", bay_signal(r_i, c), "result")
+        b.link(exp, "detonate", det, "triggered")
+    b.link(BIG[0], "release", BIG_GO, "result")
+    b.link(BIG[1], "detonate", BIG[2], "triggered")
 
-# Missiles: the left trigger (or R). Held, every loaded rail fires, and
-# fires again as soon as it reloads.
-fire = button("LT / L2 trigger", "R", missile_ok)
-for (rack, rocket, det, exp) in MISSILES:
-    b.link(rack, "release", fire, "result")
-    b.link(rocket, "ignite", fire, "result")
-    b.link(exp, "detonate", det, "triggered")
+    # Missiles: the left trigger (or R). Held, every loaded rail fires, and
+    # fires again as soon as it reloads.
+    fire = button("LT / L2 trigger", "R", missile_ok)
+    for (rack, rocket, det, exp) in MISSILES:
+        b.link(rack, "release", fire, "result")
+        b.link(rocket, "ignite", fire, "result")
+        b.link(exp, "detonate", det, "triggered")
 
+if MK2:
+    # The airframe in cobalt-titanium: every balsa part (the wing, the skins,
+    # the humps) becomes the alloy. Bombs and their casings stay as they are.
+    for p_ in b.parts:
+        if p_["material"] == "balsa":
+            p_["material"] = MAT
 b.write(OUT)
 
 # Names of the parts the tests look at, by index in the file.
@@ -852,6 +977,12 @@ for i, (rack, exp, det, r_i, c) in enumerate(BAYS):
 for i, (rack, rocket, det, exp) in enumerate(MISSILES):
     names["rail_%d" % i] = rack
     names["missile_%d" % i] = rocket
+if MK2:
+    names.pop("missile_0", None)
+    for k_ in [k_ for k_ in names if k_.startswith("missile_") or k_.startswith("rail_")]:
+        names.pop(k_)
+    arms.names(names)
+    names["g_doors"] = WIRED["doors"]
 with open(OUT + ".names.json", "w") as f:
     json.dump(names, f)
 
@@ -859,12 +990,13 @@ with open(OUT + ".names.json", "w") as f:
 # A rough weigh-in (overlaps counted twice), for tuning: the weight, where
 # its centre is, and where the wing's lift centres.
 DENSITY = {"kevlar": 1440.0, "balsa": 150.0, "aluminum": 2700.0, "steel": 7850.0, "fiberglass": 1900.0, "plastic": 1050.0,
-           "glass": 2500.0, "tungsten": 19250.0}
+           "glass": 2500.0, "tungsten": 19250.0, "cobalt_titanium": 220.0, "carbon_fiber": 1600.0}
 FILL = {"wedge": 0.5, "corner_wedge": 1 / 6, "cylinder": 0.785, "cone": 0.262, "aero_panel_triangle": 0.5,
         "servo": 0.5, "door_hinge_servo": 0.5, "piston": 0.5, "wheel": 0.5, "light_panel": 0.5,
         "impact_detector": 0.4, "explosive_block": 0.8, "reload_gate": 0.8, "ladder": 0.3, "seat": 0.4,
         "attitude_sensor": 0.3, "speed_sensor": 0.3, "distance_sensor": 0.3}
-LOGIC = {"gamepad_input", "input_block", "number_gate", "boolean_gate", "pid_controller", "pwm_generator"}
+LOGIC = {"gamepad_input", "input_block", "number_gate", "boolean_gate", "pid_controller", "pwm_generator",
+         "hud_indicator"}
 mass = 0.0
 mz = 0.0
 bombs = 0.0

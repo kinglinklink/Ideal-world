@@ -1156,7 +1156,11 @@ func _run_seekers(delta: float) -> void:
 		out["distance"] = surface
 		out["closing"] = closing
 		out["health"] = float(current["health"])
-		out["near"] = 1.0 if float(seeker["fuse"]) > 0.0 and surface <= float(seeker["fuse"]) else 0.0
+		# A payload's seeker (steers when let go) fuses only once let go, so a
+		# target passing close to the plane can't set off what is still on
+		# the rack.
+		var armed: bool = dropped or seeker["steer"] != 0
+		out["near"] = 1.0 if armed and float(seeker["fuse"]) > 0.0 and surface <= float(seeker["fuse"]) else 0.0
 		if steering and (not dropped or float(seeker["since"]) >= float(seeker["delay"])):
 			_steer(body, from, nose, own_velocity, current, closing, float(seeker["turn_g"]))
 	if gone and Engine.get_physics_frames() % 60 == 0:
