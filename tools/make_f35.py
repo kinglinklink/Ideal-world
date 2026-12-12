@@ -922,9 +922,18 @@ KRP = 20000.0              # each roll post, per unit of roll command
 PITCH_RCS = (6.0e6, 14.0e6)
 YAW_RCS = (3.0e6, 8.0e6)
 ROLL_POST = (1.0, 3.0)      # the roll posts' share in normal and hyper mode
-VERT_RATING = 15000000.0
-SIDE_RATING = 10000000.0
-ROLL_RATING = 6000000.0
+# The hidden jets' caps in normal flight (N); decoupled flight lets them push
+# DC_BOOST times harder, so their ratings carry that much.
+VERT_CAP = 15000000.0
+SIDE_CAP = 10000000.0
+ROLL_CAP = 6000000.0
+DC_BOOST = 4.0
+VERT_RATING = VERT_CAP * DC_BOOST
+SIDE_RATING = SIDE_CAP * DC_BOOST
+ROLL_RATING = ROLL_CAP * DC_BOOST
+# Decoupled flight (Phase 5): the stick turns the jet freely about its own
+# axes at these rates (deg/s) while the air forces stay on.
+DC_RATE = {"pitch": 150.0, "roll": 360.0, "yaw": 150.0}
 # VTOL.
 VTOL_CLIMB = 12.0          # m/s climbing while RB is held
 VTOL_SINK = 20.0           # m/s down while D-pad down is held (slowing to a touch near the ground)
@@ -1005,6 +1014,11 @@ def gate(op, a=None, b_=None, c=None, value=0.0):
     if c is not None:
         links["c"] = c
     return logic("number_gate", {"operation": op, "value": value}, links)
+
+
+# A Timer of no length never shows on (the game notes the input as on before
+# it checks for the switch), so a one-tick edge is a Timer shorter than a tick.
+EDGE = 0.001
 
 
 def bgate(op, a=None, b_=None, seconds=1.0):
@@ -1089,6 +1103,26 @@ hyper = bgate("OR", (hyper_switch, "result"), (hyper_auto, "result"))
 hyper_n = gate("Multiply", (hyper, "result"), value=1.0)
 hb = lag(R(hyper_n), 4.0)
 
+# L3 (or N): a tap turns decoupled flight on and off; held for a second, it
+# steps the wings' sweep mode instead (morphing wings). A tap is a press let
+# go within 0.8 s. The taps are counted by an integrator (one tick of 1 adds
+# 1 at 240 ticks a second); an odd count is on.
+l3_held = bgate("OR", P(pad("Left stick click (L3)")), P(key("N")))
+l3_recent = bgate("Timer", (l3_held, "result"), seconds=0.8)
+l3_up = bgate("Timer", (bgate("NOT", (l3_held, "result")), "result"), seconds=EDGE)
+l3_tap = bgate("AND", (l3_up, "result"), (l3_recent, "result"))
+taps = logic("pid_controller", {"kp": 0.0, "ki": 240.0, "kd": 0.0, "output_min": 0.0, "output_max": 1.0e6},
+             {"setpoint": (l3_tap, "result")})
+taps_r = gate("Add", O(taps), value=0.5)
+dc_odd = gate("Modulo", R(taps_r), value=2.0)
+decoupled = gate("Compare", R(dc_odd), value=1.0)
+dc_n = gate("Multiply", (decoupled, "is_true"), value=1.0)
+db = lag(R(dc_n), 3.0)                         # blends in and out over about a third of a second
+l3_n = gate("Multiply", (l3_held, "result"), value=1.0)
+l3_long_s = lag(R(l3_n), 1.0)
+l3_long = gate("Compare", O(l3_long_s), value=0.63)    # held about a second
+l3_long_go = bgate("Timer", T(l3_long), seconds=EDGE)   # one tick as it gets there
+
 # Guns: Triangle (or the left mouse button).
 guns_on = bgate("OR", P(pad("Y / Triangle")), P(logic("mouse_click", {"button": "Left", "mode": "Hold"})))
 for g in GUNS:
@@ -1141,6 +1175,24 @@ h_fade = gate("Clamp", R(h_share), value=1.0)
 fade = gate("Min", R(v_fade), R(h_fade))
 one = gate("Constant", value=1.0)
 unfade = gate("Subtract", R(one), R(fade))
+not_db = gate("Subtract", R(one), O(db))     # 1 in normal flight, 0 decoupled
+dc_fly = gate("Multiply", O(db), R(fade))    # decoupled, and only once flying
+
+
+def dc_blend(src, decoupled_value):
+    """src in normal flight, eased to decoupled_value in decoupled flight."""
+    gap = gate("Subtract", R(gate("Constant", value=decoupled_value)), R(src))
+    return gate("Add", R(src), R(gate("Multiply", R(gap), O(db))))
+
+
+def gain(k):
+    """1 in normal flight, k when decoupled and flying."""
+    return gate("Add", R(gate("Multiply", R(dc_fly), value=k - 1.0)), value=1.0)
+
+
+def boost(cap):
+    """A hidden jet's cap: as it was, DC_BOOST times it decoupled."""
+    return gate("Add", R(gate("Multiply", R(dc_fly), value=cap * (DC_BOOST - 1.0))), value=cap)
 
 # VTOL: RB (or V) starts a hover at or below VTOL_ENTER m/s forward; held, it
 # climbs; let go, it holds its height. D-pad down (or Q) brings it down. It
@@ -1249,6 +1301,7 @@ assist_k = gate("Multiply", O(hb), value=(ASSIST_G[1] - ASSIST_G[0]) * WEIGHT)
 assist_k = gate("Add", R(assist_k), value=ASSIST_G[0] * WEIGHT)
 assist = gate("Multiply", R(pitch_in), R(assist_k))
 assist = gate("Multiply", R(assist), R(not_hover))
+assist = gate("Multiply", R(assist), R(not_db))        # decoupled, the stick only turns the jet
 clear_of_ground = gate("Compare", (DIST, "distance"), value=GROUND_READ + 4.0)
 assist = gate("Multiply", R(assist), T(clear_of_ground))   # not on the runway: it would rock the jet on its wheels
 lift_f = gate("Add", R(gate("Multiply", R(lift_total), R(front))), R(gate("Multiply", R(assist), value=FRONT_SHARE)))
@@ -1286,7 +1339,7 @@ def stability_axis(stick, rate_limit, measured, pid_settings, direct_gain, extra
 
 # Pitch: the rate the stick asks for. No g limit: only the mode's rate
 # limit, and in normal mode an angle of attack guard.
-pitch_rate = blend(PITCH_RATE)
+pitch_rate = dc_blend(blend(PITCH_RATE), DC_RATE["pitch"])
 bank = gate("Multiply", (ATT, "roll"), value=1.0 / 57.2958)
 bank_sq = gate("Multiply", R(bank), R(bank))
 bank_f = gate("Multiply", R(bank_sq), value=1.0 / 3.0)
@@ -1304,6 +1357,7 @@ aoa_guard = gate("Multiply", R(aoa_push), value=-6.0)
 aoa_guard = gate("Multiply", R(aoa_guard), R(normal_share))
 aoa_guard = gate("Multiply", R(aoa_guard), R(fade))
 pitch_extra = gate("Add", R(turn_pitch), R(aoa_guard))
+pitch_extra = gate("Multiply", R(pitch_extra), R(not_db))   # decoupled: no turn help, no AoA guard
 P_raw, PV_raw, P_PID = stability_axis(pitch_in, pitch_rate, (ATT, "pitch_rate"),
                                       {"kp": 2.5, "ki": 1.5, "kd": 0.0, "output_min": -30.0, "output_max": 30.0},
                                       30.0, extra=pitch_extra)
@@ -1320,16 +1374,18 @@ roll_cap = gate("Constant", value=90000.0)
 roll_fast = gate("Divide", R(roll_cap), R(v_floor))
 roll_lim = blend(ROLL_RATE)
 roll_rate = gate("Min", R(roll_fast), R(roll_lim))
+roll_rate = dc_blend(roll_rate, DC_RATE["roll"])
 R_, RV_, R_PID = stability_axis(roll_in, roll_rate, (ATT, "roll_rate"),
                                 {"kp": 1.0, "ki": 0.6, "kd": 0.0, "output_min": -45.0, "output_max": 45.0}, 30.0)
 # Yaw: the D-pad asks for a turn; the sideslip asks for a turn into the
 # airflow, as fins would.
-yaw_rate = blend(YAW_RATE)
+yaw_rate = dc_blend(blend(YAW_RATE), DC_RATE["yaw"])
 slip = gate("Divide", (SPEED, "sideways"), R(fwd_floor))
 slip_deg = gate("Multiply", R(slip), value=57.2958 * 2.0)
 slip_lim = sym_clamp(slip_deg, 12.0)
 slip_cmd = gate("Multiply", R(slip_lim), R(h_fade))
 slip_cmd = gate("Multiply", R(slip_cmd), R(normal_share))
+slip_cmd = gate("Multiply", R(slip_cmd), R(not_db))       # decoupled: no turning into the airflow
 v_unfade = gate("Subtract", R(one), R(v_fade))
 Y_, YV_, Y_PID = stability_axis(yaw_in, yaw_rate, (ATT, "yaw_rate"),
                                 {"kp": 4.0, "ki": 1.0, "kd": 0.0, "output_min": -40.0, "output_max": 40.0}, 30.0,
@@ -1393,15 +1449,27 @@ dry_n = gate("Multiply", R(dry_thr), value=DRY)
 wet_n = gate("Multiply", R(burn), value=BURN)
 push = gate("Add", R(dry_n), R(wet_n))
 fp = gate("Multiply", R(PV_), value=KV)
+# Decoupled, a full rate error asks for the whole boosted jet (the rate
+# loop's output stops at 30, which is 6 MN in normal flight).
+fp = gate("Multiply", R(fp), R(gain(VERT_CAP * DC_BOOST / (30.0 * KV))))
 f_cap = gate("Multiply", R(push), R(vec_sin))
 f_cap = gate("Add", R(f_cap), R(gate("Multiply", R(blend(PITCH_RCS)), R(fade))))
+f_cap = gate("Multiply", R(f_cap), R(boost(1.0)))
+# Decoupled and flying, the jets may use their whole boosted strength.
+f_cap = gate("Max", R(f_cap), R(gate("Multiply", R(dc_fly), value=VERT_CAP * DC_BOOST)))
+f_cap = gate("Min", R(f_cap), R(boost(VERT_CAP)))
 f_p = sym_clamp(fp, f_cap)
 f_p = gate("Multiply", R(f_p), R(not_hover))
 b.link(VERT, "throttle", gate("Multiply", R(f_p), value=1.0 / VERT_RATING), "result")
 # Yaw: vectored sideways in flight; in a hover the lift's nozzle turns it.
 fy = gate("Multiply", R(YV_), value=KY)
+fy = gate("Multiply", R(fy), R(gain(SIDE_CAP * DC_BOOST / (45.0 * KY))))
 y_cap = gate("Multiply", R(push), R(yaw_rad))
 y_cap = gate("Add", R(y_cap), R(gate("Multiply", R(blend(YAW_RCS)), R(fade))))
+y_cap = gate("Multiply", R(y_cap), R(boost(1.0)))
+# Decoupled and flying, the jets may use their whole boosted strength.
+y_cap = gate("Max", R(y_cap), R(gate("Multiply", R(dc_fly), value=SIDE_CAP * DC_BOOST)))
+y_cap = gate("Min", R(y_cap), R(boost(SIDE_CAP)))
 f_y = sym_clamp(fy, y_cap)
 f_y = gate("Multiply", R(f_y), R(not_hover))
 hover_yaw = gate("Multiply", O(vy_pid), R(hover))
@@ -1410,6 +1478,9 @@ f_y = gate("Add", R(f_y), R(hover_yaw))
 b.link(YAW, "throttle", gate("Multiply", R(f_y), value=1.0 / SIDE_RATING), "result")
 # What's turned aside is lost along: cos ~ 1 - r^2/2 - r^4/8.
 safe_push = gate("Max", R(push), value=1.0)
+# Decoupled, the jets are boosted; the main engine pays only for the share it
+# would have turned aside in normal flight.
+safe_push = gate("Multiply", R(safe_push), R(boost(1.0)))
 rp = gate("Divide", R(f_p), R(safe_push))
 ry = gate("Divide", R(f_y), R(safe_push))
 ry = sym_clamp(ry, 0.9)
@@ -1447,10 +1518,12 @@ b.link(NOZZLE, "angle", ang, "result")
 post_air = gate("Multiply", R(RV_), R(blend(ROLL_POST)))
 post_air = gate("Multiply", R(post_air), R(fade))
 post_air = gate("Multiply", R(post_air), value=KRP)
+post_air = gate("Multiply", R(post_air), R(boost(1.0)))
 post_air = gate("Multiply", R(post_air), R(not_hover))
 post_hover = gate("Multiply", O(vr_pid), R(hover))
 post_hover = gate("Multiply", R(post_hover), value=0.06 * WEIGHT)
 post_f = gate("Add", R(post_air), R(post_hover))
+post_f = sym_clamp(post_f, boost(ROLL_CAP))
 for s in SIDES:
     # Rolling right lifts the left wing: its post pushes up.
     f_s = gate("Multiply", R(post_f), value=float(s))
@@ -1621,8 +1694,7 @@ for sv in DOOR_SERVOS:
     b.link(sv, "go_positive", doors_open, "result")
 waiting = bgate("Timer", R(bomb_shot), seconds=BOMB_RELEASE)
 waited = bgate("NOT", R(waiting))
-# A Timer of no length is on for the one tick its input switches on.
-waited_edge = bgate("Timer", R(waited), seconds=0.0)
+waited_edge = bgate("Timer", R(waited), seconds=EDGE)
 bomb_go = bgate("AND", R(waited_edge), R(doors_open))
 one_at_a_time([b_[0] for b_ in BOMBS], bomb_go)
 for (rack, fuse, exp, seek) in BOMBS:
@@ -1660,6 +1732,7 @@ missiles_left = total([(m_[0], "loaded") for m_ in MISSILES])
 bombs_left = total([(b_[0], "loaded") for b_ in BOMBS])
 indicator("HYPER", "#ffb030", on=R(hyper))
 indicator("VTOL", "#60d8ff", on=(vtol, "result"))
+indicator("DECOUPLED", "#ff70e0", on=(decoupled, "is_true"))
 indicator("BAY OPEN", "#ffb030", on=R(doors_open))
 indicator("MSL", "#8cff9a", value=R(missiles_left))
 indicator("BOMB", "#8cff9a", value=R(bombs_left))
@@ -1699,6 +1772,8 @@ names["g_doors"] = doors_open
 names["radar"] = RADAR
 names["ecm"] = ECM
 names["stealth"] = STEALTH
+names["g_decoupled"] = decoupled
+names["g_l3_held"] = l3_held
 names["g_cm"] = cm_press
 for i, d_ in enumerate(DISPENSERS):
     names["dispenser_%d" % i] = d_
