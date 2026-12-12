@@ -502,6 +502,26 @@ func _process(delta: float) -> bool:
 	if mode == "stop":
 		_stop_watch()
 	clock += delta
+	# F35_KILL=name,name@t: destroy those named parts t seconds into the run
+	# (F35_HURT=0.5 takes that share of their health instead), to check what
+	# damage does.
+	_kill_t += delta
+	var kill := OS.get_environment("F35_KILL")
+	if kill != "" and not _killed and _kill_t >= float(kill.get_slice("@", 1)):
+		_killed = true
+		var share := float(OS.get_environment("F35_HURT")) if OS.get_environment("F35_HURT") != "" else 1.0
+		for name in kill.get_slice("@", 0).split(",", false):
+			if not uids.has(name):
+				print("F35: KILL no part named ", name)
+				continue
+			var uid := int(uids[name])
+			if share >= 1.0:
+				spawner.destroy_part(uid)
+				print("F35: KILL %.1fs destroyed %s" % [_kill_t, name])
+			else:
+				spawner.damage_part(uid, spawner.health_of(uid) * share)
+				print("F35: KILL %.1fs %s at %.0f%% health, outputs %s" % [_kill_t, name,
+						100.0 * spawner.health_of(uid) / spawner.full_health_of(uid), str(spawner.outputs_of(uid))])
 	# F35_PERF=1: the mean physics step time from 5 s on.
 	_perf_t += delta
 	if OS.get_environment("F35_PERF") != "" and _perf_t > 5.0:
@@ -1387,6 +1407,8 @@ func _ladder_test(delta: float) -> bool:
 var _lc_clock := 0.0
 var _lc_cam: Camera3D = null
 var _perf_sum := 0.0
+var _kill_t := 0.0
+var _killed := false
 var _perf_n := 0
 var _perf_t := 0.0
 var _lc_done := {}
