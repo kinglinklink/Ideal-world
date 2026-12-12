@@ -8,12 +8,12 @@
    "material": "balsa",
    "color": "#34373d",
    "pos": [
-    123.75,
+    123.4,
     9.5,
     157.0
    ],
    "size": [
-    3.5,
+    2.8,
     1.0,
     22.0
    ],
@@ -38,14 +38,134 @@
    "material": "balsa",
    "color": "#34373d",
    "pos": [
-    132.25,
+    125.15,
+    9.5,
+    148.475
+   ],
+   "size": [
+    0.7,
+    1.0,
+    4.95
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "aero_panel",
+   "material": "balsa",
+   "color": "#34373d",
+   "pos": [
+    125.15,
+    9.5,
+    165.8
+   ],
+   "size": [
+    0.7,
+    1.0,
+    4.4
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "aero_panel",
+   "material": "balsa",
+   "color": "#34373d",
+   "pos": [
+    132.6,
     9.5,
     157.0
    ],
    "size": [
-    3.5,
+    2.8,
     1.0,
     22.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "aero_panel",
+   "material": "balsa",
+   "color": "#34373d",
+   "pos": [
+    130.85,
+    9.5,
+    148.475
+   ],
+   "size": [
+    0.7,
+    1.0,
+    4.95
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "aero_panel",
+   "material": "balsa",
+   "color": "#34373d",
+   "pos": [
+    130.85,
+    9.5,
+    165.8
+   ],
+   "size": [
+    0.7,
+    1.0,
+    4.4
    ],
    "x_axis": [
     1.0,
@@ -70,72 +190,12 @@
    "pos": [
     128.0,
     9.5,
-    150.25
+    150.475
    ],
    "size": [
     5.0,
     1.0,
-    8.5
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ]
-  },
-  {
-   "type": "aero_panel",
-   "material": "balsa",
-   "color": "#34373d",
-   "pos": [
-    125.625,
-    9.5,
-    163.0
-   ],
-   "size": [
-    0.25,
-    1.0,
-    10.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ]
-  },
-  {
-   "type": "aero_panel",
-   "material": "balsa",
-   "color": "#34373d",
-   "pos": [
-    130.375,
-    9.5,
-    163.0
-   ],
-   "size": [
-    0.25,
-    1.0,
-    10.0
+    0.95
    ],
    "x_axis": [
     1.0,
@@ -160,42 +220,12 @@
    "pos": [
     128.0,
     9.5,
-    159.5
+    165.8
    ],
    "size": [
-    4.5,
+    5.0,
     1.0,
-    3.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ]
-  },
-  {
-   "type": "aero_panel",
-   "material": "balsa",
-   "color": "#34373d",
-   "pos": [
-    128.0,
-    9.5,
-    166.5
-   ],
-   "size": [
-    4.5,
-    1.0,
-    3.0
+    4.4
    ],
    "x_axis": [
     1.0,
@@ -1213,7 +1243,7 @@
    },
    "links": {
     "angle": {
-     "part": 681,
+     "part": 702,
      "output": "result"
     }
    }
@@ -1258,7 +1288,7 @@
    },
    "links": {
     "angle": {
-     "part": 682,
+     "part": 703,
      "output": "result"
     }
    }
@@ -1363,7 +1393,7 @@
    },
    "links": {
     "angle": {
-     "part": 695,
+     "part": 716,
      "output": "result"
     }
    }
@@ -1408,7 +1438,7 @@
    },
    "links": {
     "angle": {
-     "part": 696,
+     "part": 717,
      "output": "result"
     }
    }
@@ -1637,7 +1667,7 @@
    },
    "links": {
     "angle": {
-     "part": 676,
+     "part": 697,
      "output": "result"
     }
    }
@@ -1682,7 +1712,7 @@
    },
    "links": {
     "angle": {
-     "part": 677,
+     "part": 698,
      "output": "result"
     }
    }
@@ -1787,7 +1817,7 @@
    },
    "links": {
     "angle": {
-     "part": 688,
+     "part": 709,
      "output": "result"
     }
    }
@@ -1832,7 +1862,7 @@
    },
    "links": {
     "angle": {
-     "part": 689,
+     "part": 710,
      "output": "result"
     }
    }
@@ -3195,7 +3225,7 @@
    },
    "links": {
     "detonate": {
-     "part": 102,
+     "part": 103,
      "output": "triggered"
     }
    }
@@ -3421,7 +3451,7 @@
    },
    "links": {
     "release": {
-     "part": 789,
+     "part": 831,
      "output": "result"
     }
    }
@@ -3460,7 +3490,7 @@
    },
    "links": {
     "detonate": {
-     "part": 110,
+     "part": 111,
      "output": "triggered"
     }
    }
@@ -3686,7 +3716,7 @@
    },
    "links": {
     "release": {
-     "part": 790,
+     "part": 832,
      "output": "result"
     }
    }
@@ -3725,7 +3755,7 @@
    },
    "links": {
     "detonate": {
-     "part": 118,
+     "part": 119,
      "output": "triggered"
     }
    }
@@ -3951,7 +3981,7 @@
    },
    "links": {
     "release": {
-     "part": 790,
+     "part": 832,
      "output": "result"
     }
    }
@@ -3990,7 +4020,7 @@
    },
    "links": {
     "detonate": {
-     "part": 126,
+     "part": 127,
      "output": "triggered"
     }
    }
@@ -4216,7 +4246,7 @@
    },
    "links": {
     "release": {
-     "part": 790,
+     "part": 832,
      "output": "result"
     }
    }
@@ -4255,7 +4285,7 @@
    },
    "links": {
     "detonate": {
-     "part": 134,
+     "part": 135,
      "output": "triggered"
     }
    }
@@ -4481,7 +4511,7 @@
    },
    "links": {
     "release": {
-     "part": 790,
+     "part": 832,
      "output": "result"
     }
    }
@@ -4520,7 +4550,7 @@
    },
    "links": {
     "detonate": {
-     "part": 142,
+     "part": 143,
      "output": "triggered"
     }
    }
@@ -4746,7 +4776,7 @@
    },
    "links": {
     "release": {
-     "part": 792,
+     "part": 834,
      "output": "result"
     }
    }
@@ -4785,7 +4815,7 @@
    },
    "links": {
     "detonate": {
-     "part": 150,
+     "part": 151,
      "output": "triggered"
     }
    }
@@ -5011,7 +5041,7 @@
    },
    "links": {
     "release": {
-     "part": 792,
+     "part": 834,
      "output": "result"
     }
    }
@@ -5050,7 +5080,7 @@
    },
    "links": {
     "detonate": {
-     "part": 158,
+     "part": 159,
      "output": "triggered"
     }
    }
@@ -5276,7 +5306,7 @@
    },
    "links": {
     "release": {
-     "part": 794,
+     "part": 836,
      "output": "result"
     }
    }
@@ -5315,7 +5345,7 @@
    },
    "links": {
     "detonate": {
-     "part": 166,
+     "part": 167,
      "output": "triggered"
     }
    }
@@ -5541,7 +5571,7 @@
    },
    "links": {
     "release": {
-     "part": 795,
+     "part": 837,
      "output": "result"
     }
    }
@@ -5580,7 +5610,7 @@
    },
    "links": {
     "detonate": {
-     "part": 174,
+     "part": 175,
      "output": "triggered"
     }
    }
@@ -5806,7 +5836,7 @@
    },
    "links": {
     "release": {
-     "part": 795,
+     "part": 837,
      "output": "result"
     }
    }
@@ -5845,7 +5875,7 @@
    },
    "links": {
     "detonate": {
-     "part": 182,
+     "part": 183,
      "output": "triggered"
     }
    }
@@ -6071,7 +6101,7 @@
    },
    "links": {
     "release": {
-     "part": 795,
+     "part": 837,
      "output": "result"
     }
    }
@@ -6110,7 +6140,7 @@
    },
    "links": {
     "detonate": {
-     "part": 190,
+     "part": 191,
      "output": "triggered"
     }
    }
@@ -6336,7 +6366,7 @@
    },
    "links": {
     "release": {
-     "part": 795,
+     "part": 837,
      "output": "result"
     }
    }
@@ -6375,7 +6405,7 @@
    },
    "links": {
     "detonate": {
-     "part": 198,
+     "part": 199,
      "output": "triggered"
     }
    }
@@ -6601,7 +6631,7 @@
    },
    "links": {
     "release": {
-     "part": 797,
+     "part": 839,
      "output": "result"
     }
    }
@@ -6640,7 +6670,7 @@
    },
    "links": {
     "detonate": {
-     "part": 206,
+     "part": 207,
      "output": "triggered"
     }
    }
@@ -6866,7 +6896,7 @@
    },
    "links": {
     "release": {
-     "part": 797,
+     "part": 839,
      "output": "result"
     }
    }
@@ -6905,7 +6935,7 @@
    },
    "links": {
     "detonate": {
-     "part": 214,
+     "part": 215,
      "output": "triggered"
     }
    }
@@ -7131,7 +7161,7 @@
    },
    "links": {
     "release": {
-     "part": 799,
+     "part": 841,
      "output": "result"
     }
    }
@@ -7170,7 +7200,7 @@
    },
    "links": {
     "detonate": {
-     "part": 222,
+     "part": 223,
      "output": "triggered"
     }
    }
@@ -7396,7 +7426,7 @@
    },
    "links": {
     "release": {
-     "part": 800,
+     "part": 842,
      "output": "result"
     }
    }
@@ -7435,7 +7465,7 @@
    },
    "links": {
     "detonate": {
-     "part": 230,
+     "part": 231,
      "output": "triggered"
     }
    }
@@ -7661,7 +7691,7 @@
    },
    "links": {
     "release": {
-     "part": 800,
+     "part": 842,
      "output": "result"
     }
    }
@@ -7700,7 +7730,7 @@
    },
    "links": {
     "detonate": {
-     "part": 238,
+     "part": 239,
      "output": "triggered"
     }
    }
@@ -7926,7 +7956,7 @@
    },
    "links": {
     "release": {
-     "part": 800,
+     "part": 842,
      "output": "result"
     }
    }
@@ -7965,7 +7995,7 @@
    },
    "links": {
     "detonate": {
-     "part": 246,
+     "part": 247,
      "output": "triggered"
     }
    }
@@ -8191,7 +8221,7 @@
    },
    "links": {
     "release": {
-     "part": 800,
+     "part": 842,
      "output": "result"
     }
    }
@@ -8230,7 +8260,7 @@
    },
    "links": {
     "detonate": {
-     "part": 254,
+     "part": 255,
      "output": "triggered"
     }
    }
@@ -8456,7 +8486,7 @@
    },
    "links": {
     "release": {
-     "part": 802,
+     "part": 844,
      "output": "result"
     }
    }
@@ -8495,7 +8525,7 @@
    },
    "links": {
     "detonate": {
-     "part": 262,
+     "part": 263,
      "output": "triggered"
     }
    }
@@ -8721,7 +8751,7 @@
    },
    "links": {
     "release": {
-     "part": 802,
+     "part": 844,
      "output": "result"
     }
    }
@@ -8760,7 +8790,7 @@
    },
    "links": {
     "detonate": {
-     "part": 270,
+     "part": 271,
      "output": "triggered"
     }
    }
@@ -8986,7 +9016,7 @@
    },
    "links": {
     "release": {
-     "part": 804,
+     "part": 846,
      "output": "result"
     }
    }
@@ -9025,7 +9055,7 @@
    },
    "links": {
     "detonate": {
-     "part": 278,
+     "part": 279,
      "output": "triggered"
     }
    }
@@ -9251,7 +9281,7 @@
    },
    "links": {
     "release": {
-     "part": 805,
+     "part": 847,
      "output": "result"
     }
    }
@@ -9290,7 +9320,7 @@
    },
    "links": {
     "detonate": {
-     "part": 286,
+     "part": 287,
      "output": "triggered"
     }
    }
@@ -9516,7 +9546,7 @@
    },
    "links": {
     "release": {
-     "part": 805,
+     "part": 847,
      "output": "result"
     }
    }
@@ -9555,7 +9585,7 @@
    },
    "links": {
     "detonate": {
-     "part": 294,
+     "part": 295,
      "output": "triggered"
     }
    }
@@ -9781,7 +9811,7 @@
    },
    "links": {
     "release": {
-     "part": 805,
+     "part": 847,
      "output": "result"
     }
    }
@@ -9820,7 +9850,7 @@
    },
    "links": {
     "detonate": {
-     "part": 302,
+     "part": 303,
      "output": "triggered"
     }
    }
@@ -10046,7 +10076,7 @@
    },
    "links": {
     "release": {
-     "part": 805,
+     "part": 847,
      "output": "result"
     }
    }
@@ -10085,7 +10115,7 @@
    },
    "links": {
     "detonate": {
-     "part": 310,
+     "part": 311,
      "output": "triggered"
     }
    }
@@ -10311,7 +10341,7 @@
    },
    "links": {
     "release": {
-     "part": 807,
+     "part": 849,
      "output": "result"
     }
    }
@@ -10350,7 +10380,7 @@
    },
    "links": {
     "detonate": {
-     "part": 318,
+     "part": 319,
      "output": "triggered"
     }
    }
@@ -10576,7 +10606,7 @@
    },
    "links": {
     "release": {
-     "part": 807,
+     "part": 849,
      "output": "result"
     }
    }
@@ -10615,7 +10645,7 @@
    },
    "links": {
     "detonate": {
-     "part": 326,
+     "part": 327,
      "output": "triggered"
     }
    }
@@ -10841,7 +10871,7 @@
    },
    "links": {
     "release": {
-     "part": 809,
+     "part": 851,
      "output": "result"
     }
    }
@@ -10880,7 +10910,7 @@
    },
    "links": {
     "detonate": {
-     "part": 334,
+     "part": 335,
      "output": "triggered"
     }
    }
@@ -11106,7 +11136,7 @@
    },
    "links": {
     "release": {
-     "part": 810,
+     "part": 852,
      "output": "result"
     }
    }
@@ -11145,7 +11175,7 @@
    },
    "links": {
     "detonate": {
-     "part": 342,
+     "part": 343,
      "output": "triggered"
     }
    }
@@ -11371,7 +11401,7 @@
    },
    "links": {
     "release": {
-     "part": 810,
+     "part": 852,
      "output": "result"
     }
    }
@@ -11410,7 +11440,7 @@
    },
    "links": {
     "detonate": {
-     "part": 350,
+     "part": 351,
      "output": "triggered"
     }
    }
@@ -11636,7 +11666,7 @@
    },
    "links": {
     "release": {
-     "part": 810,
+     "part": 852,
      "output": "result"
     }
    }
@@ -11675,7 +11705,7 @@
    },
    "links": {
     "detonate": {
-     "part": 358,
+     "part": 359,
      "output": "triggered"
     }
    }
@@ -11901,7 +11931,7 @@
    },
    "links": {
     "release": {
-     "part": 810,
+     "part": 852,
      "output": "result"
     }
    }
@@ -11940,7 +11970,7 @@
    },
    "links": {
     "detonate": {
-     "part": 366,
+     "part": 367,
      "output": "triggered"
     }
    }
@@ -12166,7 +12196,7 @@
    },
    "links": {
     "release": {
-     "part": 812,
+     "part": 854,
      "output": "result"
     }
    }
@@ -12205,7 +12235,7 @@
    },
    "links": {
     "detonate": {
-     "part": 374,
+     "part": 375,
      "output": "triggered"
     }
    }
@@ -12431,7 +12461,7 @@
    },
    "links": {
     "release": {
-     "part": 812,
+     "part": 854,
      "output": "result"
     }
    }
@@ -12470,7 +12500,7 @@
    },
    "links": {
     "detonate": {
-     "part": 382,
+     "part": 383,
      "output": "triggered"
     }
    }
@@ -12696,7 +12726,7 @@
    },
    "links": {
     "release": {
-     "part": 814,
+     "part": 856,
      "output": "result"
     }
    }
@@ -12735,7 +12765,7 @@
    },
    "links": {
     "detonate": {
-     "part": 390,
+     "part": 391,
      "output": "triggered"
     }
    }
@@ -12961,7 +12991,7 @@
    },
    "links": {
     "release": {
-     "part": 815,
+     "part": 857,
      "output": "result"
     }
    }
@@ -13000,7 +13030,7 @@
    },
    "links": {
     "detonate": {
-     "part": 398,
+     "part": 399,
      "output": "triggered"
     }
    }
@@ -13226,7 +13256,7 @@
    },
    "links": {
     "release": {
-     "part": 815,
+     "part": 857,
      "output": "result"
     }
    }
@@ -13265,7 +13295,7 @@
    },
    "links": {
     "detonate": {
-     "part": 406,
+     "part": 407,
      "output": "triggered"
     }
    }
@@ -13491,7 +13521,7 @@
    },
    "links": {
     "release": {
-     "part": 815,
+     "part": 857,
      "output": "result"
     }
    }
@@ -13530,7 +13560,7 @@
    },
    "links": {
     "detonate": {
-     "part": 414,
+     "part": 415,
      "output": "triggered"
     }
    }
@@ -13756,7 +13786,7 @@
    },
    "links": {
     "release": {
-     "part": 815,
+     "part": 857,
      "output": "result"
     }
    }
@@ -13795,7 +13825,7 @@
    },
    "links": {
     "detonate": {
-     "part": 422,
+     "part": 423,
      "output": "triggered"
     }
    }
@@ -14021,7 +14051,7 @@
    },
    "links": {
     "release": {
-     "part": 817,
+     "part": 859,
      "output": "result"
     }
    }
@@ -14060,7 +14090,7 @@
    },
    "links": {
     "detonate": {
-     "part": 430,
+     "part": 431,
      "output": "triggered"
     }
    }
@@ -14286,7 +14316,7 @@
    },
    "links": {
     "release": {
-     "part": 817,
+     "part": 859,
      "output": "result"
     }
    }
@@ -14325,7 +14355,7 @@
    },
    "links": {
     "detonate": {
-     "part": 438,
+     "part": 439,
      "output": "triggered"
     }
    }
@@ -14551,7 +14581,7 @@
    },
    "links": {
     "release": {
-     "part": 818,
+     "part": 860,
      "output": "result"
     }
    }
@@ -14590,7 +14620,7 @@
    },
    "links": {
     "detonate": {
-     "part": 446,
+     "part": 447,
      "output": "triggered"
     }
    }
@@ -14816,7 +14846,7 @@
    },
    "links": {
     "release": {
-     "part": 752,
+     "part": 794,
      "output": "result"
     }
    }
@@ -15101,7 +15131,7 @@
    },
    "links": {
     "angle": {
-     "part": 730,
+     "part": 751,
      "output": "result"
     }
    }
@@ -15171,11 +15201,11 @@
    },
    "links": {
     "throttle": {
-     "part": 716,
+     "part": 737,
      "output": "result"
     },
     "on": {
-     "part": 717,
+     "part": 738,
      "output": "result"
     }
    }
@@ -15215,15 +15245,15 @@
    },
    "links": {
     "on": {
-     "part": 587,
+     "part": 608,
      "output": "is_true"
     },
     "red": {
-     "part": 734,
+     "part": 755,
      "output": "result"
     },
     "green": {
-     "part": 735,
+     "part": 756,
      "output": "result"
     }
    }
@@ -15298,7 +15328,7 @@
    },
    "links": {
     "angle": {
-     "part": 730,
+     "part": 751,
      "output": "result"
     }
    }
@@ -15368,11 +15398,11 @@
    },
    "links": {
     "throttle": {
-     "part": 716,
+     "part": 737,
      "output": "result"
     },
     "on": {
-     "part": 717,
+     "part": 738,
      "output": "result"
     }
    }
@@ -15412,15 +15442,15 @@
    },
    "links": {
     "on": {
-     "part": 587,
+     "part": 608,
      "output": "is_true"
     },
     "red": {
-     "part": 734,
+     "part": 755,
      "output": "result"
     },
     "green": {
-     "part": 735,
+     "part": 756,
      "output": "result"
     }
    }
@@ -15705,7 +15735,7 @@
    },
    "links": {
     "angle": {
-     "part": 733,
+     "part": 754,
      "output": "result"
     }
    }
@@ -15775,11 +15805,11 @@
    },
    "links": {
     "throttle": {
-     "part": 722,
+     "part": 743,
      "output": "result"
     },
     "on": {
-     "part": 723,
+     "part": 744,
      "output": "result"
     }
    }
@@ -15819,15 +15849,15 @@
    },
    "links": {
     "on": {
-     "part": 587,
+     "part": 608,
      "output": "is_true"
     },
     "red": {
-     "part": 734,
+     "part": 755,
      "output": "result"
     },
     "green": {
-     "part": 735,
+     "part": 756,
      "output": "result"
     }
    }
@@ -15902,7 +15932,7 @@
    },
    "links": {
     "angle": {
-     "part": 733,
+     "part": 754,
      "output": "result"
     }
    }
@@ -15972,11 +16002,11 @@
    },
    "links": {
     "throttle": {
-     "part": 722,
+     "part": 743,
      "output": "result"
     },
     "on": {
-     "part": 723,
+     "part": 744,
      "output": "result"
     }
    }
@@ -16016,15 +16046,15 @@
    },
    "links": {
     "on": {
-     "part": 587,
+     "part": 608,
      "output": "is_true"
     },
     "red": {
-     "part": 734,
+     "part": 755,
      "output": "result"
     },
     "green": {
-     "part": 735,
+     "part": 756,
      "output": "result"
     }
    }
@@ -16069,7 +16099,7 @@
    },
    "links": {
     "extend": {
-     "part": 740,
+     "part": 761,
      "output": "result"
     }
    }
@@ -16302,7 +16332,7 @@
    },
    "links": {
     "extend": {
-     "part": 740,
+     "part": 761,
      "output": "result"
     }
    }
@@ -16496,18 +16526,18 @@
    }
   },
   {
-   "type": "piston",
-   "material": "steel",
-   "color": "#55585f",
+   "type": "block",
+   "material": "balsa",
+   "color": "#34373d",
    "pos": [
-    128.0,
-    17.75,
-    163.0
+    131.325,
+    11.775,
+    157.275
    ],
    "size": [
-    1.8,
-    1.5,
-    1.8
+    0.25,
+    3.55,
+    12.65
    ],
    "x_axis": [
     1.0,
@@ -16516,71 +16546,210 @@
    ],
    "y_axis": [
     0.0,
-    -1.0,
+    1.0,
     0.0
    ],
    "z_axis": [
     0.0,
     0.0,
-    -1.0
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "balsa",
+   "color": "#34373d",
+   "pos": [
+    124.675,
+    11.775,
+    157.275
    ],
-   "settings": {
-    "current_length": 8.5,
-    "target_length": 0.0,
-    "max_length": 8.5,
-    "speed": 1.2,
-    "easing": 2.0,
-    "max_force": 1500000.0,
-    "when_idle": "Return to starting length"
-   },
-   "links": {
-    "extend": {
-     "part": 740,
-     "output": "result"
-    }
-   }
+   "size": [
+    0.25,
+    3.55,
+    12.65
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "balsa",
+   "color": "#34373d",
+   "pos": [
+    128.0,
+    13.425,
+    157.275
+   ],
+   "size": [
+    6.9,
+    0.25,
+    12.65
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "balsa",
+   "color": "#34373d",
+   "pos": [
+    128.0,
+    11.65,
+    163.725
+   ],
+   "size": [
+    6.4,
+    3.3,
+    0.25
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "balsa",
+   "color": "#34373d",
+   "pos": [
+    128.0,
+    11.65,
+    150.825
+   ],
+   "size": [
+    6.4,
+    3.3,
+    0.25
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "balsa",
+   "color": "#34373d",
+   "pos": [
+    128.0,
+    10.35,
+    163.525
+   ],
+   "size": [
+    0.7,
+    0.6,
+    0.15
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
   },
   {
    "type": "servo",
    "material": "steel",
    "color": "#55585f",
    "pos": [
-    128.0,
-    2.85,
+    127.0,
+    11.65,
     163.0
    ],
    "size": [
-    1.8,
-    1.5,
-    1.8
+    1.0,
+    1.0,
+    1.0
    ],
    "x_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "y_axis": [
     1.0,
     0.0,
     0.0
    ],
-   "y_axis": [
-    0.0,
-    -1.0,
-    0.0
-   ],
    "z_axis": [
     0.0,
-    0.0,
-    -1.0
+    1.0,
+    0.0
    ],
    "settings": {
     "default_angle": 0.0,
-    "positive_angle": 35.0,
-    "negative_angle": -35.0,
-    "speed": 60.0,
-    "easing": 400.0,
-    "max_torque": 200000.0,
-    "when_idle": "Return to default angle"
+    "positive_angle": 90.0,
+    "negative_angle": 0.0,
+    "speed": 45.0,
+    "easing": 200.0,
+    "max_torque": 1000000.0,
+    "when_idle": "Hold position"
    },
    "links": {
-    "angle": {
-     "part": 702,
+    "go_positive": {
+     "part": 780,
+     "output": "result"
+    },
+    "go_negative": {
+     "part": 782,
      "output": "result"
     }
    }
@@ -16590,14 +16759,14 @@
    "material": "steel",
    "color": "#55585f",
    "pos": [
-    128.0,
-    10.3,
+    125.65,
+    11.65,
     163.0
    ],
    "size": [
-    0.8,
-    13.4,
-    0.8
+    1.7,
+    1.0,
+    1.0
    ],
    "x_axis": [
     1.0,
@@ -16621,13 +16790,262 @@
    "color": "#55585f",
    "pos": [
     128.0,
-    1.5,
+    11.65,
+    163.0
+   ],
+   "size": [
+    1.0,
+    1.0,
+    0.7
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "piston",
+   "material": "steel",
+   "color": "#55585f",
+   "pos": [
+    128.0,
+    13.05,
+    162.3
+   ],
+   "size": [
+    0.56,
+    0.5,
+    0.6
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "settings": {
+    "current_length": 0.0,
+    "target_length": 1.8,
+    "max_length": 1.8,
+    "speed": 2.0,
+    "easing": 20.0,
+    "max_force": 100000000.0,
+    "when_idle": "Return to starting length"
+   },
+   "links": {
+    "extend": {
+     "part": 768,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "block",
+   "material": "tungsten",
+   "color": "#55585f",
+   "pos": [
+    128.0,
+    12.45,
+    162.3
+   ],
+   "size": [
+    0.56,
+    0.7,
+    0.6
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "brake",
+   "material": "steel",
+   "color": "#55585f",
+   "pos": [
+    129.0,
+    11.65,
+    163.0
+   ],
+   "size": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "x_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "y_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "settings": {
+    "max_torque": 1000000.0
+   },
+   "links": {
+    "brake": {
+     "part": 768,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "block",
+   "material": "steel",
+   "color": "#55585f",
+   "pos": [
+    129.075,
+    12.725,
+    163.0
+   ],
+   "size": [
+    0.85,
+    1.15,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "steel",
+   "color": "#55585f",
+   "pos": [
+    128.0,
+    7.6,
+    163.0
+   ],
+   "size": [
+    0.7,
+    7.1,
+    0.7
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "servo",
+   "material": "steel",
+   "color": "#55585f",
+   "pos": [
+    128.0,
+    3.15,
+    163.0
+   ],
+   "size": [
+    1.8,
+    1.8,
+    1.8
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "settings": {
+    "default_angle": 0.0,
+    "positive_angle": 35.0,
+    "negative_angle": -35.0,
+    "speed": 60.0,
+    "easing": 400.0,
+    "max_torque": 1000000.0,
+    "when_idle": "Return to default angle"
+   },
+   "links": {
+    "angle": {
+     "part": 723,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "block",
+   "material": "steel",
+   "color": "#55585f",
+   "pos": [
+    128.0,
+    1.65,
     163.0
    ],
    "size": [
     2.0,
     1.2,
-    1.0
+    0.9
    ],
    "x_axis": [
     1.0,
@@ -16714,17 +17132,287 @@
    }
   },
   {
+   "type": "door_hinge_servo",
+   "material": "balsa",
+   "color": "#34373d",
+   "pos": [
+    130.9,
+    9.3,
+    157.275
+   ],
+   "size": [
+    12.55,
+    0.6,
+    0.6
+   ],
+   "x_axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "y_axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "settings": {
+    "default_angle": 0.0,
+    "positive_angle": -100.0,
+    "negative_angle": 0.0,
+    "speed": 240.0,
+    "easing": 2000.0,
+    "max_torque": 1000000.0,
+    "when_idle": "Return to default angle"
+   },
+   "links": {
+    "go_positive": {
+     "part": 774,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "block",
+   "material": "balsa",
+   "color": "#34373d",
+   "pos": [
+    129.31,
+    9.5,
+    156.775
+   ],
+   "size": [
+    2.58,
+    1.0,
+    11.55
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "balsa",
+   "color": "#34373d",
+   "pos": [
+    129.525,
+    9.5,
+    163.0
+   ],
+   "size": [
+    2.15,
+    1.0,
+    0.9
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "balsa",
+   "color": "#34373d",
+   "pos": [
+    129.31,
+    9.5,
+    163.5
+   ],
+   "size": [
+    2.58,
+    1.0,
+    0.1
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "door_hinge_servo",
+   "material": "balsa",
+   "color": "#34373d",
+   "pos": [
+    125.1,
+    9.3,
+    157.275
+   ],
+   "size": [
+    12.55,
+    0.6,
+    0.6
+   ],
+   "x_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "y_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "settings": {
+    "default_angle": 0.0,
+    "positive_angle": -100.0,
+    "negative_angle": 0.0,
+    "speed": 240.0,
+    "easing": 2000.0,
+    "max_torque": 1000000.0,
+    "when_idle": "Return to default angle"
+   },
+   "links": {
+    "go_positive": {
+     "part": 774,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "block",
+   "material": "balsa",
+   "color": "#34373d",
+   "pos": [
+    126.69,
+    9.5,
+    156.775
+   ],
+   "size": [
+    2.58,
+    1.0,
+    11.55
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "balsa",
+   "color": "#34373d",
+   "pos": [
+    126.475,
+    9.5,
+    163.0
+   ],
+   "size": [
+    2.15,
+    1.0,
+    0.9
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "balsa",
+   "color": "#34373d",
+   "pos": [
+    126.69,
+    9.5,
+    163.5
+   ],
+   "size": [
+    2.58,
+    1.0,
+    0.1
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
    "type": "block",
    "material": "balsa",
    "color": "#34373d",
    "pos": [
     133.75,
-    14.5,
+    16.0,
     155.0
    ],
    "size": [
     0.5,
-    9.0,
+    12.0,
     18.0
    ],
    "x_axis": [
@@ -16749,12 +17437,12 @@
    "color": "#34373d",
    "pos": [
     122.25,
-    14.5,
+    16.0,
     155.0
    ],
    "size": [
     0.5,
-    9.0,
+    12.0,
     18.0
    ],
    "x_axis": [
@@ -16779,7 +17467,7 @@
    "color": "#34373d",
    "pos": [
     128.0,
-    18.75,
+    21.75,
     155.0
    ],
    "size": [
@@ -16809,12 +17497,12 @@
    "color": "#34373d",
    "pos": [
     128.0,
-    16.5,
+    18.0,
     146.25
    ],
    "size": [
     11.0,
-    4.0,
+    7.0,
     0.5
    ],
    "x_axis": [
@@ -16839,12 +17527,12 @@
    "color": "#1d2a38",
    "pos": [
     128.0,
-    16.5,
+    18.0,
     166.0
    ],
    "size": [
     4.0,
-    5.0,
+    8.0,
     12.0
    ],
    "x_axis": [
@@ -16899,7 +17587,7 @@
    "color": "#55585f",
    "pos": [
     128.0,
-    11.5,
+    15.05,
     152.0
    ],
    "size": [
@@ -16929,7 +17617,7 @@
    "color": "#26282d",
    "pos": [
     128.0,
-    11.5,
+    15.05,
     158.5
    ],
    "size": [
@@ -16959,7 +17647,7 @@
    "color": "#26282d",
    "pos": [
     128.0,
-    16.25,
+    19.3,
     164.5
    ],
    "size": [
@@ -16987,7 +17675,7 @@
    },
    "links": {
     "seat": {
-     "part": 513,
+     "part": 534,
      "output": "occupied"
     }
    }
@@ -16998,12 +17686,12 @@
    "color": "#55585f",
    "pos": [
     128.0,
-    5.75,
-    154.625
+    8.0,
+    146.125
    ],
    "size": [
     4.0,
-    9.5,
+    12.0,
     0.25
    ],
    "x_axis": [
@@ -17023,7 +17711,7 @@
    ],
    "links": {
     "stowed": {
-     "part": 741,
+     "part": 783,
      "output": "result"
     }
    }
@@ -17064,7 +17752,7 @@
    },
    "links": {
     "ignite": {
-     "part": 822,
+     "part": 864,
      "output": "result"
     }
    }
@@ -17197,7 +17885,7 @@
    },
    "links": {
     "detonate": {
-     "part": 519,
+     "part": 540,
      "output": "triggered"
     }
    }
@@ -17448,7 +18136,7 @@
    },
    "links": {
     "release": {
-     "part": 822,
+     "part": 864,
      "output": "result"
     }
    }
@@ -17489,7 +18177,7 @@
    },
    "links": {
     "ignite": {
-     "part": 822,
+     "part": 864,
      "output": "result"
     }
    }
@@ -17622,7 +18310,7 @@
    },
    "links": {
     "detonate": {
-     "part": 532,
+     "part": 553,
      "output": "triggered"
     }
    }
@@ -17873,7 +18561,7 @@
    },
    "links": {
     "release": {
-     "part": 822,
+     "part": 864,
      "output": "result"
     }
    }
@@ -17914,7 +18602,7 @@
    },
    "links": {
     "ignite": {
-     "part": 822,
+     "part": 864,
      "output": "result"
     }
    }
@@ -18047,7 +18735,7 @@
    },
    "links": {
     "detonate": {
-     "part": 545,
+     "part": 566,
      "output": "triggered"
     }
    }
@@ -18298,7 +18986,7 @@
    },
    "links": {
     "release": {
-     "part": 822,
+     "part": 864,
      "output": "result"
     }
    }
@@ -18339,7 +19027,7 @@
    },
    "links": {
     "ignite": {
-     "part": 822,
+     "part": 864,
      "output": "result"
     }
    }
@@ -18472,7 +19160,7 @@
    },
    "links": {
     "detonate": {
-     "part": 558,
+     "part": 579,
      "output": "triggered"
     }
    }
@@ -18723,7 +19411,7 @@
    },
    "links": {
     "release": {
-     "part": 822,
+     "part": 864,
      "output": "result"
     }
    }
@@ -18827,7 +19515,7 @@
    "color": "#ff1010",
    "pos": [
     128.0,
-    19.06,
+    22.06,
     152.5
    ],
    "size": [
@@ -18856,7 +19544,7 @@
    },
    "links": {
     "on": {
-     "part": 736,
+     "part": 757,
      "output": "output"
     }
    }
@@ -18970,11 +19658,11 @@
    },
    "links": {
     "a": {
-     "part": 573,
+     "part": 594,
      "output": "value"
     },
     "b": {
-     "part": 574,
+     "part": 595,
      "output": "value"
     }
    }
@@ -19088,11 +19776,11 @@
    },
    "links": {
     "a": {
-     "part": 576,
+     "part": 597,
      "output": "value"
     },
     "b": {
-     "part": 577,
+     "part": 598,
      "output": "value"
     }
    }
@@ -19168,7 +19856,7 @@
    },
    "links": {
     "a": {
-     "part": 579,
+     "part": 600,
      "output": "value"
     }
    }
@@ -19318,7 +20006,7 @@
    },
    "links": {
     "a": {
-     "part": 583,
+     "part": 604,
      "output": "value"
     }
    }
@@ -19358,11 +20046,11 @@
    },
    "links": {
     "a": {
-     "part": 581,
+     "part": 602,
      "output": "value"
     },
     "b": {
-     "part": 584,
+     "part": 605,
      "output": "result"
     }
    }
@@ -19402,11 +20090,11 @@
    },
    "links": {
     "a": {
-     "part": 585,
+     "part": 606,
      "output": "result"
     },
     "b": {
-     "part": 582,
+     "part": 603,
      "output": "value"
     }
    }
@@ -19446,7 +20134,7 @@
    },
    "links": {
     "a": {
-     "part": 586,
+     "part": 607,
      "output": "result"
     }
    }
@@ -19486,11 +20174,11 @@
    },
    "links": {
     "a": {
-     "part": 570,
+     "part": 591,
      "output": "speed"
     },
     "b": {
-     "part": 570,
+     "part": 591,
      "output": "speed"
     }
    }
@@ -19530,7 +20218,7 @@
    },
    "links": {
     "a": {
-     "part": 570,
+     "part": 591,
      "output": "speed"
     }
    }
@@ -19604,11 +20292,11 @@
    },
    "links": {
     "a": {
-     "part": 590,
+     "part": 611,
      "output": "result"
     },
     "b": {
-     "part": 589,
+     "part": 610,
      "output": "result"
     }
    }
@@ -19648,7 +20336,7 @@
    },
    "links": {
     "a": {
-     "part": 588,
+     "part": 609,
      "output": "result"
     }
    }
@@ -19722,11 +20410,11 @@
    },
    "links": {
     "a": {
-     "part": 593,
+     "part": 614,
      "output": "result"
     },
     "b": {
-     "part": 592,
+     "part": 613,
      "output": "result"
     }
    }
@@ -19766,11 +20454,11 @@
    },
    "links": {
     "a": {
-     "part": 591,
+     "part": 612,
      "output": "result"
     },
     "b": {
-     "part": 594,
+     "part": 615,
      "output": "result"
     }
    }
@@ -19810,7 +20498,7 @@
    },
    "links": {
     "a": {
-     "part": 570,
+     "part": 591,
      "output": "speed"
     }
    }
@@ -19850,7 +20538,7 @@
    },
    "links": {
     "a": {
-     "part": 596,
+     "part": 617,
      "output": "result"
     }
    }
@@ -19890,7 +20578,7 @@
    },
    "links": {
     "a": {
-     "part": 597,
+     "part": 618,
      "output": "result"
     }
    }
@@ -19930,7 +20618,7 @@
    },
    "links": {
     "a": {
-     "part": 571,
+     "part": 592,
      "output": "distance"
     }
    }
@@ -19970,7 +20658,7 @@
    },
    "links": {
     "a": {
-     "part": 599,
+     "part": 620,
      "output": "result"
     }
    }
@@ -20010,7 +20698,7 @@
    },
    "links": {
     "a": {
-     "part": 600,
+     "part": 621,
      "output": "result"
     }
    }
@@ -20050,11 +20738,11 @@
    },
    "links": {
     "a": {
-     "part": 598,
+     "part": 619,
      "output": "result"
     },
     "b": {
-     "part": 601,
+     "part": 622,
      "output": "result"
     }
    }
@@ -20128,11 +20816,11 @@
    },
    "links": {
     "a": {
-     "part": 603,
+     "part": 624,
      "output": "result"
     },
     "b": {
-     "part": 602,
+     "part": 623,
      "output": "result"
     }
    }
@@ -20172,7 +20860,7 @@
    },
    "links": {
     "a": {
-     "part": 570,
+     "part": 591,
      "output": "speed"
     }
    }
@@ -20246,11 +20934,11 @@
    },
    "links": {
     "a": {
-     "part": 606,
+     "part": 627,
      "output": "result"
     },
     "b": {
-     "part": 605,
+     "part": 626,
      "output": "result"
     }
    }
@@ -20290,7 +20978,7 @@
    },
    "links": {
     "a": {
-     "part": 607,
+     "part": 628,
      "output": "result"
     }
    }
@@ -20330,7 +21018,7 @@
    },
    "links": {
     "a": {
-     "part": 569,
+     "part": 590,
      "output": "roll"
     }
    }
@@ -20370,11 +21058,11 @@
    },
    "links": {
     "a": {
-     "part": 609,
+     "part": 630,
      "output": "result"
     },
     "b": {
-     "part": 609,
+     "part": 630,
      "output": "result"
     }
    }
@@ -20414,7 +21102,7 @@
    },
    "links": {
     "a": {
-     "part": 610,
+     "part": 631,
      "output": "result"
     }
    }
@@ -20454,7 +21142,7 @@
    },
    "links": {
     "a": {
-     "part": 611,
+     "part": 632,
      "output": "result"
     }
    }
@@ -20494,11 +21182,11 @@
    },
    "links": {
     "a": {
-     "part": 609,
+     "part": 630,
      "output": "result"
     },
     "b": {
-     "part": 612,
+     "part": 633,
      "output": "result"
     }
    }
@@ -20538,7 +21226,7 @@
    },
    "links": {
     "a": {
-     "part": 613,
+     "part": 634,
      "output": "result"
     }
    }
@@ -20578,7 +21266,7 @@
    },
    "links": {
     "a": {
-     "part": 614,
+     "part": 635,
      "output": "result"
     }
    }
@@ -20618,11 +21306,11 @@
    },
    "links": {
     "a": {
-     "part": 615,
+     "part": 636,
      "output": "result"
     },
     "b": {
-     "part": 569,
+     "part": 590,
      "output": "yaw_rate"
     }
    }
@@ -20662,11 +21350,11 @@
    },
    "links": {
     "a": {
-     "part": 575,
+     "part": 596,
      "output": "result"
     },
     "b": {
-     "part": 608,
+     "part": 629,
      "output": "result"
     }
    }
@@ -20706,11 +21394,11 @@
    },
    "links": {
     "a": {
-     "part": 617,
+     "part": 638,
      "output": "result"
     },
     "b": {
-     "part": 616,
+     "part": 637,
      "output": "result"
     }
    }
@@ -20750,11 +21438,11 @@
    },
    "links": {
     "a": {
-     "part": 618,
+     "part": 639,
      "output": "result"
     },
     "b": {
-     "part": 569,
+     "part": 590,
      "output": "pitch_rate"
     }
    }
@@ -20794,11 +21482,11 @@
    },
    "links": {
     "a": {
-     "part": 619,
+     "part": 640,
      "output": "result"
     },
     "b": {
-     "part": 602,
+     "part": 623,
      "output": "result"
     }
    }
@@ -20838,11 +21526,11 @@
    },
    "links": {
     "a": {
-     "part": 569,
+     "part": 590,
      "output": "pitch_rate"
     },
     "b": {
-     "part": 620,
+     "part": 641,
      "output": "result"
     }
    }
@@ -20885,11 +21573,11 @@
    },
    "links": {
     "setpoint": {
-     "part": 621,
+     "part": 642,
      "output": "result"
     },
     "measurement": {
-     "part": 569,
+     "part": 590,
      "output": "pitch_rate"
     }
    }
@@ -20929,11 +21617,11 @@
    },
    "links": {
     "a": {
-     "part": 622,
+     "part": 643,
      "output": "output"
     },
     "b": {
-     "part": 595,
+     "part": 616,
      "output": "result"
     }
    }
@@ -20973,7 +21661,7 @@
    },
    "links": {
     "a": {
-     "part": 575,
+     "part": 596,
      "output": "result"
     }
    }
@@ -21013,11 +21701,11 @@
    },
    "links": {
     "a": {
-     "part": 624,
+     "part": 645,
      "output": "result"
     },
     "b": {
-     "part": 604,
+     "part": 625,
      "output": "result"
     }
    }
@@ -21057,11 +21745,11 @@
    },
    "links": {
     "a": {
-     "part": 623,
+     "part": 644,
      "output": "result"
     },
     "b": {
-     "part": 625,
+     "part": 646,
      "output": "result"
     }
    }
@@ -21135,11 +21823,11 @@
    },
    "links": {
     "a": {
-     "part": 627,
+     "part": 648,
      "output": "result"
     },
     "b": {
-     "part": 605,
+     "part": 626,
      "output": "result"
     }
    }
@@ -21179,7 +21867,7 @@
    },
    "links": {
     "a": {
-     "part": 628,
+     "part": 649,
      "output": "result"
     }
    }
@@ -21219,11 +21907,11 @@
    },
    "links": {
     "a": {
-     "part": 578,
+     "part": 599,
      "output": "result"
     },
     "b": {
-     "part": 629,
+     "part": 650,
      "output": "result"
     }
    }
@@ -21263,11 +21951,11 @@
    },
    "links": {
     "a": {
-     "part": 630,
+     "part": 651,
      "output": "result"
     },
     "b": {
-     "part": 569,
+     "part": 590,
      "output": "roll_rate"
     }
    }
@@ -21307,11 +21995,11 @@
    },
    "links": {
     "a": {
-     "part": 631,
+     "part": 652,
      "output": "result"
     },
     "b": {
-     "part": 602,
+     "part": 623,
      "output": "result"
     }
    }
@@ -21351,11 +22039,11 @@
    },
    "links": {
     "a": {
-     "part": 569,
+     "part": 590,
      "output": "roll_rate"
     },
     "b": {
-     "part": 632,
+     "part": 653,
      "output": "result"
     }
    }
@@ -21398,11 +22086,11 @@
    },
    "links": {
     "setpoint": {
-     "part": 633,
+     "part": 654,
      "output": "result"
     },
     "measurement": {
-     "part": 569,
+     "part": 590,
      "output": "roll_rate"
     }
    }
@@ -21442,11 +22130,11 @@
    },
    "links": {
     "a": {
-     "part": 634,
+     "part": 655,
      "output": "output"
     },
     "b": {
-     "part": 595,
+     "part": 616,
      "output": "result"
     }
    }
@@ -21486,7 +22174,7 @@
    },
    "links": {
     "a": {
-     "part": 578,
+     "part": 599,
      "output": "result"
     }
    }
@@ -21526,11 +22214,11 @@
    },
    "links": {
     "a": {
-     "part": 636,
+     "part": 657,
      "output": "result"
     },
     "b": {
-     "part": 604,
+     "part": 625,
      "output": "result"
     }
    }
@@ -21570,11 +22258,11 @@
    },
    "links": {
     "a": {
-     "part": 635,
+     "part": 656,
      "output": "result"
     },
     "b": {
-     "part": 637,
+     "part": 658,
      "output": "result"
     }
    }
@@ -21648,11 +22336,11 @@
    },
    "links": {
     "a": {
-     "part": 639,
+     "part": 660,
      "output": "result"
     },
     "b": {
-     "part": 605,
+     "part": 626,
      "output": "result"
     }
    }
@@ -21692,7 +22380,7 @@
    },
    "links": {
     "a": {
-     "part": 640,
+     "part": 661,
      "output": "result"
     }
    }
@@ -21732,7 +22420,7 @@
    },
    "links": {
     "a": {
-     "part": 570,
+     "part": 591,
      "output": "forward"
     }
    }
@@ -21772,11 +22460,11 @@
    },
    "links": {
     "a": {
-     "part": 570,
+     "part": 591,
      "output": "sideways"
     },
     "b": {
-     "part": 642,
+     "part": 663,
      "output": "result"
     }
    }
@@ -21816,7 +22504,7 @@
    },
    "links": {
     "a": {
-     "part": 643,
+     "part": 664,
      "output": "result"
     }
    }
@@ -21856,7 +22544,7 @@
    },
    "links": {
     "a": {
-     "part": 644,
+     "part": 665,
      "output": "result"
     }
    }
@@ -21896,7 +22584,7 @@
    },
    "links": {
     "a": {
-     "part": 645,
+     "part": 666,
      "output": "result"
     }
    }
@@ -21936,11 +22624,11 @@
    },
    "links": {
     "a": {
-     "part": 580,
+     "part": 601,
      "output": "result"
     },
     "b": {
-     "part": 641,
+     "part": 662,
      "output": "result"
     }
    }
@@ -21980,11 +22668,11 @@
    },
    "links": {
     "a": {
-     "part": 647,
+     "part": 668,
      "output": "result"
     },
     "b": {
-     "part": 646,
+     "part": 667,
      "output": "result"
     }
    }
@@ -22024,11 +22712,11 @@
    },
    "links": {
     "a": {
-     "part": 648,
+     "part": 669,
      "output": "result"
     },
     "b": {
-     "part": 569,
+     "part": 590,
      "output": "yaw_rate"
     }
    }
@@ -22068,11 +22756,11 @@
    },
    "links": {
     "a": {
-     "part": 649,
+     "part": 670,
      "output": "result"
     },
     "b": {
-     "part": 602,
+     "part": 623,
      "output": "result"
     }
    }
@@ -22112,11 +22800,11 @@
    },
    "links": {
     "a": {
-     "part": 569,
+     "part": 590,
      "output": "yaw_rate"
     },
     "b": {
-     "part": 650,
+     "part": 671,
      "output": "result"
     }
    }
@@ -22159,11 +22847,11 @@
    },
    "links": {
     "setpoint": {
-     "part": 651,
+     "part": 672,
      "output": "result"
     },
     "measurement": {
-     "part": 569,
+     "part": 590,
      "output": "yaw_rate"
     }
    }
@@ -22203,11 +22891,11 @@
    },
    "links": {
     "a": {
-     "part": 652,
+     "part": 673,
      "output": "output"
     },
     "b": {
-     "part": 595,
+     "part": 616,
      "output": "result"
     }
    }
@@ -22247,7 +22935,7 @@
    },
    "links": {
     "a": {
-     "part": 580,
+     "part": 601,
      "output": "result"
     }
    }
@@ -22287,11 +22975,11 @@
    },
    "links": {
     "a": {
-     "part": 654,
+     "part": 675,
      "output": "result"
     },
     "b": {
-     "part": 604,
+     "part": 625,
      "output": "result"
     }
    }
@@ -22331,11 +23019,11 @@
    },
    "links": {
     "a": {
-     "part": 653,
+     "part": 674,
      "output": "result"
     },
     "b": {
-     "part": 655,
+     "part": 676,
      "output": "result"
     }
    }
@@ -22411,7 +23099,7 @@
    },
    "links": {
     "a": {
-     "part": 657,
+     "part": 678,
      "output": "value"
     }
    }
@@ -22451,7 +23139,7 @@
    },
    "links": {
     "a": {
-     "part": 588,
+     "part": 609,
      "output": "result"
     }
    }
@@ -22525,11 +23213,11 @@
    },
    "links": {
     "a": {
-     "part": 660,
+     "part": 681,
      "output": "result"
     },
     "b": {
-     "part": 659,
+     "part": 680,
      "output": "result"
     }
    }
@@ -22569,11 +23257,11 @@
    },
    "links": {
     "a": {
-     "part": 658,
+     "part": 679,
      "output": "result"
     },
     "b": {
-     "part": 661,
+     "part": 682,
      "output": "result"
     }
    }
@@ -22613,7 +23301,7 @@
    },
    "links": {
     "a": {
-     "part": 656,
+     "part": 677,
      "output": "result"
     }
    }
@@ -22653,7 +23341,7 @@
    },
    "links": {
     "a": {
-     "part": 656,
+     "part": 677,
      "output": "result"
     }
    }
@@ -22693,7 +23381,7 @@
    },
    "links": {
     "a": {
-     "part": 664,
+     "part": 685,
      "output": "result"
     }
    }
@@ -22733,11 +23421,11 @@
    },
    "links": {
     "a": {
-     "part": 663,
+     "part": 684,
      "output": "result"
     },
     "b": {
-     "part": 662,
+     "part": 683,
      "output": "result"
     }
    }
@@ -22777,11 +23465,11 @@
    },
    "links": {
     "a": {
-     "part": 665,
+     "part": 686,
      "output": "result"
     },
     "b": {
-     "part": 662,
+     "part": 683,
      "output": "result"
     }
    }
@@ -22821,7 +23509,7 @@
    },
    "links": {
     "a": {
-     "part": 638,
+     "part": 659,
      "output": "result"
     }
    }
@@ -22861,11 +23549,11 @@
    },
    "links": {
     "a": {
-     "part": 626,
+     "part": 647,
      "output": "result"
     },
     "b": {
-     "part": 668,
+     "part": 689,
      "output": "result"
     }
    }
@@ -22905,11 +23593,11 @@
    },
    "links": {
     "a": {
-     "part": 626,
+     "part": 647,
      "output": "result"
     },
     "b": {
-     "part": 668,
+     "part": 689,
      "output": "result"
     }
    }
@@ -22949,11 +23637,11 @@
    },
    "links": {
     "a": {
-     "part": 626,
+     "part": 647,
      "output": "result"
     },
     "b": {
-     "part": 638,
+     "part": 659,
      "output": "result"
     }
    }
@@ -22993,11 +23681,11 @@
    },
    "links": {
     "a": {
-     "part": 626,
+     "part": 647,
      "output": "result"
     },
     "b": {
-     "part": 638,
+     "part": 659,
      "output": "result"
     }
    }
@@ -23037,7 +23725,7 @@
    },
    "links": {
     "a": {
-     "part": 669,
+     "part": 690,
      "output": "result"
     }
    }
@@ -23077,7 +23765,7 @@
    },
    "links": {
     "a": {
-     "part": 669,
+     "part": 690,
      "output": "result"
     }
    }
@@ -23117,7 +23805,7 @@
    },
    "links": {
     "a": {
-     "part": 673,
+     "part": 694,
      "output": "result"
     }
    }
@@ -23157,7 +23845,7 @@
    },
    "links": {
     "a": {
-     "part": 674,
+     "part": 695,
      "output": "result"
     }
    }
@@ -23197,7 +23885,7 @@
    },
    "links": {
     "a": {
-     "part": 675,
+     "part": 696,
      "output": "result"
     }
    }
@@ -23237,7 +23925,7 @@
    },
    "links": {
     "a": {
-     "part": 670,
+     "part": 691,
      "output": "result"
     }
    }
@@ -23277,7 +23965,7 @@
    },
    "links": {
     "a": {
-     "part": 670,
+     "part": 691,
      "output": "result"
     }
    }
@@ -23317,7 +24005,7 @@
    },
    "links": {
     "a": {
-     "part": 678,
+     "part": 699,
      "output": "result"
     }
    }
@@ -23357,7 +24045,7 @@
    },
    "links": {
     "a": {
-     "part": 679,
+     "part": 700,
      "output": "result"
     }
    }
@@ -23397,7 +24085,7 @@
    },
    "links": {
     "a": {
-     "part": 680,
+     "part": 701,
      "output": "result"
     }
    }
@@ -23437,7 +24125,7 @@
    },
    "links": {
     "a": {
-     "part": 671,
+     "part": 692,
      "output": "result"
     }
    }
@@ -23477,7 +24165,7 @@
    },
    "links": {
     "a": {
-     "part": 671,
+     "part": 692,
      "output": "result"
     }
    }
@@ -23517,7 +24205,7 @@
    },
    "links": {
     "a": {
-     "part": 683,
+     "part": 704,
      "output": "result"
     }
    }
@@ -23557,11 +24245,11 @@
    },
    "links": {
     "a": {
-     "part": 684,
+     "part": 705,
      "output": "result"
     },
     "b": {
-     "part": 666,
+     "part": 687,
      "output": "result"
     }
    }
@@ -23601,11 +24289,11 @@
    },
    "links": {
     "a": {
-     "part": 685,
+     "part": 706,
      "output": "result"
     },
     "b": {
-     "part": 666,
+     "part": 687,
      "output": "result"
     }
    }
@@ -23645,7 +24333,7 @@
    },
    "links": {
     "a": {
-     "part": 686,
+     "part": 707,
      "output": "result"
     }
    }
@@ -23685,7 +24373,7 @@
    },
    "links": {
     "a": {
-     "part": 687,
+     "part": 708,
      "output": "result"
     }
    }
@@ -23696,214 +24384,6 @@
    "color": "#2a2c33",
    "pos": [
     12.0,
-    0.25,
-    16.5
-   ],
-   "size": [
-    1.0,
-    0.5,
-    1.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "settings": {
-    "operation": "Multiply",
-    "value": -1.0
-   },
-   "links": {
-    "a": {
-     "part": 672,
-     "output": "result"
-    }
-   }
-  },
-  {
-   "type": "number_gate",
-   "material": "plastic",
-   "color": "#2a2c33",
-   "pos": [
-    13.5,
-    0.25,
-    16.5
-   ],
-   "size": [
-    1.0,
-    0.5,
-    1.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "settings": {
-    "operation": "Max",
-    "value": 0.0
-   },
-   "links": {
-    "a": {
-     "part": 672,
-     "output": "result"
-    }
-   }
-  },
-  {
-   "type": "number_gate",
-   "material": "plastic",
-   "color": "#2a2c33",
-   "pos": [
-    15.0,
-    0.25,
-    16.5
-   ],
-   "size": [
-    1.0,
-    0.5,
-    1.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "settings": {
-    "operation": "Max",
-    "value": 0.0
-   },
-   "links": {
-    "a": {
-     "part": 690,
-     "output": "result"
-    }
-   }
-  },
-  {
-   "type": "number_gate",
-   "material": "plastic",
-   "color": "#2a2c33",
-   "pos": [
-    16.5,
-    0.25,
-    16.5
-   ],
-   "size": [
-    1.0,
-    0.5,
-    1.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "settings": {
-    "operation": "Add",
-    "value": 0.0
-   },
-   "links": {
-    "a": {
-     "part": 691,
-     "output": "result"
-    },
-    "b": {
-     "part": 667,
-     "output": "result"
-    }
-   }
-  },
-  {
-   "type": "number_gate",
-   "material": "plastic",
-   "color": "#2a2c33",
-   "pos": [
-    18.0,
-    0.25,
-    16.5
-   ],
-   "size": [
-    1.0,
-    0.5,
-    1.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "settings": {
-    "operation": "Add",
-    "value": 0.0
-   },
-   "links": {
-    "a": {
-     "part": 692,
-     "output": "result"
-    },
-    "b": {
-     "part": 667,
-     "output": "result"
-    }
-   }
-  },
-  {
-   "type": "number_gate",
-   "material": "plastic",
-   "color": "#2a2c33",
-   "pos": [
-    19.5,
     0.25,
     16.5
    ],
@@ -23943,6 +24423,214 @@
    "material": "plastic",
    "color": "#2a2c33",
    "pos": [
+    13.5,
+    0.25,
+    16.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Max",
+    "value": 0.0
+   },
+   "links": {
+    "a": {
+     "part": 693,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    15.0,
+    0.25,
+    16.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Max",
+    "value": 0.0
+   },
+   "links": {
+    "a": {
+     "part": 711,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    16.5,
+    0.25,
+    16.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Add",
+    "value": 0.0
+   },
+   "links": {
+    "a": {
+     "part": 712,
+     "output": "result"
+    },
+    "b": {
+     "part": 688,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    18.0,
+    0.25,
+    16.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Add",
+    "value": 0.0
+   },
+   "links": {
+    "a": {
+     "part": 713,
+     "output": "result"
+    },
+    "b": {
+     "part": 688,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    19.5,
+    0.25,
+    16.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Multiply",
+    "value": -1.0
+   },
+   "links": {
+    "a": {
+     "part": 714,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
     21.0,
     0.25,
     16.5
@@ -23973,7 +24661,7 @@
    },
    "links": {
     "a": {
-     "part": 694,
+     "part": 715,
      "output": "result"
     }
    }
@@ -24013,11 +24701,11 @@
    },
    "links": {
     "a": {
-     "part": 578,
+     "part": 599,
      "output": "result"
     },
     "b": {
-     "part": 580,
+     "part": 601,
      "output": "result"
     }
    }
@@ -24057,7 +24745,7 @@
    },
    "links": {
     "a": {
-     "part": 570,
+     "part": 591,
      "output": "speed"
     }
    }
@@ -24097,7 +24785,7 @@
    },
    "links": {
     "a": {
-     "part": 698,
+     "part": 719,
      "output": "result"
     }
    }
@@ -24137,7 +24825,7 @@
    },
    "links": {
     "a": {
-     "part": 699,
+     "part": 720,
      "output": "result"
     }
    }
@@ -24177,11 +24865,11 @@
    },
    "links": {
     "a": {
-     "part": 697,
+     "part": 718,
      "output": "result"
     },
     "b": {
-     "part": 700,
+     "part": 721,
      "output": "result"
     }
    }
@@ -24221,7 +24909,7 @@
    },
    "links": {
     "a": {
-     "part": 701,
+     "part": 722,
      "output": "result"
     }
    }
@@ -24261,7 +24949,7 @@
    },
    "links": {
     "a": {
-     "part": 656,
+     "part": 677,
      "output": "result"
     }
    }
@@ -24375,11 +25063,11 @@
    },
    "links": {
     "a": {
-     "part": 704,
+     "part": 725,
      "output": "pressed"
     },
     "b": {
-     "part": 705,
+     "part": 726,
      "output": "pressed"
     }
    }
@@ -24419,7 +25107,7 @@
    },
    "links": {
     "a": {
-     "part": 571,
+     "part": 592,
      "output": "distance"
     }
    }
@@ -24459,7 +25147,7 @@
    },
    "links": {
     "a": {
-     "part": 707,
+     "part": 728,
      "output": "is_true"
     }
    }
@@ -24499,11 +25187,11 @@
    },
    "links": {
     "a": {
-     "part": 706,
+     "part": 727,
      "output": "result"
     },
     "b": {
-     "part": 708,
+     "part": 729,
      "output": "result"
     }
    }
@@ -24543,7 +25231,7 @@
    },
    "links": {
     "a": {
-     "part": 709,
+     "part": 730,
      "output": "result"
     }
    }
@@ -24583,7 +25271,7 @@
    },
    "links": {
     "a": {
-     "part": 709,
+     "part": 730,
      "output": "result"
     }
    }
@@ -24623,11 +25311,11 @@
    },
    "links": {
     "a": {
-     "part": 586,
+     "part": 607,
      "output": "result"
     },
     "b": {
-     "part": 703,
+     "part": 724,
      "output": "result"
     }
    }
@@ -24667,7 +25355,7 @@
    },
    "links": {
     "a": {
-     "part": 712,
+     "part": 733,
      "output": "result"
     }
    }
@@ -24707,7 +25395,7 @@
    },
    "links": {
     "a": {
-     "part": 713,
+     "part": 734,
      "output": "result"
     }
    }
@@ -24747,11 +25435,11 @@
    },
    "links": {
     "a": {
-     "part": 713,
+     "part": 734,
      "output": "result"
     },
     "b": {
-     "part": 710,
+     "part": 731,
      "output": "result"
     }
    }
@@ -24791,11 +25479,11 @@
    },
    "links": {
     "a": {
-     "part": 715,
+     "part": 736,
      "output": "result"
     },
     "b": {
-     "part": 711,
+     "part": 732,
      "output": "result"
     }
    }
@@ -24835,11 +25523,11 @@
    },
    "links": {
     "a": {
-     "part": 714,
+     "part": 735,
      "output": "is_true"
     },
     "b": {
-     "part": 709,
+     "part": 730,
      "output": "result"
     }
    }
@@ -24879,11 +25567,11 @@
    },
    "links": {
     "a": {
-     "part": 586,
+     "part": 607,
      "output": "result"
     },
     "b": {
-     "part": 703,
+     "part": 724,
      "output": "result"
     }
    }
@@ -24923,7 +25611,7 @@
    },
    "links": {
     "a": {
-     "part": 718,
+     "part": 739,
      "output": "result"
     }
    }
@@ -24963,7 +25651,7 @@
    },
    "links": {
     "a": {
-     "part": 719,
+     "part": 740,
      "output": "result"
     }
    }
@@ -25003,11 +25691,11 @@
    },
    "links": {
     "a": {
-     "part": 719,
+     "part": 740,
      "output": "result"
     },
     "b": {
-     "part": 710,
+     "part": 731,
      "output": "result"
     }
    }
@@ -25047,11 +25735,11 @@
    },
    "links": {
     "a": {
-     "part": 721,
+     "part": 742,
      "output": "result"
     },
     "b": {
-     "part": 711,
+     "part": 732,
      "output": "result"
     }
    }
@@ -25091,11 +25779,11 @@
    },
    "links": {
     "a": {
-     "part": 720,
+     "part": 741,
      "output": "is_true"
     },
     "b": {
-     "part": 709,
+     "part": 730,
      "output": "result"
     }
    }
@@ -25135,11 +25823,11 @@
    },
    "links": {
     "a": {
-     "part": 626,
+     "part": 647,
      "output": "result"
     },
     "b": {
-     "part": 602,
+     "part": 623,
      "output": "result"
     }
    }
@@ -25179,7 +25867,7 @@
    },
    "links": {
     "a": {
-     "part": 724,
+     "part": 745,
      "output": "result"
     }
    }
@@ -25219,11 +25907,11 @@
    },
    "links": {
     "a": {
-     "part": 638,
+     "part": 659,
      "output": "result"
     },
     "b": {
-     "part": 602,
+     "part": 623,
      "output": "result"
     }
    }
@@ -25263,7 +25951,7 @@
    },
    "links": {
     "a": {
-     "part": 726,
+     "part": 747,
      "output": "result"
     }
    }
@@ -25303,11 +25991,11 @@
    },
    "links": {
     "a": {
-     "part": 725,
+     "part": 746,
      "output": "result"
     },
     "b": {
-     "part": 727,
+     "part": 748,
      "output": "result"
     }
    }
@@ -25347,7 +26035,7 @@
    },
    "links": {
     "a": {
-     "part": 728,
+     "part": 749,
      "output": "result"
     }
    }
@@ -25387,7 +26075,7 @@
    },
    "links": {
     "a": {
-     "part": 729,
+     "part": 750,
      "output": "result"
     }
    }
@@ -25427,11 +26115,11 @@
    },
    "links": {
     "a": {
-     "part": 725,
+     "part": 746,
      "output": "result"
     },
     "b": {
-     "part": 727,
+     "part": 748,
      "output": "result"
     }
    }
@@ -25471,7 +26159,7 @@
    },
    "links": {
     "a": {
-     "part": 731,
+     "part": 752,
      "output": "result"
     }
    }
@@ -25511,7 +26199,7 @@
    },
    "links": {
     "a": {
-     "part": 732,
+     "part": 753,
      "output": "result"
     }
    }
@@ -25551,7 +26239,7 @@
    },
    "links": {
     "a": {
-     "part": 586,
+     "part": 607,
      "output": "result"
     }
    }
@@ -25591,7 +26279,7 @@
    },
    "links": {
     "a": {
-     "part": 586,
+     "part": 607,
      "output": "result"
     }
    }
@@ -25665,7 +26353,7 @@
    },
    "links": {
     "a": {
-     "part": 571,
+     "part": 592,
      "output": "distance"
     }
    }
@@ -25705,7 +26393,7 @@
    },
    "links": {
     "a": {
-     "part": 571,
+     "part": 592,
      "output": "distance"
     }
    }
@@ -25745,7 +26433,7 @@
    },
    "links": {
     "a": {
-     "part": 738,
+     "part": 759,
      "output": "is_true"
     }
    }
@@ -25785,17 +26473,17 @@
    },
    "links": {
     "a": {
-     "part": 737,
+     "part": 758,
      "output": "is_true"
     },
     "b": {
-     "part": 739,
+     "part": 760,
      "output": "result"
     }
    }
   },
   {
-   "type": "boolean_gate",
+   "type": "number_gate",
    "material": "plastic",
    "color": "#2a2c33",
    "pos": [
@@ -25824,17 +26512,13 @@
     1.0
    ],
    "settings": {
-    "operation": "OR",
-    "seconds": 1.0
+    "operation": "Absolute value",
+    "value": 0.0
    },
    "links": {
     "a": {
-     "part": 587,
-     "output": "is_true"
-    },
-    "b": {
-     "part": 740,
-     "output": "result"
+     "part": 508,
+     "output": "angle"
     }
    }
   },
@@ -25869,12 +26553,12 @@
    ],
    "settings": {
     "operation": "Compare",
-    "value": 160.0
+    "value": 87.0
    },
    "links": {
     "a": {
-     "part": 571,
-     "output": "distance"
+     "part": 762,
+     "output": "result"
     }
    }
   },
@@ -25909,17 +26593,17 @@
    ],
    "settings": {
     "operation": "Compare",
-    "value": 800.0
+    "value": 2.0
    },
    "links": {
     "a": {
-     "part": 571,
-     "output": "distance"
+     "part": 762,
+     "output": "result"
     }
    }
   },
   {
-   "type": "number_gate",
+   "type": "boolean_gate",
    "material": "plastic",
    "color": "#2a2c33",
    "pos": [
@@ -25948,12 +26632,896 @@
     1.0
    ],
    "settings": {
+    "operation": "NOT",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 764,
+     "output": "is_true"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    10.5,
+    0.25,
+    22.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "NOT",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 761,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    12.0,
+    0.25,
+    22.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "AND",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 766,
+     "output": "result"
+    },
+    "b": {
+     "part": 765,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    13.5,
+    0.25,
+    22.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Latch",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 767,
+     "output": "result"
+    },
+    "b": {
+     "part": 761,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    15.0,
+    0.25,
+    22.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "NOT",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 768,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    16.5,
+    0.25,
+    22.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "NOT",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 763,
+     "output": "is_true"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    18.0,
+    0.25,
+    22.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "AND",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 761,
+     "output": "result"
+    },
+    "b": {
+     "part": 770,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    19.5,
+    0.25,
+    22.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "AND",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 764,
+     "output": "is_true"
+    },
+    "b": {
+     "part": 769,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    21.0,
+    0.25,
+    22.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "AND",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 766,
+     "output": "result"
+    },
+    "b": {
+     "part": 772,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    22.5,
+    0.25,
+    22.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "OR",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 771,
+     "output": "result"
+    },
+    "b": {
+     "part": 773,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    24.0,
+    0.25,
+    22.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Absolute value",
+    "value": 0.0
+   },
+   "links": {
+    "a": {
+     "part": 520,
+     "output": "angle"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    4.5,
+    0.25,
+    24.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Compare",
+    "value": 90.0
+   },
+   "links": {
+    "a": {
+     "part": 775,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    6.0,
+    0.25,
+    24.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Compare",
+    "value": 0.05
+   },
+   "links": {
+    "a": {
+     "part": 511,
+     "output": "length"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    7.5,
+    0.25,
+    24.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "NOT",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 777,
+     "output": "is_true"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    9.0,
+    0.25,
+    24.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "AND",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 776,
+     "output": "is_true"
+    },
+    "b": {
+     "part": 778,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    10.5,
+    0.25,
+    24.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "AND",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 761,
+     "output": "result"
+    },
+    "b": {
+     "part": 779,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    12.0,
+    0.25,
+    24.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "OR",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 776,
+     "output": "is_true"
+    },
+    "b": {
+     "part": 768,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    13.5,
+    0.25,
+    24.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "AND",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 766,
+     "output": "result"
+    },
+    "b": {
+     "part": 781,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    15.0,
+    0.25,
+    24.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "OR",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 608,
+     "output": "is_true"
+    },
+    "b": {
+     "part": 761,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    16.5,
+    0.25,
+    24.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Compare",
+    "value": 160.0
+   },
+   "links": {
+    "a": {
+     "part": 592,
+     "output": "distance"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    18.0,
+    0.25,
+    24.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Compare",
+    "value": 800.0
+   },
+   "links": {
+    "a": {
+     "part": 592,
+     "output": "distance"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    19.5,
+    0.25,
+    24.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
     "operation": "Compare",
     "value": 30.0
    },
    "links": {
     "a": {
-     "part": 571,
+     "part": 592,
      "output": "distance"
     }
    }
@@ -25963,9 +27531,9 @@
    "material": "plastic",
    "color": "#2a2c33",
    "pos": [
-    10.5,
+    21.0,
     0.25,
-    22.5
+    24.0
    ],
    "size": [
     1.0,
@@ -26001,9 +27569,9 @@
    "material": "plastic",
    "color": "#2a2c33",
    "pos": [
-    12.0,
+    22.5,
     0.25,
-    22.5
+    24.0
    ],
    "size": [
     1.0,
@@ -26037,9 +27605,9 @@
    "material": "plastic",
    "color": "#2a2c33",
    "pos": [
-    13.5,
+    24.0,
     0.25,
-    22.5
+    24.0
    ],
    "size": [
     1.0,
@@ -26067,11 +27635,11 @@
    },
    "links": {
     "a": {
-     "part": 745,
+     "part": 787,
      "output": "pressed"
     },
     "b": {
-     "part": 746,
+     "part": 788,
      "output": "pressed"
     }
    }
@@ -26081,9 +27649,9 @@
    "material": "plastic",
    "color": "#2a2c33",
    "pos": [
-    15.0,
+    4.5,
     0.25,
-    22.5
+    25.5
    ],
    "size": [
     1.0,
@@ -26111,11 +27679,11 @@
    },
    "links": {
     "a": {
-     "part": 747,
+     "part": 789,
      "output": "result"
     },
     "b": {
-     "part": 742,
+     "part": 784,
      "output": "is_true"
     }
    }
@@ -26125,9 +27693,9 @@
    "material": "plastic",
    "color": "#2a2c33",
    "pos": [
-    16.5,
+    6.0,
     0.25,
-    22.5
+    25.5
    ],
    "size": [
     1.0,
@@ -26163,9 +27731,9 @@
    "material": "plastic",
    "color": "#2a2c33",
    "pos": [
-    18.0,
+    7.5,
     0.25,
-    22.5
+    25.5
    ],
    "size": [
     1.0,
@@ -26199,9 +27767,9 @@
    "material": "plastic",
    "color": "#2a2c33",
    "pos": [
-    19.5,
+    9.0,
     0.25,
-    22.5
+    25.5
    ],
    "size": [
     1.0,
@@ -26229,11 +27797,11 @@
    },
    "links": {
     "a": {
-     "part": 749,
+     "part": 791,
      "output": "pressed"
     },
     "b": {
-     "part": 750,
+     "part": 792,
      "output": "pressed"
     }
    }
@@ -26243,9 +27811,9 @@
    "material": "plastic",
    "color": "#2a2c33",
    "pos": [
-    21.0,
+    10.5,
     0.25,
-    22.5
+    25.5
    ],
    "size": [
     1.0,
@@ -26273,11 +27841,11 @@
    },
    "links": {
     "a": {
-     "part": 751,
+     "part": 793,
      "output": "result"
     },
     "b": {
-     "part": 743,
+     "part": 785,
      "output": "is_true"
     }
    }
@@ -26287,9 +27855,9 @@
    "material": "plastic",
    "color": "#2a2c33",
    "pos": [
-    22.5,
+    12.0,
     0.25,
-    22.5
+    25.5
    ],
    "size": [
     1.0,
@@ -26325,9 +27893,9 @@
    "material": "plastic",
    "color": "#2a2c33",
    "pos": [
-    24.0,
+    13.5,
     0.25,
-    22.5
+    25.5
    ],
    "size": [
     1.0,
@@ -26361,9 +27929,9 @@
    "material": "plastic",
    "color": "#2a2c33",
    "pos": [
-    4.5,
+    15.0,
     0.25,
-    24.0
+    25.5
    ],
    "size": [
     1.0,
@@ -26391,11 +27959,11 @@
    },
    "links": {
     "a": {
-     "part": 753,
+     "part": 795,
      "output": "pressed"
     },
     "b": {
-     "part": 754,
+     "part": 796,
      "output": "pressed"
     }
    }
@@ -26405,9 +27973,9 @@
    "material": "plastic",
    "color": "#2a2c33",
    "pos": [
-    6.0,
+    16.5,
     0.25,
-    24.0
+    25.5
    ],
    "size": [
     1.0,
@@ -26435,11 +28003,11 @@
    },
    "links": {
     "a": {
-     "part": 755,
+     "part": 797,
      "output": "result"
     },
     "b": {
-     "part": 742,
+     "part": 784,
      "output": "is_true"
     }
    }
@@ -26449,9 +28017,9 @@
    "material": "plastic",
    "color": "#2a2c33",
    "pos": [
-    7.5,
+    18.0,
     0.25,
-    24.0
+    25.5
    ],
    "size": [
     1.0,
@@ -26487,9 +28055,9 @@
    "material": "plastic",
    "color": "#2a2c33",
    "pos": [
-    9.0,
+    19.5,
     0.25,
-    24.0
+    25.5
    ],
    "size": [
     1.0,
@@ -26523,9 +28091,9 @@
    "material": "plastic",
    "color": "#2a2c33",
    "pos": [
-    10.5,
+    21.0,
     0.25,
-    24.0
+    25.5
    ],
    "size": [
     1.0,
@@ -26553,11 +28121,11 @@
    },
    "links": {
     "a": {
-     "part": 757,
+     "part": 799,
      "output": "pressed"
     },
     "b": {
-     "part": 758,
+     "part": 800,
      "output": "pressed"
     }
    }
@@ -26567,9 +28135,9 @@
    "material": "plastic",
    "color": "#2a2c33",
    "pos": [
-    12.0,
+    22.5,
     0.25,
-    24.0
+    25.5
    ],
    "size": [
     1.0,
@@ -26597,11 +28165,11 @@
    },
    "links": {
     "a": {
-     "part": 759,
+     "part": 801,
      "output": "result"
     },
     "b": {
-     "part": 742,
+     "part": 784,
      "output": "is_true"
     }
    }
@@ -26611,9 +28179,9 @@
    "material": "plastic",
    "color": "#2a2c33",
    "pos": [
-    13.5,
+    24.0,
     0.25,
-    24.0
+    25.5
    ],
    "size": [
     1.0,
@@ -26649,9 +28217,9 @@
    "material": "plastic",
    "color": "#2a2c33",
    "pos": [
-    15.0,
+    4.5,
     0.25,
-    24.0
+    27.0
    ],
    "size": [
     1.0,
@@ -26685,9 +28253,9 @@
    "material": "plastic",
    "color": "#2a2c33",
    "pos": [
-    16.5,
+    6.0,
     0.25,
-    24.0
+    27.0
    ],
    "size": [
     1.0,
@@ -26715,11 +28283,11 @@
    },
    "links": {
     "a": {
-     "part": 761,
+     "part": 803,
      "output": "pressed"
     },
     "b": {
-     "part": 762,
+     "part": 804,
      "output": "pressed"
     }
    }
@@ -26729,9 +28297,9 @@
    "material": "plastic",
    "color": "#2a2c33",
    "pos": [
-    18.0,
+    7.5,
     0.25,
-    24.0
+    27.0
    ],
    "size": [
     1.0,
@@ -26759,11 +28327,11 @@
    },
    "links": {
     "a": {
-     "part": 763,
+     "part": 805,
      "output": "result"
     },
     "b": {
-     "part": 742,
+     "part": 784,
      "output": "is_true"
     }
    }
@@ -26773,9 +28341,9 @@
    "material": "plastic",
    "color": "#2a2c33",
    "pos": [
-    19.5,
+    9.0,
     0.25,
-    24.0
+    27.0
    ],
    "size": [
     1.0,
@@ -26811,9 +28379,9 @@
    "material": "plastic",
    "color": "#2a2c33",
    "pos": [
-    21.0,
+    10.5,
     0.25,
-    24.0
+    27.0
    ],
    "size": [
     1.0,
@@ -26847,9 +28415,9 @@
    "material": "plastic",
    "color": "#2a2c33",
    "pos": [
-    22.5,
+    12.0,
     0.25,
-    24.0
+    27.0
    ],
    "size": [
     1.0,
@@ -26877,11 +28445,11 @@
    },
    "links": {
     "a": {
-     "part": 765,
+     "part": 807,
      "output": "pressed"
     },
     "b": {
-     "part": 766,
+     "part": 808,
      "output": "pressed"
     }
    }
@@ -26891,9 +28459,9 @@
    "material": "plastic",
    "color": "#2a2c33",
    "pos": [
-    24.0,
+    13.5,
     0.25,
-    24.0
+    27.0
    ],
    "size": [
     1.0,
@@ -26921,11 +28489,11 @@
    },
    "links": {
     "a": {
-     "part": 767,
+     "part": 809,
      "output": "result"
     },
     "b": {
-     "part": 742,
+     "part": 784,
      "output": "is_true"
     }
    }
@@ -26935,9 +28503,9 @@
    "material": "plastic",
    "color": "#2a2c33",
    "pos": [
-    4.5,
+    15.0,
     0.25,
-    25.5
+    27.0
    ],
    "size": [
     1.0,
@@ -26973,9 +28541,9 @@
    "material": "plastic",
    "color": "#2a2c33",
    "pos": [
-    6.0,
+    16.5,
     0.25,
-    25.5
+    27.0
    ],
    "size": [
     1.0,
@@ -27009,9 +28577,9 @@
    "material": "plastic",
    "color": "#2a2c33",
    "pos": [
-    7.5,
+    18.0,
     0.25,
-    25.5
+    27.0
    ],
    "size": [
     1.0,
@@ -27039,11 +28607,11 @@
    },
    "links": {
     "a": {
-     "part": 769,
+     "part": 811,
      "output": "pressed"
     },
     "b": {
-     "part": 770,
+     "part": 812,
      "output": "pressed"
     }
    }
@@ -27053,9 +28621,9 @@
    "material": "plastic",
    "color": "#2a2c33",
    "pos": [
-    9.0,
+    19.5,
     0.25,
-    25.5
+    27.0
    ],
    "size": [
     1.0,
@@ -27083,11 +28651,11 @@
    },
    "links": {
     "a": {
-     "part": 771,
+     "part": 813,
      "output": "result"
     },
     "b": {
-     "part": 742,
+     "part": 784,
      "output": "is_true"
     }
    }
@@ -27097,9 +28665,9 @@
    "material": "plastic",
    "color": "#2a2c33",
    "pos": [
-    10.5,
+    21.0,
     0.25,
-    25.5
+    27.0
    ],
    "size": [
     1.0,
@@ -27135,9 +28703,9 @@
    "material": "plastic",
    "color": "#2a2c33",
    "pos": [
-    12.0,
+    22.5,
     0.25,
-    25.5
+    27.0
    ],
    "size": [
     1.0,
@@ -27171,9 +28739,9 @@
    "material": "plastic",
    "color": "#2a2c33",
    "pos": [
-    13.5,
+    24.0,
     0.25,
-    25.5
+    27.0
    ],
    "size": [
     1.0,
@@ -27201,11 +28769,11 @@
    },
    "links": {
     "a": {
-     "part": 773,
+     "part": 815,
      "output": "pressed"
     },
     "b": {
-     "part": 774,
+     "part": 816,
      "output": "pressed"
     }
    }
@@ -27215,9 +28783,9 @@
    "material": "plastic",
    "color": "#2a2c33",
    "pos": [
-    15.0,
+    4.5,
     0.25,
-    25.5
+    28.5
    ],
    "size": [
     1.0,
@@ -27245,11 +28813,11 @@
    },
    "links": {
     "a": {
-     "part": 775,
+     "part": 817,
      "output": "result"
     },
     "b": {
-     "part": 742,
+     "part": 784,
      "output": "is_true"
     }
    }
@@ -27259,9 +28827,9 @@
    "material": "plastic",
    "color": "#2a2c33",
    "pos": [
-    16.5,
+    6.0,
     0.25,
-    25.5
+    28.5
    ],
    "size": [
     1.0,
@@ -27297,9 +28865,9 @@
    "material": "plastic",
    "color": "#2a2c33",
    "pos": [
-    18.0,
+    7.5,
     0.25,
-    25.5
+    28.5
    ],
    "size": [
     1.0,
@@ -27333,1829 +28901,9 @@
    "material": "plastic",
    "color": "#2a2c33",
    "pos": [
-    19.5,
-    0.25,
-    25.5
-   ],
-   "size": [
-    1.0,
-    0.5,
-    1.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "settings": {
-    "operation": "OR",
-    "seconds": 1.0
-   },
-   "links": {
-    "a": {
-     "part": 777,
-     "output": "pressed"
-    },
-    "b": {
-     "part": 778,
-     "output": "pressed"
-    }
-   }
-  },
-  {
-   "type": "boolean_gate",
-   "material": "plastic",
-   "color": "#2a2c33",
-   "pos": [
-    21.0,
-    0.25,
-    25.5
-   ],
-   "size": [
-    1.0,
-    0.5,
-    1.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "settings": {
-    "operation": "AND",
-    "seconds": 1.0
-   },
-   "links": {
-    "a": {
-     "part": 779,
-     "output": "result"
-    },
-    "b": {
-     "part": 742,
-     "output": "is_true"
-    }
-   }
-  },
-  {
-   "type": "gamepad_input",
-   "material": "plastic",
-   "color": "#2a2c33",
-   "pos": [
-    22.5,
-    0.25,
-    25.5
-   ],
-   "size": [
-    1.0,
-    0.5,
-    1.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "settings": {
-    "control": "D-pad right",
-    "mode": "Hold",
-    "curve": 1.0,
-    "deadzone": 0.12,
-    "scale": 1.0,
-    "output": "One control"
-   }
-  },
-  {
-   "type": "input_block",
-   "material": "plastic",
-   "color": "#2a2c33",
-   "pos": [
-    24.0,
-    0.25,
-    25.5
-   ],
-   "size": [
-    1.0,
-    0.5,
-    1.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "settings": {
-    "key": "0",
-    "mode": "Hold",
-    "output": "Boolean",
-    "second_key": ""
-   }
-  },
-  {
-   "type": "boolean_gate",
-   "material": "plastic",
-   "color": "#2a2c33",
-   "pos": [
-    4.5,
-    0.25,
-    27.0
-   ],
-   "size": [
-    1.0,
-    0.5,
-    1.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "settings": {
-    "operation": "OR",
-    "seconds": 1.0
-   },
-   "links": {
-    "a": {
-     "part": 781,
-     "output": "pressed"
-    },
-    "b": {
-     "part": 782,
-     "output": "pressed"
-    }
-   }
-  },
-  {
-   "type": "boolean_gate",
-   "material": "plastic",
-   "color": "#2a2c33",
-   "pos": [
-    6.0,
-    0.25,
-    27.0
-   ],
-   "size": [
-    1.0,
-    0.5,
-    1.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "settings": {
-    "operation": "AND",
-    "seconds": 1.0
-   },
-   "links": {
-    "a": {
-     "part": 783,
-     "output": "result"
-    },
-    "b": {
-     "part": 742,
-     "output": "is_true"
-    }
-   }
-  },
-  {
-   "type": "boolean_gate",
-   "material": "plastic",
-   "color": "#2a2c33",
-   "pos": [
-    7.5,
-    0.25,
-    27.0
-   ],
-   "size": [
-    1.0,
-    0.5,
-    1.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "settings": {
-    "operation": "OR",
-    "seconds": 1.0
-   },
-   "links": {
-    "a": {
-     "part": 748,
-     "output": "result"
-    },
-    "b": {
-     "part": 776,
-     "output": "result"
-    }
-   }
-  },
-  {
-   "type": "boolean_gate",
-   "material": "plastic",
-   "color": "#2a2c33",
-   "pos": [
-    9.0,
-    0.25,
-    27.0
-   ],
-   "size": [
-    1.0,
-    0.5,
-    1.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "settings": {
-    "operation": "OR",
-    "seconds": 1.0
-   },
-   "links": {
-    "a": {
-     "part": 748,
-     "output": "result"
-    },
-    "b": {
-     "part": 756,
-     "output": "result"
-    }
-   }
-  },
-  {
-   "type": "boolean_gate",
-   "material": "plastic",
-   "color": "#2a2c33",
-   "pos": [
-    10.5,
-    0.25,
-    27.0
-   ],
-   "size": [
-    1.0,
-    0.5,
-    1.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "settings": {
-    "operation": "OR",
-    "seconds": 1.0
-   },
-   "links": {
-    "a": {
-     "part": 748,
-     "output": "result"
-    },
-    "b": {
-     "part": 772,
-     "output": "result"
-    }
-   }
-  },
-  {
-   "type": "boolean_gate",
-   "material": "plastic",
-   "color": "#2a2c33",
-   "pos": [
-    12.0,
-    0.25,
-    27.0
-   ],
-   "size": [
-    1.0,
-    0.5,
-    1.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "settings": {
-    "operation": "OR",
-    "seconds": 1.0
-   },
-   "links": {
-    "a": {
-     "part": 785,
-     "output": "result"
-    },
-    "b": {
-     "part": 764,
-     "output": "result"
-    }
-   }
-  },
-  {
-   "type": "boolean_gate",
-   "material": "plastic",
-   "color": "#2a2c33",
-   "pos": [
-    13.5,
-    0.25,
-    27.0
-   ],
-   "size": [
-    1.0,
-    0.5,
-    1.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "settings": {
-    "operation": "OR",
-    "seconds": 1.0
-   },
-   "links": {
-    "a": {
-     "part": 788,
-     "output": "result"
-    },
-    "b": {
-     "part": 760,
-     "output": "result"
-    }
-   }
-  },
-  {
-   "type": "boolean_gate",
-   "material": "plastic",
-   "color": "#2a2c33",
-   "pos": [
-    15.0,
-    0.25,
-    27.0
-   ],
-   "size": [
-    1.0,
-    0.5,
-    1.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "settings": {
-    "operation": "OR",
-    "seconds": 1.0
-   },
-   "links": {
-    "a": {
-     "part": 785,
-     "output": "result"
-    },
-    "b": {
-     "part": 764,
-     "output": "result"
-    }
-   }
-  },
-  {
-   "type": "boolean_gate",
-   "material": "plastic",
-   "color": "#2a2c33",
-   "pos": [
-    16.5,
-    0.25,
-    27.0
-   ],
-   "size": [
-    1.0,
-    0.5,
-    1.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "settings": {
-    "operation": "OR",
-    "seconds": 1.0
-   },
-   "links": {
-    "a": {
-     "part": 785,
-     "output": "result"
-    },
-    "b": {
-     "part": 764,
-     "output": "result"
-    }
-   }
-  },
-  {
-   "type": "boolean_gate",
-   "material": "plastic",
-   "color": "#2a2c33",
-   "pos": [
-    18.0,
-    0.25,
-    27.0
-   ],
-   "size": [
-    1.0,
-    0.5,
-    1.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "settings": {
-    "operation": "OR",
-    "seconds": 1.0
-   },
-   "links": {
-    "a": {
-     "part": 791,
-     "output": "result"
-    },
-    "b": {
-     "part": 780,
-     "output": "result"
-    }
-   }
-  },
-  {
-   "type": "boolean_gate",
-   "material": "plastic",
-   "color": "#2a2c33",
-   "pos": [
-    19.5,
-    0.25,
-    27.0
-   ],
-   "size": [
-    1.0,
-    0.5,
-    1.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "settings": {
-    "operation": "OR",
-    "seconds": 1.0
-   },
-   "links": {
-    "a": {
-     "part": 785,
-     "output": "result"
-    },
-    "b": {
-     "part": 768,
-     "output": "result"
-    }
-   }
-  },
-  {
-   "type": "boolean_gate",
-   "material": "plastic",
-   "color": "#2a2c33",
-   "pos": [
-    21.0,
-    0.25,
-    27.0
-   ],
-   "size": [
-    1.0,
-    0.5,
-    1.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "settings": {
-    "operation": "OR",
-    "seconds": 1.0
-   },
-   "links": {
-    "a": {
-     "part": 793,
-     "output": "result"
-    },
-    "b": {
-     "part": 760,
-     "output": "result"
-    }
-   }
-  },
-  {
-   "type": "boolean_gate",
-   "material": "plastic",
-   "color": "#2a2c33",
-   "pos": [
-    22.5,
-    0.25,
-    27.0
-   ],
-   "size": [
-    1.0,
-    0.5,
-    1.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "settings": {
-    "operation": "OR",
-    "seconds": 1.0
-   },
-   "links": {
-    "a": {
-     "part": 785,
-     "output": "result"
-    },
-    "b": {
-     "part": 768,
-     "output": "result"
-    }
-   }
-  },
-  {
-   "type": "boolean_gate",
-   "material": "plastic",
-   "color": "#2a2c33",
-   "pos": [
-    24.0,
-    0.25,
-    27.0
-   ],
-   "size": [
-    1.0,
-    0.5,
-    1.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "settings": {
-    "operation": "OR",
-    "seconds": 1.0
-   },
-   "links": {
-    "a": {
-     "part": 785,
-     "output": "result"
-    },
-    "b": {
-     "part": 768,
-     "output": "result"
-    }
-   }
-  },
-  {
-   "type": "boolean_gate",
-   "material": "plastic",
-   "color": "#2a2c33",
-   "pos": [
-    4.5,
-    0.25,
-    28.5
-   ],
-   "size": [
-    1.0,
-    0.5,
-    1.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "settings": {
-    "operation": "OR",
-    "seconds": 1.0
-   },
-   "links": {
-    "a": {
-     "part": 796,
-     "output": "result"
-    },
-    "b": {
-     "part": 784,
-     "output": "result"
-    }
-   }
-  },
-  {
-   "type": "boolean_gate",
-   "material": "plastic",
-   "color": "#2a2c33",
-   "pos": [
-    6.0,
-    0.25,
-    28.5
-   ],
-   "size": [
-    1.0,
-    0.5,
-    1.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "settings": {
-    "operation": "OR",
-    "seconds": 1.0
-   },
-   "links": {
-    "a": {
-     "part": 786,
-     "output": "result"
-    },
-    "b": {
-     "part": 764,
-     "output": "result"
-    }
-   }
-  },
-  {
-   "type": "boolean_gate",
-   "material": "plastic",
-   "color": "#2a2c33",
-   "pos": [
-    7.5,
-    0.25,
-    28.5
-   ],
-   "size": [
-    1.0,
-    0.5,
-    1.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "settings": {
-    "operation": "OR",
-    "seconds": 1.0
-   },
-   "links": {
-    "a": {
-     "part": 798,
-     "output": "result"
-    },
-    "b": {
-     "part": 760,
-     "output": "result"
-    }
-   }
-  },
-  {
-   "type": "boolean_gate",
-   "material": "plastic",
-   "color": "#2a2c33",
-   "pos": [
     9.0,
     0.25,
     28.5
-   ],
-   "size": [
-    1.0,
-    0.5,
-    1.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "settings": {
-    "operation": "OR",
-    "seconds": 1.0
-   },
-   "links": {
-    "a": {
-     "part": 786,
-     "output": "result"
-    },
-    "b": {
-     "part": 764,
-     "output": "result"
-    }
-   }
-  },
-  {
-   "type": "boolean_gate",
-   "material": "plastic",
-   "color": "#2a2c33",
-   "pos": [
-    10.5,
-    0.25,
-    28.5
-   ],
-   "size": [
-    1.0,
-    0.5,
-    1.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "settings": {
-    "operation": "OR",
-    "seconds": 1.0
-   },
-   "links": {
-    "a": {
-     "part": 786,
-     "output": "result"
-    },
-    "b": {
-     "part": 764,
-     "output": "result"
-    }
-   }
-  },
-  {
-   "type": "boolean_gate",
-   "material": "plastic",
-   "color": "#2a2c33",
-   "pos": [
-    12.0,
-    0.25,
-    28.5
-   ],
-   "size": [
-    1.0,
-    0.5,
-    1.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "settings": {
-    "operation": "OR",
-    "seconds": 1.0
-   },
-   "links": {
-    "a": {
-     "part": 801,
-     "output": "result"
-    },
-    "b": {
-     "part": 780,
-     "output": "result"
-    }
-   }
-  },
-  {
-   "type": "boolean_gate",
-   "material": "plastic",
-   "color": "#2a2c33",
-   "pos": [
-    13.5,
-    0.25,
-    28.5
-   ],
-   "size": [
-    1.0,
-    0.5,
-    1.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "settings": {
-    "operation": "OR",
-    "seconds": 1.0
-   },
-   "links": {
-    "a": {
-     "part": 786,
-     "output": "result"
-    },
-    "b": {
-     "part": 768,
-     "output": "result"
-    }
-   }
-  },
-  {
-   "type": "boolean_gate",
-   "material": "plastic",
-   "color": "#2a2c33",
-   "pos": [
-    15.0,
-    0.25,
-    28.5
-   ],
-   "size": [
-    1.0,
-    0.5,
-    1.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "settings": {
-    "operation": "OR",
-    "seconds": 1.0
-   },
-   "links": {
-    "a": {
-     "part": 803,
-     "output": "result"
-    },
-    "b": {
-     "part": 760,
-     "output": "result"
-    }
-   }
-  },
-  {
-   "type": "boolean_gate",
-   "material": "plastic",
-   "color": "#2a2c33",
-   "pos": [
-    16.5,
-    0.25,
-    28.5
-   ],
-   "size": [
-    1.0,
-    0.5,
-    1.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "settings": {
-    "operation": "OR",
-    "seconds": 1.0
-   },
-   "links": {
-    "a": {
-     "part": 786,
-     "output": "result"
-    },
-    "b": {
-     "part": 768,
-     "output": "result"
-    }
-   }
-  },
-  {
-   "type": "boolean_gate",
-   "material": "plastic",
-   "color": "#2a2c33",
-   "pos": [
-    18.0,
-    0.25,
-    28.5
-   ],
-   "size": [
-    1.0,
-    0.5,
-    1.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "settings": {
-    "operation": "OR",
-    "seconds": 1.0
-   },
-   "links": {
-    "a": {
-     "part": 786,
-     "output": "result"
-    },
-    "b": {
-     "part": 768,
-     "output": "result"
-    }
-   }
-  },
-  {
-   "type": "boolean_gate",
-   "material": "plastic",
-   "color": "#2a2c33",
-   "pos": [
-    19.5,
-    0.25,
-    28.5
-   ],
-   "size": [
-    1.0,
-    0.5,
-    1.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "settings": {
-    "operation": "OR",
-    "seconds": 1.0
-   },
-   "links": {
-    "a": {
-     "part": 806,
-     "output": "result"
-    },
-    "b": {
-     "part": 784,
-     "output": "result"
-    }
-   }
-  },
-  {
-   "type": "boolean_gate",
-   "material": "plastic",
-   "color": "#2a2c33",
-   "pos": [
-    21.0,
-    0.25,
-    28.5
-   ],
-   "size": [
-    1.0,
-    0.5,
-    1.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "settings": {
-    "operation": "OR",
-    "seconds": 1.0
-   },
-   "links": {
-    "a": {
-     "part": 787,
-     "output": "result"
-    },
-    "b": {
-     "part": 764,
-     "output": "result"
-    }
-   }
-  },
-  {
-   "type": "boolean_gate",
-   "material": "plastic",
-   "color": "#2a2c33",
-   "pos": [
-    22.5,
-    0.25,
-    28.5
-   ],
-   "size": [
-    1.0,
-    0.5,
-    1.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "settings": {
-    "operation": "OR",
-    "seconds": 1.0
-   },
-   "links": {
-    "a": {
-     "part": 808,
-     "output": "result"
-    },
-    "b": {
-     "part": 760,
-     "output": "result"
-    }
-   }
-  },
-  {
-   "type": "boolean_gate",
-   "material": "plastic",
-   "color": "#2a2c33",
-   "pos": [
-    24.0,
-    0.25,
-    28.5
-   ],
-   "size": [
-    1.0,
-    0.5,
-    1.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "settings": {
-    "operation": "OR",
-    "seconds": 1.0
-   },
-   "links": {
-    "a": {
-     "part": 787,
-     "output": "result"
-    },
-    "b": {
-     "part": 764,
-     "output": "result"
-    }
-   }
-  },
-  {
-   "type": "boolean_gate",
-   "material": "plastic",
-   "color": "#2a2c33",
-   "pos": [
-    4.5,
-    0.25,
-    30.0
-   ],
-   "size": [
-    1.0,
-    0.5,
-    1.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "settings": {
-    "operation": "OR",
-    "seconds": 1.0
-   },
-   "links": {
-    "a": {
-     "part": 787,
-     "output": "result"
-    },
-    "b": {
-     "part": 764,
-     "output": "result"
-    }
-   }
-  },
-  {
-   "type": "boolean_gate",
-   "material": "plastic",
-   "color": "#2a2c33",
-   "pos": [
-    6.0,
-    0.25,
-    30.0
-   ],
-   "size": [
-    1.0,
-    0.5,
-    1.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "settings": {
-    "operation": "OR",
-    "seconds": 1.0
-   },
-   "links": {
-    "a": {
-     "part": 811,
-     "output": "result"
-    },
-    "b": {
-     "part": 780,
-     "output": "result"
-    }
-   }
-  },
-  {
-   "type": "boolean_gate",
-   "material": "plastic",
-   "color": "#2a2c33",
-   "pos": [
-    7.5,
-    0.25,
-    30.0
-   ],
-   "size": [
-    1.0,
-    0.5,
-    1.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "settings": {
-    "operation": "OR",
-    "seconds": 1.0
-   },
-   "links": {
-    "a": {
-     "part": 787,
-     "output": "result"
-    },
-    "b": {
-     "part": 768,
-     "output": "result"
-    }
-   }
-  },
-  {
-   "type": "boolean_gate",
-   "material": "plastic",
-   "color": "#2a2c33",
-   "pos": [
-    9.0,
-    0.25,
-    30.0
-   ],
-   "size": [
-    1.0,
-    0.5,
-    1.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "settings": {
-    "operation": "OR",
-    "seconds": 1.0
-   },
-   "links": {
-    "a": {
-     "part": 813,
-     "output": "result"
-    },
-    "b": {
-     "part": 760,
-     "output": "result"
-    }
-   }
-  },
-  {
-   "type": "boolean_gate",
-   "material": "plastic",
-   "color": "#2a2c33",
-   "pos": [
-    10.5,
-    0.25,
-    30.0
-   ],
-   "size": [
-    1.0,
-    0.5,
-    1.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "settings": {
-    "operation": "OR",
-    "seconds": 1.0
-   },
-   "links": {
-    "a": {
-     "part": 787,
-     "output": "result"
-    },
-    "b": {
-     "part": 768,
-     "output": "result"
-    }
-   }
-  },
-  {
-   "type": "boolean_gate",
-   "material": "plastic",
-   "color": "#2a2c33",
-   "pos": [
-    12.0,
-    0.25,
-    30.0
-   ],
-   "size": [
-    1.0,
-    0.5,
-    1.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "settings": {
-    "operation": "OR",
-    "seconds": 1.0
-   },
-   "links": {
-    "a": {
-     "part": 787,
-     "output": "result"
-    },
-    "b": {
-     "part": 768,
-     "output": "result"
-    }
-   }
-  },
-  {
-   "type": "boolean_gate",
-   "material": "plastic",
-   "color": "#2a2c33",
-   "pos": [
-    13.5,
-    0.25,
-    30.0
-   ],
-   "size": [
-    1.0,
-    0.5,
-    1.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "settings": {
-    "operation": "OR",
-    "seconds": 1.0
-   },
-   "links": {
-    "a": {
-     "part": 816,
-     "output": "result"
-    },
-    "b": {
-     "part": 784,
-     "output": "result"
-    }
-   }
-  },
-  {
-   "type": "boolean_gate",
-   "material": "plastic",
-   "color": "#2a2c33",
-   "pos": [
-    15.0,
-    0.25,
-    30.0
-   ],
-   "size": [
-    1.0,
-    0.5,
-    1.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "settings": {
-    "operation": "OR",
-    "seconds": 1.0
-   },
-   "links": {
-    "a": {
-     "part": 787,
-     "output": "result"
-    },
-    "b": {
-     "part": 760,
-     "output": "result"
-    }
-   }
-  },
-  {
-   "type": "gamepad_input",
-   "material": "plastic",
-   "color": "#2a2c33",
-   "pos": [
-    16.5,
-    0.25,
-    30.0
-   ],
-   "size": [
-    1.0,
-    0.5,
-    1.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "settings": {
-    "control": "LT / L2 trigger",
-    "mode": "Hold",
-    "curve": 1.0,
-    "deadzone": 0.12,
-    "scale": 1.0,
-    "output": "One control"
-   }
-  },
-  {
-   "type": "input_block",
-   "material": "plastic",
-   "color": "#2a2c33",
-   "pos": [
-    18.0,
-    0.25,
-    30.0
-   ],
-   "size": [
-    1.0,
-    0.5,
-    1.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "settings": {
-    "key": "R",
-    "mode": "Hold",
-    "output": "Boolean",
-    "second_key": ""
-   }
-  },
-  {
-   "type": "boolean_gate",
-   "material": "plastic",
-   "color": "#2a2c33",
-   "pos": [
-    19.5,
-    0.25,
-    30.0
    ],
    "size": [
     1.0,
@@ -29197,9 +28945,9 @@
    "material": "plastic",
    "color": "#2a2c33",
    "pos": [
-    21.0,
+    10.5,
     0.25,
-    30.0
+    28.5
    ],
    "size": [
     1.0,
@@ -29231,7 +28979,1827 @@
      "output": "result"
     },
     "b": {
-     "part": 744,
+     "part": 784,
+     "output": "is_true"
+    }
+   }
+  },
+  {
+   "type": "gamepad_input",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    12.0,
+    0.25,
+    28.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "control": "D-pad right",
+    "mode": "Hold",
+    "curve": 1.0,
+    "deadzone": 0.12,
+    "scale": 1.0,
+    "output": "One control"
+   }
+  },
+  {
+   "type": "input_block",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    13.5,
+    0.25,
+    28.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "key": "0",
+    "mode": "Hold",
+    "output": "Boolean",
+    "second_key": ""
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    15.0,
+    0.25,
+    28.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "OR",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 823,
+     "output": "pressed"
+    },
+    "b": {
+     "part": 824,
+     "output": "pressed"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    16.5,
+    0.25,
+    28.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "AND",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 825,
+     "output": "result"
+    },
+    "b": {
+     "part": 784,
+     "output": "is_true"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    18.0,
+    0.25,
+    28.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "OR",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 790,
+     "output": "result"
+    },
+    "b": {
+     "part": 818,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    19.5,
+    0.25,
+    28.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "OR",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 790,
+     "output": "result"
+    },
+    "b": {
+     "part": 798,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    21.0,
+    0.25,
+    28.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "OR",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 790,
+     "output": "result"
+    },
+    "b": {
+     "part": 814,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    22.5,
+    0.25,
+    28.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "OR",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 827,
+     "output": "result"
+    },
+    "b": {
+     "part": 806,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    24.0,
+    0.25,
+    28.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "OR",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 830,
+     "output": "result"
+    },
+    "b": {
+     "part": 802,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    4.5,
+    0.25,
+    30.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "OR",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 827,
+     "output": "result"
+    },
+    "b": {
+     "part": 806,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    6.0,
+    0.25,
+    30.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "OR",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 827,
+     "output": "result"
+    },
+    "b": {
+     "part": 806,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    7.5,
+    0.25,
+    30.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "OR",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 833,
+     "output": "result"
+    },
+    "b": {
+     "part": 822,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    9.0,
+    0.25,
+    30.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "OR",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 827,
+     "output": "result"
+    },
+    "b": {
+     "part": 810,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    10.5,
+    0.25,
+    30.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "OR",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 835,
+     "output": "result"
+    },
+    "b": {
+     "part": 802,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    12.0,
+    0.25,
+    30.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "OR",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 827,
+     "output": "result"
+    },
+    "b": {
+     "part": 810,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    13.5,
+    0.25,
+    30.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "OR",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 827,
+     "output": "result"
+    },
+    "b": {
+     "part": 810,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    15.0,
+    0.25,
+    30.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "OR",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 838,
+     "output": "result"
+    },
+    "b": {
+     "part": 826,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    16.5,
+    0.25,
+    30.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "OR",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 828,
+     "output": "result"
+    },
+    "b": {
+     "part": 806,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    18.0,
+    0.25,
+    30.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "OR",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 840,
+     "output": "result"
+    },
+    "b": {
+     "part": 802,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    19.5,
+    0.25,
+    30.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "OR",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 828,
+     "output": "result"
+    },
+    "b": {
+     "part": 806,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    21.0,
+    0.25,
+    30.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "OR",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 828,
+     "output": "result"
+    },
+    "b": {
+     "part": 806,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    22.5,
+    0.25,
+    30.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "OR",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 843,
+     "output": "result"
+    },
+    "b": {
+     "part": 822,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    24.0,
+    0.25,
+    30.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "OR",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 828,
+     "output": "result"
+    },
+    "b": {
+     "part": 810,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    4.5,
+    0.25,
+    31.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "OR",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 845,
+     "output": "result"
+    },
+    "b": {
+     "part": 802,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    6.0,
+    0.25,
+    31.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "OR",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 828,
+     "output": "result"
+    },
+    "b": {
+     "part": 810,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    7.5,
+    0.25,
+    31.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "OR",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 828,
+     "output": "result"
+    },
+    "b": {
+     "part": 810,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    9.0,
+    0.25,
+    31.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "OR",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 848,
+     "output": "result"
+    },
+    "b": {
+     "part": 826,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    10.5,
+    0.25,
+    31.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "OR",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 829,
+     "output": "result"
+    },
+    "b": {
+     "part": 806,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    12.0,
+    0.25,
+    31.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "OR",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 850,
+     "output": "result"
+    },
+    "b": {
+     "part": 802,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    13.5,
+    0.25,
+    31.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "OR",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 829,
+     "output": "result"
+    },
+    "b": {
+     "part": 806,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    15.0,
+    0.25,
+    31.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "OR",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 829,
+     "output": "result"
+    },
+    "b": {
+     "part": 806,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    16.5,
+    0.25,
+    31.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "OR",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 853,
+     "output": "result"
+    },
+    "b": {
+     "part": 822,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    18.0,
+    0.25,
+    31.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "OR",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 829,
+     "output": "result"
+    },
+    "b": {
+     "part": 810,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    19.5,
+    0.25,
+    31.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "OR",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 855,
+     "output": "result"
+    },
+    "b": {
+     "part": 802,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    21.0,
+    0.25,
+    31.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "OR",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 829,
+     "output": "result"
+    },
+    "b": {
+     "part": 810,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    22.5,
+    0.25,
+    31.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "OR",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 829,
+     "output": "result"
+    },
+    "b": {
+     "part": 810,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    24.0,
+    0.25,
+    31.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "OR",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 858,
+     "output": "result"
+    },
+    "b": {
+     "part": 826,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    4.5,
+    0.25,
+    33.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "OR",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 829,
+     "output": "result"
+    },
+    "b": {
+     "part": 802,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "gamepad_input",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    6.0,
+    0.25,
+    33.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "control": "LT / L2 trigger",
+    "mode": "Hold",
+    "curve": 1.0,
+    "deadzone": 0.12,
+    "scale": 1.0,
+    "output": "One control"
+   }
+  },
+  {
+   "type": "input_block",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    7.5,
+    0.25,
+    33.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "key": "R",
+    "mode": "Hold",
+    "output": "Boolean",
+    "second_key": ""
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    9.0,
+    0.25,
+    33.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "OR",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 861,
+     "output": "pressed"
+    },
+    "b": {
+     "part": 862,
+     "output": "pressed"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    10.5,
+    0.25,
+    33.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "AND",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 863,
+     "output": "result"
+    },
+    "b": {
+     "part": 786,
      "output": "is_true"
     }
    }

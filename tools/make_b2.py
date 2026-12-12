@@ -16,6 +16,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
 from build_kit import Build, X0, side_box, holes_cut, IDENT  # noqa: E402
+import build_kit  # noqa: E402
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else "/tmp/b2.json"
 THRUST = float(os.environ.get("B2_THRUST", "250000"))   # each of four engines
@@ -95,12 +96,24 @@ GEAR_Z = float(os.environ.get("B2_GEAR_Z", "122.0"))
 GEAR_DX = 33.25
 NOSE_GEAR_Z = 163.0
 
-# Cockpit hump over the nose.
+# The nose gear folds aft into a well under the cockpit, so the cockpit's
+# floor is raised over it: the hinge low in the nose wing, the folded wheels
+# between it and the well's roof.
+NOSE_BOT = 9.0           # the wing ahead of the bay box is thinner: the nose is light
+NG_W = 3.2               # the nose well's half width: room for the open doors beside the wheels
+NG_HINGE_Y = 11.65
+NG_ROOF = 13.3           # the well's roof; the cockpit floor on it is 0.25 thick
+NW_D, NW_W, NW_DX = 3.0, 1.0, 1.5
+CP_FLOOR = NG_ROOF + 0.25
+NOSE_WELL = (X0 - NG_W, X0 + NG_W, round(NOSE_GEAR_Z - (NG_HINGE_Y - NW_D / 2) - NW_D / 2 - 0.4, 2),
+             round(NOSE_GEAR_Z + 1.0 / 2 + 0.1, 2))
+
+# Cockpit hump over the nose, tall enough for the raised floor.
 CP_DX = 6.0
 CP_Z0, CP_Z1 = 146.0, 168.0
-HATCH = (X0 - 2.5, X0 + 2.5, 154.5, 158.0)
+CP_TOP = 22.0
+HATCH = (X0 - 2.5, X0 + 2.5, 146.0, 150.0)    # behind the seat, clear of the nose well
 BIG_END = ROWS[1] + 12.5     # the big bay's front wall
-NOSE_WELL = (X0 - 2.25, X0 + 2.25, 161.0, 165.0)
 
 # ---------------------------------------------------------------------------
 # Logic parts: weightless and hidden once spawned, in rows on the floor in a
@@ -189,7 +202,6 @@ def le(dx):
 # inboard and 0.25 m outboard, cut round the bay box, the wells and the
 # hatch. It is what lifts the plane (the bay ceilings lift too).
 NOSE_RECT = (X0 - CP_DX, X0 + CP_DX, BOX_Z1, 168.0)
-NOSE_BOT = 9.0           # the wing ahead of the bay box is thinner: the nose is light
 for (x0, x1, z0, z1) in holes_cut(NOSE_RECT, [HATCH, NOSE_WELL]):
     b.box((x0, x1, NOSE_BOT, SLAB, z0, z1), SKIN, ptype="aero_panel")
 WELLS = {}
@@ -446,28 +458,37 @@ def gear_leg(cx, cz, wheel_d, wheel_w, wheel_dx, steer=False, plates=(3.7, 3.7),
 
 for s in SIDES:
     gear_leg(X0 + s * GEAR_DX, GEAR_Z, 4.0, 1.5, 1.75, lift=MAIN_LIFT, travel=7.0)
-_, NOSE_STEER = gear_leg(X0, NOSE_GEAR_Z, 3.0, 1.0, 1.5, steer=True, barrel_y=HUMP_TOP - 2.0)
+# The nose leg swings aft on a hinge servo into its well under the cockpit
+# floor, behind two doors.
+NOSE_GEAR = build_kit.nose_gear(
+    b, x0=X0, z_hinge=NOSE_GEAR_Z, y_hinge=NG_HINGE_Y, wheel_d=NW_D, wheel_w=NW_W, wheel_dx=NW_DX, belly=NOSE_BOT,
+    roof=NG_ROOF, well_w=NG_W, fold=1, hinge_size=1.0, steer_size=1.8, skin=SLAB - NOSE_BOT, material="steel",
+    leg_color=METAL, servo_color=METAL, door_color=SKIN, steer_torque=1000000.0, well_material="balsa")
+assert abs(NOSE_GEAR["well"][2] - NOSE_WELL[2]) < 0.02 and abs(NOSE_GEAR["well"][3] - NOSE_WELL[3]) < 0.02, \
+    (NOSE_GEAR["well"], NOSE_WELL)
+NOSE_STEER = NOSE_GEAR["steer"]
 
 # ---------------------------------------------------------------------------
 # Cockpit hump over the nose: hollow, glazed at the front, the seat behind
 # the hatch the ladder comes up through.
 cx0, cx1 = X0 - CP_DX, X0 + CP_DX
 for s in SIDES:
-    b.box(side_box(s, CP_DX - 0.5, CP_DX, SLAB, HUMP_TOP, CP_Z0, 164.0), SKIN)
-b.box((cx0, cx1, HUMP_TOP - 0.5, HUMP_TOP, CP_Z0, 164.0), SKIN, ptype="aero_panel")
-b.box((cx0 + 0.5, cx1 - 0.5, BOX_TOP, HUMP_TOP - 0.5, CP_Z0, CP_Z0 + 0.5), SKIN)   # back wall, over the bay box
-b.wedge((cx0, cx1, 14.0, HUMP_TOP, 164.0, CP_Z1), (0, 0, -1), (0, -1, 0), GLASS)
+    b.box(side_box(s, CP_DX - 0.5, CP_DX, SLAB, CP_TOP, CP_Z0, 164.0), SKIN)
+b.box((cx0, cx1, CP_TOP - 0.5, CP_TOP, CP_Z0, 164.0), SKIN, ptype="aero_panel")
+b.box((cx0 + 0.5, cx1 - 0.5, BOX_TOP, CP_TOP - 0.5, CP_Z0, CP_Z0 + 0.5), SKIN)   # back wall, over the bay box
+b.wedge((cx0, cx1, 14.0, CP_TOP, 164.0, CP_Z1), (0, 0, -1), (0, -1, 0), GLASS)
 b.box((cx0, cx1, SLAB, 14.0, CP_Z1 - 0.5, CP_Z1), SKIN)                             # under the windscreen
-SEAT = b.add("seat", (X0 - 1.5, X0 + 1.5, SLAB, SLAB + 3.0, 150.5, 153.5), ([-1, 0, 0], [0, 1, 0], [0, 0, -1]),
+SEAT = b.add("seat", (X0 - 1.5, X0 + 1.5, CP_FLOOR, CP_FLOOR + 3.0, 150.5, 153.5), ([-1, 0, 0], [0, 1, 0], [0, 0, -1]),
              METAL, settings={})
-b.box((X0 - 3.0, X0 + 3.0, SLAB, SLAB + 3.0, 158.0, 159.0), DARK)    # instrument panel
+b.box((X0 - 3.0, X0 + 3.0, CP_FLOOR, CP_FLOOR + 3.0, 158.0, 159.0), DARK)    # instrument panel
 # The first-person view: just inside the windscreen, at a seated pilot's eye
 # height, looking ahead. (Inside the glass, it sees out through it.)
-CAMERA = b.add("camera", (X0 - 0.25, X0 + 0.25, 16.0, 16.5, 164.25, 164.75), ([-1, 0, 0], [0, 1, 0], [0, 0, -1]),
+CAMERA = b.add("camera", (X0 - 0.25, X0 + 0.25, CP_FLOOR + 5.5, CP_FLOOR + 6.0, 164.25, 164.75), ([-1, 0, 0], [0, 1, 0], [0, 0, -1]),
                DARK, material="plastic", settings={"fov": 80.0})
 b.link(CAMERA, "seat", SEAT, "occupied")
 # Ladder: up through the hatch from the ground, folded away in flight.
-LADDER = b.add("ladder", (X0 - 2.0, X0 + 2.0, 1.0, SLAB + 0.5, HATCH[2], HATCH[2] + 0.25), IDENT, METAL)
+# It stands against the bay box's front wall, up to the raised cockpit floor.
+LADDER = b.add("ladder", (X0 - 2.0, X0 + 2.0, 2.0, 14.0, HATCH[2], HATCH[2] + 0.25), IDENT, METAL)
 
 # ---------------------------------------------------------------------------
 # Missiles: two under each wing on reload gates, flying straight ahead.
@@ -518,7 +539,7 @@ SPEED = b.add("speed_sensor", (X0 - 4.5, X0 - 3.5, SLAB, SLAB + 1.0, 155.0, 156.
               ([-1, 0, 0], [0, 1, 0], [0, 0, -1]), DARK)
 DIST = b.add("distance_sensor", side_box(1, 70.0, 71.0, OUT_BOT - 0.5, OUT_BOT, 110.0, 111.0),
              ([1, 0, 0], [0, 0, -1], [0, 1, 0]), DARK, settings={"range": 3000.0})
-BEACON = b.add("light_panel", (X0 - 0.5, X0 + 0.5, HUMP_TOP, HUMP_TOP + 0.125, 152.0, 153.0), IDENT, "#ff1010",
+BEACON = b.add("light_panel", (X0 - 0.5, X0 + 0.5, CP_TOP, CP_TOP + 0.125, 152.0, 153.0), IDENT, "#ff1010",
                settings={"color": "#ff1010", "brightness": 3.0})
 
 # ---------------------------------------------------------------------------
@@ -743,6 +764,7 @@ coming_down = bgate("NOT", T(low_limit))
 gear_up = bgate("Latch", T(high), (coming_down, "result"))
 for p in GEAR_PISTONS:
     b.link(p, "extend", gear_up, "result")
+NOSE_GATES = build_kit.nose_gear_logic(b, logic, NOSE_GEAR, (gear_up, "result"))
 # The ladder folds away while the engines run or the gear is up.
 ladder_away = bgate("OR", T(engines_on), (gear_up, "result"))
 b.link(LADDER, "stowed", ladder_away, "result")
@@ -815,6 +837,12 @@ for (s_, name, half), idx in SURFACES.items():
     names["%s_%s_%s" % (name, "L" if s_ > 0 else "R", half)] = idx
 for i, p_ in enumerate(GEAR_PISTONS):
     names["gear_%d" % i] = p_
+for k_ in ("hinge", "brake", "pin"):
+    names["nose_" + k_] = NOSE_GEAR[k_]
+for i, d_ in enumerate(NOSE_GEAR["doors"]):
+    names["nose_door_%d" % i] = d_
+for k_, g_ in NOSE_GATES.items():
+    names["g_ng_" + k_] = g_
 for i, t_ in enumerate(THRUSTERS[1] + THRUSTERS[-1]):
     names["thrust_%d" % i] = t_
 for i, v_ in enumerate(VECTOR_SERVOS[1] + VECTOR_SERVOS[-1]):
