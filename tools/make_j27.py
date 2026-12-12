@@ -24,6 +24,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
+import build_kit  # noqa: E402
 from build_kit import Build, X0, side_box, holes_cut, IDENT, cross  # noqa: E402
 
 ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
@@ -271,11 +272,20 @@ def quarter(box, out1, out2, color, **kw):
 # behind the nose out to the engine inlets.
 along("cone", (X0 - FR, X0 + FR, FY - FR, FY + FR, NOSE_BASE, NOSE), FWD, BODY)
 half("half_cylinder", (X0 - FR, X0 + FR, FY, FY + FR, FWD_Z0, NOSE_BASE), FWD, UP, BODY)
-NOSE_WELL = (137.0, 143.0)
+# The nose leg folds back into its well (build_kit.nose_gear): the hinge at
+# NOSE_Z, the folded wheels back by the leg's length. The well's sides are the
+# fuselage's lower quarters; its middle is open, behind the doors.
+NOSE_Z = 140.15
+NG_W = 2.0                 # the well's half width
+NG_HINGE_Y = 13.0          # the hinge, with the folded wheels clear of the doors
+NG_ROOF = 14.5             # the well's roof, under the cockpit
+NW_D, NW_W, NW_DX = 2.5, 0.8, 1.15        # nose wheels: diameter, width, centre out from the middle
+NG_HS = 1.0                # the hinge servo
+NOSE_WELL = (NOSE_Z - (NG_HINGE_Y - NW_D / 2) - NW_D / 2 - 0.4, NOSE_Z + NG_HS / 2 + 0.1)
 for (z0, z1) in [(FWD_Z0, NOSE_WELL[0]), (NOSE_WELL[1], NOSE_BASE)]:
     half("half_cylinder", (X0 - FR, X0 + FR, FY - FR, FY, z0, z1), FWD, DOWN, BODY)
 for s in SIDES:
-    quarter(side_box(s, 2.0, FR, FY - FR, FY, NOSE_WELL[0], NOSE_WELL[1]), (s, 0, 0), DOWN, BODY)
+    quarter(side_box(s, NG_W, FR, FY - FR, FY, NOSE_WELL[0], NOSE_WELL[1]), (s, 0, 0), DOWN, BODY)
 CHINE_TIP = 176.0
 for s in SIDES:
     flat_tri(side_box(s, FR - 0.5, NAC_IN, FY - 0.3, FY + 0.3, FWD_Z0, CHINE_TIP), (s, 0, 0), FWD, BODY)
@@ -285,7 +295,10 @@ for s in SIDES:
 # Fairings from the round fuselage out to the body between the engines.
 for s in SIDES:
     wedge(side_box(s, FR, NAC_IN, BELLY, TOPY, FWD_Z0, FWD_Z0 + 12.0), AFT, (-s, 0, 0), BODY)
-wedge((X0 - FR, X0 + FR, BELLY, FY - FR, FWD_Z0, FWD_Z0 + 12.0), AFT, UP, BODY)
+# Either side of the nose wheel well, which runs back over it.
+for s in SIDES:
+    wedge(side_box(s, NG_W, FR, BELLY, FY - FR, FWD_Z0, FWD_Z0 + 12.0), AFT, UP, BODY)
+
 
 # The canopy: a gold-tinted bubble, the frame across it, and a fairing behind
 # running back into the spine.
@@ -545,33 +558,18 @@ for s in SIDES:
                    settings={"color": "#ff2222" if s > 0 else "#22ff44", "brightness": 2.0})
 
 # ---------------------------------------------------------------------------
-# Landing gear. The nose leg slides up into its well on a piston; the main
-# legs swing forward into theirs on servos, each wheel turning into a slot
-# beside the missile bay. The nose leg's barrel is at the top of its well, so
-# the steering fork comes up to just under it.
+# Landing gear. The nose leg swings back into its well on a hinge servo
+# (build_kit.nose_gear); the main legs swing forward into theirs on servos,
+# each wheel turning into a slot beside the missile bay.
 GEAR_PISTONS, MAIN_SERVOS = [], []
-NOSE_Z = (NOSE_WELL[0] + NOSE_WELL[1]) / 2
 NB = FY - FR             # the belly under the nose
-BARREL = FY - 1.5        # the barrel's bottom (the rod end), under the fuselage's upper half
-NOSE_TRAVEL = BARREL - 2.3   # the steering servo's top up to just under the barrel
-nose_piston = part("piston", (X0 - 0.6, X0 + 0.6, BARREL, FY, NOSE_Z - 0.6, NOSE_Z + 0.6),
-                   ([1, 0, 0], [0, -1, 0], [0, 0, -1]), GREY, material="steel",
-                   settings={"current_length": NOSE_TRAVEL, "target_length": 0.0, "max_length": NOSE_TRAVEL,
-                             "speed": 1.4, "easing": 2.0, "max_force": 2000000.0,
-                             "when_idle": "Return to starting length"})
-GEAR_PISTONS.append(nose_piston)
-NW_D, NW_W, NW_DX = 2.5, 0.8, 1.15        # the tyres clear of the barrel and the steering servo
-NOSE_STEER = part("servo", (X0 - 0.6, X0 + 0.6, 1.9, 3.1, NOSE_Z - 0.6, NOSE_Z + 0.6),
-                  ([1, 0, 0], [0, -1, 0], [0, 0, -1]), GREY, material="steel",
-                  settings={"default_angle": 0.0, "positive_angle": 35.0, "negative_angle": -35.0,
-                            "speed": 60.0, "easing": 400.0, "max_torque": 300000.0,
-                            "when_idle": "Return to default angle"})
-box_((X0 - 0.4, X0 + 0.4, 3.1, BARREL, NOSE_Z - 0.4, NOSE_Z + 0.4), METAL, material="steel")
-box_((X0 - NW_DX + NW_W / 2, X0 + NW_DX - NW_W / 2, NW_D / 2 - 0.6, 1.9, NOSE_Z - 0.5, NOSE_Z + 0.5), METAL,
-     material="steel")
-for o in (-NW_DX, NW_DX):
-    part("wheel", (X0 + o - NW_W / 2, X0 + o + NW_W / 2, 0.0, NW_D, NOSE_Z - NW_D / 2, NOSE_Z + NW_D / 2),
-         IDENT, "#151515", material="aluminum", settings={"free_spinning": True, "friction": 20.0})
+NOSE_GEAR = build_kit.nose_gear(
+    b, x0=X0, z_hinge=NOSE_Z, y_hinge=NG_HINGE_Y, wheel_d=NW_D, wheel_w=NW_W, wheel_dx=NW_DX, belly=NB,
+    roof=NG_ROOF, well_w=NG_W, fold=1, hinge_size=NG_HS, steer_size=1.2, skin=SKIN, material="steel",
+    leg_color=METAL, servo_color=GREY, door_color=BODY, steer_torque=300000.0, well_material=MAT)
+assert abs(NOSE_GEAR["well"][2] - NOSE_WELL[0]) < 0.02 and abs(NOSE_GEAR["well"][3] - NOSE_WELL[1]) < 0.02, \
+    (NOSE_GEAR["well"], NOSE_WELL)
+NOSE_STEER = NOSE_GEAR["steer"]
 
 for s in SIDES:
     sx0, sx1 = BAY_DX[1] + 0.5, BAY_DX[1] + 2.1          # servo, out from the centreline
@@ -1105,6 +1103,7 @@ b.link(gear_up, "a", raise_gear, "result")
 b.link(gear_up, "b", lower_gear, "result")
 for p in GEAR_PISTONS:
     b.link(p, "extend", gear_up, "result")
+NOSE_GATES = build_kit.nose_gear_logic(b, logic, NOSE_GEAR, (gear_up, "result"))
 for sv in MAIN_SERVOS:
     b.link(sv, "go_positive", gear_up, "result")
 
@@ -1254,6 +1253,12 @@ for (s_, i, half_), idx in SURFACES.items():
     names["flap%d_%s_%s" % (i, "L" if s_ > 0 else "R", half_)] = idx
 for i, p_ in enumerate(GEAR_PISTONS):
     names["gear_%d" % i] = p_
+for k_ in ("hinge", "brake", "pin"):
+    names["nose_" + k_] = NOSE_GEAR[k_]
+for i, d_ in enumerate(NOSE_GEAR["doors"]):
+    names["nose_door_%d" % i] = d_
+for k_, g_ in NOSE_GATES.items():
+    names["g_ng_" + k_] = g_
 for i, d_ in enumerate(DOOR_SERVOS):
     names["door_%d" % i] = d_
 names["radar"] = RADAR
