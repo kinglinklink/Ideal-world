@@ -51,6 +51,7 @@ const DEFAULTS := {
 	"player_damage": true,
 	"random_disasters": true,
 	"traffic": true,
+	"high_traffic": false,
 	"blimps": true,
 	"ground_targets": true,
 	"enemy_jets": true,
@@ -118,6 +119,7 @@ static func apply(values: Dictionary, forest: Node) -> void:
 	Player.damage_enabled = bool(values["player_damage"])
 	Disasters.random_events = bool(values["random_disasters"])
 	Traffic.enabled = bool(values["traffic"])
+	Traffic.busy = bool(values["high_traffic"])
 	Blimps.enabled = bool(values["blimps"])
 	GroundTargets.enabled = bool(values["ground_targets"])
 	EnemyJets.enabled = bool(values["enemy_jets"])

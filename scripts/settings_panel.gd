@@ -217,6 +217,7 @@ func _build() -> void:
 	_check(world, "player_damage", "You can be hurt (crashes, falls, blasts, too many g)")
 	_check(world, "random_disasters", "Random disasters (a tornado, hurricane, tsunami or eruption every 20 to 40 minutes)")
 	_check(world, "traffic", "Traffic: cars on the highways and planes between the airports")
+	_check(world, "high_traffic", "High traffic on the eight-lane highway: three times the cars and lorries")
 	_check(world, "blimps", "Blimps: targets cruising about the sky, with health to shoot down")
 	_check(world, "ground_targets", "Ground targets: armoured vehicles at a few sites round you, with health to bomb")
 	_check(world, "enemy_jets", "Enemy jets: MiG-29s and Su-47s that dogfight you when you fly")

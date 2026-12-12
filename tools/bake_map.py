@@ -10,6 +10,7 @@ Writes:
     map_data/tree_tiles.bin       which trees stand in each 128 m square, for collision
     map_data/world.json           runways, buildings, the boundary wall, carrier spots
     map_data/minimap.png          the picture behind the mini map
+    map_data/highways.json        the eight-lane loop round the lake and the Wild Horse bridge (highways.py)
     scripts/map_info.gd           the numbers the game needs to read all of the above
 
 Heights in the two terrain pictures: red is the high byte and green the low
@@ -27,12 +28,13 @@ import os
 import sys
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 from scipy import ndimage
 from scipy.spatial import cKDTree
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from map_common import ROOT, load_layer, layer_extent, resample, to_local  # noqa: E402
+import highways  # noqa: E402
 import towns  # noqa: E402
 
 OUT = os.path.join(ROOT, "map_data")
@@ -419,6 +421,16 @@ def main():
     blend = smooth01(np.minimum(rr, cc) / ramp)
     detail.h = from_coarse * (1.0 - blend) + detail.h * blend
 
+    # --- Highways: eight lanes round the lake, and a bridge to Wild Horse ---
+    print("Laying the highways ...")
+    town_points = {name: game_point(lon, lat) for name, lon, lat in TOWNS}
+    # The ground as it was, for laying out the woods: so the highways only
+    # clear trees from their way and leave every other tree where it was.
+    before_highways = (coarse.h.copy(), detail.h.copy(), coarse_water.copy(), detail_water.copy())
+    corridors, clear_of_highways, highway_lines = highways.bake(
+        coarse, detail, coarse_water, detail_water, lake, base, PAD_REF, os.path.join(ROOT, "map", "osm.json"),
+        town_points, HOME, OUT)
+
     # Outside the wall, for the shading, and the lake itself, so the water
     # surface is only drawn on the lake.
     coarse.kind[~inbounds & (coarse.kind == NATURAL)] = OUTSIDE
@@ -447,7 +459,7 @@ def main():
         return wet
 
     town_info, clear_of_towns = towns.bake_towns(os.path.join(ROOT, "map", "osm.json"), OUT, ground, is_water,
-                                                 lake - base, bounds, PAD_REF)
+                                                 lake - base, bounds, PAD_REF, corridors)
     town_names = []
     for name, lon, lat in TOWNS:
         x, z = game_point(lon, lat)
@@ -455,8 +467,15 @@ def main():
 
     # --- Trees ---
     print("Placing trees ...")
+    def clear_of_roads(xz):
+        keep = np.ones(len(xz), dtype=bool)
+        for test in (clear_of_towns, clear_of_highways):
+            if test is not None:
+                keep &= test(xz)
+        return keep
+
     trees = place_trees(coarse, detail, coarse_water, detail_water, inbounds, land_to_water, wild_horse, melita,
-                        island_labels, clearings, base, clear_of_towns)
+                        island_labels, clearings, base, clear_of_roads, before_highways)
     print("  %d trees" % len(trees))
 
     # --- The wall: the four sides of the rectangle ---
@@ -478,7 +497,7 @@ def main():
     write_terrain(coarse, "terrain_coarse.png", base, COARSE_OFFSET, COARSE_SCALE)
     write_terrain(detail, "terrain_detail.png", base, DETAIL_OFFSET, DETAIL_SCALE)
     tree_cells = write_trees(trees, coarse)
-    write_minimap(coarse, coarse_water, inbounds, base, lake)
+    write_minimap(coarse, coarse_water, inbounds, base, lake, highway_lines)
 
     world = {
         "base_elevation": base, "lake_surface": lake, "lake_y": lake - base,
@@ -530,12 +549,19 @@ def in_clearing(x, z, clearings):
 
 
 def place_trees(coarse, detail, coarse_water, detail_water, inbounds, land_to_water, wild_horse, melita,
-                island_labels, clearings, base, clear_of_towns=None):
+                island_labels, clearings, base, clear_of_towns=None, layout=None):
+    """Every tree. `layout` (coarse heights, detail heights, coarse water,
+    detail water) is the ground to lay the woods out on, if not the ground as
+    it is now (the trees still stand on the ground as it is now)."""
     found = []
+    layout_h = {id(coarse): coarse.h, id(detail): detail.h}
+    if layout is not None:
+        layout_h = {id(coarse): layout[0], id(detail): layout[1]}
+        coarse_water, detail_water = layout[2], layout[3]
 
     def scatter(grid, density, land, shore_gap, use):
         """One chance per grid cell, with `density` trees per square metre."""
-        gy, gx = np.gradient(grid.h, grid.sp)
+        gy, gx = np.gradient(layout_h[id(grid)], grid.sp)
         steep = np.hypot(gx, gy) > math.tan(math.radians(38.0))
         shore = ndimage.distance_transform_edt(land) * grid.sp < shore_gap
         chance = density * grid.sp * grid.sp
@@ -551,7 +577,7 @@ def place_trees(coarse, detail, coarse_water, detail_water, inbounds, land_to_wa
 
     # The detailed area.
     d_land = ~detail_water
-    gy, gx = np.gradient(detail.h, DETAIL)
+    gy, gx = np.gradient(layout_h[id(detail)], DETAIL)
     slope = np.hypot(gx, gy)
     north_facing = np.clip(gy / np.maximum(slope, 1e-6), -1.0, 1.0) * np.clip(slope / 0.25, 0.0, 1.0)
     patches = smooth_noise(detail.h.shape, 18.0)
@@ -1116,7 +1142,7 @@ def write_terrain(grid, file_name, base, offset, scale):
     print("  %s: %d x %d" % (file_name, grid.cols, grid.rows))
 
 
-def write_minimap(coarse, water, inbounds, base, lake):
+def write_minimap(coarse, water, inbounds, base, lake, lines=()):
     step = 4
     h = coarse.h[::step, ::step]
     wet = water[::step, ::step]
@@ -1128,7 +1154,13 @@ def write_minimap(coarse, water, inbounds, base, lake):
     deep = np.clip((lake - h) / MAX_DEPTH, 0.0, 1.0)
     rgb[wet] = np.stack([0.20 - 0.10 * deep, 0.45 - 0.20 * deep, 0.78 - 0.20 * deep], -1)[wet]
     rgb[~inside] *= 0.45
-    Image.fromarray((np.clip(rgb, 0, 1) * 255).astype(np.uint8)).save(os.path.join(OUT, "minimap.png"))
+    picture = Image.fromarray((np.clip(rgb, 0, 1) * 255).astype(np.uint8))
+    # The highways, as pale lines.
+    draw = ImageDraw.Draw(picture)
+    for line in lines:
+        pixels = [((x - coarse.x0) / (COARSE * step), (z - coarse.z0) / (COARSE * step)) for x, z in line]
+        draw.line(pixels, fill=(236, 230, 206), width=1)
+    picture.save(os.path.join(OUT, "minimap.png"))
 
 
 def write_info_script(coarse, detail, base, lake):
