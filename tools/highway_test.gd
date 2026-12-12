@@ -388,6 +388,8 @@ func _traffic_tick() -> void:
 				var other: Dictionary = cars[b]
 				if int(other["road"]) != int(car["road"]) or int(other["way"]) != int(car["way"]):
 					continue
+				if car.has("path") or other.has("path"):
+					continue   # turning: off its lane, along a curve
 				var road: Dictionary = highways.roads[int(car["road"])]
 				var gap := float(other["at"]) - float(car["at"])
 				if road["closed"]:
@@ -396,10 +398,10 @@ func _traffic_tick() -> void:
 						and absf(gap) < (float(car["length"]) + float(other["length"])) * 0.5 - 0.5:
 					overlaps += 1
 					if overlaps <= 4:
-						print("HIGHWAY:   two in one place: road %d way %d, lanes %d/%d, laterals %.1f/%.1f, gap %.1f m, speeds %.0f/%.0f, lorries %s/%s, blends %.1f/%.1f" % [
+						print("HIGHWAY:   two in one place: road %d way %d, lanes %d/%d, laterals %.1f/%.1f, gap %.1f m, at %.0f, speeds %.0f/%.0f, lorries %s/%s, real %s/%s" % [
 								int(car["road"]), int(car["way"]), int(car["lane"]), int(other["lane"]), float(car["lateral"]),
-								float(other["lateral"]), gap, float(car["speed"]), float(other["speed"]), car["lorry"], other["lorry"],
-								float(car["blend"]), float(other["blend"])])
+								float(other["lateral"]), gap, float(car["at"]), float(car["speed"]), float(other["speed"]), car["lorry"], other["lorry"],
+								car.has("driver"), other.has("driver")])
 	var seconds := 35.0 if stage == "traffic0" else 60.0
 	if ticks >= int(seconds * 240.0):
 		if stage == "traffic0":
@@ -412,8 +414,12 @@ func _traffic_tick() -> void:
 				var road: Dictionary = highways.roads[int(car["road"])]
 				var picked: Array = Highways.sample(road, float(car["at"]))
 				var body_at := Origin.to_map((car["body"] as Node3D).global_position)
-				if absf(body_at.y - (picked[0] as Vector3).y) < 0.3:
+				var above := body_at.y - (picked[0] as Vector3).y
+				# A stand-in sits on the road; a real car's middle rides on its springs.
+				if (absf(above) < 0.3) if not car.has("driver") else (above > 0.2 and above < 1.8):
 					on_road += 1
+				else:
+					print("HIGHWAY:   off the surface: %.2f m%s" % [above, " (real)" if car.has("driver") else ""])
 			_check(on_road == cars.size(), "all %d on the road surface (%d)" % [cars.size(), on_road])
 			var started := Time.get_ticks_usec()
 			for round in 10:

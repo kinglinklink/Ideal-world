@@ -346,8 +346,14 @@ static func _read_links(grid: Node, uid: int, written: Dictionary, uid_at: Dicti
 ## Returns {"error": String, "loaded": int, "skipped": int}. On an error the
 ## current build is left untouched.
 static func load_build(grid: Node, save_name: String) -> Dictionary:
+	return load_build_file(grid, path_for(save_name), save_name)
+
+
+## As load_build, from a build file anywhere (the traffic's, in res://).
+static func load_build_file(grid: Node, path: String, save_name: String = "") -> Dictionary:
 	var result := {"error": "", "loaded": 0, "skipped": 0}
-	var path := path_for(save_name)
+	if save_name == "":
+		save_name = path.get_file().get_basename()
 	if not FileAccess.file_exists(path):
 		result["error"] = "There is no save called \"%s\"." % save_name
 		return result

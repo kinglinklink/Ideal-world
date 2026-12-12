@@ -17,7 +17,15 @@ extends Node
 ## the next lane is clear, keeps right when it can, and brakes (or swerves
 ## to another lane) for anything else in its way: you. At the Wild Horse
 ## junction some turn off for the island and some come out onto the loop;
-## at the island end of the bridge road they turn round.
+## at the island end of the bridge road they turn round. Turns are driven:
+## each follows a curve (car["path"]) round from lane to lane.
+##
+## Near you (within REAL_NEAR, up to MAX_REAL of them) highway cars are
+## real: each kind (traffic_cars.gd) is a build of game parts, spawned with
+## its springs, motors and breakable parts, and driven by
+## traffic_driver.gd on the same decisions. Hit one and it crashes as your
+## builds do; a wrecked car stays where it ends up until you are well away.
+## Further off, a car goes back on its rails, drawn as the same parts.
 ##
 ## Planes: PLANES light aircraft cruising between random airports at a few
 ## hundred metres, turning gently onto each new heading. Solid too.
@@ -30,6 +38,8 @@ const Highways = preload("res://scripts/highways.gd")
 const Sound = preload("res://scripts/sound.gd")
 const Profiler = preload("res://scripts/profiler.gd")
 const MeshKit = preload("res://scripts/mesh_kit.gd")
+const TrafficCars = preload("res://scripts/traffic_cars.gd")
+const TrafficDriver = preload("res://scripts/traffic_driver.gd")
 
 const MAX_CARS := 18
 const FAR := 600.0          # m: past this, cars and planes move every FAR_EVERY ticks
@@ -46,6 +56,13 @@ const BUSY_FAR := 1500.0
 const HIGHWAY_DROP := 2800.0
 const THINK := 0.1              # seconds between highway drivers' decisions
 const LORRY_SHARE := 0.15
+const MAX_REAL := 8             # highway cars real at once (built of parts, driven)
+const REAL_NEAR := 190.0        # metres from you at which a highway car becomes real
+const REAL_FAR := 270.0         # and goes back on its rails
+const WRECK_FAR := 500.0        # a wreck this far from you is cleared away
+const MAX_WRECKS := 6
+const UTURN_AT := 13.0          # metres from the island end of the bridge road: the middle of the turn round
+const UTURN_WAIT := 21.0        # where cars wait their turn to turn round
 const PLANES := 6
 const PLANE_SPEED := Vector2(55.0, 80.0)
 const CAR_COLORS := [Color(0.75, 0.1, 0.1), Color(0.1, 0.25, 0.7), Color(0.9, 0.9, 0.88), Color(0.12, 0.12, 0.13),
@@ -78,6 +95,18 @@ var _spots_timer := 0.0
 var _fast_timer := 0.5
 var _think_timer := 0.0
 var _lorry_mesh: Mesh = null
+var _kit: RefCounted = null     # traffic_cars.gd: the cars as builds
+var _real_count := 0
+var _swap_timer := 0.0
+var _next_id := 0
+var _turning: Dictionary = {}   # area -> the car turning there
+var log_swaps := false          # print swaps and wrecks (for tests)
+var max_real := MAX_REAL   # how many may be real at once (fewer if the game slows)
+var adaptive := true       # max_real follows the frame rate
+var _fps := 60.0
+var _fps_wait := 0.0
+var slowest_swap := 0   # µs: the longest a car took to become real (for tests)
+var _wrecks: Array = []         # {"spawner", "driver"}: real cars that crashed
 
 
 func setup(the_terrain: Node, the_player: Node3D) -> void:
@@ -96,6 +125,8 @@ func setup(the_terrain: Node, the_player: Node3D) -> void:
 		_car_meshes.append(_make_car_mesh(color))
 	_plane_mesh = _make_plane_mesh()
 	_lorry_mesh = _make_lorry_mesh()
+	_kit = TrafficCars.new()
+	_kit.load_models(self)
 
 
 func _physics_process(delta: float) -> void:
@@ -126,7 +157,9 @@ func _physics_tick(delta: float) -> void:
 	_think_timer -= delta
 	if _think_timer <= 0.0:
 		_think_timer = THINK
+		var thinking := Profiler.start()
 		_think()
+		Profiler.add("traffic (decisions)", thinking)
 	_look_timer -= delta
 	var look := _look_timer <= 0.0
 	if look:
@@ -134,6 +167,7 @@ func _physics_tick(delta: float) -> void:
 	# Cars and planes far from you move every fourth tick, four ticks' worth
 	# at a time: nobody can tell from there, and it spares the physics frames.
 	var tick := Engine.get_physics_frames()
+	var moving := Profiler.start()
 	for index in range(_cars.size() - 1, -1, -1):
 		var car: Dictionary = _cars[index]
 		var step := _step(car, delta, tick + index, shifted)
@@ -146,13 +180,26 @@ func _physics_tick(delta: float) -> void:
 		var step := _step(plane, delta, tick + index, shifted)
 		if step >= 0.0:
 			_run_plane(plane, step, shifted)
+	Profiler.add("traffic (town cars and planes)", moving)
+	var highway := Profiler.start()
 	for index in range(_fast.size() - 1, -1, -1):
 		var car: Dictionary = _fast[index]
+		if car.has("driver"):
+			if not _drive_real(car, delta):
+				_drop_fast(index)
+			continue
 		var step := _step(car, delta, tick + index, shifted, 2)
 		if step < 0.0:
 			continue
 		if not _drive(car, step, shifted):
 			_drop_fast(index)
+	Profiler.add("traffic (highway cars)", highway)
+	_swap_timer -= delta
+	if _swap_timer <= 0.0:
+		_swap_timer = 0.25
+		var began := Profiler.start()
+		_swap()
+		Profiler.add("traffic (swaps)", began)
 
 
 ## How far to move a car or plane this tick: the tick's time and any it was
@@ -176,6 +223,10 @@ func _clear() -> void:
 		_drop_car(index)
 	for index in range(_fast.size() - 1, -1, -1):
 		_drop_fast(index)
+	for item in _wrecks:
+		_despawn_real((item as Dictionary)["spawner"])
+	_wrecks.clear()
+	_turning.clear()
 	for item in _planes:
 		var plane: Dictionary = item
 		(plane["body"] as Node).queue_free()
@@ -368,52 +419,83 @@ func _lane_taken(road_index: int, way: int, lane: int, at: float, room: float) -
 ## points, -1 against), in `lane` (0 = inside), `at` metres along.
 func _add_highway_car(road_index: int, way: int, lane: int, at: float, lorry: bool) -> void:
 	var road: Dictionary = highways.roads[road_index]
+	var model: String = _kit.pick(lorry, _random) if _kit != null else ""
+	var info: Dictionary = _kit.models.get(model, {}) if _kit != null else {}
+	var lanes: int = road["lanes"]
+	var cruise := _random.randf_range(23.0, 27.0) if lorry \
+			else _random.randf_range(28.0, 33.0) + float(lanes - 1 - lane) * 2.2 + _random.randf_range(0.0, 2.0)
+	var car := {"road": road_index, "way": way, "lane": lane, "lateral": highways.lane_offset(lane),
+			"at": at, "speed": cruise, "cruise": cruise, "target": cruise, "lorry": lorry,
+			"length": float(info.get("length", 16.5 if lorry else 4.5)), "change": _random.randf_range(1.0, 4.0),
+			"drift": 0.0, "model": model, "id": _next_id,
+			"paint": TrafficCars.PAINTS[_random.randi() % TrafficCars.PAINTS.size()],
+			"loud": lorry or _random.randf() < 0.35,
+			"exit": road["closed"] and _random.randf() < (0.05 if lorry else 0.15)}
+	_next_id += 1
+	car["body"] = _rail_body(car)
+	_place_fast(car)
+	_fast.append(car)
+
+
+## A car's body on its rails: solid, driven, drawn as its build's parts.
+func _rail_body(car: Dictionary) -> AnimatableBody3D:
+	var lorry: bool = car["lorry"]
+	var info: Dictionary = _kit.models.get(str(car["model"]), {}) if _kit != null else {}
 	var body := AnimatableBody3D.new()
 	body.sync_to_physics = true
 	body.collision_layer = Units.LAYER_BODIES
 	body.collision_mask = 0
 	body.set_meta("traffic", true)
 	var shape := BoxShape3D.new()
-	shape.size = Vector3(2.5, 3.9, 16.5) if lorry else Vector3(1.9, 1.5, 4.5)
 	var collider := CollisionShape3D.new()
 	collider.shape = shape
-	collider.position = Vector3(0.0, shape.size.y * 0.5 + 0.1, 0.0)
-	body.add_child(collider)
 	var shown := MeshInstance3D.new()
-	shown.mesh = _lorry_mesh if lorry else _car_meshes[_random.randi() % _car_meshes.size()]
+	if info.is_empty():
+		shape.size = Vector3(2.5, 3.9, 16.5) if lorry else Vector3(1.9, 1.5, 4.5)
+		collider.position = Vector3(0.0, shape.size.y * 0.5 + 0.1, 0.0)
+		shown.mesh = _lorry_mesh if lorry else _car_meshes[_random.randi() % _car_meshes.size()]
+	else:
+		# The model's rail origin is between its axles on the ground; its nose
+		# is "nose" metres ahead of that.
+		var length: float = info["length"]
+		var height: float = info["height"]
+		shape.size = Vector3(float(info["width"]), height - 0.25, length)
+		collider.position = Vector3(0.0, 0.25 + shape.size.y * 0.5, -(float(info["nose"]) - length * 0.5))
+		shown.mesh = info["mesh"]
+		if int(info["paint_surface"]) >= 0:
+			shown.set_surface_override_material(int(info["paint_surface"]), _kit.paint_material(car["paint"]))
+	body.add_child(collider)
 	body.add_child(shown)
 	var sound: AudioStreamPlayer3D = null
-	if lorry or _random.randf() < 0.35:
+	if bool(car["loud"]):
 		sound = Sound.make_loop("car_loop", "Machines")
 	if sound != null:
-		sound.unit_size = 9.0 if lorry else 6.0
-		sound.max_distance = 220.0
-		sound.volume_db = -3.0 if lorry else -6.0
-		sound.pitch_scale = _random.randf_range(0.6, 0.75) if lorry else _random.randf_range(0.95, 1.3)
+		_tune_sound(sound, lorry)
 		body.add_child(sound)
 	add_child(body)
 	if sound != null:
 		sound.play()
-	var lanes: int = road["lanes"]
-	var cruise := _random.randf_range(23.0, 27.0) if lorry \
-			else _random.randf_range(28.0, 33.0) + float(lanes - 1 - lane) * 2.2 + _random.randf_range(0.0, 2.0)
-	var car := {"body": body, "road": road_index, "way": way, "lane": lane, "lateral": highways.lane_offset(lane),
-			"at": at, "speed": cruise, "cruise": cruise, "target": cruise, "lorry": lorry,
-			"length": 16.5 if lorry else 4.5, "change": _random.randf_range(1.0, 4.0), "drift": 0.0,
-			"blend": 0.0, "blend_time": 1.0, "from": Transform3D(),
-			"exit": road["closed"] and _random.randf() < (0.05 if lorry else 0.15)}
-	_place_fast(car)
-	_fast.append(car)
+	return body
+
+
+func _tune_sound(sound: AudioStreamPlayer3D, lorry: bool) -> void:
+	sound.unit_size = 9.0 if lorry else 6.0
+	sound.max_distance = 220.0
+	sound.volume_db = -3.0 if lorry else -6.0
+	sound.pitch_scale = _random.randf_range(0.6, 0.75) if lorry else _random.randf_range(0.95, 1.3)
 
 
 func _drop_fast(index: int) -> void:
 	var car: Dictionary = _fast[index]
-	if is_instance_valid(car["body"]):
+	if car.has("driver"):
+		_despawn_real((car["driver"] as RefCounted).spawner)
+	elif is_instance_valid(car["body"]):
 		(car["body"] as Node).queue_free()
+	car["gone"] = true
 	_fast.remove_at(index)
 
 
-## Drives one highway car on. False when it should go (far from you).
+## Drives one highway car on its rails. False when it should go (far from you).
 func _drive(car: Dictionary, delta: float, shifted: bool) -> bool:
 	var body: AnimatableBody3D = car["body"]
 	if not is_instance_valid(body):
@@ -422,9 +504,18 @@ func _drive(car: Dictionary, delta: float, shifted: bool) -> bool:
 		return false
 	var speed: float = car["speed"]
 	var target: float = car["target"]
+	if car.has("path"):
+		target = minf(target, float(car["path_speed"]))
 	var rate := 2.8 if target > speed else (9.0 if target < speed - 6.0 else 5.0)
 	speed = move_toward(speed, target, rate * delta)
 	car["speed"] = speed
+	body.sync_to_physics = not shifted
+	if car.has("path"):
+		car["path_s"] = float(car["path_s"]) + speed * delta
+		if float(car["path_s"]) >= float(car["path_length"]):
+			_end_path(car)
+		_place_fast(car)
+		return true
 	var road: Dictionary = highways.roads[int(car["road"])]
 	var way: int = car["way"]
 	var total := Highways.length_of(road)
@@ -438,46 +529,171 @@ func _drive(car: Dictionary, delta: float, shifted: bool) -> bool:
 	var shift := clampf(want - lateral, -2.0 * delta, 2.0 * delta)
 	car["lateral"] = lateral + shift
 	car["drift"] = shift / maxf(delta, 0.0001)
-	car["blend"] = maxf(float(car["blend"]) - delta, 0.0)
-	if road["closed"]:
-		_maybe_turn_off(car, road, before, at)
-	elif way < 0 and at <= 0.5:
-		_turn_round(car, road)
-	elif way > 0 and at >= total - 0.5:
-		_join_loop(car, road)
-	body.sync_to_physics = not shifted
+	_road_ends(car, road, before)
 	_place_fast(car)
 	return true
 
 
-func _place_fast(car: Dictionary) -> void:
+## A real car: its driver drives it. False when it is gone.
+func _drive_real(car: Dictionary, delta: float) -> bool:
+	var driver: RefCounted = car["driver"]
+	if not driver.drive(delta, highways):
+		return false
+	if driver.wrecked:
+		return true   # _swap takes it out of the traffic
+	if car.has("path"):
+		if driver.path_done():
+			_end_path(car)
+		return true
 	var road: Dictionary = highways.roads[int(car["road"])]
-	var way: int = car["way"]
+	_road_ends(car, road, float(car.get("was_at", car["at"])))
+	car["was_at"] = car["at"]
+	return true
+
+
+## What a car does at the ends of its road and passing the junction.
+func _road_ends(car: Dictionary, road: Dictionary, before: float) -> void:
+	if car.has("path"):
+		return
 	var at: float = car["at"]
+	var way: int = car["way"]
+	if road["closed"]:
+		_maybe_turn_off(car, road, before, at)
+	elif way < 0 and at <= UTURN_WAIT:
+		_turn_round(car, road)
+	elif way > 0 and at >= Highways.length_of(road) - 22.0:
+		_join_loop(car, road)
+
+
+func _place_fast(car: Dictionary) -> void:
+	var body: Node3D = car["body"]
+	if car.has("driver") or not is_instance_valid(body):
+		return
+	var made := Transform3D()
+	if car.has("path"):
+		var spot := _path_point(car["path"], float(car["path_s"]))
+		var ahead := _path_point(car["path"], float(car["path_s"]) + 3.0)
+		var heading := Vector3(ahead.x - spot.x, 0.0, ahead.z - spot.z)
+		if heading.length() < 0.01:
+			heading = -body.global_transform.basis.z
+		made = Transform3D(Basis.looking_at(heading.normalized(), Vector3.UP), spot + Vector3(0.0, 0.03, 0.0))
+	else:
+		var road: Dictionary = highways.roads[int(car["road"])]
+		var way: int = car["way"]
+		var at: float = car["at"]
+		var picked: Array = Highways.sample(road, at)
+		var ahead: Array = Highways.sample(road, at + float(way) * 4.0)
+		var point: Vector3 = picked[0]
+		var forward := (ahead[0] as Vector3) - point
+		if forward.length() < 0.01:
+			forward = (picked[1] as Vector3) * float(way)
+		forward = forward.normalized()
+		var right: Vector3 = (picked[2] as Vector3) * float(way)
+		var place := point + right * float(car["lateral"]) + Vector3(0.0, 0.03, 0.0)
+		var heading := (forward + right * (float(car["drift"]) / maxf(float(car["speed"]), 4.0))).normalized()
+		made = Transform3D(Basis.looking_at(heading, Vector3.UP), place)
+	(body as AnimatableBody3D).global_transform = Transform3D(made.basis, Origin.to_world(made.origin))
+
+
+# --- Turns: a car follows a curve from one lane to another --------------------------------
+
+## Sets a car off along a curve (map points) at up to `speed` m/s, and onto
+## `then` ({"road", "way", "at", "lane"}) at its end.
+func _start_path(car: Dictionary, path: PackedVector3Array, speed: float, then: Dictionary, area: String) -> void:
+	_turning[area] = car
+	var length := 0.0
+	for i in path.size() - 1:
+		length += path[i].distance_to(path[i + 1])
+	car["path"] = path
+	car["path_s"] = 0.0
+	car["path_length"] = length
+	car["path_speed"] = speed
+	car["path_then"] = then
+	car["target"] = speed
+	car.erase("hold")
+	if log_swaps:
+		print("traffic: t %.1f %s #%d starts a turn (%s, %.0f m)%s" % [Engine.get_physics_frames() / 240.0, car["model"],
+				int(car["id"]), area, length, " real" if car.has("driver") else ""])
+
+
+func _end_path(car: Dictionary) -> void:
+	var then: Dictionary = car["path_then"]
+	if log_swaps:
+		print("traffic: t %.1f %s #%d ends its turn" % [Engine.get_physics_frames() / 240.0, car["model"], int(car["id"])])
+	for key in ["path", "path_s", "path_length", "path_speed", "path_then"]:
+		car.erase(key)
+	car.erase("join_right")
+	car["road"] = then["road"]
+	car["way"] = then["way"]
+	car["at"] = then["at"]
+	car["was_at"] = then["at"]
+	car["lane"] = then["lane"]
+	car["lateral"] = highways.lane_offset(int(then["lane"]))
+	car["drift"] = 0.0
+	car["target"] = maxf(float(car["target"]), 10.0)
+
+
+## True if nobody else is turning in `area` ("uturn" at the island end of
+## the bridge road, "junction" where it meets the loop): one car at a time,
+## so their curves never cross.
+func _area_free(area: String, car: Dictionary) -> bool:
+	var other: Dictionary = _turning.get(area, {})
+	if other.is_empty() or is_same(other, car) or not other.has("path") or other.has("gone"):
+		return true
+	# Turning round, the next may start once the last is on its way back.
+	return area == "uturn" and _path_progress(other) > 0.6
+
+
+## How far along its turn a car is, 0 to 1.
+func _path_progress(car: Dictionary) -> float:
+	if car.has("driver"):
+		var path: PackedVector3Array = car["path"]
+		return float((car["driver"] as RefCounted)._path_index) / maxf(float(path.size() - 1), 1.0)
+	return float(car["path_s"]) / maxf(float(car["path_length"]), 0.1)
+
+
+## True if no car going `way` on the loop is near enough to `at` to hit one
+## crossing its lanes.
+func _clear_to_cross(road_index: int, way: int, at: float, car: Dictionary) -> bool:
+	var road: Dictionary = highways.roads[road_index]
+	for lane in int(road["lanes"]):
+		if not _room_at(road_index, way, lane, at, 25.0, 70.0, car, 0.0):
+			return false
+	return true
+
+
+## The point `s` metres along a path (past its end, on along its last leg).
+static func _path_point(path: PackedVector3Array, s: float) -> Vector3:
+	var left := s
+	for i in path.size() - 1:
+		var step := path[i].distance_to(path[i + 1])
+		if step >= left:
+			return path[i].lerp(path[i + 1], left / maxf(step, 0.001))
+		left -= step
+	if path.size() < 2:
+		return path[0] if path.size() == 1 else Vector3.ZERO
+	var last := path[path.size() - 1]
+	return last + (last - path[path.size() - 2]).normalized() * left
+
+
+## A smooth curve from `from` heading `from_dir` to `to` arriving heading
+## `to_dir` (map points and level directions), `count` points.
+static func _curve(from: Vector3, from_dir: Vector3, to: Vector3, to_dir: Vector3, count: int = 20) -> PackedVector3Array:
+	var reach := from.distance_to(to) * 0.42
+	var c1 := from + from_dir * reach
+	var c2 := to - to_dir * reach
+	var path := PackedVector3Array()
+	for i in count + 1:
+		var t := float(i) / float(count)
+		var u := 1.0 - t
+		path.append(from * u * u * u + c1 * 3.0 * u * u * t + c2 * 3.0 * u * t * t + to * t * t * t)
+	return path
+
+
+## A lane's middle `at` metres along a road for traffic going `way`.
+func _lane_point(road: Dictionary, way: int, lane: int, at: float) -> Vector3:
 	var picked: Array = Highways.sample(road, at)
-	var ahead: Array = Highways.sample(road, at + float(way) * 4.0)
-	var point: Vector3 = picked[0]
-	var forward := (ahead[0] as Vector3) - point
-	if forward.length() < 0.01:
-		forward = (picked[1] as Vector3) * float(way)
-	forward = forward.normalized()
-	var right: Vector3 = (picked[2] as Vector3) * float(way)
-	var place := point + right * float(car["lateral"]) + Vector3(0.0, 0.03, 0.0)
-	var heading := (forward + right * (float(car["drift"]) / maxf(float(car["speed"]), 4.0))).normalized()
-	var made := Transform3D(Basis.looking_at(heading, Vector3.UP), place)
-	if float(car["blend"]) > 0.0:
-		var share := 1.0 - float(car["blend"]) / maxf(float(car["blend_time"]), 0.01)
-		made = (car["from"] as Transform3D).interpolate_with(made, smoothstep(0.0, 1.0, share))
-	(car["body"] as AnimatableBody3D).global_transform = Transform3D(made.basis, Origin.to_world(made.origin))
-
-
-## Starts a smooth move from where a car is now to wherever it is put next
-## (onto another road, or turning round), over `time` seconds.
-func _blend_from_here(car: Dictionary, time: float) -> void:
-	var body: AnimatableBody3D = car["body"]
-	car["from"] = Transform3D(body.global_transform.basis, Origin.to_map(body.global_position))
-	car["blend"] = time
-	car["blend_time"] = time
+	return (picked[0] as Vector3) + (picked[2] as Vector3) * (float(way) * highways.lane_offset(lane))
 
 
 ## True if nobody in `lane` going `way` on a highway is within `ahead`
@@ -518,7 +734,7 @@ func _junction_ahead(road: Dictionary, way: int, at: float) -> Array:
 ## Loop cars passing the Wild Horse junction: those heading for the island
 ## (and now and then one that wasn't) turn off, from the outside lane if it
 ## is on their right, from the inside lane through the gap in the barrier
-## if it is on their left.
+## if it is on their left, on a curve onto the bridge road.
 func _maybe_turn_off(car: Dictionary, road: Dictionary, before: float, at: float) -> void:
 	if absf(at - before) > 50.0:
 		return
@@ -539,37 +755,53 @@ func _maybe_turn_off(car: Dictionary, road: Dictionary, before: float, at: float
 			continue
 		var link: Dictionary = highways.roads[link_index]
 		var link_lane := int(link["lanes"]) - 1 if on_right or bool(car["lorry"]) else 0
-		if not _room_at(link_index, -1, link_lane, Highways.length_of(link) - 2.0, 25.0, 10.0, car, 16.0):
+		var land := Highways.length_of(link) - 30.0
+		if not _area_free("junction", car) or not _room_at(link_index, -1, link_lane, land, 25.0, 15.0, car, 12.0):
 			continue
-		_blend_from_here(car, 1.8)
-		car["road"] = link_index
-		car["way"] = -1
-		car["at"] = Highways.length_of(link) - 2.0
-		car["lane"] = link_lane
-		car["lateral"] = highways.lane_offset(link_lane)
-		car["speed"] = minf(float(car["speed"]), 16.0)
+		var road_index: int = car["road"]
+		if not on_right and not _clear_to_cross(road_index, -way, there, car):
+			continue
+		var from := _lane_point(road, way, lane, at)
+		var from_dir: Vector3 = (Highways.sample(road, at)[1] as Vector3) * float(way)
+		var to := _lane_point(link, -1, link_lane, land)
+		var to_dir: Vector3 = -(Highways.sample(link, land)[1] as Vector3)
+		_start_path(car, _curve(from, from_dir, to, to_dir), 11.0 if on_right else 9.0,
+				{"road": link_index, "way": -1, "at": land, "lane": link_lane}, "junction")
 		car["exit"] = false
 		return
 
 
-## A car at the island end of the bridge road turns round, when there is
-## room in the lane going back.
+## A car near the island end of the bridge road turns round across the
+## start of the road (no barrier there), when the lane going back is clear;
+## until then it waits.
 func _turn_round(car: Dictionary, road: Dictionary) -> void:
-	if not _room_at(int(car["road"]), 1, int(road["lanes"]) - 1, 3.0, 25.0, 12.0, car):
-		car["at"] = 0.5
-		car["speed"] = 0.0
-		car["target"] = 0.0
+	var lanes: int = road["lanes"]
+	var back_lane := lanes - 1
+	var road_index: int = car["road"]
+	if not _area_free("uturn", car) or not _room_at(road_index, 1, back_lane, UTURN_AT, 25.0, 25.0, car, 6.0):
+		car["hold"] = true
+		if not car.has("driver"):
+			car["speed"] = 0.0
+			car["target"] = 0.0
 		return
-	_blend_from_here(car, 2.6)
-	car["way"] = 1
-	car["at"] = 3.0
-	car["lane"] = int(road["lanes"]) - 1
-	car["lateral"] = highways.lane_offset(int(car["lane"]))
-	car["speed"] = 5.0
+	var r1: float = highways.lane_offset(int(car["lane"]))
+	var r2: float = highways.lane_offset(back_lane)
+	var radius := (r1 + r2) * 0.5
+	var start: float = maxf(float(car["at"]), UTURN_AT + 0.5)
+	var path := PackedVector3Array()
+	path.append(_lane_point(road, -1, int(car["lane"]), start))
+	for i in 17:
+		var turn := PI * float(i) / 16.0
+		var u := UTURN_AT - radius * sin(turn)
+		var v := -cos(turn) * lerpf(r1, r2, float(i) / 16.0)   # right of the road's middle
+		var picked: Array = Highways.sample(road, maxf(u, 0.5))
+		path.append((picked[0] as Vector3) + (picked[2] as Vector3) * v)
+	path.append(_lane_point(road, 1, back_lane, UTURN_AT + 12.0))
+	_start_path(car, path, 5.5, {"road": road_index, "way": 1, "at": UTURN_AT + 12.0, "lane": back_lane}, "uturn")
 
 
 ## A car at the loop end of the bridge road turns onto the loop, right onto
-## the near side or left through the gap onto the far side.
+## the near side or left through the gap onto the far side, on a curve.
 func _join_loop(car: Dictionary, link: Dictionary) -> void:
 	var road_index := -1
 	var junction: Dictionary = {}
@@ -580,29 +812,220 @@ func _join_loop(car: Dictionary, link: Dictionary) -> void:
 				road_index = index
 				junction = item
 	if road_index < 0:
-		_turn_round(car, link)   # nowhere to go: back the way it came
-		car["at"] = Highways.length_of(link) - 3.0
-		car["way"] = -1
 		return
+	var start: float = car["at"]
 	var loop: Dictionary = highways.roads[road_index]
 	var there := float(junction["at"]) * float(loop["step"])
-	var right_turn := _random.randf() < 0.6
+	if not car.has("join_right"):
+		car["join_right"] = _random.randf() < 0.6
+	var right_turn: bool = car["join_right"]
 	var way := int(junction["side"]) * (1 if right_turn else -1)
 	var lane := int(loop["lanes"]) - 1 if right_turn or bool(car["lorry"]) else 0
-	if not _room_at(road_index, way, lane, there + float(way) * 14.0, 30.0, 30.0, car, 12.0):
+	var land := fposmod(there + float(way) * 35.0, Highways.length_of(loop))
+	var free := _area_free("junction", car) and _room_at(road_index, way, lane, land, 30.0, 45.0, car, 10.0)
+	if free and not right_turn:
+		free = _clear_to_cross(road_index, -way, there, car)
+	if not free:
 		# Wait at the end of the road for a gap.
-		car["at"] = Highways.length_of(link) - 0.5
-		car["speed"] = 0.0
-		car["target"] = 0.0
+		car["hold"] = true
+		if not car.has("driver"):
+			car["speed"] = 0.0
+			car["target"] = 0.0
 		return
-	_blend_from_here(car, 2.0)
-	car["road"] = road_index
-	car["way"] = way
-	car["at"] = fposmod(there + float(way) * 14.0, Highways.length_of(loop))
-	car["lane"] = lane
-	car["lateral"] = highways.lane_offset(lane)
-	car["speed"] = 12.0
-	car["target"] = float(car["cruise"])
+	var from := _lane_point(link, 1, int(car["lane"]), start)
+	var from_dir: Vector3 = Highways.sample(link, start)[1]
+	var to := _lane_point(loop, way, lane, land)
+	var to_dir: Vector3 = (Highways.sample(loop, land)[1] as Vector3) * float(way)
+	_start_path(car, _curve(from, from_dir, to, to_dir), 10.0 if right_turn else 8.0,
+			{"road": road_index, "way": way, "at": land, "lane": lane}, "junction")
+
+
+# --- Real cars near you ------------------------------------------------------------------
+
+## Makes highway cars near you real, puts those that have gone further off
+## back on their rails, and clears wrecks once you have left them behind.
+func _swap() -> void:
+	if player == null or _kit == null or _kit.models.is_empty():
+		return
+	var fleet := _fleet()
+	if fleet == null:
+		return
+	var here := player.global_position
+	# Crashed real cars leave the traffic and become wrecks.
+	for index in range(_fast.size() - 1, -1, -1):
+		var car: Dictionary = _fast[index]
+		if car.has("driver") and bool((car["driver"] as RefCounted).wrecked):
+			_wrecks.append({"spawner": (car["driver"] as RefCounted).spawner, "driver": car["driver"]})
+			if log_swaps:
+				var chassis: Variant = (car["driver"] as RefCounted).chassis
+				print("traffic: t %.1f wrecked %s #%d (%s) at map %s" % [Engine.get_physics_frames() / 240.0, car["model"], int(car["id"]), (car["driver"] as RefCounted).why,
+						str(Origin.to_map((chassis as Node3D).global_position).snapped(Vector3.ONE * 0.1)) if is_instance_valid(chassis) else "?"])
+				for line in (car["driver"] as RefCounted).trail:
+					print("traffic:     ", line)
+			car["gone"] = true
+			_fast.remove_at(index)
+	for index in range(_wrecks.size() - 1, -1, -1):
+		var wreck: Dictionary = _wrecks[index]
+		var chassis: Variant = (wreck["driver"] as RefCounted).chassis
+		var far := not is_instance_valid(chassis) or (chassis as Node3D).global_position.distance_to(here) > WRECK_FAR
+		if far or (_wrecks.size() > MAX_WRECKS and index == 0):
+			_despawn_real(wreck["spawner"])
+			_wrecks.remove_at(index)
+	# Real cars gone far: back on their rails.
+	_real_count = 0
+	for item in _fast:
+		var car: Dictionary = item
+		if not car.has("driver"):
+			continue
+		var chassis: Variant = (car["driver"] as RefCounted).chassis
+		if is_instance_valid(chassis) and (chassis as Node3D).global_position.distance_to(here) > REAL_FAR \
+				and not car.has("path"):
+			_make_rail(car, fleet)
+		else:
+			_real_count += 1
+	# Fewer real cars if the game is slowing, more again once it isn't.
+	if adaptive:
+		_fps = lerpf(_fps, float(Engine.get_frames_per_second()), 0.25)
+		_fps_wait -= 0.25
+		if _fps_wait <= 0.0:
+			if _fps < 45.0 and max_real > 2:
+				max_real -= 1
+				_fps_wait = 2.0
+			elif _fps > 55.0 and max_real < MAX_REAL:
+				max_real += 1
+				_fps_wait = 4.0
+	var farthest := _farthest_real(here)
+	if _real_count > max_real and not farthest.is_empty():
+		_make_rail(farthest[1], fleet)
+		_real_count -= 1
+		farthest = _farthest_real(here)
+	# Rail cars come near: real, the nearest first (one at a time: each
+	# takes a moment to build).
+	var near: Array = []
+	for item in _fast:
+		var car: Dictionary = item
+		if car.has("driver") or car.has("path") or str(car.get("model", "")) == "":
+			continue
+		var body: Variant = car["body"]
+		if not is_instance_valid(body):
+			continue
+		var d := (body as Node3D).global_position.distance_to(here)
+		if d < REAL_NEAR:
+			near.append([d, car])
+	near.sort_custom(func(x: Array, y: Array) -> bool: return float(x[0]) < float(y[0]))
+	# All real already, but one much nearer than the farthest real one: swap them.
+	if _real_count >= max_real and max_real > 0 and not near.is_empty() and not farthest.is_empty() \
+			and float(near[0][0]) < float(farthest[0]) - 60.0:
+		_make_rail(farthest[1], fleet)
+		_real_count -= 1
+	for pair in near:
+		if _real_count >= max_real:
+			break
+		if _make_real(pair[1], fleet):
+			_real_count += 1
+			break
+
+
+## The real car farthest from `here` that isn't turning: [metres, car], or [].
+func _farthest_real(here: Vector3) -> Array:
+	var found: Array = []
+	for item in _fast:
+		var car: Dictionary = item
+		if car.has("driver") and not car.has("path") and is_instance_valid((car["driver"] as RefCounted).chassis):
+			var d := ((car["driver"] as RefCounted).chassis as Node3D).global_position.distance_to(here)
+			if found.is_empty() or d > float(found[0]):
+				found = [d, car]
+	return found
+
+
+func _fleet() -> Node:
+	if get_parent() == null:
+		return null
+	var fleet := get_parent().get_node_or_null("Fleet")
+	return fleet if fleet != null and fleet.has_method("spawn_traffic") else null
+
+
+## A rail car becomes a real one, where it is, going as fast as it was.
+func _make_real(car: Dictionary, fleet: Node) -> bool:
+	var started := Time.get_ticks_usec()
+	var body: AnimatableBody3D = car["body"]
+	_place_fast(car)
+	var place := body.global_transform
+	if _crowded(body):
+		return false
+	var speed: float = car["speed"]
+	var model: Dictionary = _kit.models[str(car["model"])]
+	var frame: Node3D = _kit.frame_for(str(car["model"]), car["paint"], place)
+	# The rail body goes first, so the build doesn't spawn inside it.
+	remove_child(body)
+	body.free()
+	add_child(frame)
+	var spawner: Node3D = fleet.spawn_traffic(frame)
+	remove_child(frame)
+	frame.free()
+	if spawner == null:
+		car["body"] = _rail_body(car)
+		_place_fast(car)
+		return false
+	var driver: RefCounted = TrafficDriver.new()
+	driver.keep_trail = log_swaps
+	driver.start(spawner, model, car, speed)
+	car["driver"] = driver
+	car["was_at"] = car["at"]
+	slowest_swap = maxi(slowest_swap, Time.get_ticks_usec() - started)
+	if log_swaps:
+		print("traffic: t %.1f real %s #%d road %d way %d lane %d at %.0f%s, %.1f m/s, at map %s" % [
+				Engine.get_physics_frames() / 240.0, car["model"], int(car["id"]),
+				int(car["road"]), int(car["way"]), int(car["lane"]), float(car["at"]), " (held)" if car.has("hold") else "",
+				speed, str(Origin.to_map(place.origin).snapped(Vector3.ONE * 0.1))])
+	if bool(car["loud"]) and is_instance_valid(driver.chassis):
+		var sound := Sound.make_loop("car_loop", "Machines")
+		if sound != null:
+			_tune_sound(sound, bool(car["lorry"]))
+			driver.chassis.add_child(sound)
+			sound.play()
+	return true
+
+
+## True if a rail car's box overlaps another body (a real car, a wreck, your
+## machine, another rail car): it can't become real in there.
+func _crowded(body: AnimatableBody3D) -> bool:
+	var collider: CollisionShape3D = null
+	for child in body.get_children():
+		if child is CollisionShape3D:
+			collider = child
+	if collider == null:
+		return false
+	var query := PhysicsShapeQueryParameters3D.new()
+	var box := BoxShape3D.new()
+	box.size = (collider.shape as BoxShape3D).size + Vector3(0.6, 0.0, 1.0)
+	query.shape = box
+	query.transform = body.global_transform * collider.transform
+	query.collision_mask = Units.LAYER_BODIES | Units.LAYER_PLAYER
+	query.exclude = [body.get_rid()]
+	return not body.get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()
+
+
+## A real car goes back on its rails, where it now is along its road.
+func _make_rail(car: Dictionary, fleet: Node) -> void:
+	var driver: RefCounted = car["driver"]
+	var road: Dictionary = highways.roads[int(car["road"])]
+	if is_instance_valid(driver.chassis):
+		var placed: Array = driver.where_on(road)
+		car["at"] = placed[0]
+		car["lateral"] = float(placed[1]) * float(car["way"])
+		car["speed"] = maxf(float(car["speed"]), 0.0)
+	car["drift"] = 0.0
+	fleet.despawn_traffic(driver.spawner)
+	car.erase("driver")
+	car["body"] = _rail_body(car)
+	_place_fast(car)
+
+
+func _despawn_real(spawner: Variant) -> void:
+	var fleet := _fleet()
+	if fleet != null and spawner != null and is_instance_valid(spawner):
+		fleet.despawn_traffic(spawner)
 
 
 ## Every highway driver looks about and decides: how fast, and which lane.
@@ -623,7 +1046,8 @@ func _think() -> void:
 		list.sort_custom(func(x: Dictionary, y: Dictionary) -> bool:
 			return float(x["at"]) * float(x["way"]) < float(y["at"]) * float(y["way"]))
 		for place in list.size():
-			_think_car(list, place)
+			if not (list[place] as Dictionary).has("path"):
+				_think_car(list, place)
 
 
 ## One driver: the nearest cars ahead and behind in its lane and the lanes
@@ -684,18 +1108,19 @@ func _think_car(list: Array, place: int) -> void:
 	var target := cruise
 	if not closed:
 		# Slow for the end of the road (the turn at the junction, or turning round).
-		var to_end := total - float(car["at"]) if way > 0 else float(car["at"])
-		target = minf(target, sqrt(2.0 * 2.5 * maxf(to_end - 10.0, 0.0)) + 6.0)
+		var to_end := total - 22.0 - float(car["at"]) if way > 0 else float(car["at"]) - UTURN_WAIT
+		target = minf(target, sqrt(2.0 * 2.5 * maxf(to_end, 0.0)) + 5.0)
 	var safe := 8.0 + speed * 1.3
 	if gap < safe:
 		target = minf(target, maxf(lead, 0.0) + (gap - safe * 0.55) * 0.5)
-	if gap < 4.0:
+	if gap < 4.0 or car.has("hold"):
 		target = 0.0
+	car.erase("hold")
 	car["target"] = maxf(target, 0.0)
 	# Lanes.
 	car["change"] = float(car["change"]) - THINK
 	var settled := absf(float(car["lateral"]) - highways.lane_offset(lane)) < 0.3
-	if not settled and float(car["blend"]) <= 0.0 and (float(ahead[1]) < 2.0 or float(behind[1]) < 2.0):
+	if not settled and (float(ahead[1]) < 2.0 or float(behind[1]) < 2.0):
 		# Someone has come alongside in the lane it is moving into: back
 		# into the lane it came from.
 		var back := lane + (1 if float(car["lateral"]) > highways.lane_offset(lane) else -1)
@@ -703,7 +1128,7 @@ func _think_car(list: Array, place: int) -> void:
 			car["lane"] = back
 			car["change"] = 2.0
 		return
-	if float(car["change"]) > 0.0 or not settled or float(car["blend"]) > 0.0:
+	if float(car["change"]) > 0.0 or not settled:
 		return
 	var held := gap < 55.0 + speed and lead < cruise - 1.5
 	var lowest := lanes - 2 if bool(car["lorry"]) else 0
@@ -744,15 +1169,17 @@ func _think_car(list: Array, place: int) -> void:
 ## A ray straight ahead for anything that is not highway traffic: [metres to
 ## it, its speed this way], or empty.
 func _look_ahead(car: Dictionary) -> Array:
-	var body: AnimatableBody3D = car["body"]
-	if not is_instance_valid(body) or not body.is_inside_tree():
+	var body: Variant = car["body"]
+	if not is_instance_valid(body) or not (body as Node3D).is_inside_tree():
 		return []
-	var forward := -body.global_transform.basis.z
+	var forward := -(body as Node3D).global_transform.basis.z
+	if car.has("driver"):
+		forward = (body as Node3D).global_transform.basis.x   # a build's nose is its +X
 	var reach := clampf(float(car["speed"]) * 2.2 + 10.0, 25.0, 100.0)
-	var from := body.global_position + Vector3(0.0, 1.0, 0.0) + forward * (float(car["length"]) * 0.5 + 0.3)
+	var from := (body as Node3D).global_position + Vector3(0.0, 0.9, 0.0) + forward * (float(car["length"]) * 0.5 + 0.3)
 	var query := PhysicsRayQueryParameters3D.create(from, from + forward * reach, Units.LAYER_BODIES | Units.LAYER_PLAYER)
-	query.exclude = [body.get_rid()]
-	var hit := body.get_world_3d().direct_space_state.intersect_ray(query)
+	query.exclude = [(body as CollisionObject3D).get_rid()]
+	var hit := (body as Node3D).get_world_3d().direct_space_state.intersect_ray(query)
 	if hit.is_empty():
 		return []
 	var thing: Object = hit["collider"]
