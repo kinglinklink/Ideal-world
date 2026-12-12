@@ -219,8 +219,16 @@ for s in SIDES:
     quarter(sbox(s, 0.42, CK_W, YC - d_w, YC, NOSE_WELL[0], NOSE_WELL[1]), (s, 0, 0), DOWN, BLUE)
 # The nose gear's barrel hangs from this.
 box_(cbox(0.42, YC - 0.12, YC, NOSE_WELL[0], NOSE_WELL[1]), DARK)
-# The upper half, widening a little to the canopy.
-half("half_cylinder", cbox(CK_W, YC, YC + 0.68, 2.8, 4.9), FWD, UP, BLUE)
+# The upper half, widening a little to the canopy. Under the canopy it is
+# a tub the seat sits in: a floor, and either side a wall rounded like the
+# rest out to the chines.
+TUB_M = (3.95, 4.45)
+TUB_FLOOR = YC + 0.42
+half("half_cylinder", cbox(CK_W, YC, YC + 0.68, 2.8, TUB_M[0]), FWD, UP, BLUE)
+half("half_cylinder", cbox(CK_W, YC, YC + 0.68, TUB_M[1], 4.9), FWD, UP, BLUE)
+box_(cbox(0.46, YC, TUB_FLOOR, TUB_M[0], TUB_M[1]), GREY)
+for s in SIDES:
+    quarter(sbox(s, 0.46, CK_W, YC, YC + 0.585, TUB_M[0], TUB_M[1]), (s, 0, 0), UP, BLUE)
 # Thin chine strakes from the nose back to the inlets: sharp edges along the
 # join, widening as they go.
 for s in SIDES:
@@ -245,11 +253,22 @@ rounded(cbox(CAN_W, CAN_BASE, CAN_TOP, 2.95, 3.75), FWD, UP, GLASS)
 half("half_cylinder", cbox(CAN_W, CAN_BASE, CAN_TOP, 3.75, 4.95), FWD, UP, GLASS)
 half("half_cylinder", cbox(CAN_W + 0.01, CAN_BASE, CAN_TOP + 0.01, 3.73, 3.77), FWD, UP, DARK)
 rounded(cbox(CAN_W, CAN_BASE, CAN_TOP, 4.95, 6.6), AFT, UP, BLUE)
-SEAT = part("seat", cbox(0.11, YC + 0.08, YC + 0.3, 4.1, 4.32), ([-1, 0, 0], [0, 1, 0], [0, 0, -1]), GREY,
+SEAT = part("seat", cbox(0.11, TUB_FLOOR, TUB_FLOOR + 0.22, 4.1, 4.32), ([-1, 0, 0], [0, 1, 0], [0, 0, -1]), GREY,
             settings={"g_proof": True})   # no G limit: hard flying wears nothing, knocks still do
-CAMERA = b.add("camera", cbox(0.018, 2.8, 2.836, 4.18, 4.216), ([-1, 0, 0], [0, 1, 0], [0, 0, -1]),
+CAMERA = b.add("camera", cbox(0.018, 2.9, 2.936, 4.18, 4.216), ([-1, 0, 0], [0, 1, 0], [0, 0, -1]),
                DARK, material="plastic", settings={"fov": 80.0})
 b.link(CAMERA, "seat", SEAT, "occupied")
+
+# Boarding, on the left: a ladder up the side ahead of the shoulder, from
+# the ground to the canopy's sill, and a walkway along the sill back beside
+# the seat (a ladder laid flat: something to stand on that folds away). Both
+# fold away while the engines run or the gear is up.
+SILL = YC + 0.585
+LADDER_M = (3.22, 3.52)
+LADDER = part("ladder", sbox(1, 1.0, 1.02, 0.05, SILL + 0.05, LADDER_M[0], LADDER_M[1]),
+              ([0, 0, -1], [0, 1, 0], [1, 0, 0]), GREY)
+WALKWAY = part("ladder", sbox(1, 0.47, 1.0, SILL, SILL + 0.03, LADDER_M[0], 4.42),
+               ([0, 0, 1], [1, 0, 0], [0, 1, 0]), GREY)
 
 # ---------------------------------------------------------------------------
 # The body from the inlets back: a hollow faceted shell. In each piece a
@@ -1555,6 +1574,10 @@ raise_gear = bgate("OR", (go_up, "result"), (climbed_past, "result"))
 lower_gear = bgate("OR", (go_down, "result"), (sank_past, "result"))
 b.link(gear_up, "a", raise_gear, "result")
 b.link(gear_up, "b", lower_gear, "result")
+# The boarding ladder and walkway fold away while the engines run or the gear is up.
+ladder_away = bgate("OR", T(engines_on), (gear_up, "result"))
+b.link(LADDER, "stowed", ladder_away, "result")
+b.link(WALKWAY, "stowed", ladder_away, "result")
 for p_ in GEAR_PISTONS:
     b.link(p_, "extend", gear_up, "result")
 
@@ -1772,6 +1795,8 @@ names["g_doors"] = doors_open
 names["radar"] = RADAR
 names["ecm"] = ECM
 names["stealth"] = STEALTH
+names["ladder"] = LADDER
+names["walkway"] = WALKWAY
 names["g_decoupled"] = decoupled
 names["g_l3_held"] = l3_held
 names["g_cm"] = cm_press

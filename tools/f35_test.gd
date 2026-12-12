@@ -276,7 +276,7 @@ func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	file = args[0]
 	for arg in args:
-		if arg in ["air", "hyper", "ground", "takeoff", "vtol", "bench", "stop", "flip"] or WEAPONS.has(arg):
+		if arg in ["air", "hyper", "ground", "takeoff", "vtol", "bench", "stop", "flip", "ladder"] or WEAPONS.has(arg):
 			mode = arg
 	no_fail = args.has("nofail")
 	if FileAccess.file_exists(file + ".names.json"):
@@ -371,7 +371,8 @@ func _process(delta: float) -> bool:
 		spawner.part_destroyed.connect(_on_destroyed)
 		print("F35: %d bodies, main body %.0f kg, inertia %s" % [spawner.all_bodies().size(), main_body.mass,
 				str(main_body.inertia.snapped(Vector3.ONE * 1000.0))])
-		print("F35: seated ", main.get_node("BuildController").sit_in(spawner))
+		if mode != "ladder":
+			print("F35: seated ", main.get_node("BuildController").sit_in(spawner))
 		if OS.get_environment("F35_BODIES") != "":
 			for item in spawner.all_bodies():
 				var body := item as RigidBody3D
@@ -431,6 +432,8 @@ func _process(delta: float) -> bool:
 		_jolts()
 	if mode == "bench":
 		return _bench(delta)
+	if mode == "ladder":
+		return _ladder_test(delta)
 	var script: Array = WEAPONS[mode] if WEAPONS.has(mode) else {"ground": GROUND, "takeoff": TAKEOFF, "air": AIR,
 			"hyper": HYPER, "vtol": VTOL, "stop": STOP, "flip": FLIP}[mode]
 	if step == -1 or clock >= float(script[step][0]):
@@ -1212,3 +1215,126 @@ func _flip_report() -> void:
 	print("F35: FLIP %s: speed %.0f -> lowest %.0f m/s (end %.0f) over %.1f s, peak AoA %.0f, peak %.1f g, %d parts lost during it" % [
 			"normal flight" if OS.get_environment("F35_NODC") != "" else "decoupled", _flip_v0, _flip_vmin,
 			_flip_end_v, _flip_t, _flip_peak_aoa, _flip_peak_g, lost - _flip_lost0])
+
+
+# ladder: on foot by the boarding ladder (the jet parked on the runway, the
+# engines off), push the stick into it, climb, carry on along the walkway
+# toward the seat, then ask for the seat the way pressing E does.
+var _lad_out := Vector3.ZERO
+var _lad_reached := false
+var _lad_top := 0.0
+var _lad_best := -INF
+var _lad_climbed := false
+var _lad_clock := 0.0
+var _lad_step := -1
+
+
+func _ladder_test(delta: float) -> bool:
+	var player: Node = main.get_node("Player")
+	var controller: Node = main.get_node("BuildController")
+	if _lad_step == -1:
+		if frame < int(OS.get_environment("F35_WAIT") if OS.get_environment("F35_WAIT") != "" else "60"):
+			return false
+		var ladder: Array = spawner.part_frame(int(uids.get("ladder", 0)))
+		var seat: Array = spawner.seat_frame(int(uids.get("seat", 0)))
+		var at: Vector3 = (ladder[0] as Transform3D).origin
+		# The ladder's collision shape, where it really is.
+		var lbody := ladder[1] as RigidBody3D
+		var shape_idx := 0
+		for owner_id in lbody.get_shape_owners():
+			for k in lbody.shape_owner_get_shape_count(owner_id):
+				if spawner.part_of_shape(lbody, shape_idx) == int(uids["ladder"]):
+					var shape_at: Vector3 = lbody.global_transform * lbody.shape_owner_get_transform(owner_id).origin
+					print("F35: ladder frame at %s, its shape at %s" % [str(at), str(shape_at)])
+					at = shape_at
+				shape_idx += 1
+		var seat_at: Vector3 = (seat[0] as Transform3D).origin
+		var inv := main_body.global_transform.affine_inverse()
+		var side := (inv * at).x - (inv * seat_at).x
+		_lad_out = (ladder[0] as Transform3D).basis.z.normalized()   # its face looks along +Z
+		if _lad_out.dot(main_body.global_transform.basis.x * signf(side)) < 0.0:
+			_lad_out = -_lad_out
+		_lad_out.y = 0.0
+		_lad_out = _lad_out.normalized()
+		var ground := _surface_below(at + _lad_out * 1.2 + Vector3.UP * 2.0)
+		var feet := Vector3(at.x, ground + 0.1, at.z) + _lad_out * 1.0
+		_lad_top = at.y + (ladder[1] as Vector3).y * 0.5 if ladder.size() > 1 and ladder[1] is Vector3 else at.y
+		print("F35: ladder %s, seat at height %.2f m over the ground, ladder middle %.2f m; stowed %s" % [
+				str(uids.has("ladder")), seat_at.y - ground, at.y - ground,
+				str(spawner.input_value(spawner.record_of(int(uids["ladder"])).get("links", {}), "stowed", 0.0))])
+		player.teleport(feet, atan2(_lad_out.x, _lad_out.z))
+		if OS.get_environment("F35_ONTOP") != "":
+			# For pictures only: start on the walkway beside the seat, facing it.
+			var top := seat_at + _lad_out * 1.85
+			top.y = seat_at.y + 0.35
+			player.teleport(top, atan2(_lad_out.x, _lad_out.z))
+			_lad_climbed = true
+		print("F35: --- on foot by the ladder, feet %.2f m up" % (feet.y - ground))
+		_lad_step = 0
+		_lad_clock = 0.0
+		return false
+	_lad_clock += delta
+	var shot_t := _lad_clock + 100.0 * _lad_step
+	for at in OS.get_environment("F35_SNAP").split(",", false):
+		if shot_t >= float(at) and shot_t - delta < float(at):
+			DirAccess.make_dir_recursive_absolute("/tmp/shots")
+			root.get_viewport().get_texture().get_image().save_png("/tmp/shots/f35_ladder_%s.png" % at)
+			print("F35: picture saved at %s" % at)
+	var y: float = player.global_position.y
+	_lad_best = maxf(_lad_best, y)
+	if player._ladder != Vector3.ZERO:
+		_lad_climbed = true
+	var seat2: Array = spawner.seat_frame(int(uids.get("seat", 0)))
+	var chest: Vector3 = player.global_position + Vector3(0, 0.9, 0)
+	var reach: float = chest.distance_to((seat2[0] as Transform3D).origin)
+	if _lad_step == 0:
+		Gamepad.fake = {} if _lad_clock < 1.0 else {"Left stick Y (up +)": 1.0}
+		# Off the top of the ladder onto the walkway: turn to face along it
+		# toward the seat, as a player would, and stop once in reach.
+		if _lad_climbed and player._ladder == Vector3.ZERO and player.is_on_floor() \
+				and y - (main_body.global_position.y) > 1.5:
+			var to_seat: Vector3 = (seat2[0] as Transform3D).origin - player.global_position
+			to_seat.y = 0.0
+			player.yaw = atan2(-to_seat.x, -to_seat.z)
+			if reach < 2.4:
+				Gamepad.fake = {}
+				if not _lad_reached:
+					_lad_reached = true
+					print("F35: --- on the walkway, %.2f m from the seat after %.2f s: asking for the seat" % [reach, _lad_clock])
+					_lad_clock = 1e9
+		if fmod(_lad_clock, float(OS.get_environment("F35_LOGDT") if OS.get_environment("F35_LOGDT") != "" else "0.5")) < delta:
+			var hits := ""
+			for index in player.get_slide_collision_count():
+				var hit: KinematicCollision3D = player.get_slide_collision(index)
+				var who: Object = hit.get_collider()
+				var kind := "?"
+				if who is RigidBody3D:
+					var uid: int = spawner.part_of_shape(who, hit.get_collider_shape_index())
+					kind = str(spawner.record_of(uid).get("type", "?")) + "@" + str(spawner.record_of(uid).get("pos", "?"))
+				hits += " %s n%s at %s" % [kind, str(hit.get_normal().snapped(Vector3.ONE * 0.01)), str(hit.get_position().snapped(Vector3.ONE * 0.01))]
+			hits += " player %s" % str(player.global_position.snapped(Vector3.ONE * 0.01))
+			hits += " LADDER %s jet v %s" % [str(((spawner.part_frame(int(uids["ladder"]))[0]) as Transform3D).origin.snapped(Vector3.ONE * 0.01)), str(main_body.linear_velocity.snapped(Vector3.ONE * 0.01))]
+			print("F35:  %.2fs feet %.2f m on the ladder %s, %.2f m from the seat, yaw %.0f out %s |%s" % [_lad_clock, y - main_body.global_position.y,
+					str(player._ladder != Vector3.ZERO), reach, rad_to_deg(player.yaw), str(_lad_out.snapped(Vector3.ONE * 0.01)), hits])
+		if _lad_clock >= float(OS.get_environment("F35_CLIMB") if OS.get_environment("F35_CLIMB") != "" else "15"):
+			Gamepad.fake = {}
+			print("F35: --- climbed: %s; now %.2f m from the seat (reach 2.5)" % [str(_lad_climbed), reach])
+			controller._seat_request = true
+			_lad_step = 1
+			_lad_clock = 0.0
+		return false
+	if _lad_step == 1 and _lad_clock >= 0.3:
+		print("F35: --- asked for the seat: seated %s" % str(player.seated))
+		_lad_step = 2
+		_lad_clock = 0.0
+		return false
+	if _lad_step == 2:
+		# A touch of throttle: the ladder and the walkway should fold away.
+		Gamepad.fake = {RT: 0.2}
+		if _lad_clock >= 1.0:
+			Gamepad.fake = {}
+			for name in ["ladder", "walkway"]:
+				print("F35: --- throttle on: %s stowed %s" % [name,
+						str(spawner.input_value(spawner.record_of(int(uids[name])).get("links", {}), "stowed", 0.0))])
+			return true
+	return false
