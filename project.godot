@@ -27,6 +27,8 @@ common/physics_ticks_per_second=240
 3d/default_gravity=9.81
 jolt_physics_3d/limits/max_linear_velocity=2000.0
 jolt_physics_3d/limits/max_angular_velocity=500.0
+jolt_physics_3d/simulation/velocity_steps=20
+jolt_physics_3d/simulation/position_steps=5
 
 [rendering]
 

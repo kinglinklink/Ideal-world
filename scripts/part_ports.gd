@@ -27,6 +27,7 @@ const PORTS := {
 			["clockwise", "Clockwise", "bool"],
 			["counterclockwise", "Counterclockwise", "bool"],
 			["speed", "Speed", "number"],
+			["brake", "Brake (0 to 1)", "number"],
 		],
 		"outputs": [["shaft_speed", "Shaft speed", "number"]],
 	},

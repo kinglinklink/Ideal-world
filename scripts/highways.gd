@@ -39,6 +39,12 @@ const DASH_EVERY := 12.0
 const PIER_EVERY := 5                # points between piers on a beam bridge
 const DECK_DEPTH := 1.9
 const FEATHER := 0.08                # metres the overlap into the next stretch drops away
+## Beyond each edge (not on bridges) the surface slopes down this far over
+## this width, under the graded ground, so a car drives on and off the road
+## (from a side road, or the pad) without hitting its edge.
+const RAMP_WIDTH := 2.5
+const RAMP_DROP := 0.5
+const VERGE := Color(0.33, 0.33, 0.3)
 ## The jersey barrier down the middle: (metres across, metres up).
 const BARRIER := [Vector2(-0.32, 0.0), Vector2(-0.2, 0.3), Vector2(-0.12, 0.86), Vector2(0.12, 0.86),
 		Vector2(0.2, 0.3), Vector2(0.32, 0.0)]
@@ -380,6 +386,8 @@ func _build_chunk(index: int) -> Array:
 		var ra := rights[ia]
 		var rb := rights[ib]
 		_surface_faces(faces, road, i, middle)
+		if not (road["bridge"] as PackedByteArray)[ia] or not (road["bridge"] as PackedByteArray)[ib]:
+			_ramps(surface, faces, road, i, middle)
 		# Lines: yellow beside the barrier, white along the outside edge, dashed white between lanes.
 		surface.set_color(YELLOW)
 		_strip(surface, road, i, middle, -inner - 0.3, -inner - 0.15, 0.02)
@@ -458,6 +466,27 @@ func _surface_faces(faces: PackedVector3Array, road: Dictionary, i: int, middle:
 	var ra := rights[_index(road, i)]
 	var rb := rights[_index(road, i + 1)]
 	faces.append_array([a - ra * half, a + ra * half, b + rb * half, a - ra * half, b + rb * half, b - rb * half])
+
+
+## The slopes down from both edges of segment i, drawn and solid.
+func _ramps(surface: SurfaceTool, faces: PackedVector3Array, road: Dictionary, i: int, middle: Vector3) -> void:
+	var points: PackedVector3Array = road["points"]
+	var rights: PackedVector3Array = road["rights"]
+	var half: float = road["half"]
+	var a := points[_index(road, i)] - middle
+	var b := points[_index(road, i + 1)] - middle
+	var ra := rights[_index(road, i)]
+	var rb := rights[_index(road, i + 1)]
+	var down := Vector3(0.0, -RAMP_DROP, 0.0)
+	surface.set_color(VERGE)
+	for sign in [-1.0, 1.0]:
+		var s := float(sign)
+		var a0 := a + ra * half * s
+		var b0 := b + rb * half * s
+		var a1 := a + ra * (half + RAMP_WIDTH) * s + down
+		var b1 := b + rb * (half + RAMP_WIDTH) * s + down
+		_quad(surface, a0, a1, b1, b0, (Vector3.UP + ra * s * 0.2).normalized())
+		faces.append_array([a0, a1, b1, a0, b1, b0])
 
 
 ## The jersey barrier along one segment, centred on the middle line.
