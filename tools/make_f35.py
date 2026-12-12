@@ -42,6 +42,7 @@ DENSITY_ALLOY = material_density(MAT)
 
 # Colours: a deep blue body, a darker blue for the panels that break it up,
 # white trim, a gold-tinted canopy.
+# Colour scheme (kept): "Lightning blue", royal blue panels on navy.
 BLUE = "#1d4f9c"
 NAVY = "#163b78"
 LIGHT = "#2d66bd"
@@ -899,6 +900,12 @@ for s_ in SIDES:
                                settings={"kind": k_, "salvo": 4.0, "gap": 0.12, "load": 30.0}))
 ECM = part("ecm_pod", cbox(0.12, 1.2, 1.44, 10.75, 11.35), IDENT, DARK, settings={"burst": 8.0, "cooldown": 20.0})
 STEALTH = part("stealth_system", cbox(0.12, 1.2, 1.44, 11.42, 11.66), IDENT, DARK, settings={"share": 0.35})
+# A targeting pod: a ground seeker that only looks, ahead and down. Seated,
+# it draws the lock box round the ground target the bombs will go for,
+# before they drop.
+POD = part("seeker", cbox(0.12, 1.2, 1.44, 11.66, 11.9), ([-1, 0, 0], [0, 1, 0], [0, 0, -1]), DARK,
+           settings={"looks_for": "Ground targets", "range": 6500.0, "cone": 60.0, "all_round": 0.0,
+                     "steer": "Never", "turn_g": 0.0, "delay": 0.0, "fuse": 0.0, "spread": False})
 
 # ---------------------------------------------------------------------------
 # The engine's core inside the back of the body: its weight, where a real
@@ -1921,6 +1928,7 @@ names["g_missile_shot"] = missile_shot
 names["g_bomb_shot"] = bomb_shot
 names["g_doors"] = doors_open
 names["radar"] = RADAR
+names["pod"] = POD
 names["ecm"] = ECM
 names["stealth"] = STEALTH
 names["pivot_L"] = PIVOTS[1]

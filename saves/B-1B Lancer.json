@@ -66,7 +66,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     128.0,
     18.5,
@@ -96,7 +96,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     123.0,
     11.25,
@@ -126,7 +126,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     133.0,
     11.25,
@@ -156,7 +156,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     128.0,
     11.25,
@@ -186,7 +186,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     128.0,
     11.25,
@@ -216,7 +216,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     136.75,
     18.0,
@@ -246,7 +246,7 @@
   {
    "type": "convex_curve",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     136.0,
     12.0,
@@ -276,7 +276,7 @@
   {
    "type": "convex_curve",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     135.5,
     24.5,
@@ -306,7 +306,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     119.25,
     18.0,
@@ -336,7 +336,7 @@
   {
    "type": "convex_curve",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     120.0,
     12.0,
@@ -366,7 +366,7 @@
   {
    "type": "convex_curve",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     120.5,
     24.5,
@@ -396,7 +396,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     128.0,
     25.75,
@@ -456,7 +456,7 @@
   {
    "type": "half_cylinder",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     128.0,
     27.75,
@@ -546,7 +546,7 @@
   {
    "type": "rounded_wedge",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     128.0,
     27.75,
@@ -576,7 +576,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     128.0,
     20.25,
@@ -636,7 +636,7 @@
   {
    "type": "camera",
    "material": "plastic",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     131.0,
     27.25,
@@ -855,7 +855,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     128.0,
     11.25,
@@ -885,7 +885,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     128.0,
     11.25,
@@ -915,7 +915,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     128.0,
     11.25,
@@ -945,7 +945,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     136.75,
     18.0,
@@ -975,7 +975,7 @@
   {
    "type": "convex_curve",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     136.0,
     12.0,
@@ -1005,7 +1005,7 @@
   {
    "type": "convex_curve",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     135.5,
     24.5,
@@ -1035,7 +1035,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     119.25,
     18.0,
@@ -1065,7 +1065,7 @@
   {
    "type": "convex_curve",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     120.0,
     12.0,
@@ -1095,7 +1095,7 @@
   {
    "type": "convex_curve",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     120.5,
     24.5,
@@ -1125,7 +1125,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     128.0,
     25.75,
@@ -1155,7 +1155,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     136.0,
     12.5,
@@ -1185,7 +1185,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     120.0,
     12.5,
@@ -1215,7 +1215,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     128.0,
     19.25,
@@ -1245,7 +1245,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     128.0,
     15.25,
@@ -1275,7 +1275,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     128.0,
     15.25,
@@ -1305,7 +1305,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     128.0,
     19.25,
@@ -1335,7 +1335,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     128.0,
     15.25,
@@ -1365,7 +1365,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     128.0,
     15.25,
@@ -1395,7 +1395,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     128.0,
     19.25,
@@ -1425,7 +1425,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     128.0,
     15.25,
@@ -1455,7 +1455,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     128.0,
     15.25,
@@ -1485,7 +1485,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     128.0,
     24.5,
@@ -1515,7 +1515,7 @@
   {
    "type": "half_frustum",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     128.0,
     22.25,
@@ -1545,7 +1545,7 @@
   {
    "type": "half_frustum",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     128.0,
     14.75,
@@ -1575,7 +1575,7 @@
   {
    "type": "cone",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     128.0,
     18.5,
@@ -1605,7 +1605,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     128.0,
     18.5,
@@ -1635,7 +1635,7 @@
   {
    "type": "aero_panel",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     146.0,
     22.25,
@@ -1665,7 +1665,7 @@
   {
    "type": "aero_panel_triangle",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     146.0,
     22.25,
@@ -1695,7 +1695,7 @@
   {
    "type": "wedge",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     146.0,
     22.25,
@@ -1725,7 +1725,7 @@
   {
    "type": "convex_curve",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     138.0,
     24.5,
@@ -1755,7 +1755,7 @@
   {
    "type": "cylinder",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     153.0,
     23.75,
@@ -1785,7 +1785,7 @@
   {
    "type": "aero_panel",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     110.0,
     22.25,
@@ -1815,7 +1815,7 @@
   {
    "type": "aero_panel_triangle",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     110.0,
     22.25,
@@ -1845,7 +1845,7 @@
   {
    "type": "wedge",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     110.0,
     22.25,
@@ -1875,7 +1875,7 @@
   {
    "type": "convex_curve",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     118.0,
     24.5,
@@ -1905,7 +1905,7 @@
   {
    "type": "cylinder",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     103.0,
     23.75,
@@ -1935,7 +1935,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     138.0,
     9.25,
@@ -1965,7 +1965,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     148.5,
     9.25,
@@ -1995,7 +1995,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     142.5,
     9.25,
@@ -2025,7 +2025,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     142.5,
     9.25,
@@ -2055,7 +2055,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     150.75,
     14.0,
@@ -2085,7 +2085,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     144.0,
     18.75,
@@ -2115,7 +2115,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     144.0,
     14.0,
@@ -2145,7 +2145,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     144.0,
     9.5,
@@ -2175,7 +2175,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     144.0,
     18.5,
@@ -2205,7 +2205,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     150.5,
     14.0,
@@ -2235,7 +2235,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     144.0,
     14.0,
@@ -2260,6 +2260,96 @@
     0.0,
     0.0,
     1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#2f3236",
+   "pos": [
+    144.0,
+    9.5,
+    130.5
+   ],
+   "size": [
+    14.0,
+    1.0,
+    5.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "wedge",
+   "material": "cobalt_titanium",
+   "color": "#2f3236",
+   "pos": [
+    150.5,
+    14.5,
+    130.5
+   ],
+   "size": [
+    9.0,
+    5.0,
+    1.0
+   ],
+   "x_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "z_axis": [
+    1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "type": "wedge",
+   "material": "cobalt_titanium",
+   "color": "#2f3236",
+   "pos": [
+    144.0,
+    14.5,
+    130.5
+   ],
+   "size": [
+    9.0,
+    5.0,
+    0.8
+   ],
+   "x_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "z_axis": [
+    1.0,
+    0.0,
+    0.0
    ]
   },
   {
@@ -2355,7 +2445,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     138.75,
     14.0,
@@ -2385,7 +2475,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     146.25,
     14.0,
@@ -2415,7 +2505,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     142.5,
     14.0,
@@ -2445,7 +2535,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     142.5,
     11.85,
@@ -2475,7 +2565,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     107.5,
     9.25,
@@ -2505,7 +2595,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     118.0,
     9.25,
@@ -2535,7 +2625,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     113.5,
     9.25,
@@ -2565,7 +2655,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     113.5,
     9.25,
@@ -2595,7 +2685,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     105.25,
     14.0,
@@ -2625,7 +2715,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     112.0,
     18.75,
@@ -2655,7 +2745,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     112.0,
     14.0,
@@ -2685,7 +2775,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     112.0,
     9.5,
@@ -2715,7 +2805,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     112.0,
     18.5,
@@ -2745,7 +2835,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     105.5,
     14.0,
@@ -2775,7 +2865,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     112.0,
     14.0,
@@ -2800,6 +2890,96 @@
     0.0,
     0.0,
     1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#2f3236",
+   "pos": [
+    112.0,
+    9.5,
+    130.5
+   ],
+   "size": [
+    14.0,
+    1.0,
+    5.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "wedge",
+   "material": "cobalt_titanium",
+   "color": "#2f3236",
+   "pos": [
+    105.5,
+    14.5,
+    130.5
+   ],
+   "size": [
+    9.0,
+    5.0,
+    1.0
+   ],
+   "x_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "z_axis": [
+    1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "type": "wedge",
+   "material": "cobalt_titanium",
+   "color": "#2f3236",
+   "pos": [
+    112.0,
+    14.5,
+    130.5
+   ],
+   "size": [
+    9.0,
+    5.0,
+    0.8
+   ],
+   "x_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "z_axis": [
+    1.0,
+    0.0,
+    0.0
    ]
   },
   {
@@ -2895,7 +3075,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     117.25,
     14.0,
@@ -2925,7 +3105,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     109.75,
     14.0,
@@ -2955,7 +3135,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     113.5,
     14.0,
@@ -2985,7 +3165,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     113.5,
     11.85,
@@ -3015,7 +3195,7 @@
   {
    "type": "servo",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     153.0,
     20.9,
@@ -3052,7 +3232,7 @@
    },
    "links": {
     "go_positive": {
-     "part": 489,
+     "part": 495,
      "output": "result"
     }
    }
@@ -3060,7 +3240,7 @@
   {
    "type": "aero_panel",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     155.0,
     19.8,
@@ -3090,7 +3270,7 @@
   {
    "type": "aero_panel",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     185.0,
     19.8,
@@ -3120,7 +3300,7 @@
   {
    "type": "aero_panel_triangle",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     185.0,
     19.8,
@@ -3150,7 +3330,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     212.3,
     19.8,
@@ -3180,7 +3360,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     184.1,
     19.8,
@@ -3210,7 +3390,7 @@
   {
    "type": "door_hinge_servo",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     171.0,
     20.05,
@@ -3247,7 +3427,7 @@
    },
    "links": {
     "angle": {
-     "part": 578,
+     "part": 584,
      "output": "result"
     }
    }
@@ -3255,7 +3435,7 @@
   {
    "type": "door_hinge_servo",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     171.0,
     19.55,
@@ -3292,7 +3472,7 @@
    },
    "links": {
     "angle": {
-     "part": 579,
+     "part": 585,
      "output": "result"
     }
    }
@@ -3300,7 +3480,7 @@
   {
    "type": "aero_panel",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     163.825,
     19.8,
@@ -3330,7 +3510,7 @@
   {
    "type": "aero_panel",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     178.175,
     19.8,
@@ -3360,7 +3540,7 @@
   {
    "type": "aero_panel",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     171.0,
     20.2,
@@ -3390,7 +3570,7 @@
   {
    "type": "aero_panel",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     171.0,
     19.4,
@@ -3420,7 +3600,7 @@
   {
    "type": "door_hinge_servo",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     198.0,
     20.05,
@@ -3457,7 +3637,7 @@
    },
    "links": {
     "angle": {
-     "part": 592,
+     "part": 598,
      "output": "result"
     }
    }
@@ -3465,7 +3645,7 @@
   {
    "type": "door_hinge_servo",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     198.0,
     19.55,
@@ -3502,7 +3682,7 @@
    },
    "links": {
     "angle": {
-     "part": 593,
+     "part": 599,
      "output": "result"
     }
    }
@@ -3510,7 +3690,7 @@
   {
    "type": "aero_panel",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     190.425,
     19.8,
@@ -3540,7 +3720,7 @@
   {
    "type": "aero_panel",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     205.575,
     19.8,
@@ -3570,7 +3750,7 @@
   {
    "type": "aero_panel",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     198.0,
     20.2,
@@ -3600,7 +3780,7 @@
   {
    "type": "aero_panel",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     198.0,
     19.4,
@@ -3664,7 +3844,7 @@
   {
    "type": "servo",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     103.0,
     20.9,
@@ -3701,7 +3881,7 @@
    },
    "links": {
     "go_positive": {
-     "part": 489,
+     "part": 495,
      "output": "result"
     }
    }
@@ -3709,7 +3889,7 @@
   {
    "type": "aero_panel",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     101.0,
     19.8,
@@ -3739,7 +3919,7 @@
   {
    "type": "aero_panel",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     71.0,
     19.8,
@@ -3769,7 +3949,7 @@
   {
    "type": "aero_panel_triangle",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     71.0,
     19.8,
@@ -3799,7 +3979,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     43.7,
     19.8,
@@ -3829,7 +4009,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     71.9,
     19.8,
@@ -3859,7 +4039,7 @@
   {
    "type": "door_hinge_servo",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     85.0,
     20.05,
@@ -3896,7 +4076,7 @@
    },
    "links": {
     "angle": {
-     "part": 570,
+     "part": 576,
      "output": "result"
     }
    }
@@ -3904,7 +4084,7 @@
   {
    "type": "door_hinge_servo",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     85.0,
     19.55,
@@ -3941,7 +4121,7 @@
    },
    "links": {
     "angle": {
-     "part": 571,
+     "part": 577,
      "output": "result"
     }
    }
@@ -3949,7 +4129,7 @@
   {
    "type": "aero_panel",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     92.175,
     19.8,
@@ -3979,7 +4159,7 @@
   {
    "type": "aero_panel",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     77.825,
     19.8,
@@ -4009,7 +4189,7 @@
   {
    "type": "aero_panel",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     85.0,
     20.2,
@@ -4039,7 +4219,7 @@
   {
    "type": "aero_panel",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     85.0,
     19.4,
@@ -4069,7 +4249,7 @@
   {
    "type": "door_hinge_servo",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     58.0,
     20.05,
@@ -4106,7 +4286,7 @@
    },
    "links": {
     "angle": {
-     "part": 585,
+     "part": 591,
      "output": "result"
     }
    }
@@ -4114,7 +4294,7 @@
   {
    "type": "door_hinge_servo",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     58.0,
     19.55,
@@ -4151,7 +4331,7 @@
    },
    "links": {
     "angle": {
-     "part": 586,
+     "part": 592,
      "output": "result"
     }
    }
@@ -4159,7 +4339,7 @@
   {
    "type": "aero_panel",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     65.575,
     19.8,
@@ -4189,7 +4369,7 @@
   {
    "type": "aero_panel",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     50.425,
     19.8,
@@ -4219,7 +4399,7 @@
   {
    "type": "aero_panel",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     58.0,
     20.2,
@@ -4249,7 +4429,7 @@
   {
    "type": "aero_panel",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     58.0,
     19.4,
@@ -4313,7 +4493,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     128.0,
     25.0,
@@ -4343,7 +4523,7 @@
   {
    "type": "wedge",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     128.0,
     26.5,
@@ -4373,7 +4553,7 @@
   {
    "type": "aero_panel_dragless",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     128.0,
     36.0,
@@ -4403,7 +4583,7 @@
   {
    "type": "aero_panel_triangle",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     128.0,
     36.0,
@@ -4433,7 +4613,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     128.0,
     28.5,
@@ -4463,7 +4643,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     128.0,
     43.8,
@@ -4493,7 +4673,7 @@
   {
    "type": "door_hinge_servo",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     128.0,
     36.35,
@@ -4530,7 +4710,7 @@
    },
    "links": {
     "angle": {
-     "part": 484,
+     "part": 490,
      "output": "result"
     }
    }
@@ -4538,7 +4718,7 @@
   {
    "type": "aero_panel",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     128.0,
     36.3,
@@ -4600,7 +4780,7 @@
    },
    "links": {
     "on": {
-     "part": 645,
+     "part": 651,
      "output": "output"
     }
    }
@@ -4608,7 +4788,7 @@
   {
    "type": "servo",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     130.5,
     27.5,
@@ -4645,7 +4825,7 @@
    },
    "links": {
     "angle": {
-     "part": 598,
+     "part": 604,
      "output": "result"
     }
    }
@@ -4653,7 +4833,7 @@
   {
    "type": "aero_panel",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     143.25,
     27.5,
@@ -4683,7 +4863,7 @@
   {
    "type": "aero_panel_triangle",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     143.25,
     27.5,
@@ -4713,7 +4893,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     155.25,
     27.5,
@@ -4743,7 +4923,7 @@
   {
    "type": "servo",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     125.5,
     27.5,
@@ -4780,7 +4960,7 @@
    },
    "links": {
     "angle": {
-     "part": 602,
+     "part": 608,
      "output": "result"
     }
    }
@@ -4788,7 +4968,7 @@
   {
    "type": "aero_panel",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     112.75,
     27.5,
@@ -4818,7 +4998,7 @@
   {
    "type": "aero_panel_triangle",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     112.75,
     27.5,
@@ -4848,7 +5028,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     100.75,
     27.5,
@@ -4878,7 +5058,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     140.225,
     14.0,
@@ -4908,7 +5088,7 @@
   {
    "type": "servo",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     140.5,
     14.0,
@@ -4945,7 +5125,7 @@
    },
    "links": {
     "angle": {
-     "part": 613,
+     "part": 619,
      "output": "result"
     }
    }
@@ -4953,7 +5133,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     141.8,
     14.0,
@@ -4983,7 +5163,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     140.5,
     14.0,
@@ -5345,11 +5525,11 @@
    },
    "links": {
     "throttle": {
-     "part": 634,
+     "part": 640,
      "output": "result"
     },
     "on": {
-     "part": 635,
+     "part": 641,
      "output": "result"
     }
    }
@@ -5389,11 +5569,11 @@
    },
    "links": {
     "throttle": {
-     "part": 433,
+     "part": 439,
      "output": "output"
     },
     "on": {
-     "part": 434,
+     "part": 440,
      "output": "is_true"
     }
    }
@@ -5433,19 +5613,19 @@
    },
    "links": {
     "on": {
-     "part": 416,
+     "part": 422,
      "output": "is_true"
     },
     "red": {
-     "part": 636,
+     "part": 642,
      "output": "result"
     },
     "green": {
-     "part": 643,
+     "part": 649,
      "output": "result"
     },
     "blue": {
-     "part": 644,
+     "part": 650,
      "output": "result"
     }
    }
@@ -5485,19 +5665,19 @@
    },
    "links": {
     "on": {
-     "part": 416,
+     "part": 422,
      "output": "is_true"
     },
     "red": {
-     "part": 636,
+     "part": 642,
      "output": "result"
     },
     "green": {
-     "part": 639,
+     "part": 645,
      "output": "result"
     },
     "blue": {
-     "part": 640,
+     "part": 646,
      "output": "result"
     }
    }
@@ -5537,19 +5717,19 @@
    },
    "links": {
     "on": {
-     "part": 416,
+     "part": 422,
      "output": "is_true"
     },
     "red": {
-     "part": 636,
+     "part": 642,
      "output": "result"
     },
     "green": {
-     "part": 639,
+     "part": 645,
      "output": "result"
     },
     "blue": {
-     "part": 640,
+     "part": 646,
      "output": "result"
     }
    }
@@ -5589,19 +5769,19 @@
    },
    "links": {
     "on": {
-     "part": 416,
+     "part": 422,
      "output": "is_true"
     },
     "red": {
-     "part": 636,
+     "part": 642,
      "output": "result"
     },
     "green": {
-     "part": 639,
+     "part": 645,
      "output": "result"
     },
     "blue": {
-     "part": 640,
+     "part": 646,
      "output": "result"
     }
    }
@@ -5641,19 +5821,19 @@
    },
    "links": {
     "on": {
-     "part": 416,
+     "part": 422,
      "output": "is_true"
     },
     "red": {
-     "part": 636,
+     "part": 642,
      "output": "result"
     },
     "green": {
-     "part": 639,
+     "part": 645,
      "output": "result"
     },
     "blue": {
-     "part": 640,
+     "part": 646,
      "output": "result"
     }
    }
@@ -5661,7 +5841,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     147.225,
     14.0,
@@ -5691,7 +5871,7 @@
   {
    "type": "servo",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     147.5,
     14.0,
@@ -5728,7 +5908,7 @@
    },
    "links": {
     "angle": {
-     "part": 613,
+     "part": 619,
      "output": "result"
     }
    }
@@ -5736,7 +5916,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     148.8,
     14.0,
@@ -5766,7 +5946,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     147.5,
     14.0,
@@ -6128,11 +6308,11 @@
    },
    "links": {
     "throttle": {
-     "part": 634,
+     "part": 640,
      "output": "result"
     },
     "on": {
-     "part": 635,
+     "part": 641,
      "output": "result"
     }
    }
@@ -6172,11 +6352,11 @@
    },
    "links": {
     "throttle": {
-     "part": 433,
+     "part": 439,
      "output": "output"
     },
     "on": {
-     "part": 434,
+     "part": 440,
      "output": "is_true"
     }
    }
@@ -6216,19 +6396,19 @@
    },
    "links": {
     "on": {
-     "part": 416,
+     "part": 422,
      "output": "is_true"
     },
     "red": {
-     "part": 636,
+     "part": 642,
      "output": "result"
     },
     "green": {
-     "part": 643,
+     "part": 649,
      "output": "result"
     },
     "blue": {
-     "part": 644,
+     "part": 650,
      "output": "result"
     }
    }
@@ -6268,19 +6448,19 @@
    },
    "links": {
     "on": {
-     "part": 416,
+     "part": 422,
      "output": "is_true"
     },
     "red": {
-     "part": 636,
+     "part": 642,
      "output": "result"
     },
     "green": {
-     "part": 639,
+     "part": 645,
      "output": "result"
     },
     "blue": {
-     "part": 640,
+     "part": 646,
      "output": "result"
     }
    }
@@ -6320,19 +6500,19 @@
    },
    "links": {
     "on": {
-     "part": 416,
+     "part": 422,
      "output": "is_true"
     },
     "red": {
-     "part": 636,
+     "part": 642,
      "output": "result"
     },
     "green": {
-     "part": 639,
+     "part": 645,
      "output": "result"
     },
     "blue": {
-     "part": 640,
+     "part": 646,
      "output": "result"
     }
    }
@@ -6372,19 +6552,19 @@
    },
    "links": {
     "on": {
-     "part": 416,
+     "part": 422,
      "output": "is_true"
     },
     "red": {
-     "part": 636,
+     "part": 642,
      "output": "result"
     },
     "green": {
-     "part": 639,
+     "part": 645,
      "output": "result"
     },
     "blue": {
-     "part": 640,
+     "part": 646,
      "output": "result"
     }
    }
@@ -6424,19 +6604,19 @@
    },
    "links": {
     "on": {
-     "part": 416,
+     "part": 422,
      "output": "is_true"
     },
     "red": {
-     "part": 636,
+     "part": 642,
      "output": "result"
     },
     "green": {
-     "part": 639,
+     "part": 645,
      "output": "result"
     },
     "blue": {
-     "part": 640,
+     "part": 646,
      "output": "result"
     }
    }
@@ -6444,7 +6624,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     115.225,
     14.0,
@@ -6474,7 +6654,7 @@
   {
    "type": "servo",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     115.5,
     14.0,
@@ -6511,7 +6691,7 @@
    },
    "links": {
     "angle": {
-     "part": 618,
+     "part": 624,
      "output": "result"
     }
    }
@@ -6519,7 +6699,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     116.8,
     14.0,
@@ -6549,7 +6729,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     115.5,
     14.0,
@@ -6911,11 +7091,11 @@
    },
    "links": {
     "throttle": {
-     "part": 634,
+     "part": 640,
      "output": "result"
     },
     "on": {
-     "part": 635,
+     "part": 641,
      "output": "result"
     }
    }
@@ -6955,11 +7135,11 @@
    },
    "links": {
     "throttle": {
-     "part": 433,
+     "part": 439,
      "output": "output"
     },
     "on": {
-     "part": 434,
+     "part": 440,
      "output": "is_true"
     }
    }
@@ -6999,19 +7179,19 @@
    },
    "links": {
     "on": {
-     "part": 416,
+     "part": 422,
      "output": "is_true"
     },
     "red": {
-     "part": 636,
+     "part": 642,
      "output": "result"
     },
     "green": {
-     "part": 643,
+     "part": 649,
      "output": "result"
     },
     "blue": {
-     "part": 644,
+     "part": 650,
      "output": "result"
     }
    }
@@ -7051,19 +7231,19 @@
    },
    "links": {
     "on": {
-     "part": 416,
+     "part": 422,
      "output": "is_true"
     },
     "red": {
-     "part": 636,
+     "part": 642,
      "output": "result"
     },
     "green": {
-     "part": 639,
+     "part": 645,
      "output": "result"
     },
     "blue": {
-     "part": 640,
+     "part": 646,
      "output": "result"
     }
    }
@@ -7103,19 +7283,19 @@
    },
    "links": {
     "on": {
-     "part": 416,
+     "part": 422,
      "output": "is_true"
     },
     "red": {
-     "part": 636,
+     "part": 642,
      "output": "result"
     },
     "green": {
-     "part": 639,
+     "part": 645,
      "output": "result"
     },
     "blue": {
-     "part": 640,
+     "part": 646,
      "output": "result"
     }
    }
@@ -7155,19 +7335,19 @@
    },
    "links": {
     "on": {
-     "part": 416,
+     "part": 422,
      "output": "is_true"
     },
     "red": {
-     "part": 636,
+     "part": 642,
      "output": "result"
     },
     "green": {
-     "part": 639,
+     "part": 645,
      "output": "result"
     },
     "blue": {
-     "part": 640,
+     "part": 646,
      "output": "result"
     }
    }
@@ -7207,19 +7387,19 @@
    },
    "links": {
     "on": {
-     "part": 416,
+     "part": 422,
      "output": "is_true"
     },
     "red": {
-     "part": 636,
+     "part": 642,
      "output": "result"
     },
     "green": {
-     "part": 639,
+     "part": 645,
      "output": "result"
     },
     "blue": {
-     "part": 640,
+     "part": 646,
      "output": "result"
     }
    }
@@ -7227,7 +7407,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     108.225,
     14.0,
@@ -7257,7 +7437,7 @@
   {
    "type": "servo",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     108.5,
     14.0,
@@ -7294,7 +7474,7 @@
    },
    "links": {
     "angle": {
-     "part": 618,
+     "part": 624,
      "output": "result"
     }
    }
@@ -7302,7 +7482,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     109.8,
     14.0,
@@ -7332,7 +7512,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     108.5,
     14.0,
@@ -7694,11 +7874,11 @@
    },
    "links": {
     "throttle": {
-     "part": 634,
+     "part": 640,
      "output": "result"
     },
     "on": {
-     "part": 635,
+     "part": 641,
      "output": "result"
     }
    }
@@ -7738,11 +7918,11 @@
    },
    "links": {
     "throttle": {
-     "part": 433,
+     "part": 439,
      "output": "output"
     },
     "on": {
-     "part": 434,
+     "part": 440,
      "output": "is_true"
     }
    }
@@ -7782,19 +7962,19 @@
    },
    "links": {
     "on": {
-     "part": 416,
+     "part": 422,
      "output": "is_true"
     },
     "red": {
-     "part": 636,
+     "part": 642,
      "output": "result"
     },
     "green": {
-     "part": 643,
+     "part": 649,
      "output": "result"
     },
     "blue": {
-     "part": 644,
+     "part": 650,
      "output": "result"
     }
    }
@@ -7834,19 +8014,19 @@
    },
    "links": {
     "on": {
-     "part": 416,
+     "part": 422,
      "output": "is_true"
     },
     "red": {
-     "part": 636,
+     "part": 642,
      "output": "result"
     },
     "green": {
-     "part": 639,
+     "part": 645,
      "output": "result"
     },
     "blue": {
-     "part": 640,
+     "part": 646,
      "output": "result"
     }
    }
@@ -7886,19 +8066,19 @@
    },
    "links": {
     "on": {
-     "part": 416,
+     "part": 422,
      "output": "is_true"
     },
     "red": {
-     "part": 636,
+     "part": 642,
      "output": "result"
     },
     "green": {
-     "part": 639,
+     "part": 645,
      "output": "result"
     },
     "blue": {
-     "part": 640,
+     "part": 646,
      "output": "result"
     }
    }
@@ -7938,19 +8118,19 @@
    },
    "links": {
     "on": {
-     "part": 416,
+     "part": 422,
      "output": "is_true"
     },
     "red": {
-     "part": 636,
+     "part": 642,
      "output": "result"
     },
     "green": {
-     "part": 639,
+     "part": 645,
      "output": "result"
     },
     "blue": {
-     "part": 640,
+     "part": 646,
      "output": "result"
     }
    }
@@ -7990,19 +8170,19 @@
    },
    "links": {
     "on": {
-     "part": 416,
+     "part": 422,
      "output": "is_true"
     },
     "red": {
-     "part": 636,
+     "part": 642,
      "output": "result"
     },
     "green": {
-     "part": 639,
+     "part": 645,
      "output": "result"
     },
     "blue": {
-     "part": 640,
+     "part": 646,
      "output": "result"
     }
    }
@@ -8010,7 +8190,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     131.125,
     15.625,
@@ -8040,7 +8220,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     124.875,
     15.625,
@@ -8070,7 +8250,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     128.0,
     19.625,
@@ -8100,7 +8280,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     128.0,
     15.5,
@@ -8130,7 +8310,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     128.0,
     15.5,
@@ -8160,7 +8340,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     128.0,
     11.85,
@@ -8227,11 +8407,11 @@
    },
    "links": {
     "go_positive": {
-     "part": 540,
+     "part": 546,
      "output": "result"
     },
     "go_negative": {
-     "part": 542,
+     "part": 548,
      "output": "result"
     }
    }
@@ -8336,7 +8516,7 @@
    },
    "links": {
     "extend": {
-     "part": 528,
+     "part": 534,
      "output": "result"
     }
    }
@@ -8405,7 +8585,7 @@
    },
    "links": {
     "brake": {
-     "part": 528,
+     "part": 534,
      "output": "result"
     }
    }
@@ -8510,7 +8690,7 @@
    },
    "links": {
     "angle": {
-     "part": 624,
+     "part": 630,
      "output": "result"
     }
    }
@@ -8616,7 +8796,7 @@
   {
    "type": "door_hinge_servo",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     130.7,
     11.3,
@@ -8653,7 +8833,7 @@
    },
    "links": {
     "go_positive": {
-     "part": 534,
+     "part": 540,
      "output": "result"
     }
    }
@@ -8661,7 +8841,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     129.21,
     11.25,
@@ -8691,7 +8871,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     129.46,
     11.25,
@@ -8721,7 +8901,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     129.21,
     11.25,
@@ -8751,7 +8931,7 @@
   {
    "type": "door_hinge_servo",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     125.3,
     11.3,
@@ -8788,7 +8968,7 @@
    },
    "links": {
     "go_positive": {
-     "part": 534,
+     "part": 540,
      "output": "result"
     }
    }
@@ -8796,7 +8976,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     126.79,
     11.25,
@@ -8826,7 +9006,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     126.54,
     11.25,
@@ -8856,7 +9036,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     126.79,
     11.25,
@@ -8923,7 +9103,7 @@
    },
    "links": {
     "extend": {
-     "part": 521,
+     "part": 527,
      "output": "result"
     }
    }
@@ -9059,7 +9239,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     142.5,
     14.5,
@@ -9089,7 +9269,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     142.5,
     9.75,
@@ -9156,7 +9336,7 @@
    },
    "links": {
     "extend": {
-     "part": 517,
+     "part": 523,
      "output": "result"
     }
    }
@@ -9164,7 +9344,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     142.5,
     10.0,
@@ -9231,7 +9411,7 @@
    },
    "links": {
     "extend": {
-     "part": 521,
+     "part": 527,
      "output": "result"
     }
    }
@@ -9367,7 +9547,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     113.5,
     14.5,
@@ -9397,7 +9577,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     113.5,
     9.75,
@@ -9464,7 +9644,7 @@
    },
    "links": {
     "extend": {
-     "part": 517,
+     "part": 523,
      "output": "result"
     }
    }
@@ -9472,7 +9652,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     113.5,
     10.0,
@@ -9530,7 +9710,7 @@
    ],
    "links": {
     "stowed": {
-     "part": 702,
+     "part": 708,
      "output": "result"
     }
    }
@@ -9538,7 +9718,7 @@
   {
    "type": "door_hinge_servo",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     135.0,
     11.5,
@@ -9575,7 +9755,7 @@
    },
    "links": {
     "go_positive": {
-     "part": 656,
+     "part": 662,
      "output": "result"
     }
    }
@@ -9583,7 +9763,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     131.275,
     11.2,
@@ -9613,7 +9793,7 @@
   {
    "type": "door_hinge_servo",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     121.0,
     11.5,
@@ -9650,7 +9830,7 @@
    },
    "links": {
     "go_positive": {
-     "part": 656,
+     "part": 662,
      "output": "result"
     }
    }
@@ -9658,7 +9838,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     124.725,
     11.2,
@@ -9688,7 +9868,7 @@
   {
    "type": "door_hinge_servo",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     135.0,
     11.5,
@@ -9725,7 +9905,7 @@
    },
    "links": {
     "go_positive": {
-     "part": 656,
+     "part": 662,
      "output": "result"
     }
    }
@@ -9733,7 +9913,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     131.275,
     11.2,
@@ -9763,7 +9943,7 @@
   {
    "type": "door_hinge_servo",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     121.0,
     11.5,
@@ -9800,7 +9980,7 @@
    },
    "links": {
     "go_positive": {
-     "part": 656,
+     "part": 662,
      "output": "result"
     }
    }
@@ -9808,7 +9988,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     124.725,
     11.2,
@@ -9838,7 +10018,7 @@
   {
    "type": "door_hinge_servo",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     135.0,
     11.5,
@@ -9875,7 +10055,7 @@
    },
    "links": {
     "go_positive": {
-     "part": 693,
+     "part": 699,
      "output": "result"
     }
    }
@@ -9883,7 +10063,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     131.275,
     11.2,
@@ -9913,7 +10093,7 @@
   {
    "type": "door_hinge_servo",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     121.0,
     11.5,
@@ -9950,7 +10130,7 @@
    },
    "links": {
     "go_positive": {
-     "part": 693,
+     "part": 699,
      "output": "result"
     }
    }
@@ -9958,7 +10138,7 @@
   {
    "type": "block",
    "material": "cobalt_titanium",
-   "color": "#4a4f55",
+   "color": "#4b4e51",
    "pos": [
     124.725,
     11.2,
@@ -10019,7 +10199,7 @@
    },
    "links": {
     "detonate": {
-     "part": 299,
+     "part": 305,
      "output": "result"
     }
    }
@@ -10061,7 +10241,7 @@
   {
    "type": "seeker",
    "material": "plastic",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     131.0,
     16.75,
@@ -10101,7 +10281,7 @@
   {
    "type": "boolean_gate",
    "material": "plastic",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     131.0,
     16.75,
@@ -10134,11 +10314,11 @@
    },
    "links": {
     "a": {
-     "part": 297,
+     "part": 303,
      "output": "triggered"
     },
     "b": {
-     "part": 298,
+     "part": 304,
      "output": "near"
     }
    }
@@ -10301,1056 +10481,6 @@
     131.0,
     18.875,
     158.0
-   ],
-   "size": [
-    2.0,
-    0.25,
-    8.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    -1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    -1.0
-   ],
-   "settings": {
-    "reload_time": 4.0,
-    "reloads": 0.0,
-    "safe_time": 1.5,
-    "push_speed": 3.0
-   },
-   "links": {
-    "release": {
-     "part": 681,
-     "output": "result"
-    }
-   }
-  },
-  {
-   "type": "explosive_block",
-   "material": "plastic",
-   "color": "#4b5233",
-   "pos": [
-    125.0,
-    16.75,
-    156.75
-   ],
-   "size": [
-    2.72,
-    2.72,
-    10.5
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "settings": {
-    "blast_radius": 500.0
-   },
-   "links": {
-    "detonate": {
-     "part": 309,
-     "output": "result"
-    }
-   }
-  },
-  {
-   "type": "impact_detector",
-   "material": "plastic",
-   "color": "#4b5233",
-   "pos": [
-    125.0,
-    16.75,
-    164.75
-   ],
-   "size": [
-    1.0,
-    1.0,
-    1.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "settings": {
-    "threshold": 30.0,
-    "pulse": 0.2
-   }
-  },
-  {
-   "type": "seeker",
-   "material": "plastic",
-   "color": "#2d3136",
-   "pos": [
-    125.0,
-    16.75,
-    163.75
-   ],
-   "size": [
-    1.0,
-    1.0,
-    1.0
-   ],
-   "x_axis": [
-    -1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    -1.0
-   ],
-   "settings": {
-    "looks_for": "Ground targets",
-    "range": 9000.0,
-    "cone": 75.0,
-    "steer": "When let go",
-    "turn_g": 6.0,
-    "delay": 0.8,
-    "fuse": 25.0,
-    "spread": true
-   }
-  },
-  {
-   "type": "boolean_gate",
-   "material": "plastic",
-   "color": "#2d3136",
-   "pos": [
-    125.0,
-    16.75,
-    162.75
-   ],
-   "size": [
-    1.0,
-    0.5,
-    1.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "settings": {
-    "operation": "OR",
-    "seconds": 1.0,
-    "visible_after_spawn": true
-   },
-   "links": {
-    "a": {
-     "part": 307,
-     "output": "triggered"
-    },
-    "b": {
-     "part": 308,
-     "output": "near"
-    }
-   }
-  },
-  {
-   "type": "cylinder",
-   "material": "plastic",
-   "color": "#4b5233",
-   "pos": [
-    125.0,
-    16.75,
-    158.0
-   ],
-   "size": [
-    4.0,
-    15.0,
-    4.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "z_axis": [
-    0.0,
-    -1.0,
-    0.0
-   ]
-  },
-  {
-   "type": "cone",
-   "material": "steel",
-   "color": "#3c3f2a",
-   "pos": [
-    125.0,
-    16.75,
-    168.5
-   ],
-   "size": [
-    4.0,
-    6.0,
-    4.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "z_axis": [
-    0.0,
-    -1.0,
-    0.0
-   ]
-  },
-  {
-   "type": "cone",
-   "material": "plastic",
-   "color": "#4b5233",
-   "pos": [
-    125.0,
-    16.75,
-    148.5
-   ],
-   "size": [
-    4.0,
-    4.0,
-    4.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    0.0,
-    -1.0
-   ],
-   "z_axis": [
-    0.0,
-    1.0,
-    0.0
-   ]
-  },
-  {
-   "type": "block",
-   "material": "plastic",
-   "color": "#4b5233",
-   "pos": [
-    125.0,
-    16.75,
-    148.5
-   ],
-   "size": [
-    4.0,
-    0.1,
-    4.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ]
-  },
-  {
-   "type": "block",
-   "material": "plastic",
-   "color": "#4b5233",
-   "pos": [
-    125.0,
-    16.75,
-    148.5
-   ],
-   "size": [
-    0.1,
-    4.0,
-    4.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ]
-  },
-  {
-   "type": "reload_gate",
-   "material": "aluminum",
-   "color": "#5a5e66",
-   "pos": [
-    125.0,
-    18.875,
-    158.0
-   ],
-   "size": [
-    2.0,
-    0.25,
-    8.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    -1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    -1.0
-   ],
-   "settings": {
-    "reload_time": 4.0,
-    "reloads": 0.0,
-    "safe_time": 1.5,
-    "push_speed": 3.0
-   },
-   "links": {
-    "release": {
-     "part": 683,
-     "output": "result"
-    }
-   }
-  },
-  {
-   "type": "explosive_block",
-   "material": "plastic",
-   "color": "#4b5233",
-   "pos": [
-    131.0,
-    16.75,
-    125.75
-   ],
-   "size": [
-    2.72,
-    2.72,
-    10.5
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "settings": {
-    "blast_radius": 500.0
-   },
-   "links": {
-    "detonate": {
-     "part": 319,
-     "output": "result"
-    }
-   }
-  },
-  {
-   "type": "impact_detector",
-   "material": "plastic",
-   "color": "#4b5233",
-   "pos": [
-    131.0,
-    16.75,
-    133.75
-   ],
-   "size": [
-    1.0,
-    1.0,
-    1.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "settings": {
-    "threshold": 30.0,
-    "pulse": 0.2
-   }
-  },
-  {
-   "type": "seeker",
-   "material": "plastic",
-   "color": "#2d3136",
-   "pos": [
-    131.0,
-    16.75,
-    132.75
-   ],
-   "size": [
-    1.0,
-    1.0,
-    1.0
-   ],
-   "x_axis": [
-    -1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    -1.0
-   ],
-   "settings": {
-    "looks_for": "Ground targets",
-    "range": 9000.0,
-    "cone": 75.0,
-    "steer": "When let go",
-    "turn_g": 6.0,
-    "delay": 0.8,
-    "fuse": 25.0,
-    "spread": true
-   }
-  },
-  {
-   "type": "boolean_gate",
-   "material": "plastic",
-   "color": "#2d3136",
-   "pos": [
-    131.0,
-    16.75,
-    131.75
-   ],
-   "size": [
-    1.0,
-    0.5,
-    1.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "settings": {
-    "operation": "OR",
-    "seconds": 1.0,
-    "visible_after_spawn": true
-   },
-   "links": {
-    "a": {
-     "part": 317,
-     "output": "triggered"
-    },
-    "b": {
-     "part": 318,
-     "output": "near"
-    }
-   }
-  },
-  {
-   "type": "cylinder",
-   "material": "plastic",
-   "color": "#4b5233",
-   "pos": [
-    131.0,
-    16.75,
-    127.0
-   ],
-   "size": [
-    4.0,
-    15.0,
-    4.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "z_axis": [
-    0.0,
-    -1.0,
-    0.0
-   ]
-  },
-  {
-   "type": "cone",
-   "material": "steel",
-   "color": "#3c3f2a",
-   "pos": [
-    131.0,
-    16.75,
-    137.5
-   ],
-   "size": [
-    4.0,
-    6.0,
-    4.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "z_axis": [
-    0.0,
-    -1.0,
-    0.0
-   ]
-  },
-  {
-   "type": "cone",
-   "material": "plastic",
-   "color": "#4b5233",
-   "pos": [
-    131.0,
-    16.75,
-    117.5
-   ],
-   "size": [
-    4.0,
-    4.0,
-    4.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    0.0,
-    -1.0
-   ],
-   "z_axis": [
-    0.0,
-    1.0,
-    0.0
-   ]
-  },
-  {
-   "type": "block",
-   "material": "plastic",
-   "color": "#4b5233",
-   "pos": [
-    131.0,
-    16.75,
-    117.5
-   ],
-   "size": [
-    4.0,
-    0.1,
-    4.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ]
-  },
-  {
-   "type": "block",
-   "material": "plastic",
-   "color": "#4b5233",
-   "pos": [
-    131.0,
-    16.75,
-    117.5
-   ],
-   "size": [
-    0.1,
-    4.0,
-    4.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ]
-  },
-  {
-   "type": "reload_gate",
-   "material": "aluminum",
-   "color": "#5a5e66",
-   "pos": [
-    131.0,
-    18.875,
-    127.0
-   ],
-   "size": [
-    2.0,
-    0.25,
-    8.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    -1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    -1.0
-   ],
-   "settings": {
-    "reload_time": 4.0,
-    "reloads": 0.0,
-    "safe_time": 1.5,
-    "push_speed": 3.0
-   },
-   "links": {
-    "release": {
-     "part": 685,
-     "output": "result"
-    }
-   }
-  },
-  {
-   "type": "explosive_block",
-   "material": "plastic",
-   "color": "#4b5233",
-   "pos": [
-    125.0,
-    16.75,
-    125.75
-   ],
-   "size": [
-    2.72,
-    2.72,
-    10.5
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "settings": {
-    "blast_radius": 500.0
-   },
-   "links": {
-    "detonate": {
-     "part": 329,
-     "output": "result"
-    }
-   }
-  },
-  {
-   "type": "impact_detector",
-   "material": "plastic",
-   "color": "#4b5233",
-   "pos": [
-    125.0,
-    16.75,
-    133.75
-   ],
-   "size": [
-    1.0,
-    1.0,
-    1.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "settings": {
-    "threshold": 30.0,
-    "pulse": 0.2
-   }
-  },
-  {
-   "type": "seeker",
-   "material": "plastic",
-   "color": "#2d3136",
-   "pos": [
-    125.0,
-    16.75,
-    132.75
-   ],
-   "size": [
-    1.0,
-    1.0,
-    1.0
-   ],
-   "x_axis": [
-    -1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    -1.0
-   ],
-   "settings": {
-    "looks_for": "Ground targets",
-    "range": 9000.0,
-    "cone": 75.0,
-    "steer": "When let go",
-    "turn_g": 6.0,
-    "delay": 0.8,
-    "fuse": 25.0,
-    "spread": true
-   }
-  },
-  {
-   "type": "boolean_gate",
-   "material": "plastic",
-   "color": "#2d3136",
-   "pos": [
-    125.0,
-    16.75,
-    131.75
-   ],
-   "size": [
-    1.0,
-    0.5,
-    1.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "settings": {
-    "operation": "OR",
-    "seconds": 1.0,
-    "visible_after_spawn": true
-   },
-   "links": {
-    "a": {
-     "part": 327,
-     "output": "triggered"
-    },
-    "b": {
-     "part": 328,
-     "output": "near"
-    }
-   }
-  },
-  {
-   "type": "cylinder",
-   "material": "plastic",
-   "color": "#4b5233",
-   "pos": [
-    125.0,
-    16.75,
-    127.0
-   ],
-   "size": [
-    4.0,
-    15.0,
-    4.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "z_axis": [
-    0.0,
-    -1.0,
-    0.0
-   ]
-  },
-  {
-   "type": "cone",
-   "material": "steel",
-   "color": "#3c3f2a",
-   "pos": [
-    125.0,
-    16.75,
-    137.5
-   ],
-   "size": [
-    4.0,
-    6.0,
-    4.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "z_axis": [
-    0.0,
-    -1.0,
-    0.0
-   ]
-  },
-  {
-   "type": "cone",
-   "material": "plastic",
-   "color": "#4b5233",
-   "pos": [
-    125.0,
-    16.75,
-    117.5
-   ],
-   "size": [
-    4.0,
-    4.0,
-    4.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    0.0,
-    -1.0
-   ],
-   "z_axis": [
-    0.0,
-    1.0,
-    0.0
-   ]
-  },
-  {
-   "type": "block",
-   "material": "plastic",
-   "color": "#4b5233",
-   "pos": [
-    125.0,
-    16.75,
-    117.5
-   ],
-   "size": [
-    4.0,
-    0.1,
-    4.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ]
-  },
-  {
-   "type": "block",
-   "material": "plastic",
-   "color": "#4b5233",
-   "pos": [
-    125.0,
-    16.75,
-    117.5
-   ],
-   "size": [
-    0.1,
-    4.0,
-    4.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ]
-  },
-  {
-   "type": "reload_gate",
-   "material": "aluminum",
-   "color": "#5a5e66",
-   "pos": [
-    125.0,
-    18.875,
-    127.0
    ],
    "size": [
     2.0,
@@ -11381,6 +10511,1056 @@
    "links": {
     "release": {
      "part": 687,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "explosive_block",
+   "material": "plastic",
+   "color": "#4b5233",
+   "pos": [
+    125.0,
+    16.75,
+    156.75
+   ],
+   "size": [
+    2.72,
+    2.72,
+    10.5
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "blast_radius": 500.0
+   },
+   "links": {
+    "detonate": {
+     "part": 315,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "impact_detector",
+   "material": "plastic",
+   "color": "#4b5233",
+   "pos": [
+    125.0,
+    16.75,
+    164.75
+   ],
+   "size": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "threshold": 30.0,
+    "pulse": 0.2
+   }
+  },
+  {
+   "type": "seeker",
+   "material": "plastic",
+   "color": "#2f3236",
+   "pos": [
+    125.0,
+    16.75,
+    163.75
+   ],
+   "size": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "x_axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "settings": {
+    "looks_for": "Ground targets",
+    "range": 9000.0,
+    "cone": 75.0,
+    "steer": "When let go",
+    "turn_g": 6.0,
+    "delay": 0.8,
+    "fuse": 25.0,
+    "spread": true
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2f3236",
+   "pos": [
+    125.0,
+    16.75,
+    162.75
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "OR",
+    "seconds": 1.0,
+    "visible_after_spawn": true
+   },
+   "links": {
+    "a": {
+     "part": 313,
+     "output": "triggered"
+    },
+    "b": {
+     "part": 314,
+     "output": "near"
+    }
+   }
+  },
+  {
+   "type": "cylinder",
+   "material": "plastic",
+   "color": "#4b5233",
+   "pos": [
+    125.0,
+    16.75,
+    158.0
+   ],
+   "size": [
+    4.0,
+    15.0,
+    4.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "z_axis": [
+    0.0,
+    -1.0,
+    0.0
+   ]
+  },
+  {
+   "type": "cone",
+   "material": "steel",
+   "color": "#3c3f2a",
+   "pos": [
+    125.0,
+    16.75,
+    168.5
+   ],
+   "size": [
+    4.0,
+    6.0,
+    4.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "z_axis": [
+    0.0,
+    -1.0,
+    0.0
+   ]
+  },
+  {
+   "type": "cone",
+   "material": "plastic",
+   "color": "#4b5233",
+   "pos": [
+    125.0,
+    16.75,
+    148.5
+   ],
+   "size": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "z_axis": [
+    0.0,
+    1.0,
+    0.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "plastic",
+   "color": "#4b5233",
+   "pos": [
+    125.0,
+    16.75,
+    148.5
+   ],
+   "size": [
+    4.0,
+    0.1,
+    4.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "plastic",
+   "color": "#4b5233",
+   "pos": [
+    125.0,
+    16.75,
+    148.5
+   ],
+   "size": [
+    0.1,
+    4.0,
+    4.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "reload_gate",
+   "material": "aluminum",
+   "color": "#5a5e66",
+   "pos": [
+    125.0,
+    18.875,
+    158.0
+   ],
+   "size": [
+    2.0,
+    0.25,
+    8.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "settings": {
+    "reload_time": 4.0,
+    "reloads": 0.0,
+    "safe_time": 1.5,
+    "push_speed": 3.0
+   },
+   "links": {
+    "release": {
+     "part": 689,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "explosive_block",
+   "material": "plastic",
+   "color": "#4b5233",
+   "pos": [
+    131.0,
+    16.75,
+    125.75
+   ],
+   "size": [
+    2.72,
+    2.72,
+    10.5
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "blast_radius": 500.0
+   },
+   "links": {
+    "detonate": {
+     "part": 325,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "impact_detector",
+   "material": "plastic",
+   "color": "#4b5233",
+   "pos": [
+    131.0,
+    16.75,
+    133.75
+   ],
+   "size": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "threshold": 30.0,
+    "pulse": 0.2
+   }
+  },
+  {
+   "type": "seeker",
+   "material": "plastic",
+   "color": "#2f3236",
+   "pos": [
+    131.0,
+    16.75,
+    132.75
+   ],
+   "size": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "x_axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "settings": {
+    "looks_for": "Ground targets",
+    "range": 9000.0,
+    "cone": 75.0,
+    "steer": "When let go",
+    "turn_g": 6.0,
+    "delay": 0.8,
+    "fuse": 25.0,
+    "spread": true
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2f3236",
+   "pos": [
+    131.0,
+    16.75,
+    131.75
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "OR",
+    "seconds": 1.0,
+    "visible_after_spawn": true
+   },
+   "links": {
+    "a": {
+     "part": 323,
+     "output": "triggered"
+    },
+    "b": {
+     "part": 324,
+     "output": "near"
+    }
+   }
+  },
+  {
+   "type": "cylinder",
+   "material": "plastic",
+   "color": "#4b5233",
+   "pos": [
+    131.0,
+    16.75,
+    127.0
+   ],
+   "size": [
+    4.0,
+    15.0,
+    4.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "z_axis": [
+    0.0,
+    -1.0,
+    0.0
+   ]
+  },
+  {
+   "type": "cone",
+   "material": "steel",
+   "color": "#3c3f2a",
+   "pos": [
+    131.0,
+    16.75,
+    137.5
+   ],
+   "size": [
+    4.0,
+    6.0,
+    4.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "z_axis": [
+    0.0,
+    -1.0,
+    0.0
+   ]
+  },
+  {
+   "type": "cone",
+   "material": "plastic",
+   "color": "#4b5233",
+   "pos": [
+    131.0,
+    16.75,
+    117.5
+   ],
+   "size": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "z_axis": [
+    0.0,
+    1.0,
+    0.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "plastic",
+   "color": "#4b5233",
+   "pos": [
+    131.0,
+    16.75,
+    117.5
+   ],
+   "size": [
+    4.0,
+    0.1,
+    4.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "plastic",
+   "color": "#4b5233",
+   "pos": [
+    131.0,
+    16.75,
+    117.5
+   ],
+   "size": [
+    0.1,
+    4.0,
+    4.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "reload_gate",
+   "material": "aluminum",
+   "color": "#5a5e66",
+   "pos": [
+    131.0,
+    18.875,
+    127.0
+   ],
+   "size": [
+    2.0,
+    0.25,
+    8.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "settings": {
+    "reload_time": 4.0,
+    "reloads": 0.0,
+    "safe_time": 1.5,
+    "push_speed": 3.0
+   },
+   "links": {
+    "release": {
+     "part": 691,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "explosive_block",
+   "material": "plastic",
+   "color": "#4b5233",
+   "pos": [
+    125.0,
+    16.75,
+    125.75
+   ],
+   "size": [
+    2.72,
+    2.72,
+    10.5
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "blast_radius": 500.0
+   },
+   "links": {
+    "detonate": {
+     "part": 335,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "impact_detector",
+   "material": "plastic",
+   "color": "#4b5233",
+   "pos": [
+    125.0,
+    16.75,
+    133.75
+   ],
+   "size": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "threshold": 30.0,
+    "pulse": 0.2
+   }
+  },
+  {
+   "type": "seeker",
+   "material": "plastic",
+   "color": "#2f3236",
+   "pos": [
+    125.0,
+    16.75,
+    132.75
+   ],
+   "size": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "x_axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "settings": {
+    "looks_for": "Ground targets",
+    "range": 9000.0,
+    "cone": 75.0,
+    "steer": "When let go",
+    "turn_g": 6.0,
+    "delay": 0.8,
+    "fuse": 25.0,
+    "spread": true
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2f3236",
+   "pos": [
+    125.0,
+    16.75,
+    131.75
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "OR",
+    "seconds": 1.0,
+    "visible_after_spawn": true
+   },
+   "links": {
+    "a": {
+     "part": 333,
+     "output": "triggered"
+    },
+    "b": {
+     "part": 334,
+     "output": "near"
+    }
+   }
+  },
+  {
+   "type": "cylinder",
+   "material": "plastic",
+   "color": "#4b5233",
+   "pos": [
+    125.0,
+    16.75,
+    127.0
+   ],
+   "size": [
+    4.0,
+    15.0,
+    4.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "z_axis": [
+    0.0,
+    -1.0,
+    0.0
+   ]
+  },
+  {
+   "type": "cone",
+   "material": "steel",
+   "color": "#3c3f2a",
+   "pos": [
+    125.0,
+    16.75,
+    137.5
+   ],
+   "size": [
+    4.0,
+    6.0,
+    4.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "z_axis": [
+    0.0,
+    -1.0,
+    0.0
+   ]
+  },
+  {
+   "type": "cone",
+   "material": "plastic",
+   "color": "#4b5233",
+   "pos": [
+    125.0,
+    16.75,
+    117.5
+   ],
+   "size": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "z_axis": [
+    0.0,
+    1.0,
+    0.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "plastic",
+   "color": "#4b5233",
+   "pos": [
+    125.0,
+    16.75,
+    117.5
+   ],
+   "size": [
+    4.0,
+    0.1,
+    4.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "plastic",
+   "color": "#4b5233",
+   "pos": [
+    125.0,
+    16.75,
+    117.5
+   ],
+   "size": [
+    0.1,
+    4.0,
+    4.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "reload_gate",
+   "material": "aluminum",
+   "color": "#5a5e66",
+   "pos": [
+    125.0,
+    18.875,
+    127.0
+   ],
+   "size": [
+    2.0,
+    0.25,
+    8.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "settings": {
+    "reload_time": 4.0,
+    "reloads": 0.0,
+    "safe_time": 1.5,
+    "push_speed": 3.0
+   },
+   "links": {
+    "release": {
+     "part": 693,
      "output": "result"
     }
    }
@@ -11421,7 +11601,7 @@
    },
    "links": {
     "ignite": {
-     "part": 701,
+     "part": 707,
      "output": "result"
     }
    }
@@ -11493,7 +11673,7 @@
   {
    "type": "seeker",
    "material": "aluminum",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     130.0,
     18.15,
@@ -11533,7 +11713,7 @@
   {
    "type": "boolean_gate",
    "material": "aluminum",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     130.0,
     18.15,
@@ -11566,11 +11746,11 @@
    },
    "links": {
     "a": {
-     "part": 338,
+     "part": 344,
      "output": "triggered"
     },
     "b": {
-     "part": 339,
+     "part": 345,
      "output": "near"
     }
    }
@@ -11639,7 +11819,7 @@
    },
    "links": {
     "detonate": {
-     "part": 340,
+     "part": 346,
      "output": "result"
     }
    }
@@ -11891,7 +12071,7 @@
    },
    "links": {
     "release": {
-     "part": 697,
+     "part": 703,
      "output": "result"
     }
    }
@@ -11932,7 +12112,7 @@
    },
    "links": {
     "ignite": {
-     "part": 701,
+     "part": 707,
      "output": "result"
     }
    }
@@ -12004,7 +12184,7 @@
   {
    "type": "seeker",
    "material": "aluminum",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     133.2,
     18.15,
@@ -12044,7 +12224,7 @@
   {
    "type": "boolean_gate",
    "material": "aluminum",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     133.2,
     18.15,
@@ -12077,11 +12257,11 @@
    },
    "links": {
     "a": {
-     "part": 353,
+     "part": 359,
      "output": "triggered"
     },
     "b": {
-     "part": 354,
+     "part": 360,
      "output": "near"
     }
    }
@@ -12150,7 +12330,7 @@
    },
    "links": {
     "detonate": {
-     "part": 355,
+     "part": 361,
      "output": "result"
     }
    }
@@ -12402,7 +12582,7 @@
    },
    "links": {
     "release": {
-     "part": 697,
+     "part": 703,
      "output": "result"
     }
    }
@@ -12443,7 +12623,7 @@
    },
    "links": {
     "ignite": {
-     "part": 701,
+     "part": 707,
      "output": "result"
     }
    }
@@ -12515,7 +12695,7 @@
   {
    "type": "seeker",
    "material": "aluminum",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     126.0,
     18.15,
@@ -12555,7 +12735,7 @@
   {
    "type": "boolean_gate",
    "material": "aluminum",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     126.0,
     18.15,
@@ -12588,11 +12768,11 @@
    },
    "links": {
     "a": {
-     "part": 368,
+     "part": 374,
      "output": "triggered"
     },
     "b": {
-     "part": 369,
+     "part": 375,
      "output": "near"
     }
    }
@@ -12661,7 +12841,7 @@
    },
    "links": {
     "detonate": {
-     "part": 370,
+     "part": 376,
      "output": "result"
     }
    }
@@ -12913,7 +13093,7 @@
    },
    "links": {
     "release": {
-     "part": 697,
+     "part": 703,
      "output": "result"
     }
    }
@@ -12954,7 +13134,7 @@
    },
    "links": {
     "ignite": {
-     "part": 701,
+     "part": 707,
      "output": "result"
     }
    }
@@ -13026,7 +13206,7 @@
   {
    "type": "seeker",
    "material": "aluminum",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     122.8,
     18.15,
@@ -13066,7 +13246,7 @@
   {
    "type": "boolean_gate",
    "material": "aluminum",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     122.8,
     18.15,
@@ -13099,11 +13279,11 @@
    },
    "links": {
     "a": {
-     "part": 383,
+     "part": 389,
      "output": "triggered"
     },
     "b": {
-     "part": 384,
+     "part": 390,
      "output": "near"
     }
    }
@@ -13172,7 +13352,7 @@
    },
    "links": {
     "detonate": {
-     "part": 385,
+     "part": 391,
      "output": "result"
     }
    }
@@ -13424,7 +13604,7 @@
    },
    "links": {
     "release": {
-     "part": 697,
+     "part": 703,
      "output": "result"
     }
    }
@@ -13432,7 +13612,7 @@
   {
    "type": "attitude_sensor",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     128.0,
     23.0,
@@ -13462,7 +13642,7 @@
   {
    "type": "speed_sensor",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     128.0,
     23.0,
@@ -13492,7 +13672,7 @@
   {
    "type": "distance_sensor",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     128.0,
     11.25,
@@ -13525,7 +13705,7 @@
   {
    "type": "seeker",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     128.0,
     19.5,
@@ -13565,7 +13745,7 @@
   {
    "type": "seeker",
    "material": "cobalt_titanium",
-   "color": "#2d3136",
+   "color": "#2f3236",
    "pos": [
     128.0,
     17.5,
@@ -13711,11 +13891,11 @@
    },
    "links": {
     "a": {
-     "part": 401,
+     "part": 407,
      "output": "value"
     },
     "b": {
-     "part": 402,
+     "part": 408,
      "output": "value"
     }
    }
@@ -13829,11 +14009,11 @@
    },
    "links": {
     "a": {
-     "part": 404,
+     "part": 410,
      "output": "value"
     },
     "b": {
-     "part": 405,
+     "part": 411,
      "output": "value"
     }
    }
@@ -13948,11 +14128,11 @@
    },
    "links": {
     "a": {
-     "part": 407,
+     "part": 413,
      "output": "value"
     },
     "b": {
-     "part": 408,
+     "part": 414,
      "output": "value"
     }
    }
@@ -14102,7 +14282,7 @@
    },
    "links": {
     "a": {
-     "part": 412,
+     "part": 418,
      "output": "value"
     }
    }
@@ -14142,11 +14322,11 @@
    },
    "links": {
     "a": {
-     "part": 410,
+     "part": 416,
      "output": "value"
     },
     "b": {
-     "part": 413,
+     "part": 419,
      "output": "result"
     }
    }
@@ -14186,11 +14366,11 @@
    },
    "links": {
     "a": {
-     "part": 414,
+     "part": 420,
      "output": "result"
     },
     "b": {
-     "part": 411,
+     "part": 417,
      "output": "value"
     }
    }
@@ -14230,7 +14410,7 @@
    },
    "links": {
     "a": {
-     "part": 415,
+     "part": 421,
      "output": "result"
     }
    }
@@ -14270,7 +14450,7 @@
    },
    "links": {
     "a": {
-     "part": 415,
+     "part": 421,
      "output": "result"
     }
    }
@@ -14384,11 +14564,11 @@
    },
    "links": {
     "a": {
-     "part": 418,
+     "part": 424,
      "output": "value"
     },
     "b": {
-     "part": 419,
+     "part": 425,
      "output": "value"
     }
    }
@@ -14428,11 +14608,11 @@
    },
    "links": {
     "a": {
-     "part": 420,
+     "part": 426,
      "output": "result"
     },
     "b": {
-     "part": 417,
+     "part": 423,
      "output": "is_true"
     }
    }
@@ -14506,11 +14686,11 @@
    },
    "links": {
     "a": {
-     "part": 422,
+     "part": 428,
      "output": "result"
     },
     "b": {
-     "part": 397,
+     "part": 403,
      "output": "speed"
     }
    }
@@ -14550,7 +14730,7 @@
    },
    "links": {
     "a": {
-     "part": 423,
+     "part": 429,
      "output": "result"
     }
    }
@@ -14590,7 +14770,7 @@
    },
    "links": {
     "a": {
-     "part": 424,
+     "part": 430,
      "output": "result"
     }
    }
@@ -14630,11 +14810,11 @@
    },
    "links": {
     "a": {
-     "part": 421,
+     "part": 427,
      "output": "result"
     },
     "b": {
-     "part": 425,
+     "part": 431,
      "output": "result"
     }
    }
@@ -14677,7 +14857,7 @@
    },
    "links": {
     "measurement": {
-     "part": 397,
+     "part": 403,
      "output": "speed"
     }
    }
@@ -14720,11 +14900,11 @@
    },
    "links": {
     "setpoint": {
-     "part": 427,
+     "part": 433,
      "output": "output"
     },
     "measurement": {
-     "part": 428,
+     "part": 434,
      "output": "output"
     }
    }
@@ -14764,7 +14944,7 @@
    },
    "links": {
     "a": {
-     "part": 428,
+     "part": 434,
      "output": "output"
     }
    }
@@ -14804,7 +14984,7 @@
    },
    "links": {
     "a": {
-     "part": 429,
+     "part": 435,
      "output": "result"
     }
    }
@@ -14844,7 +15024,7 @@
    },
    "links": {
     "a": {
-     "part": 430,
+     "part": 436,
      "output": "result"
     }
    }
@@ -14884,11 +15064,11 @@
    },
    "links": {
     "a": {
-     "part": 426,
+     "part": 432,
      "output": "result"
     },
     "b": {
-     "part": 431,
+     "part": 437,
      "output": "result"
     }
    }
@@ -14931,11 +15111,11 @@
    },
    "links": {
     "setpoint": {
-     "part": 432,
+     "part": 438,
      "output": "result"
     },
     "measurement": {
-     "part": 433,
+     "part": 439,
      "output": "output"
     }
    }
@@ -14975,7 +15155,7 @@
    },
    "links": {
     "a": {
-     "part": 433,
+     "part": 439,
      "output": "output"
     }
    }
@@ -15015,11 +15195,11 @@
    },
    "links": {
     "a": {
-     "part": 397,
+     "part": 403,
      "output": "speed"
     },
     "b": {
-     "part": 397,
+     "part": 403,
      "output": "speed"
     }
    }
@@ -15059,7 +15239,7 @@
    },
    "links": {
     "a": {
-     "part": 397,
+     "part": 403,
      "output": "speed"
     }
    }
@@ -15133,11 +15313,11 @@
    },
    "links": {
     "a": {
-     "part": 437,
+     "part": 443,
      "output": "result"
     },
     "b": {
-     "part": 436,
+     "part": 442,
      "output": "result"
     }
    }
@@ -15177,7 +15357,7 @@
    },
    "links": {
     "a": {
-     "part": 435,
+     "part": 441,
      "output": "result"
     }
    }
@@ -15251,11 +15431,11 @@
    },
    "links": {
     "a": {
-     "part": 440,
+     "part": 446,
      "output": "result"
     },
     "b": {
-     "part": 439,
+     "part": 445,
      "output": "result"
     }
    }
@@ -15295,11 +15475,11 @@
    },
    "links": {
     "a": {
-     "part": 438,
+     "part": 444,
      "output": "result"
     },
     "b": {
-     "part": 441,
+     "part": 447,
      "output": "result"
     }
    }
@@ -15339,7 +15519,7 @@
    },
    "links": {
     "a": {
-     "part": 397,
+     "part": 403,
      "output": "speed"
     }
    }
@@ -15379,7 +15559,7 @@
    },
    "links": {
     "a": {
-     "part": 443,
+     "part": 449,
      "output": "result"
     }
    }
@@ -15419,7 +15599,7 @@
    },
    "links": {
     "a": {
-     "part": 444,
+     "part": 450,
      "output": "result"
     }
    }
@@ -15493,11 +15673,11 @@
    },
    "links": {
     "a": {
-     "part": 446,
+     "part": 452,
      "output": "result"
     },
     "b": {
-     "part": 445,
+     "part": 451,
      "output": "result"
     }
    }
@@ -15537,7 +15717,7 @@
    },
    "links": {
     "a": {
-     "part": 397,
+     "part": 403,
      "output": "speed"
     }
    }
@@ -15611,11 +15791,11 @@
    },
    "links": {
     "a": {
-     "part": 449,
+     "part": 455,
      "output": "result"
     },
     "b": {
-     "part": 448,
+     "part": 454,
      "output": "result"
     }
    }
@@ -15655,7 +15835,7 @@
    },
    "links": {
     "a": {
-     "part": 450,
+     "part": 456,
      "output": "result"
     }
    }
@@ -15695,11 +15875,11 @@
    },
    "links": {
     "a": {
-     "part": 403,
+     "part": 409,
      "output": "result"
     },
     "b": {
-     "part": 451,
+     "part": 457,
      "output": "result"
     }
    }
@@ -15739,11 +15919,11 @@
    },
    "links": {
     "a": {
-     "part": 452,
+     "part": 458,
      "output": "result"
     },
     "b": {
-     "part": 396,
+     "part": 402,
      "output": "pitch_rate"
     }
    }
@@ -15783,11 +15963,11 @@
    },
    "links": {
     "a": {
-     "part": 453,
+     "part": 459,
      "output": "result"
     },
     "b": {
-     "part": 445,
+     "part": 451,
      "output": "result"
     }
    }
@@ -15827,11 +16007,11 @@
    },
    "links": {
     "a": {
-     "part": 396,
+     "part": 402,
      "output": "pitch_rate"
     },
     "b": {
-     "part": 454,
+     "part": 460,
      "output": "result"
     }
    }
@@ -15874,11 +16054,11 @@
    },
    "links": {
     "setpoint": {
-     "part": 455,
+     "part": 461,
      "output": "result"
     },
     "measurement": {
-     "part": 396,
+     "part": 402,
      "output": "pitch_rate"
     }
    }
@@ -15918,11 +16098,11 @@
    },
    "links": {
     "a": {
-     "part": 456,
+     "part": 462,
      "output": "output"
     },
     "b": {
-     "part": 442,
+     "part": 448,
      "output": "result"
     }
    }
@@ -15962,7 +16142,7 @@
    },
    "links": {
     "a": {
-     "part": 403,
+     "part": 409,
      "output": "result"
     }
    }
@@ -16002,11 +16182,11 @@
    },
    "links": {
     "a": {
-     "part": 458,
+     "part": 464,
      "output": "result"
     },
     "b": {
-     "part": 447,
+     "part": 453,
      "output": "result"
     }
    }
@@ -16046,11 +16226,11 @@
    },
    "links": {
     "a": {
-     "part": 457,
+     "part": 463,
      "output": "result"
     },
     "b": {
-     "part": 459,
+     "part": 465,
      "output": "result"
     }
    }
@@ -16124,11 +16304,11 @@
    },
    "links": {
     "a": {
-     "part": 461,
+     "part": 467,
      "output": "result"
     },
     "b": {
-     "part": 448,
+     "part": 454,
      "output": "result"
     }
    }
@@ -16168,7 +16348,7 @@
    },
    "links": {
     "a": {
-     "part": 462,
+     "part": 468,
      "output": "result"
     }
    }
@@ -16208,11 +16388,11 @@
    },
    "links": {
     "a": {
-     "part": 406,
+     "part": 412,
      "output": "result"
     },
     "b": {
-     "part": 463,
+     "part": 469,
      "output": "result"
     }
    }
@@ -16252,11 +16432,11 @@
    },
    "links": {
     "a": {
-     "part": 464,
+     "part": 470,
      "output": "result"
     },
     "b": {
-     "part": 396,
+     "part": 402,
      "output": "roll_rate"
     }
    }
@@ -16296,11 +16476,11 @@
    },
    "links": {
     "a": {
-     "part": 465,
+     "part": 471,
      "output": "result"
     },
     "b": {
-     "part": 445,
+     "part": 451,
      "output": "result"
     }
    }
@@ -16340,11 +16520,11 @@
    },
    "links": {
     "a": {
-     "part": 396,
+     "part": 402,
      "output": "roll_rate"
     },
     "b": {
-     "part": 466,
+     "part": 472,
      "output": "result"
     }
    }
@@ -16387,11 +16567,11 @@
    },
    "links": {
     "setpoint": {
-     "part": 467,
+     "part": 473,
      "output": "result"
     },
     "measurement": {
-     "part": 396,
+     "part": 402,
      "output": "roll_rate"
     }
    }
@@ -16431,11 +16611,11 @@
    },
    "links": {
     "a": {
-     "part": 468,
+     "part": 474,
      "output": "output"
     },
     "b": {
-     "part": 438,
+     "part": 444,
      "output": "result"
     }
    }
@@ -16475,7 +16655,7 @@
    },
    "links": {
     "a": {
-     "part": 406,
+     "part": 412,
      "output": "result"
     }
    }
@@ -16515,11 +16695,11 @@
    },
    "links": {
     "a": {
-     "part": 470,
+     "part": 476,
      "output": "result"
     },
     "b": {
-     "part": 447,
+     "part": 453,
      "output": "result"
     }
    }
@@ -16559,11 +16739,11 @@
    },
    "links": {
     "a": {
-     "part": 469,
+     "part": 475,
      "output": "result"
     },
     "b": {
-     "part": 471,
+     "part": 477,
      "output": "result"
     }
    }
@@ -16637,11 +16817,11 @@
    },
    "links": {
     "a": {
-     "part": 473,
+     "part": 479,
      "output": "result"
     },
     "b": {
-     "part": 448,
+     "part": 454,
      "output": "result"
     }
    }
@@ -16681,7 +16861,7 @@
    },
    "links": {
     "a": {
-     "part": 474,
+     "part": 480,
      "output": "result"
     }
    }
@@ -16721,11 +16901,11 @@
    },
    "links": {
     "a": {
-     "part": 409,
+     "part": 415,
      "output": "result"
     },
     "b": {
-     "part": 475,
+     "part": 481,
      "output": "result"
     }
    }
@@ -16765,11 +16945,11 @@
    },
    "links": {
     "a": {
-     "part": 476,
+     "part": 482,
      "output": "result"
     },
     "b": {
-     "part": 396,
+     "part": 402,
      "output": "yaw_rate"
     }
    }
@@ -16809,11 +16989,11 @@
    },
    "links": {
     "a": {
-     "part": 477,
+     "part": 483,
      "output": "result"
     },
     "b": {
-     "part": 445,
+     "part": 451,
      "output": "result"
     }
    }
@@ -16853,11 +17033,11 @@
    },
    "links": {
     "a": {
-     "part": 396,
+     "part": 402,
      "output": "yaw_rate"
     },
     "b": {
-     "part": 478,
+     "part": 484,
      "output": "result"
     }
    }
@@ -16900,11 +17080,11 @@
    },
    "links": {
     "setpoint": {
-     "part": 479,
+     "part": 485,
      "output": "result"
     },
     "measurement": {
-     "part": 396,
+     "part": 402,
      "output": "yaw_rate"
     }
    }
@@ -16944,11 +17124,11 @@
    },
    "links": {
     "a": {
-     "part": 480,
+     "part": 486,
      "output": "output"
     },
     "b": {
-     "part": 442,
+     "part": 448,
      "output": "result"
     }
    }
@@ -16988,7 +17168,7 @@
    },
    "links": {
     "a": {
-     "part": 409,
+     "part": 415,
      "output": "result"
     }
    }
@@ -17028,11 +17208,11 @@
    },
    "links": {
     "a": {
-     "part": 482,
+     "part": 488,
      "output": "result"
     },
     "b": {
-     "part": 447,
+     "part": 453,
      "output": "result"
     }
    }
@@ -17072,11 +17252,11 @@
    },
    "links": {
     "a": {
-     "part": 481,
+     "part": 487,
      "output": "result"
     },
     "b": {
-     "part": 483,
+     "part": 489,
      "output": "result"
     }
    }
@@ -17190,11 +17370,11 @@
    },
    "links": {
     "a": {
-     "part": 485,
+     "part": 491,
      "output": "pressed"
     },
     "b": {
-     "part": 486,
+     "part": 492,
      "output": "pressed"
     }
    }
@@ -17234,7 +17414,7 @@
    },
    "links": {
     "a": {
-     "part": 397,
+     "part": 403,
      "output": "speed"
     }
    }
@@ -17274,11 +17454,11 @@
    },
    "links": {
     "a": {
-     "part": 487,
+     "part": 493,
      "output": "result"
     },
     "b": {
-     "part": 488,
+     "part": 494,
      "output": "is_true"
     }
    }
@@ -17318,7 +17498,7 @@
    },
    "links": {
     "a": {
-     "part": 489,
+     "part": 495,
      "output": "result"
     }
    }
@@ -17432,11 +17612,11 @@
    },
    "links": {
     "a": {
-     "part": 491,
+     "part": 497,
      "output": "pressed"
     },
     "b": {
-     "part": 492,
+     "part": 498,
      "output": "pressed"
     }
    }
@@ -17476,7 +17656,7 @@
    },
    "links": {
     "a": {
-     "part": 493,
+     "part": 499,
      "output": "result"
     }
    }
@@ -17516,7 +17696,7 @@
    },
    "links": {
     "a": {
-     "part": 398,
+     "part": 404,
      "output": "distance"
     }
    }
@@ -17556,7 +17736,7 @@
    },
    "links": {
     "a": {
-     "part": 398,
+     "part": 404,
      "output": "distance"
     }
    }
@@ -17596,7 +17776,7 @@
    },
    "links": {
     "a": {
-     "part": 398,
+     "part": 404,
      "output": "distance"
     }
    }
@@ -17636,7 +17816,7 @@
    },
    "links": {
     "a": {
-     "part": 497,
+     "part": 503,
      "output": "is_true"
     }
    }
@@ -17676,7 +17856,7 @@
    },
    "links": {
     "a": {
-     "part": 496,
+     "part": 502,
      "output": "is_true"
     }
    }
@@ -17716,7 +17896,7 @@
    },
    "links": {
     "a": {
-     "part": 498,
+     "part": 504,
      "output": "result"
     }
    }
@@ -17756,11 +17936,11 @@
    },
    "links": {
     "a": {
-     "part": 512,
+     "part": 518,
      "output": "result"
     },
     "b": {
-     "part": 513,
+     "part": 519,
      "output": "result"
     }
    }
@@ -17800,7 +17980,7 @@
    },
    "links": {
     "a": {
-     "part": 501,
+     "part": 507,
      "output": "result"
     }
    }
@@ -17840,7 +18020,7 @@
    },
    "links": {
     "a": {
-     "part": 501,
+     "part": 507,
      "output": "result"
     }
    }
@@ -17880,7 +18060,7 @@
    },
    "links": {
     "a": {
-     "part": 503,
+     "part": 509,
      "output": "result"
     }
    }
@@ -17920,11 +18100,11 @@
    },
    "links": {
     "a": {
-     "part": 503,
+     "part": 509,
      "output": "result"
     },
     "b": {
-     "part": 495,
+     "part": 501,
      "output": "is_true"
     }
    }
@@ -17964,7 +18144,7 @@
    },
    "links": {
     "a": {
-     "part": 504,
+     "part": 510,
      "output": "result"
     }
    }
@@ -18004,11 +18184,11 @@
    },
    "links": {
     "a": {
-     "part": 505,
+     "part": 511,
      "output": "result"
     },
     "b": {
-     "part": 506,
+     "part": 512,
      "output": "result"
     }
    }
@@ -18048,11 +18228,11 @@
    },
    "links": {
     "a": {
-     "part": 494,
+     "part": 500,
      "output": "result"
     },
     "b": {
-     "part": 507,
+     "part": 513,
      "output": "result"
     }
    }
@@ -18092,7 +18272,7 @@
    },
    "links": {
     "a": {
-     "part": 502,
+     "part": 508,
      "output": "result"
     }
    }
@@ -18132,11 +18312,11 @@
    },
    "links": {
     "a": {
-     "part": 501,
+     "part": 507,
      "output": "result"
     },
     "b": {
-     "part": 509,
+     "part": 515,
      "output": "result"
     }
    }
@@ -18176,11 +18356,11 @@
    },
    "links": {
     "a": {
-     "part": 494,
+     "part": 500,
      "output": "result"
     },
     "b": {
-     "part": 510,
+     "part": 516,
      "output": "result"
     }
    }
@@ -18220,11 +18400,11 @@
    },
    "links": {
     "a": {
-     "part": 508,
+     "part": 514,
      "output": "result"
     },
     "b": {
-     "part": 499,
+     "part": 505,
      "output": "result"
     }
    }
@@ -18264,11 +18444,11 @@
    },
    "links": {
     "a": {
-     "part": 511,
+     "part": 517,
      "output": "result"
     },
     "b": {
-     "part": 500,
+     "part": 506,
      "output": "result"
     }
    }
@@ -18308,7 +18488,7 @@
    },
    "links": {
     "a": {
-     "part": 501,
+     "part": 507,
      "output": "result"
     }
    }
@@ -18348,7 +18528,7 @@
    },
    "links": {
     "a": {
-     "part": 501,
+     "part": 507,
      "output": "result"
     }
    }
@@ -18388,7 +18568,7 @@
    },
    "links": {
     "a": {
-     "part": 515,
+     "part": 521,
      "output": "result"
     }
    }
@@ -18428,11 +18608,11 @@
    },
    "links": {
     "a": {
-     "part": 501,
+     "part": 507,
      "output": "result"
     },
     "b": {
-     "part": 516,
+     "part": 522,
      "output": "result"
     }
    }
@@ -18472,7 +18652,7 @@
    },
    "links": {
     "a": {
-     "part": 501,
+     "part": 507,
      "output": "result"
     }
    }
@@ -18512,7 +18692,7 @@
    },
    "links": {
     "a": {
-     "part": 518,
+     "part": 524,
      "output": "result"
     }
    }
@@ -18552,11 +18732,11 @@
    },
    "links": {
     "a": {
-     "part": 519,
+     "part": 525,
      "output": "result"
     },
     "b": {
-     "part": 514,
+     "part": 520,
      "output": "result"
     }
    }
@@ -18596,11 +18776,11 @@
    },
    "links": {
     "a": {
-     "part": 501,
+     "part": 507,
      "output": "result"
     },
     "b": {
-     "part": 520,
+     "part": 526,
      "output": "result"
     }
    }
@@ -18640,7 +18820,7 @@
    },
    "links": {
     "a": {
-     "part": 245,
+     "part": 251,
      "output": "angle"
     }
    }
@@ -18680,7 +18860,7 @@
    },
    "links": {
     "a": {
-     "part": 522,
+     "part": 528,
      "output": "result"
     }
    }
@@ -18720,7 +18900,7 @@
    },
    "links": {
     "a": {
-     "part": 522,
+     "part": 528,
      "output": "result"
     }
    }
@@ -18760,7 +18940,7 @@
    },
    "links": {
     "a": {
-     "part": 524,
+     "part": 530,
      "output": "is_true"
     }
    }
@@ -18800,7 +18980,7 @@
    },
    "links": {
     "a": {
-     "part": 501,
+     "part": 507,
      "output": "result"
     }
    }
@@ -18840,11 +19020,11 @@
    },
    "links": {
     "a": {
-     "part": 526,
+     "part": 532,
      "output": "result"
     },
     "b": {
-     "part": 525,
+     "part": 531,
      "output": "result"
     }
    }
@@ -18884,11 +19064,11 @@
    },
    "links": {
     "a": {
-     "part": 527,
+     "part": 533,
      "output": "result"
     },
     "b": {
-     "part": 501,
+     "part": 507,
      "output": "result"
     }
    }
@@ -18928,7 +19108,7 @@
    },
    "links": {
     "a": {
-     "part": 528,
+     "part": 534,
      "output": "result"
     }
    }
@@ -18968,7 +19148,7 @@
    },
    "links": {
     "a": {
-     "part": 523,
+     "part": 529,
      "output": "is_true"
     }
    }
@@ -19008,11 +19188,11 @@
    },
    "links": {
     "a": {
-     "part": 501,
+     "part": 507,
      "output": "result"
     },
     "b": {
-     "part": 530,
+     "part": 536,
      "output": "result"
     }
    }
@@ -19052,11 +19232,11 @@
    },
    "links": {
     "a": {
-     "part": 524,
+     "part": 530,
      "output": "is_true"
     },
     "b": {
-     "part": 529,
+     "part": 535,
      "output": "result"
     }
    }
@@ -19096,11 +19276,11 @@
    },
    "links": {
     "a": {
-     "part": 526,
+     "part": 532,
      "output": "result"
     },
     "b": {
-     "part": 532,
+     "part": 538,
      "output": "result"
     }
    }
@@ -19140,11 +19320,11 @@
    },
    "links": {
     "a": {
-     "part": 531,
+     "part": 537,
      "output": "result"
     },
     "b": {
-     "part": 533,
+     "part": 539,
      "output": "result"
     }
    }
@@ -19184,7 +19364,7 @@
    },
    "links": {
     "a": {
-     "part": 257,
+     "part": 263,
      "output": "angle"
     }
    }
@@ -19224,7 +19404,7 @@
    },
    "links": {
     "a": {
-     "part": 535,
+     "part": 541,
      "output": "result"
     }
    }
@@ -19264,7 +19444,7 @@
    },
    "links": {
     "a": {
-     "part": 248,
+     "part": 254,
      "output": "length"
     }
    }
@@ -19304,7 +19484,7 @@
    },
    "links": {
     "a": {
-     "part": 537,
+     "part": 543,
      "output": "is_true"
     }
    }
@@ -19344,11 +19524,11 @@
    },
    "links": {
     "a": {
-     "part": 536,
+     "part": 542,
      "output": "is_true"
     },
     "b": {
-     "part": 538,
+     "part": 544,
      "output": "result"
     }
    }
@@ -19388,11 +19568,11 @@
    },
    "links": {
     "a": {
-     "part": 501,
+     "part": 507,
      "output": "result"
     },
     "b": {
-     "part": 539,
+     "part": 545,
      "output": "result"
     }
    }
@@ -19432,11 +19612,11 @@
    },
    "links": {
     "a": {
-     "part": 536,
+     "part": 542,
      "output": "is_true"
     },
     "b": {
-     "part": 528,
+     "part": 534,
      "output": "result"
     }
    }
@@ -19476,11 +19656,11 @@
    },
    "links": {
     "a": {
-     "part": 526,
+     "part": 532,
      "output": "result"
     },
     "b": {
-     "part": 541,
+     "part": 547,
      "output": "result"
     }
    }
@@ -19594,11 +19774,11 @@
    },
    "links": {
     "a": {
-     "part": 543,
+     "part": 549,
      "output": "pressed"
     },
     "b": {
-     "part": 544,
+     "part": 550,
      "output": "pressed"
     }
    }
@@ -19638,7 +19818,7 @@
    },
    "links": {
     "a": {
-     "part": 545,
+     "part": 551,
      "output": "result"
     }
    }
@@ -19678,7 +19858,7 @@
    },
    "links": {
     "a": {
-     "part": 435,
+     "part": 441,
      "output": "result"
     }
    }
@@ -19752,11 +19932,11 @@
    },
    "links": {
     "a": {
-     "part": 548,
+     "part": 554,
      "output": "result"
     },
     "b": {
-     "part": 547,
+     "part": 553,
      "output": "result"
     }
    }
@@ -19796,11 +19976,11 @@
    },
    "links": {
     "a": {
-     "part": 546,
+     "part": 552,
      "output": "result"
     },
     "b": {
-     "part": 549,
+     "part": 555,
      "output": "result"
     }
    }
@@ -19840,11 +20020,11 @@
    },
    "links": {
     "a": {
-     "part": 550,
+     "part": 556,
      "output": "result"
     },
     "b": {
-     "part": 490,
+     "part": 496,
      "output": "result"
     }
    }
@@ -19884,7 +20064,7 @@
    },
    "links": {
     "a": {
-     "part": 397,
+     "part": 403,
      "output": "speed"
     }
    }
@@ -19924,7 +20104,7 @@
    },
    "links": {
     "a": {
-     "part": 552,
+     "part": 558,
      "output": "result"
     }
    }
@@ -19964,7 +20144,7 @@
    },
    "links": {
     "a": {
-     "part": 553,
+     "part": 559,
      "output": "result"
     }
    }
@@ -20004,11 +20184,11 @@
    },
    "links": {
     "a": {
-     "part": 554,
+     "part": 560,
      "output": "result"
     },
     "b": {
-     "part": 503,
+     "part": 509,
      "output": "result"
     }
    }
@@ -20048,7 +20228,7 @@
    },
    "links": {
     "a": {
-     "part": 555,
+     "part": 561,
      "output": "result"
     }
    }
@@ -20088,7 +20268,7 @@
    },
    "links": {
     "a": {
-     "part": 472,
+     "part": 478,
      "output": "result"
     }
    }
@@ -20128,11 +20308,11 @@
    },
    "links": {
     "a": {
-     "part": 460,
+     "part": 466,
      "output": "result"
     },
     "b": {
-     "part": 556,
+     "part": 562,
      "output": "result"
     }
    }
@@ -20172,7 +20352,7 @@
    },
    "links": {
     "a": {
-     "part": 460,
+     "part": 466,
      "output": "result"
     }
    }
@@ -20212,11 +20392,11 @@
    },
    "links": {
     "a": {
-     "part": 558,
+     "part": 564,
      "output": "result"
     },
     "b": {
-     "part": 557,
+     "part": 563,
      "output": "result"
     }
    }
@@ -20256,11 +20436,11 @@
    },
    "links": {
     "a": {
-     "part": 558,
+     "part": 564,
      "output": "result"
     },
     "b": {
-     "part": 557,
+     "part": 563,
      "output": "result"
     }
    }
@@ -20300,11 +20480,11 @@
    },
    "links": {
     "a": {
-     "part": 559,
+     "part": 565,
      "output": "result"
     },
     "b": {
-     "part": 472,
+     "part": 478,
      "output": "result"
     }
    }
@@ -20344,11 +20524,11 @@
    },
    "links": {
     "a": {
-     "part": 559,
+     "part": 565,
      "output": "result"
     },
     "b": {
-     "part": 472,
+     "part": 478,
      "output": "result"
     }
    }
@@ -20388,11 +20568,11 @@
    },
    "links": {
     "a": {
-     "part": 560,
+     "part": 566,
      "output": "result"
     },
     "b": {
-     "part": 490,
+     "part": 496,
      "output": "result"
     }
    }
@@ -20432,7 +20612,7 @@
    },
    "links": {
     "a": {
-     "part": 564,
+     "part": 570,
      "output": "result"
     }
    }
@@ -20472,7 +20652,7 @@
    },
    "links": {
     "a": {
-     "part": 564,
+     "part": 570,
      "output": "result"
     }
    }
@@ -20512,7 +20692,7 @@
    },
    "links": {
     "a": {
-     "part": 565,
+     "part": 571,
      "output": "result"
     }
    }
@@ -20552,11 +20732,11 @@
    },
    "links": {
     "a": {
-     "part": 566,
+     "part": 572,
      "output": "result"
     },
     "b": {
-     "part": 551,
+     "part": 557,
      "output": "result"
     }
    }
@@ -20596,11 +20776,11 @@
    },
    "links": {
     "a": {
-     "part": 567,
+     "part": 573,
      "output": "result"
     },
     "b": {
-     "part": 551,
+     "part": 557,
      "output": "result"
     }
    }
@@ -20611,6 +20791,418 @@
    "color": "#2a2c33",
    "pos": [
     6.0,
+    0.25,
+    22.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Multiply",
+    "value": -1.0
+   },
+   "links": {
+    "a": {
+     "part": 574,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    7.5,
+    0.25,
+    22.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Multiply",
+    "value": -1.0
+   },
+   "links": {
+    "a": {
+     "part": 575,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    9.0,
+    0.25,
+    22.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Multiply",
+    "value": 0.0
+   },
+   "links": {
+    "a": {
+     "part": 567,
+     "output": "result"
+    },
+    "b": {
+     "part": 496,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    10.5,
+    0.25,
+    22.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Multiply",
+    "value": -1.0
+   },
+   "links": {
+    "a": {
+     "part": 578,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    12.0,
+    0.25,
+    22.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Max",
+    "value": 0.0
+   },
+   "links": {
+    "a": {
+     "part": 578,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    13.5,
+    0.25,
+    22.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Max",
+    "value": 0.0
+   },
+   "links": {
+    "a": {
+     "part": 579,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    15.0,
+    0.25,
+    22.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Add",
+    "value": 0.0
+   },
+   "links": {
+    "a": {
+     "part": 580,
+     "output": "result"
+    },
+    "b": {
+     "part": 557,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    16.5,
+    0.25,
+    22.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Add",
+    "value": 0.0
+   },
+   "links": {
+    "a": {
+     "part": 581,
+     "output": "result"
+    },
+    "b": {
+     "part": 557,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    18.0,
+    0.25,
+    22.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Multiply",
+    "value": -1.0
+   },
+   "links": {
+    "a": {
+     "part": 582,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    19.5,
+    0.25,
+    22.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Multiply",
+    "value": -1.0
+   },
+   "links": {
+    "a": {
+     "part": 583,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    21.0,
     0.25,
     22.5
    ],
@@ -20650,418 +21242,6 @@
    "material": "plastic",
    "color": "#2a2c33",
    "pos": [
-    7.5,
-    0.25,
-    22.5
-   ],
-   "size": [
-    1.0,
-    0.5,
-    1.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "settings": {
-    "operation": "Multiply",
-    "value": -1.0
-   },
-   "links": {
-    "a": {
-     "part": 569,
-     "output": "result"
-    }
-   }
-  },
-  {
-   "type": "number_gate",
-   "material": "plastic",
-   "color": "#2a2c33",
-   "pos": [
-    9.0,
-    0.25,
-    22.5
-   ],
-   "size": [
-    1.0,
-    0.5,
-    1.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "settings": {
-    "operation": "Multiply",
-    "value": 0.0
-   },
-   "links": {
-    "a": {
-     "part": 561,
-     "output": "result"
-    },
-    "b": {
-     "part": 490,
-     "output": "result"
-    }
-   }
-  },
-  {
-   "type": "number_gate",
-   "material": "plastic",
-   "color": "#2a2c33",
-   "pos": [
-    10.5,
-    0.25,
-    22.5
-   ],
-   "size": [
-    1.0,
-    0.5,
-    1.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "settings": {
-    "operation": "Multiply",
-    "value": -1.0
-   },
-   "links": {
-    "a": {
-     "part": 572,
-     "output": "result"
-    }
-   }
-  },
-  {
-   "type": "number_gate",
-   "material": "plastic",
-   "color": "#2a2c33",
-   "pos": [
-    12.0,
-    0.25,
-    22.5
-   ],
-   "size": [
-    1.0,
-    0.5,
-    1.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "settings": {
-    "operation": "Max",
-    "value": 0.0
-   },
-   "links": {
-    "a": {
-     "part": 572,
-     "output": "result"
-    }
-   }
-  },
-  {
-   "type": "number_gate",
-   "material": "plastic",
-   "color": "#2a2c33",
-   "pos": [
-    13.5,
-    0.25,
-    22.5
-   ],
-   "size": [
-    1.0,
-    0.5,
-    1.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "settings": {
-    "operation": "Max",
-    "value": 0.0
-   },
-   "links": {
-    "a": {
-     "part": 573,
-     "output": "result"
-    }
-   }
-  },
-  {
-   "type": "number_gate",
-   "material": "plastic",
-   "color": "#2a2c33",
-   "pos": [
-    15.0,
-    0.25,
-    22.5
-   ],
-   "size": [
-    1.0,
-    0.5,
-    1.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "settings": {
-    "operation": "Add",
-    "value": 0.0
-   },
-   "links": {
-    "a": {
-     "part": 574,
-     "output": "result"
-    },
-    "b": {
-     "part": 551,
-     "output": "result"
-    }
-   }
-  },
-  {
-   "type": "number_gate",
-   "material": "plastic",
-   "color": "#2a2c33",
-   "pos": [
-    16.5,
-    0.25,
-    22.5
-   ],
-   "size": [
-    1.0,
-    0.5,
-    1.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "settings": {
-    "operation": "Add",
-    "value": 0.0
-   },
-   "links": {
-    "a": {
-     "part": 575,
-     "output": "result"
-    },
-    "b": {
-     "part": 551,
-     "output": "result"
-    }
-   }
-  },
-  {
-   "type": "number_gate",
-   "material": "plastic",
-   "color": "#2a2c33",
-   "pos": [
-    18.0,
-    0.25,
-    22.5
-   ],
-   "size": [
-    1.0,
-    0.5,
-    1.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "settings": {
-    "operation": "Multiply",
-    "value": -1.0
-   },
-   "links": {
-    "a": {
-     "part": 576,
-     "output": "result"
-    }
-   }
-  },
-  {
-   "type": "number_gate",
-   "material": "plastic",
-   "color": "#2a2c33",
-   "pos": [
-    19.5,
-    0.25,
-    22.5
-   ],
-   "size": [
-    1.0,
-    0.5,
-    1.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "settings": {
-    "operation": "Multiply",
-    "value": -1.0
-   },
-   "links": {
-    "a": {
-     "part": 577,
-     "output": "result"
-    }
-   }
-  },
-  {
-   "type": "number_gate",
-   "material": "plastic",
-   "color": "#2a2c33",
-   "pos": [
-    21.0,
-    0.25,
-    22.5
-   ],
-   "size": [
-    1.0,
-    0.5,
-    1.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "settings": {
-    "operation": "Multiply",
-    "value": -1.0
-   },
-   "links": {
-    "a": {
-     "part": 562,
-     "output": "result"
-    }
-   }
-  },
-  {
-   "type": "number_gate",
-   "material": "plastic",
-   "color": "#2a2c33",
-   "pos": [
     22.5,
     0.25,
     22.5
@@ -21092,7 +21272,7 @@
    },
    "links": {
     "a": {
-     "part": 562,
+     "part": 568,
      "output": "result"
     }
    }
@@ -21132,7 +21312,7 @@
    },
    "links": {
     "a": {
-     "part": 580,
+     "part": 586,
      "output": "result"
     }
    }
@@ -21172,11 +21352,11 @@
    },
    "links": {
     "a": {
-     "part": 581,
+     "part": 587,
      "output": "result"
     },
     "b": {
-     "part": 550,
+     "part": 556,
      "output": "result"
     }
    }
@@ -21216,11 +21396,11 @@
    },
    "links": {
     "a": {
-     "part": 582,
+     "part": 588,
      "output": "result"
     },
     "b": {
-     "part": 550,
+     "part": 556,
      "output": "result"
     }
    }
@@ -21260,7 +21440,7 @@
    },
    "links": {
     "a": {
-     "part": 583,
+     "part": 589,
      "output": "result"
     }
    }
@@ -21271,254 +21451,6 @@
    "color": "#2a2c33",
    "pos": [
     9.0,
-    0.25,
-    24.0
-   ],
-   "size": [
-    1.0,
-    0.5,
-    1.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "settings": {
-    "operation": "Multiply",
-    "value": -1.0
-   },
-   "links": {
-    "a": {
-     "part": 584,
-     "output": "result"
-    }
-   }
-  },
-  {
-   "type": "number_gate",
-   "material": "plastic",
-   "color": "#2a2c33",
-   "pos": [
-    10.5,
-    0.25,
-    24.0
-   ],
-   "size": [
-    1.0,
-    0.5,
-    1.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "settings": {
-    "operation": "Multiply",
-    "value": -1.0
-   },
-   "links": {
-    "a": {
-     "part": 563,
-     "output": "result"
-    }
-   }
-  },
-  {
-   "type": "number_gate",
-   "material": "plastic",
-   "color": "#2a2c33",
-   "pos": [
-    12.0,
-    0.25,
-    24.0
-   ],
-   "size": [
-    1.0,
-    0.5,
-    1.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "settings": {
-    "operation": "Max",
-    "value": 0.0
-   },
-   "links": {
-    "a": {
-     "part": 563,
-     "output": "result"
-    }
-   }
-  },
-  {
-   "type": "number_gate",
-   "material": "plastic",
-   "color": "#2a2c33",
-   "pos": [
-    13.5,
-    0.25,
-    24.0
-   ],
-   "size": [
-    1.0,
-    0.5,
-    1.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "settings": {
-    "operation": "Max",
-    "value": 0.0
-   },
-   "links": {
-    "a": {
-     "part": 587,
-     "output": "result"
-    }
-   }
-  },
-  {
-   "type": "number_gate",
-   "material": "plastic",
-   "color": "#2a2c33",
-   "pos": [
-    15.0,
-    0.25,
-    24.0
-   ],
-   "size": [
-    1.0,
-    0.5,
-    1.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "settings": {
-    "operation": "Add",
-    "value": 0.0
-   },
-   "links": {
-    "a": {
-     "part": 588,
-     "output": "result"
-    },
-    "b": {
-     "part": 550,
-     "output": "result"
-    }
-   }
-  },
-  {
-   "type": "number_gate",
-   "material": "plastic",
-   "color": "#2a2c33",
-   "pos": [
-    16.5,
-    0.25,
-    24.0
-   ],
-   "size": [
-    1.0,
-    0.5,
-    1.0
-   ],
-   "x_axis": [
-    1.0,
-    0.0,
-    0.0
-   ],
-   "y_axis": [
-    0.0,
-    1.0,
-    0.0
-   ],
-   "z_axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "settings": {
-    "operation": "Add",
-    "value": 0.0
-   },
-   "links": {
-    "a": {
-     "part": 589,
-     "output": "result"
-    },
-    "b": {
-     "part": 550,
-     "output": "result"
-    }
-   }
-  },
-  {
-   "type": "number_gate",
-   "material": "plastic",
-   "color": "#2a2c33",
-   "pos": [
-    18.0,
     0.25,
     24.0
    ],
@@ -21558,6 +21490,254 @@
    "material": "plastic",
    "color": "#2a2c33",
    "pos": [
+    10.5,
+    0.25,
+    24.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Multiply",
+    "value": -1.0
+   },
+   "links": {
+    "a": {
+     "part": 569,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    12.0,
+    0.25,
+    24.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Max",
+    "value": 0.0
+   },
+   "links": {
+    "a": {
+     "part": 569,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    13.5,
+    0.25,
+    24.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Max",
+    "value": 0.0
+   },
+   "links": {
+    "a": {
+     "part": 593,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    15.0,
+    0.25,
+    24.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Add",
+    "value": 0.0
+   },
+   "links": {
+    "a": {
+     "part": 594,
+     "output": "result"
+    },
+    "b": {
+     "part": 556,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    16.5,
+    0.25,
+    24.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Add",
+    "value": 0.0
+   },
+   "links": {
+    "a": {
+     "part": 595,
+     "output": "result"
+    },
+    "b": {
+     "part": 556,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    18.0,
+    0.25,
+    24.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Multiply",
+    "value": -1.0
+   },
+   "links": {
+    "a": {
+     "part": 596,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
     19.5,
     0.25,
     24.0
@@ -21588,7 +21768,7 @@
    },
    "links": {
     "a": {
-     "part": 591,
+     "part": 597,
      "output": "result"
     }
    }
@@ -21628,7 +21808,7 @@
    },
    "links": {
     "a": {
-     "part": 460,
+     "part": 466,
      "output": "result"
     }
    }
@@ -21668,7 +21848,7 @@
    },
    "links": {
     "a": {
-     "part": 472,
+     "part": 478,
      "output": "result"
     }
    }
@@ -21708,11 +21888,11 @@
    },
    "links": {
     "a": {
-     "part": 594,
+     "part": 600,
      "output": "result"
     },
     "b": {
-     "part": 595,
+     "part": 601,
      "output": "result"
     }
    }
@@ -21752,7 +21932,7 @@
    },
    "links": {
     "a": {
-     "part": 596,
+     "part": 602,
      "output": "result"
     }
    }
@@ -21792,7 +21972,7 @@
    },
    "links": {
     "a": {
-     "part": 597,
+     "part": 603,
      "output": "result"
     }
    }
@@ -21832,11 +22012,11 @@
    },
    "links": {
     "a": {
-     "part": 594,
+     "part": 600,
      "output": "result"
     },
     "b": {
-     "part": 595,
+     "part": 601,
      "output": "result"
     }
    }
@@ -21876,7 +22056,7 @@
    },
    "links": {
     "a": {
-     "part": 599,
+     "part": 605,
      "output": "result"
     }
    }
@@ -21916,7 +22096,7 @@
    },
    "links": {
     "a": {
-     "part": 600,
+     "part": 606,
      "output": "result"
     }
    }
@@ -21956,7 +22136,7 @@
    },
    "links": {
     "a": {
-     "part": 601,
+     "part": 607,
      "output": "result"
     }
    }
@@ -21996,7 +22176,7 @@
    },
    "links": {
     "a": {
-     "part": 433,
+     "part": 439,
      "output": "output"
     }
    }
@@ -22036,7 +22216,7 @@
    },
    "links": {
     "a": {
-     "part": 603,
+     "part": 609,
      "output": "result"
     }
    }
@@ -22076,7 +22256,7 @@
    },
    "links": {
     "a": {
-     "part": 460,
+     "part": 466,
      "output": "result"
     }
    }
@@ -22116,7 +22296,7 @@
    },
    "links": {
     "a": {
-     "part": 472,
+     "part": 478,
      "output": "result"
     }
    }
@@ -22156,11 +22336,11 @@
    },
    "links": {
     "a": {
-     "part": 603,
+     "part": 609,
      "output": "result"
     },
     "b": {
-     "part": 604,
+     "part": 610,
      "output": "result"
     }
    }
@@ -22196,11 +22376,11 @@
    ],
    "settings": {
     "operation": "Multiply",
-    "value": -4.130522710794745
+    "value": -4.093061476553528
    },
    "links": {
     "a": {
-     "part": 607,
+     "part": 613,
      "output": "result"
     }
    }
@@ -22240,11 +22420,11 @@
    },
    "links": {
     "a": {
-     "part": 605,
+     "part": 611,
      "output": "result"
     },
     "b": {
-     "part": 606,
+     "part": 612,
      "output": "result"
     }
    }
@@ -22284,11 +22464,11 @@
    },
    "links": {
     "a": {
-     "part": 609,
+     "part": 615,
      "output": "result"
     },
     "b": {
-     "part": 604,
+     "part": 610,
      "output": "result"
     }
    }
@@ -22328,11 +22508,11 @@
    },
    "links": {
     "a": {
-     "part": 610,
+     "part": 616,
      "output": "result"
     },
     "b": {
-     "part": 608,
+     "part": 614,
      "output": "result"
     }
    }
@@ -22372,7 +22552,7 @@
    },
    "links": {
     "a": {
-     "part": 611,
+     "part": 617,
      "output": "result"
     }
    }
@@ -22412,7 +22592,7 @@
    },
    "links": {
     "a": {
-     "part": 612,
+     "part": 618,
      "output": "result"
     }
    }
@@ -22452,11 +22632,11 @@
    },
    "links": {
     "a": {
-     "part": 605,
+     "part": 611,
      "output": "result"
     },
     "b": {
-     "part": 606,
+     "part": 612,
      "output": "result"
     }
    }
@@ -22496,11 +22676,11 @@
    },
    "links": {
     "a": {
-     "part": 614,
+     "part": 620,
      "output": "result"
     },
     "b": {
-     "part": 604,
+     "part": 610,
      "output": "result"
     }
    }
@@ -22540,11 +22720,11 @@
    },
    "links": {
     "a": {
-     "part": 615,
+     "part": 621,
      "output": "result"
     },
     "b": {
-     "part": 608,
+     "part": 614,
      "output": "result"
     }
    }
@@ -22584,7 +22764,7 @@
    },
    "links": {
     "a": {
-     "part": 616,
+     "part": 622,
      "output": "result"
     }
    }
@@ -22624,7 +22804,7 @@
    },
    "links": {
     "a": {
-     "part": 617,
+     "part": 623,
      "output": "result"
     }
    }
@@ -22664,11 +22844,11 @@
    },
    "links": {
     "a": {
-     "part": 406,
+     "part": 412,
      "output": "result"
     },
     "b": {
-     "part": 409,
+     "part": 415,
      "output": "result"
     }
    }
@@ -22708,7 +22888,7 @@
    },
    "links": {
     "a": {
-     "part": 397,
+     "part": 403,
      "output": "speed"
     }
    }
@@ -22748,7 +22928,7 @@
    },
    "links": {
     "a": {
-     "part": 620,
+     "part": 626,
      "output": "result"
     }
    }
@@ -22788,7 +22968,7 @@
    },
    "links": {
     "a": {
-     "part": 621,
+     "part": 627,
      "output": "result"
     }
    }
@@ -22828,11 +23008,11 @@
    },
    "links": {
     "a": {
-     "part": 619,
+     "part": 625,
      "output": "result"
     },
     "b": {
-     "part": 622,
+     "part": 628,
      "output": "result"
     }
    }
@@ -22872,7 +23052,7 @@
    },
    "links": {
     "a": {
-     "part": 623,
+     "part": 629,
      "output": "result"
     }
    }
@@ -22986,11 +23166,11 @@
    },
    "links": {
     "a": {
-     "part": 625,
+     "part": 631,
      "output": "pressed"
     },
     "b": {
-     "part": 626,
+     "part": 632,
      "output": "pressed"
     }
    }
@@ -23030,7 +23210,7 @@
    },
    "links": {
     "a": {
-     "part": 398,
+     "part": 404,
      "output": "distance"
     }
    }
@@ -23070,7 +23250,7 @@
    },
    "links": {
     "a": {
-     "part": 628,
+     "part": 634,
      "output": "is_true"
     }
    }
@@ -23110,11 +23290,11 @@
    },
    "links": {
     "a": {
-     "part": 627,
+     "part": 633,
      "output": "result"
     },
     "b": {
-     "part": 629,
+     "part": 635,
      "output": "result"
     }
    }
@@ -23154,7 +23334,7 @@
    },
    "links": {
     "a": {
-     "part": 630,
+     "part": 636,
      "output": "result"
     }
    }
@@ -23194,11 +23374,11 @@
    },
    "links": {
     "a": {
-     "part": 415,
+     "part": 421,
      "output": "result"
     },
     "b": {
-     "part": 631,
+     "part": 637,
      "output": "result"
     }
    }
@@ -23238,7 +23418,7 @@
    },
    "links": {
     "a": {
-     "part": 630,
+     "part": 636,
      "output": "result"
     }
    }
@@ -23278,11 +23458,11 @@
    },
    "links": {
     "a": {
-     "part": 632,
+     "part": 638,
      "output": "result"
     },
     "b": {
-     "part": 633,
+     "part": 639,
      "output": "result"
     }
    }
@@ -23322,11 +23502,11 @@
    },
    "links": {
     "a": {
-     "part": 416,
+     "part": 422,
      "output": "is_true"
     },
     "b": {
-     "part": 630,
+     "part": 636,
      "output": "result"
     }
    }
@@ -23366,7 +23546,7 @@
    },
    "links": {
     "a": {
-     "part": 415,
+     "part": 421,
      "output": "result"
     }
    }
@@ -23406,7 +23586,7 @@
    },
    "links": {
     "a": {
-     "part": 415,
+     "part": 421,
      "output": "result"
     }
    }
@@ -23446,7 +23626,7 @@
    },
    "links": {
     "a": {
-     "part": 433,
+     "part": 439,
      "output": "output"
     }
    }
@@ -23486,11 +23666,11 @@
    },
    "links": {
     "a": {
-     "part": 637,
+     "part": 643,
      "output": "result"
     },
     "b": {
-     "part": 638,
+     "part": 644,
      "output": "result"
     }
    }
@@ -23530,7 +23710,7 @@
    },
    "links": {
     "a": {
-     "part": 433,
+     "part": 439,
      "output": "output"
     }
    }
@@ -23570,7 +23750,7 @@
    },
    "links": {
     "a": {
-     "part": 415,
+     "part": 421,
      "output": "result"
     }
    }
@@ -23610,7 +23790,7 @@
    },
    "links": {
     "a": {
-     "part": 433,
+     "part": 439,
      "output": "output"
     }
    }
@@ -23650,11 +23830,11 @@
    },
    "links": {
     "a": {
-     "part": 641,
+     "part": 647,
      "output": "result"
     },
     "b": {
-     "part": 642,
+     "part": 648,
      "output": "result"
     }
    }
@@ -23694,7 +23874,7 @@
    },
    "links": {
     "a": {
-     "part": 433,
+     "part": 439,
      "output": "output"
     }
    }
@@ -23768,7 +23948,7 @@
    },
    "links": {
     "a": {
-     "part": 398,
+     "part": 404,
      "output": "distance"
     }
    }
@@ -23882,11 +24062,11 @@
    },
    "links": {
     "a": {
-     "part": 647,
+     "part": 653,
      "output": "pressed"
     },
     "b": {
-     "part": 648,
+     "part": 654,
      "output": "pressed"
     }
    }
@@ -23926,11 +24106,11 @@
    },
    "links": {
     "a": {
-     "part": 649,
+     "part": 655,
      "output": "result"
     },
     "b": {
-     "part": 646,
+     "part": 652,
      "output": "is_true"
     }
    }
@@ -24044,11 +24224,11 @@
    },
    "links": {
     "a": {
-     "part": 651,
+     "part": 657,
      "output": "pressed"
     },
     "b": {
-     "part": 652,
+     "part": 658,
      "output": "pressed"
     }
    }
@@ -24088,11 +24268,11 @@
    },
    "links": {
     "a": {
-     "part": 653,
+     "part": 659,
      "output": "result"
     },
     "b": {
-     "part": 646,
+     "part": 652,
      "output": "is_true"
     }
    }
@@ -24132,11 +24312,11 @@
    },
    "links": {
     "a": {
-     "part": 650,
+     "part": 656,
      "output": "result"
     },
     "b": {
-     "part": 654,
+     "part": 660,
      "output": "result"
     }
    }
@@ -24176,7 +24356,7 @@
    },
    "links": {
     "a": {
-     "part": 655,
+     "part": 661,
      "output": "result"
     }
    }
@@ -24216,7 +24396,7 @@
    },
    "links": {
     "a": {
-     "part": 650,
+     "part": 656,
      "output": "result"
     }
    }
@@ -24256,7 +24436,7 @@
    },
    "links": {
     "a": {
-     "part": 650,
+     "part": 656,
      "output": "result"
     }
    }
@@ -24296,7 +24476,7 @@
    },
    "links": {
     "a": {
-     "part": 658,
+     "part": 664,
      "output": "result"
     }
    }
@@ -24336,11 +24516,11 @@
    },
    "links": {
     "a": {
-     "part": 657,
+     "part": 663,
      "output": "result"
     },
     "b": {
-     "part": 659,
+     "part": 665,
      "output": "result"
     }
    }
@@ -24380,7 +24560,7 @@
    },
    "links": {
     "a": {
-     "part": 660,
+     "part": 666,
      "output": "result"
     }
    }
@@ -24420,7 +24600,7 @@
    },
    "links": {
     "a": {
-     "part": 654,
+     "part": 660,
      "output": "result"
     }
    }
@@ -24460,7 +24640,7 @@
    },
    "links": {
     "a": {
-     "part": 654,
+     "part": 660,
      "output": "result"
     }
    }
@@ -24500,7 +24680,7 @@
    },
    "links": {
     "a": {
-     "part": 663,
+     "part": 669,
      "output": "result"
     }
    }
@@ -24540,11 +24720,11 @@
    },
    "links": {
     "a": {
-     "part": 662,
+     "part": 668,
      "output": "result"
     },
     "b": {
-     "part": 664,
+     "part": 670,
      "output": "result"
     }
    }
@@ -24584,11 +24764,11 @@
    },
    "links": {
     "a": {
-     "part": 661,
+     "part": 667,
      "output": "result"
     },
     "b": {
-     "part": 305,
+     "part": 311,
      "output": "loaded"
     }
    }
@@ -24628,7 +24808,7 @@
    },
    "links": {
     "a": {
-     "part": 305,
+     "part": 311,
      "output": "loaded"
     }
    }
@@ -24668,11 +24848,11 @@
    },
    "links": {
     "a": {
-     "part": 661,
+     "part": 667,
      "output": "result"
     },
     "b": {
-     "part": 315,
+     "part": 321,
      "output": "loaded"
     }
    }
@@ -24712,7 +24892,7 @@
    },
    "links": {
     "a": {
-     "part": 667,
+     "part": 673,
      "output": "result"
     }
    }
@@ -24752,11 +24932,11 @@
    },
    "links": {
     "a": {
-     "part": 668,
+     "part": 674,
      "output": "result"
     },
     "b": {
-     "part": 669,
+     "part": 675,
      "output": "result"
     }
    }
@@ -24796,11 +24976,11 @@
    },
    "links": {
     "a": {
-     "part": 667,
+     "part": 673,
      "output": "result"
     },
     "b": {
-     "part": 315,
+     "part": 321,
      "output": "loaded"
     }
    }
@@ -24840,11 +25020,11 @@
    },
    "links": {
     "a": {
-     "part": 661,
+     "part": 667,
      "output": "result"
     },
     "b": {
-     "part": 325,
+     "part": 331,
      "output": "loaded"
     }
    }
@@ -24884,7 +25064,7 @@
    },
    "links": {
     "a": {
-     "part": 671,
+     "part": 677,
      "output": "result"
     }
    }
@@ -24924,11 +25104,11 @@
    },
    "links": {
     "a": {
-     "part": 672,
+     "part": 678,
      "output": "result"
     },
     "b": {
-     "part": 673,
+     "part": 679,
      "output": "result"
     }
    }
@@ -24968,11 +25148,11 @@
    },
    "links": {
     "a": {
-     "part": 671,
+     "part": 677,
      "output": "result"
     },
     "b": {
-     "part": 325,
+     "part": 331,
      "output": "loaded"
     }
    }
@@ -25012,11 +25192,11 @@
    },
    "links": {
     "a": {
-     "part": 661,
+     "part": 667,
      "output": "result"
     },
     "b": {
-     "part": 335,
+     "part": 341,
      "output": "loaded"
     }
    }
@@ -25056,7 +25236,7 @@
    },
    "links": {
     "a": {
-     "part": 675,
+     "part": 681,
      "output": "result"
     }
    }
@@ -25096,11 +25276,11 @@
    },
    "links": {
     "a": {
-     "part": 676,
+     "part": 682,
      "output": "result"
     },
     "b": {
-     "part": 677,
+     "part": 683,
      "output": "result"
     }
    }
@@ -25140,11 +25320,11 @@
    },
    "links": {
     "a": {
-     "part": 675,
+     "part": 681,
      "output": "result"
     },
     "b": {
-     "part": 335,
+     "part": 341,
      "output": "loaded"
     }
    }
@@ -25184,11 +25364,11 @@
    },
    "links": {
     "a": {
-     "part": 665,
+     "part": 671,
      "output": "result"
     },
     "b": {
-     "part": 305,
+     "part": 311,
      "output": "loaded"
     }
    }
@@ -25228,11 +25408,11 @@
    },
    "links": {
     "a": {
-     "part": 666,
+     "part": 672,
      "output": "result"
     },
     "b": {
-     "part": 680,
+     "part": 686,
      "output": "result"
     }
    }
@@ -25272,11 +25452,11 @@
    },
    "links": {
     "a": {
-     "part": 665,
+     "part": 671,
      "output": "result"
     },
     "b": {
-     "part": 315,
+     "part": 321,
      "output": "loaded"
     }
    }
@@ -25316,11 +25496,11 @@
    },
    "links": {
     "a": {
-     "part": 670,
+     "part": 676,
      "output": "result"
     },
     "b": {
-     "part": 682,
+     "part": 688,
      "output": "result"
     }
    }
@@ -25360,11 +25540,11 @@
    },
    "links": {
     "a": {
-     "part": 665,
+     "part": 671,
      "output": "result"
     },
     "b": {
-     "part": 325,
+     "part": 331,
      "output": "loaded"
     }
    }
@@ -25404,11 +25584,11 @@
    },
    "links": {
     "a": {
-     "part": 674,
+     "part": 680,
      "output": "result"
     },
     "b": {
-     "part": 684,
+     "part": 690,
      "output": "result"
     }
    }
@@ -25448,11 +25628,11 @@
    },
    "links": {
     "a": {
-     "part": 665,
+     "part": 671,
      "output": "result"
     },
     "b": {
-     "part": 335,
+     "part": 341,
      "output": "loaded"
     }
    }
@@ -25492,11 +25672,11 @@
    },
    "links": {
     "a": {
-     "part": 678,
+     "part": 684,
      "output": "result"
     },
     "b": {
-     "part": 686,
+     "part": 692,
      "output": "result"
     }
    }
@@ -25610,11 +25790,11 @@
    },
    "links": {
     "a": {
-     "part": 688,
+     "part": 694,
      "output": "pressed"
     },
     "b": {
-     "part": 689,
+     "part": 695,
      "output": "pressed"
     }
    }
@@ -25654,7 +25834,7 @@
    },
    "links": {
     "a": {
-     "part": 398,
+     "part": 404,
      "output": "distance"
     }
    }
@@ -25694,11 +25874,11 @@
    },
    "links": {
     "a": {
-     "part": 690,
+     "part": 696,
      "output": "result"
     },
     "b": {
-     "part": 691,
+     "part": 697,
      "output": "is_true"
     }
    }
@@ -25738,7 +25918,7 @@
    },
    "links": {
     "a": {
-     "part": 692,
+     "part": 698,
      "output": "result"
     }
    }
@@ -25778,7 +25958,7 @@
    },
    "links": {
     "a": {
-     "part": 692,
+     "part": 698,
      "output": "result"
     }
    }
@@ -25818,7 +25998,7 @@
    },
    "links": {
     "a": {
-     "part": 692,
+     "part": 698,
      "output": "result"
     }
    }
@@ -25858,7 +26038,7 @@
    },
    "links": {
     "a": {
-     "part": 695,
+     "part": 701,
      "output": "result"
     }
    }
@@ -25898,11 +26078,11 @@
    },
    "links": {
     "a": {
-     "part": 694,
+     "part": 700,
      "output": "result"
     },
     "b": {
-     "part": 696,
+     "part": 702,
      "output": "result"
     }
    }
@@ -25942,7 +26122,7 @@
    },
    "links": {
     "a": {
-     "part": 692,
+     "part": 698,
      "output": "result"
     }
    }
@@ -25982,7 +26162,7 @@
    },
    "links": {
     "a": {
-     "part": 692,
+     "part": 698,
      "output": "result"
     }
    }
@@ -26022,7 +26202,7 @@
    },
    "links": {
     "a": {
-     "part": 699,
+     "part": 705,
      "output": "result"
     }
    }
@@ -26062,11 +26242,11 @@
    },
    "links": {
     "a": {
-     "part": 698,
+     "part": 704,
      "output": "result"
     },
     "b": {
-     "part": 700,
+     "part": 706,
      "output": "result"
     }
    }
@@ -26106,11 +26286,11 @@
    },
    "links": {
     "a": {
-     "part": 416,
+     "part": 422,
      "output": "is_true"
     },
     "b": {
-     "part": 501,
+     "part": 507,
      "output": "result"
     }
    }

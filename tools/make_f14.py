@@ -15,13 +15,32 @@ import sys
 sys.path.insert(0, os.path.dirname(__file__))
 import build_kit  # noqa: E402
 from build_kit import Build, X0, side_box, holes_cut, IDENT  # noqa: E402
+from weapons_kit import Arsenal, missile_seek, bomb_seek  # noqa: E402
 
-MK2 = "--mk2" in sys.argv
+# --mk3 writes the Mark 3, built on the Mark 2: all cobalt-titanium alloy in
+# the same black and red, close to the F-35's performance, a 9 km radar,
+# long-range seeker missiles under the gloves and short-range ones with an
+# all-round zone under the nacelles, guided bombs under the tunnel,
+# flares, chaff and ECM, living skin on the swing wings and the tail, a
+# g-proof seat and a HUD, on the F-35's controls. No stealth.
+MK3 = "--mk3" in sys.argv
+MK2 = "--mk2" in sys.argv or MK3
 ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
-OUT = ARGS[0] if len(ARGS) > 0 else ("/tmp/f14mk2.json" if MK2 else "/tmp/f14.json")
+OUT = ARGS[0] if len(ARGS) > 0 else ("/tmp/f14mk3.json" if MK3 else "/tmp/f14mk2.json" if MK2 else "/tmp/f14.json")
 THRUST = float(ARGS[1]) if len(ARGS) > 1 else 500000.0          # each engine, right trigger
 AFTERBURNER = float(ARGS[2]) if len(ARGS) > 2 else 5000000.0    # each engine, left trigger on top
 TOP_SPEED = 750.0          # m/s: the afterburners ease off here
+MAT3 = "cobalt_titanium"
+if MK3:
+    AFTERBURNER = float(ARGS[2]) if len(ARGS) > 2 else 8000000.0
+    TOP_SPEED = 1400.0
+MK3_PULL_G = 9.0           # the Mark 3's stick asks for up to this, not 5 g
+MK3_RADAR = 9000.0         # m
+MK3_LONG = dict(missile_seek(range_m=9000.0, cone=30.0, all_round=0.0, turn_g=40.0, delay=1.2, fuse=40.0))
+MK3_SHORT = dict(missile_seek(range_m=3500.0, cone=45.0, all_round=2000.0, turn_g=60.0, delay=1.0, fuse=30.0))
+MK3_BOMB_BLAST = 300.0     # m
+MK3_BOMB_FLOOR = 350.0     # m above the ground to drop: clear of the bomb's own blast
+MK3_MISSILE_FLOOR = 20.0
 
 # The Mark 2's weapons.
 BLAST = 100.0 if MK2 else 4.0          # m, every warhead's blast radius
@@ -37,6 +56,7 @@ GEAR_UP_AT = 50.0                      # m above the ground: the gear goes up by
 REVERSE = 0.025                        # reverse thrust on the ground, a share of full: about 0.05 g
 GEAR_DOWN_AT = 35.0                    # and comes down by itself below this
 
+# Colour scheme (kept, every mark): "Jolly Black", black with red trim.
 BLACK = "#17171a"
 DARK = "#24252a"
 GREY = "#3b3d44"
@@ -46,7 +66,7 @@ WHITE = "#e9e9e6"
 ENGINE = "#0d0d0f"
 METAL = "#55585f"
 
-b = Build("F-14 Tomcat Mark 2" if MK2 else "F-14 Tomcat")
+b = Build("F-14 Tomcat Mark 3" if MK3 else "F-14 Tomcat Mark 2" if MK2 else "F-14 Tomcat")
 SIDES = (1, -1)          # +1 the pilot's left (+X), -1 the right (-X)
 
 # Heights (y, cells) and stations (z, cells)
@@ -186,7 +206,7 @@ for s in SIDES:
     b.box(side_box(s, 3.0, FF_X, 16.0, 16.5, FF_Z0, 158.0), BLACK)
 # Seat, facing the nose, on the cockpit floor.
 SEAT = b.add("seat", (X0 - 1.5, X0 + 1.5, 13.0, 16.0, 150.5, 153.5), ([-1, 0, 0], [0, 1, 0], [0, 0, -1]),
-             GREY, settings={})
+             GREY, settings={"g_proof": True} if MK3 else {})
 # Where the pilot's eyes are: seated in first person, the view comes from
 # here and turns with the jet. (A camera weighs nothing and can sit inside
 # the canopy.)
@@ -204,6 +224,9 @@ NAC_Z0, NAC_Z1 = 83.0, 148.0          # tail end, intake lips
 BODY_LIFT_Z = 112.0                   # the flat top lifts ahead of this
 MAIN_BAY = (9.4, 12.5, 108.0, 115.5)    # dx0, dx1, z0, z1 of each main wheel well
 MAIN_POCKET = (9.4, 12.5, 100.4, 108.0)  # where each main door waits, inside
+
+
+RAKE = 4.0                              # how far the intake's top lip reaches ahead of its bottom
 
 
 def nacelle(s):
@@ -234,6 +257,13 @@ def nacelle(s):
     b.box(side_box(s, NAC_IN + WALL, NAC_OUT - WALL, BELLY + WALL, DECK - WALL, 141.0, 141.5), ENGINE)
     cx = X0 + s * 9.0
     b.along("cone", (cx - 1.5, cx + 1.5, 10.0, 13.0, 141.5, 143.5), (0, 0, 1), GREY)
+    # The intake's mouth raked back from the top, like the real Tomcat's
+    # (looks pass): the top and the side walls run forward of the lip at the
+    # top, tapering to nothing at the bottom lip.
+    b.box(side_box(s, NAC_IN, NAC_OUT, DECK - WALL, DECK, NAC_Z1, NAC_Z1 + RAKE - 0.6), BLACK)
+    b.box(side_box(s, NAC_IN, NAC_OUT, DECK - WALL, DECK, NAC_Z1 + RAKE - 0.6, NAC_Z1 + RAKE), RED)
+    for (w0, w1) in ((NAC_IN, NAC_IN + WALL), (NAC_OUT - WALL, NAC_OUT)):
+        b.flat_tri(side_box(s, w0, w1, BELLY + WALL, DECK - WALL, NAC_Z1, NAC_Z1 + RAKE), (0, -1, 0), (0, 0, 1), RED)
     # Raked top of the intake: a wedge from the lip back over the duct.
     b.wedge(side_box(s, NAC_IN, NAC_OUT, DECK, DECK + 0.8, 136.0, NAC_Z1), (0, 0, 1), (0, -1, 0), BLACK)
     # Longerons under the top skin, wall to wall, so the nacelle's outer side
@@ -294,10 +324,11 @@ for s in SIDES:
 # Boarding ladder on the left, just ahead of the intake, from near the
 # ground up past the cockpit sill, on two brackets off the side. It folds
 # away (Stowed) once the engines run or the gear is up.
-LADDER = b.add("ladder", side_box(1, 6.0, 6.25, 1.5, 17.5, 149.0, 151.0), ([0, 0, -1], [0, 1, 0], [1, 0, 0]),
+LADDER_Z = NAC_Z1 + RAKE + 0.5          # just ahead of the raked intake's top lip
+LADDER = b.add("ladder", side_box(1, 6.0, 6.25, 1.5, 17.5, LADDER_Z, LADDER_Z + 2.0), ([0, 0, -1], [0, 1, 0], [1, 0, 0]),
                "#55585f")
 for (y0, y1) in [(10.0, 11.0), (15.5, 16.5)]:
-    b.box(side_box(1, FF_X, 6.0, y0, y1, 149.5, 150.5), BLACK)
+    b.box(side_box(1, FF_X, 6.0, y0, y1, LADDER_Z + 0.5, LADDER_Z + 1.5), BLACK)
 
 # ---------------------------------------------------------------------------
 # Gloves: the fixed inner wing, with the pivots under them.
@@ -323,6 +354,7 @@ for s in SIDES:
                                 "speed": 15.0, "easing": 30.0, "max_torque": 5000000.0,
                                 "when_idle": "Return to default angle"})
 
+SKIN_FROM = len(b.parts)
 # ---------------------------------------------------------------------------
 # Wings: each hangs from its sweep servo. The trailing edge is two split
 # surfaces, each a top and a bottom panel on door hinge servos.
@@ -401,6 +433,14 @@ for s in SIDES:
     b.box((x1 - 0.2, x1, 16.7, 28.9, 74.0, 79.0), BLACK, ptype="aero_panel")
     b.box((x1 - 0.23, x1 + 0.03, 26.5, 28.9, 74.0, 74.6), RED)
     RUDDERS.append(rudder)
+
+# The Mark 3: living skin on the wings, the stabilisers and the fins.
+if MK3:
+    for p_ in b.parts[SKIN_FROM:]:
+        if p_["type"] == "aero_panel":
+            p_["type"] = "aero_panel_skin"
+        elif p_["type"] == "aero_panel_triangle":
+            p_["type"] = "aero_panel_triangle_skin"
 
 # ---------------------------------------------------------------------------
 # Engines: each nozzle turns on a servo for thrust vectoring, carrying a
@@ -619,12 +659,36 @@ def missile(cx, cz0, drop=0.0, length=19.0, under_nacelle=False):
     MISSILES.append((rack, rocket, det, exp))
 
 
-for s in SIDES:
-    missile(X0 + s * 14.6, 117.0)
-    missile(X0 + s * 17.4, 112.0, drop=1.5)
+def mk3_missile(cx, cz0, seek, drop=0.0, under_nacelle=False):
+    """The Mark 3's missile: the shared seeker missile on the same pylon."""
+    d = 1.2
+    mount = BELLY if under_nacelle else GLOVE_Y0
+    rail = (6.25 if under_nacelle else 12.6) - drop
+    arms.missile(cx, rail - d / 2, cz0, rail + 0.25, seek=seek, blast=100.0, reload=0.8, safe=MISSILE_SAFE)
+    z = cz0
+    b.box((cx - 0.3, cx + 0.3, rail + 0.25, mount - 0.25, z + 5.0, z + 13.0), BLACK, material="aluminum")
+    outer = abs(cx - X0) > 16.0
+    sx = (cx - 1.0, cx + 0.3) if (outer and cx > X0) else (cx - 0.3, cx + 1.0) if outer else (cx - 1.0, cx + 1.0)
+    b.box((sx[0], sx[1], mount - 0.25, mount, z + 3.0, z + 15.0), BLACK, material="aluminum")
+
+
+arms = None
+if MK3:
+    arms = Arsenal(b, logic, gate, bgate, pad, key, material=MAT3, white=WHITE, red=RED, dark=DARK, metal=GREY)
+    # Fired a side at a time: the long-range pairs under the gloves first,
+    # then the short-range ones under the nacelles.
+    for (dx, z, drop, under, seek) in [(14.6, 117.0, 0.0, False, MK3_LONG), (17.4, 112.0, 1.5, False, MK3_LONG),
+                                       (6.2, 117.0, 0.0, True, MK3_SHORT), (11.8, 117.0, 0.0, True, MK3_SHORT),
+                                       (9.0, 122.0, 1.5, True, MK3_SHORT)]:
+        for s in SIDES:
+            mk3_missile(X0 + s * dx, z, seek, drop=drop, under_nacelle=under)
+else:
+    for s in SIDES:
+        missile(X0 + s * 14.6, 117.0)
+        missile(X0 + s * 17.4, 112.0, drop=1.5)
 # The Mark 2: three more a side under the nacelle, ahead of the main gear,
 # the middle one lower and further forward so the fins pass each other.
-if MK2:
+if MK2 and not MK3:
     for s in SIDES:
         missile(X0 + s * 6.2, 117.0, under_nacelle=True)
         missile(X0 + s * 9.0, 122.0, drop=1.5, under_nacelle=True)
@@ -670,7 +734,12 @@ def bomb(cx, z0, ceiling, dia, nose, body, tail):
     return rack, exp, det
 
 
-if MK2:
+if MK3:
+    # Two guided bombs in tandem under the tunnel, the back one first.
+    for z0 in (84.5, 95.0):
+        arms.bomb(X0, 10.0 - 1.0 - 0.8, z0, 10.0, length=10.0, d=1.6, seek=bomb_seek(), blast=MK3_BOMB_BLAST,
+                  reload=0.8)
+elif MK2:
     # Each 2.5 m long and 0.6 m thick, about a tonne; the front one ends
     # short of the gun pack's fairing, so it falls clear of it.
     for z0 in (84.5, 95.0):
@@ -689,6 +758,20 @@ DIST = b.add("distance_sensor", (X0 - 0.5, X0 + 0.5, 9.5, 10.0, 138.5, 139.5) if
 # Anti-collision beacon on the spine.
 BEACON = b.add("light_panel", (X0 - 0.5, X0 + 0.5, 17.0, 17.125, 110.0, 111.0), IDENT, "#ff1010",
                settings={"color": "#ff1010", "brightness": 3.0})
+if MK3:
+    # The radar and the targeting pod (a ground seeker that only looks, for
+    # the lock box) in the radome; the ECM in the spine; flares and chaff
+    # under the beaver tail, the tubes down. The lock box for air targets.
+    arms.radar((X0 - 0.5, X0 + 0.5, 12.0, 13.0, 170.0, 171.0), MK3_RADAR, color=DARK)
+    arms.targeting_pod((X0 - 0.5, X0 + 0.5, 10.0, 11.0, 172.0, 173.0))
+    LOCKBOX = b.add("seeker", (X0 - 0.5, X0 + 0.5, 12.0, 13.0, 168.0, 169.0), ([-1, 0, 0], [0, 1, 0], [0, 0, -1]),
+                    DARK, material=MAT3, settings={"looks_for": "Air targets", "range": MK3_RADAR, "cone": 30.0,
+                                                   "all_round": 0.0, "steer": "Never", "turn_g": 0.0,
+                                                   "delay": 0.0, "fuse": 0.0, "spread": False})
+    arms.ecm((X0 - 0.5, X0 + 0.5, 16.0, 17.0, 98.0, 99.0), burst=8.0, cooldown=20.0)
+    for s in SIDES:
+        arms.dispenser(side_box(s, 1.0, 2.0, 11.5, 12.5, 76.0, 77.5), "Flares")
+        arms.dispenser(side_box(s, 2.5, 3.5, 11.5, 12.5, 76.0, 77.5), "Chaff")
 
 # ---------------------------------------------------------------------------
 # Controls. Each control reads a controller and its keyboard twin together.
@@ -787,7 +870,7 @@ def stability_axis(stick, rate_per_unit, measured, pid_settings, direct_gain):
 # Full stick asks for 22 degrees a second, or less when fast: no more than
 # about 5 g (rate = 5 g / speed), so a full pull won't tear the balsa apart.
 v_floor = gate("Max", (SPEED, "speed"), value=60.0)
-g_cap = gate("Constant", value=5.0 * 9.81 * 57.2958)
+g_cap = gate("Constant", value=(MK3_PULL_G if MK3 else 5.0) * 9.81 * 57.2958)
 g_rate = gate("Divide", R(g_cap), R(v_floor))
 pitch_rate = gate("Min", R(g_rate), value=22.0)
 P_ = stability_axis(pitch_in, pitch_rate, (ATT, "pitch_rate"),
@@ -967,14 +1050,20 @@ NOSE_GATES = build_kit.nose_gear_logic(b, logic, NOSE_GEAR, (gear_up, "result"))
 
 # Guns: B (or the left mouse button) fires the nose guns, A (or F) the
 # cannons.
-pad_b = pad("B / Circle")
+pad_b = pad("Y / Triangle" if MK3 else "B / Circle")
 mouse_l = logic("mouse_click", {"button": "Left", "mode": "Hold"})
 guns = bgate("OR", P(pad_b), P(mouse_l))
 for g in GUNS:
     b.link(g, "fire", guns, "result")
-pad_a = pad("A / Cross")
-key_f = key("F")
-cannons = bgate("OR", P(pad_a), P(key_f))
+# (The Mark 3: Triangle and the left mouse button fire the cannons too; F
+# still fires them alone. Cross is the countermeasures.)
+if MK3:
+    key_f = key("F")
+    cannons = bgate("OR", (guns, "result"), P(key_f))
+else:
+    pad_a = pad("A / Cross")
+    key_f = key("F")
+    cannons = bgate("OR", P(pad_a), P(key_f))
 for c in CANNONS:
     b.link(c, "fire", cannons, "result")
 
@@ -1010,7 +1099,9 @@ def first_loaded(shot, racks):
 # missile looks after itself: its warhead goes off on its own impact
 # detector. On the Mark 2, holding Y keeps them coming, eight a second, the
 # sides taking turns.
-if MK2:
+if MK3:
+    order = []
+elif MK2:
     shot = ripple("Y / Triangle", "R", 8.0)
     # Left and right in turn: glove inner, nacelle inner, glove outer,
     # nacelle outer, nacelle middle.
@@ -1027,15 +1118,23 @@ else:
     key_r = key("R", mode="Pulse")
     shot = bgate("OR", P(pad_y), P(key_r))
     order = [MISSILES[0], MISSILES[2], MISSILES[1], MISSILES[3]]
-for (rack, rocket, det, exp), fire in zip(order, first_loaded(shot, [m[0] for m in order])):
-    b.link(rack, "release", fire, "result")
-    b.link(rocket, "ignite", fire, "result")
-    b.link(exp, "detonate", det, "triggered")
+if not MK3:
+    for (rack, rocket, det, exp), fire in zip(order, first_loaded(shot, [m[0] for m in order])):
+        b.link(rack, "release", fire, "result")
+        b.link(rocket, "ignite", fire, "result")
+        b.link(exp, "detonate", det, "triggered")
 
 # The Mark 2's bombs: X (or B) drops the next one, the back one first; held,
 # one every half second as they reload. Only 160 m or more above the ground,
 # where their blast can't reach the jet.
-if MK2:
+if MK3:
+    # The F-35's layout: Circle (R) a missile a press, Square (T) a bomb a
+    # press, Cross (Y) flares, chaff and the ECM. The HUD counts what is
+    # left and lights SWEEP with the wings back.
+    WIRED = arms.wire(DIST, missile_floor=MK3_MISSILE_FLOOR, bomb_floor=MK3_BOMB_FLOOR,
+                      modes=[("SWEEP", "#33e0ff", (sweep, "result"), None)])
+    arms.set_motors(25.0)
+elif MK2:
     high_enough = gate("Compare", (DIST, "distance"), value=BOMB_FLOOR)
     drop = ripple("X / Square", "B", 2.0, ok=T(high_enough))
     for (rack, exp, det), fire in zip(BOMBS, first_loaded(drop, [g for (g, e, d) in BOMBS])):
@@ -1046,6 +1145,12 @@ if MK2:
 ladder_away = bgate("OR", T(engines_on), (retract, "result"))
 b.link(LADDER, "stowed", ladder_away, "result")
 
+# The Mark 3 is all cobalt-titanium alloy where the others are balsa (the
+# colours stay: black with red trim).
+if MK3:
+    for p_ in b.parts:
+        if p_.get("material", "balsa") == "balsa":
+            p_["material"] = MAT3
 b.write(OUT)
 # Names of the parts the systems test looks at, by index in the file.
 import json  # noqa: E402
@@ -1076,16 +1181,21 @@ for i, (rack, exp, det) in enumerate(BOMBS):
     names["bomb_%d" % i] = exp
 for i, g_ in enumerate(GUNS):
     names["gun_%d" % i] = g_
+if MK3:
+    arms.names(names)
+    names["lockbox"] = LOCKBOX
 with open(OUT + ".names.json", "w") as f:
     json.dump(names, f)
 # A rough weigh-in (overlaps counted twice), for tuning: the weight and
 # where its centre is, against the main wheels.
-DENSITY = {"balsa": 150.0, "aluminum": 2700.0, "steel": 7850.0, "plastic": 1050.0, "glass": 2500.0}
+DENSITY = {"balsa": 150.0, "aluminum": 2700.0, "steel": 7850.0, "plastic": 1050.0, "glass": 2500.0, MAT3: 220.0}
 FILL = {"wedge": 0.5, "corner_wedge": 1 / 6, "cylinder": 0.785, "cone": 0.262, "aero_panel_triangle": 0.5,
         "servo": 0.5, "door_hinge_servo": 0.5, "piston": 0.5, "wheel": 0.5, "light_panel": 0.5,
-        "impact_detector": 0.4, "explosive_block": 0.8, "reload_gate": 0.8, "ladder": 0.3, "seat": 0.4}
+        "impact_detector": 0.4, "explosive_block": 0.8, "reload_gate": 0.8, "ladder": 0.3, "seat": 0.4,
+        "aero_panel_triangle_skin": 0.5, "seeker": 0.4, "solid_rocket": 0.5, "radar": 0.45,
+        "countermeasures": 0.6, "ecm_pod": 0.5}
 LOGIC = {"gamepad_input", "input_block", "number_gate", "boolean_gate", "pid_controller", "pwm_generator",
-         "mouse_click", "attitude_sensor", "speed_sensor", "distance_sensor"}
+         "mouse_click", "attitude_sensor", "speed_sensor", "distance_sensor", "hud_indicator"}
 mass = mz = 0.0
 for p_ in b.parts:
     if p_["type"] in LOGIC:
@@ -1095,4 +1205,5 @@ for p_ in b.parts:
     mass += m
     mz += m * p_["pos"][2]
 print("parts %d logic %d | missiles %d, bombs %d, guns %d | ~%.1f t, centre of mass z %.1f (main wheels z %.1f)" % (
-    len(b.parts), _logic_slot[0], len(MISSILES), len(BOMBS), len(GUNS), mass / 1000.0, mz / mass, MAIN_Z))
+    len(b.parts), _logic_slot[0], len(arms.missiles) if MK3 else len(MISSILES),
+    len(arms.bombs) if MK3 else len(BOMBS), len(GUNS), mass / 1000.0, mz / mass, MAIN_Z))

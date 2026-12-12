@@ -43,7 +43,14 @@ import sys
 sys.path.insert(0, os.path.dirname(__file__))
 from build_kit import Build, X0, side_box, holes_cut, IDENT, cross  # noqa: E402
 import build_kit  # noqa: E402
+from weapons_kit import Arsenal  # noqa: E402
 
+# --mk2 writes the B-1B Lancer Mark 2: the same bomber and bays, with a
+# radar that cues the seekers, bombs that see all round them close in and
+# missiles that look for air targets and then ground ones, every rack
+# reloading in 0.8 s, one weapon a press on the F-35's controls, flares,
+# chaff and a strong ECM (no stealth), and a HUD.
+MK2 = "--mk2" in sys.argv
 ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
 OUT = ARGS[0] if len(ARGS) > 0 else "/tmp/b1.json"
 DRY = float(ARGS[1]) if len(ARGS) > 1 else 300000.0          # each of four engines, right trigger
@@ -64,17 +71,24 @@ TOP_SPEED = float(os.environ.get("B1_TOP", "1200.0"))   # m/s: the afterburners 
 A_MAX = 30.0               # m/s^2: the afterburners push it along no harder than about 3 g
 SWEEP_SPEED = 320.0        # m/s: past this the wings stay swept back
 BOMB_RADIUS = 500.0        # m, each bomb's blast
-BOMB_RELOAD = 4.0          # s, each bomb bay's rack
-BOMB_SAFE = 1.5            # s after the rack before a bomb's charge is armed
+BOMB_RELOAD = 0.8 if MK2 else 4.0    # s, each bomb bay's rack
+BOMB_SAFE = 2.0 if MK2 else 1.5      # s after the rack before a bomb's charge is armed
 BOMB_FLOOR = 800.0         # m above the ground: no bombs below this (the blast reaches 500 m)
 BOMB_SEEK = {"looks_for": "Ground targets", "range": 9000.0, "cone": 75.0, "steer": "When let go",
              "turn_g": 6.0, "delay": 0.8, "fuse": 25.0, "spread": True}
-MISSILE_BLAST = 40.0       # m
-MISSILE_RELOAD = 3.0       # s
-MISSILE_SAFE = 1.5
+MISSILE_BLAST = 100.0 if MK2 else 40.0       # m
+MISSILE_RELOAD = 0.8 if MK2 else 3.0         # s
+MISSILE_SAFE = 2.0 if MK2 else 1.5
 MISSILE_FLOOR = 30.0       # m above the ground: the bay doors would hit it lower down
 MISSILE_SEEK = {"looks_for": "Air targets", "range": 6000.0, "cone": 30.0, "steer": "When let go",
                 "turn_g": 30.0, "delay": 0.8, "fuse": 15.0, "spread": True}
+MK2_RADAR = 10000.0        # m: the Mark 2's radar, which cues the seekers
+MK2_ECM = (15.0, 12.0)     # s: the Mark 2's stronger ECM, its burst and its cool-down
+MISSILE_G = 25.0 if MK2 else 15.0    # each missile's motor, in g of its own weight
+if MK2:
+    BOMB_SEEK = dict(BOMB_SEEK, all_round=2000.0)
+    MISSILE_SEEK = dict(MISSILE_SEEK, looks_for="Air, then ground", range=6500.0, all_round=2000.0, turn_g=60.0,
+                        fuse=40.0)
 GEAR_UP_AT = 50.0          # m above the ground: the gear goes up by itself
 GEAR_DOWN_AT = 35.0        # and comes down by itself below this
 REVERSE = 0.06             # reverse thrust on the ground, a share of dry thrust
@@ -88,9 +102,15 @@ FLAP_DROOP = 25.0          # degrees the inner flaps droop with the gear down, s
 # points through the centre of mass instead; see NOZ_TRIM below the engines.
 NOZ_TRIM_SIGN = float(os.environ.get("B1_NOZ_SIGN", "-1.0"))
 
-SKIN = "#4a4f55"           # gunship grey
-DARK = "#2d3136"
+# Colour scheme. The B-1B: "Gunship grey", the real jet's dark grey all over.
+# The Mark 2: "Night Lancer", near-black charcoal with the same red trim.
+SKIN = "#4b4e51"           # gunship grey
+DARK = "#2f3236"
 NOSE_C = "#3b3f44"
+if MK2:
+    SKIN = "#26292e"       # night charcoal
+    DARK = "#1a1c20"
+    NOSE_C = "#202328"
 GLASS = "#12181f"
 ENGINE = "#0d0d0f"
 METAL = "#5a5e66"
@@ -100,7 +120,7 @@ RED = "#a1111b"
 BOMB_C = "#4b5233"         # olive drab
 BOMB_NOSE = "#3c3f2a"
 
-b = Build("B-1B Lancer")
+b = Build("B-1B Lancer Mark 2" if MK2 else "B-1B Lancer")
 SIDES = (1, -1)          # +1 the pilot's left (+X), -1 the right (-X)
 UP, DOWN, FWD, AFT = (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)
 
@@ -135,6 +155,7 @@ NOSE_WELL = (NOSE_GEAR_Z - (NG_HINGE_Y - NW_D / 2) - NW_D / 2 - 0.4, NOSE_GEAR_Z
 NAC_IN, NAC_OUT = FW, 23.0
 NAC_Y0, NAC_Y1 = 9.0, 19.0
 NAC_Z0, NAC_Z1 = 68.0, 128.0
+INLET_RAKE = 5.0        # the intakes' bottom lip reaches this far ahead of the top
 ENG_DX = (12.5, 19.5)
 ENG_Y = 14.0
 MAIN_DX = 14.5
@@ -351,7 +372,7 @@ box_((X0 - FW + WALL, X0 + FW - WALL, 20.0, 20.5, CK_Z0, CONE_Z - WALL), DARK)  
 # The pilot sits front left, as in the real one, near the boarding ladder.
 PILOT_X = X0 + 3.0
 SEAT = part("seat", (PILOT_X - 1.5, PILOT_X + 1.5, 20.5, 23.5, 186.0, 189.0), ([-1, 0, 0], [0, 1, 0], [0, 0, -1]),
-            GREY, settings={})
+            GREY, settings={"g_proof": True} if MK2 else {})   # Mark 2: its missiles may turn hard
 CAMERA = b.add("camera", (PILOT_X - 0.25, PILOT_X + 0.25, 27.0, 27.5, 189.0, 189.5), ([-1, 0, 0], [0, 1, 0], [0, 0, -1]),
                DARK, material="plastic", settings={"fov": 80.0})
 b.link(CAMERA, "seat", SEAT, "occupied")
@@ -418,6 +439,13 @@ for s in SIDES:
     box_(side_box(s, NAC_IN, NAC_OUT, NAC_Y1 - 1.0, NAC_Y1, lip[0], lip[1]), DARK)
     box_(side_box(s, NAC_OUT - 1.0, NAC_OUT, NAC_Y0 + 1.0, NAC_Y1 - 1.0, lip[0], lip[1]), DARK)
     box_(side_box(s, 15.6, 16.4, NAC_Y0 + 1.0, NAC_Y1 - 1.0, lip[0] - 6.0, lip[1]), DARK)     # the splitter
+    # The mouths raked back from the bottom, like the real B-1B's (looks
+    # pass): the floor runs forward of the top lip, and the side walls and
+    # the splitter taper from full height at the lip to nothing at its tip.
+    box_(side_box(s, NAC_IN, NAC_OUT, NAC_Y0, NAC_Y0 + 1.0, NAC_Z1, NAC_Z1 + INLET_RAKE), DARK)
+    for (w0, w1) in ((NAC_OUT - 1.0, NAC_OUT), (15.6, 16.4)):
+        b.flat_tri(side_box(s, w0, w1, NAC_Y0 + 1.0, NAC_Y1, NAC_Z1, NAC_Z1 + INLET_RAKE), (0, 1, 0), (0, 0, 1), DARK,
+                   material=MAT)
     box_(side_box(s, NAC_IN + WALL, NAC_OUT - WALL, NAC_Y0 + WALL, NAC_Y1 - WALL, 118.0, 118.5), ENGINE)
     for dx in ENG_DX:
         cx = X0 + s * dx
@@ -783,6 +811,18 @@ AIR_RADAR = part("seeker", (X0 - 0.5, X0 + 0.5, 19.0, 20.0, 197.0, 198.0), ([-1,
 GROUND_RADAR = part("seeker", (X0 - 0.5, X0 + 0.5, 17.0, 18.0, 197.0, 198.0), ([-1, 0, 0], [0, 1, 0], [0, 0, -1]), DARK,
                     settings=dict(BOMB_SEEK, steer="Never", turn_g=0.0, delay=0.0, fuse=0.0, spread=False,
                                   cone=60.0, range=12000.0))
+if MK2:
+    # The radar (it cues the seekers when nothing is in their own sight)
+    # under the two lock-box radars in the nose; the ECM pod in the tail
+    # cone; flares and chaff under the tail, the tubes down.
+    arms = Arsenal(b, logic, gate, bgate, pad, key, material=MAT, white=WHITE, red=RED, dark=DARK, metal=METAL)
+    arms.radar((X0 - 0.5, X0 + 0.5, 15.0, 16.0, 197.0, 198.0), MK2_RADAR, color=DARK)
+    arms.ecm((X0 - 0.5, X0 + 0.5, DECK - 3.5, DECK - 2.5, 108.0, 109.0), burst=MK2_ECM[0], cooldown=MK2_ECM[1])
+    for s in SIDES:
+        arms.dispenser(side_box(s, 1.0, 2.5, BELLY, BELLY + 1.0, 74.0, 76.0), "Flares", load=60.0)
+        arms.dispenser(side_box(s, 3.0, 4.5, BELLY, BELLY + 1.0, 74.0, 76.0), "Chaff", load=60.0)
+    arms.missiles = list(MISSILES)
+    arms.bombs = [(rack, fuse, exp, seek) for (name, rack, exp, fuse, seek) in BOMBS]
 
 # ---------------------------------------------------------------------------
 # A weigh-in (overlaps counted twice), for the gear's place and for tuning.
@@ -791,9 +831,10 @@ FILL = {"wedge": 0.5, "corner_wedge": 1 / 6, "cylinder": 0.785, "cone": 0.262, "
         "aero_panel_triangle": 0.5, "aero_panel_triangle_dragless": 0.5, "servo": 0.5, "door_hinge_servo": 0.5,
         "piston": 0.5, "wheel": 0.5, "light_panel": 0.5, "impact_detector": 0.4, "explosive_block": 0.8,
         "reload_gate": 0.8, "ladder": 0.3, "seat": 0.4, "attitude_sensor": 0.3, "speed_sensor": 0.3,
-        "distance_sensor": 0.3, "seeker": 0.4, "thruster": 0.4, "solid_rocket": 0.5}
+        "distance_sensor": 0.3, "seeker": 0.4, "thruster": 0.4, "solid_rocket": 0.5, "radar": 0.45,
+        "countermeasures": 0.6, "ecm_pod": 0.5}
 LOGIC = {"gamepad_input", "input_block", "number_gate", "boolean_gate", "pid_controller", "pwm_generator",
-         "camera", "mouse_click"}
+         "camera", "mouse_click", "hud_indicator"}
 DENSITY = {MAT: DENSITY_ALLOY, "aluminum": 2700.0, "steel": 7850.0, "plastic": 1050.0}
 
 
@@ -819,7 +860,7 @@ def weigh(parts):
 AIR_MASS, AIR_CG, LIFT_Z, AREA = weigh(b.parts)
 _mm = weigh([p_ for p_ in b.parts[MISSILE_FIRST:MISSILE_LAST]
              if p_["material"] == "aluminum" and p_["type"] != "reload_gate"])[0] / 4.0
-MISSILE_THRUST = round(15.0 * 9.81 * _mm, -2)
+MISSILE_THRUST = round(MISSILE_G * 9.81 * _mm, -2)
 for m_ in MISSILES:
     b.parts[m_[1]]["settings"]["thrust"] = MISSILE_THRUST
 _bomb_mass = weigh([p_ for p_ in b.parts[BOMB_FIRST:BOMB_LAST] if p_["type"] != "reload_gate"])[0] / 4.0
@@ -1154,49 +1195,61 @@ def first_loaded(shot, racks):
     return fires
 
 
-# Bombs: Y (or 1) drops the next one, front bay first; X (or 2) drops every
-# loaded bomb at once. Only BOMB_FLOOR m or more above the ground, where
-# their blast can't reach the bomber. The bomb bays' doors open with the
-# press; the bombs go 0.5 s later; the doors close 2.5 s after that.
-bombs_ok = gate("Compare", (DIST, "distance"), value=BOMB_FLOOR)
-pad_y = pad("Y / Triangle", mode="Pulse")
-key_1 = key("1", mode="Pulse")
-one_ask = bgate("OR", P(pad_y), P(key_1))
-one_ask = bgate("AND", (one_ask, "result"), T(bombs_ok))
-pad_x = pad("X / Square", mode="Pulse")
-key_2 = key("2", mode="Pulse")
-all_ask = bgate("OR", P(pad_x), P(key_2))
-all_ask = bgate("AND", (all_ask, "result"), T(bombs_ok))
-any_ask = bgate("OR", (one_ask, "result"), (all_ask, "result"))
-bomb_doors = bgate("Timer", (any_ask, "result"), seconds=3.0)
-one_go = one_tick(pulse_after(one_ask, 0.5))
-all_go = pulse_after(all_ask, 0.5)
-order = [m for m in BOMBS]
-for (name, rack, exp, fuse, seek), fire in zip(order, first_loaded(one_go, [m[1] for m in order])):
-    go = bgate("OR", (fire, "result"), (bgate("AND", (all_go, "result"), (rack, "loaded")), "result"))
-    b.link(rack, "release", go, "result")
-    b.link(exp, "detonate", fuse, "result")
-for name in ("front", "middle"):
-    for sv in BAY_DOORS[name]:
-        b.link(sv, "go_positive", bomb_doors, "result")
+if not MK2:
+    # Bombs: Y (or 1) drops the next one, front bay first; X (or 2) drops every
+    # loaded bomb at once. Only BOMB_FLOOR m or more above the ground, where
+    # their blast can't reach the bomber. The bomb bays' doors open with the
+    # press; the bombs go 0.5 s later; the doors close 2.5 s after that.
+    bombs_ok = gate("Compare", (DIST, "distance"), value=BOMB_FLOOR)
+    pad_y = pad("Y / Triangle", mode="Pulse")
+    key_1 = key("1", mode="Pulse")
+    one_ask = bgate("OR", P(pad_y), P(key_1))
+    one_ask = bgate("AND", (one_ask, "result"), T(bombs_ok))
+    pad_x = pad("X / Square", mode="Pulse")
+    key_2 = key("2", mode="Pulse")
+    all_ask = bgate("OR", P(pad_x), P(key_2))
+    all_ask = bgate("AND", (all_ask, "result"), T(bombs_ok))
+    any_ask = bgate("OR", (one_ask, "result"), (all_ask, "result"))
+    bomb_doors = bgate("Timer", (any_ask, "result"), seconds=3.0)
+    one_go = one_tick(pulse_after(one_ask, 0.5))
+    all_go = pulse_after(all_ask, 0.5)
+    order = [m for m in BOMBS]
+    for (name, rack, exp, fuse, seek), fire in zip(order, first_loaded(one_go, [m[1] for m in order])):
+        go = bgate("OR", (fire, "result"), (bgate("AND", (all_go, "result"), (rack, "loaded")), "result"))
+        b.link(rack, "release", go, "result")
+        b.link(exp, "detonate", fuse, "result")
+    for name in ("front", "middle"):
+        for sv in BAY_DOORS[name]:
+            b.link(sv, "go_positive", bomb_doors, "result")
 
-# Missiles: RB (or R) in the air opens the aft bay, lets all four go
-# together a moment later, lights them once they have dropped clear, and
-# closes the doors. On the ground RB is reverse thrust.
-pad_rb_shot = pad("RB / R1", mode="Pulse")
-key_r = key("R", mode="Pulse")
-shot_raw = bgate("OR", P(pad_rb_shot), P(key_r))
-high_enough = gate("Compare", (DIST, "distance"), value=MISSILE_FLOOR)
-shot = bgate("AND", (shot_raw, "result"), T(high_enough))
-missile_doors = bgate("Timer", (shot, "result"), seconds=1.6)
-release = pulse_after(shot, 0.4)
-ignite = pulse_after(shot, 0.75)
-for sv in BAY_DOORS["aft"]:
-    b.link(sv, "go_positive", missile_doors, "result")
-for (rack, rocket, fuse, exp, seek) in MISSILES:
-    b.link(rack, "release", release, "result")
-    b.link(rocket, "ignite", ignite, "result")
-    b.link(exp, "detonate", fuse, "result")
+    # Missiles: RB (or R) in the air opens the aft bay, lets all four go
+    # together a moment later, lights them once they have dropped clear, and
+    # closes the doors. On the ground RB is reverse thrust.
+    pad_rb_shot = pad("RB / R1", mode="Pulse")
+    key_r = key("R", mode="Pulse")
+    shot_raw = bgate("OR", P(pad_rb_shot), P(key_r))
+    high_enough = gate("Compare", (DIST, "distance"), value=MISSILE_FLOOR)
+    shot = bgate("AND", (shot_raw, "result"), T(high_enough))
+    missile_doors = bgate("Timer", (shot, "result"), seconds=1.6)
+    release = pulse_after(shot, 0.4)
+    ignite = pulse_after(shot, 0.75)
+    for sv in BAY_DOORS["aft"]:
+        b.link(sv, "go_positive", missile_doors, "result")
+    for (rack, rocket, fuse, exp, seek) in MISSILES:
+        b.link(rack, "release", release, "result")
+        b.link(rocket, "ignite", ignite, "result")
+        b.link(exp, "detonate", fuse, "result")
+    WIRED = None
+else:
+    # The F-35's layout: Circle (R) a missile a press (the aft bay opens
+    # first), Square (T) a bomb a press, front bay first (both bomb bays
+    # open first), Cross (Y) flares, chaff and the ECM. The HUD counts what
+    # is left and lights SWEEP with the wings back. RB stays reverse thrust
+    # on the ground.
+    WIRED = arms.wire(DIST, missile_floor=MISSILE_FLOOR, bomb_floor=BOMB_FLOOR,
+                      bomb_doors=BAY_DOORS["front"] + BAY_DOORS["middle"], missile_doors=BAY_DOORS["aft"],
+                      bomb_release=0.5, missile_release=0.4, ignite=0.35, door_time=3.0,
+                      modes=[("SWEEP", "#33e0ff", (sweep, "result"), None)])
 
 # The ladder folds away while the engines run or the gear is up.
 ladder_away = bgate("OR", T(engines_on), (gear_up, "result"))
@@ -1230,6 +1283,9 @@ for i, (name, rack, exp, fuse, seek) in enumerate(BOMBS):
     names["bomb_rack_%d" % i] = rack
     names["bomb_%d" % i] = exp
     names["bomb_seeker_%d" % i] = seek
+if MK2:
+    arms.names(names)
+    names["g_doors"] = WIRED["doors"]
 for i, (rack, rocket, fuse, exp, seek) in enumerate(MISSILES):
     names["rack_%d" % i] = rack
     names["missile_%d" % i] = rocket
