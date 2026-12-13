@@ -20,7 +20,7 @@ const SNAP_STOPS := [1.0, 0.5, 0.25, 0.1, 0.05, 0.025, 0.01, 0.005]   # in cells
 const AXIS_NAMES := ["X", "Y", "Z"]
 ## Shown in the bottom-right corner, so it is easy to tell which copy of the
 ## game is running. Raised with every pushed change.
-const VERSION := "Build 51"
+const VERSION := "Build 52"
 const MESSAGE_SECONDS := 3.5
 const TURN_KEYS := ["R", "T", "Y"]
 const AXIS_COLORS := [Color(0.95, 0.25, 0.3), Color(0.3, 0.85, 0.3), Color(0.3, 0.5, 1.0)]   # X, Y, Z
@@ -105,6 +105,7 @@ var _tabs: Control                   # the category tabs up the left edge
 var _parts_panel: Control            # the parts list that opens beside the tabs
 var _tool_panel: Control             # holds the Delete, Config, Transform and Paint panels
 var _build_bar: Control              # search and rotation, beside the Spawn button
+var _symmetry_button: Button         # Build 52: mirror symmetry on or off (X)
 var _build_only: Array = []          # controls that are hidden while the build is spawned
 var _seat_label: Label
 var _modules_panel: PanelContainer
@@ -335,7 +336,7 @@ func _build_interface() -> void:
 			"WASD walk or swim   Shift run   Space jump (swim up)   E sit, or talk   Scroll zoom\n"
 			+ "Hold right mouse to look   Esc free cursor (first person)   P back to the hangar   M map\n"
 			+ "Spawned: 0 replay the last 30 s   9 stress view   F2 give up a race   C camera   B birds   J missions\n"
-			+ "1 Place  2 Delete  3 Config  4 Transform  5 Paint  6 Scale  7 Sub-assemblies  G grab (press again to put away)\n"
+			+ "1 Place  2 Delete  3 Config  4 Transform  5 Paint  6 Scale  7 Sub-assemblies  G grab (press again to put away)  X symmetry\n"
 			+ "R / T / Y turn a part   Enter or the Spawn button (bottom left) sets the build loose", 14))
 	help.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	help.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
@@ -491,6 +492,16 @@ func _build_interface() -> void:
 	history.size_flags_horizontal = Control.SIZE_SHRINK_END
 	history.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	readouts.add_child(history)
+	_symmetry_button = _button("Symmetry", 130.0)
+	_symmetry_button.toggle_mode = true
+	_symmetry_button.custom_minimum_size = Vector2(130, 0)
+	_symmetry_button.tooltip_text = "Mirror symmetry (X): Place, Delete and Paint act on both sides of the mirror plane.\nShift+X puts the plane through the part you point at."
+	_tint_button(_symmetry_button, Color(0.75, 0.55, 1.0))
+	_symmetry_button.toggled.connect(func(on: bool) -> void:
+		_part_search.release_focus()
+		if on != bool(controller.symmetry):
+			controller.toggle_symmetry())
+	history.add_child(_symmetry_button)
 	var undo_button := _button("Undo", 80.0)
 	undo_button.tooltip_text = "Ctrl+Z"
 	undo_button.pressed.connect(_on_undo_button)
@@ -666,6 +677,7 @@ func _build_bottom_bar() -> Control:
 	var turn_caption := _outlined(_label("Rotation", 13))
 	turn_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	turn_box.add_child(turn_caption)
+
 	return bar
 
 
@@ -708,6 +720,9 @@ func _apply_part_filter() -> void:
 	# The list is out of the way unless a tab is open or a search is typed.
 	# The other tools show their own panel in the same spot.
 	var is_spawned: bool = controller.spawned
+	if _symmetry_button != null:
+		_symmetry_button.set_pressed_no_signal(bool(controller.symmetry))
+		_symmetry_button.text = "Symmetry ON" if bool(controller.symmetry) else "Symmetry"
 	_parts_panel.visible = placing and not is_spawned and (query != "" or _part_category != "")
 	var active_tool: int = controller.current_tool
 	var has_panel: bool = active_tool >= 0 and active_tool < _panels.size() and _panels[active_tool] != null
@@ -813,6 +828,11 @@ func _build_transform_panel() -> Control:
 	all_button.pressed.connect(_on_select_all_button)
 	panel.add_child(all_button)
 
+	var mirror_button := _button("Mirror copy")
+	mirror_button.tooltip_text = "Put a mirror copy of the selection on the other side of the mirror plane,\nfacing the mirror way, with its links between its own parts (N)"
+	mirror_button.pressed.connect(func() -> void: controller.mirror_selection())
+	panel.add_child(mirror_button)
+
 	panel.add_child(_label(
 			"Click selects, Shift+click adds\n"
 			+ "Arrows and PgUp / PgDn move\n"
@@ -822,6 +842,8 @@ func _build_transform_panel() -> Control:
 			+ "(or point and press Ctrl+V);\n"
 			+ "the copy rests on the surface\n"
 			+ "Ctrl+Shift+V pastes in place\n"
+			+ "Alt+click two corners: box select\n"
+			+ "N mirrors the selection\n"
 			+ "Ctrl+Z undo, Ctrl+Y redo", 13))
 	return panel
 
