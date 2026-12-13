@@ -24,8 +24,9 @@ var player: Node3D = null     # player.gd
 var missions: Node = null     # missions.gd: the markers
 
 const MARKER_COLORS := {"race": Color(1.0, 0.85, 0.2), "cargo": Color(0.85, 0.6, 0.35), "photo": Color(0.45, 0.9, 1.0),
-		"fuel": Color(0.35, 1.0, 0.45), "dock": Color(0.4, 0.6, 1.0), "boat": Color(0.3, 0.85, 1.0)}
-const MARKER_LETTERS := {"race": "R", "cargo": "C", "photo": "P", "fuel": "F", "dock": "D", "boat": "B"}
+		"fuel": Color(0.35, 1.0, 0.45), "dock": Color(0.4, 0.6, 1.0), "boat": Color(0.3, 0.85, 1.0),
+		"service": Color(0.3, 0.55, 1.0)}
+const MARKER_LETTERS := {"race": "R", "cargo": "C", "photo": "P", "fuel": "F", "dock": "D", "boat": "B", "service": "S"}
 var _markers: Array = []      # as missions.gd gives them, refreshed while open
 var _marker_check := 0.0
 var _card: PanelContainer = null

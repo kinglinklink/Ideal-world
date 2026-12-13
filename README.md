@@ -6,6 +6,23 @@ Ideal World is a single-player 3D physics sandbox built in Godot 4. Build machin
 
 Early development. **Milestone 1: Build mode** is mostly in place, and **Milestone 2: Spawn** has its first basic version.
 
+### New in Build 51
+
+- **Service pads.** A blue pad with a SERVICE sign at every airport's apron, by the road just outside the military base's south gate (inside the fence you are always wanted) and beside four highway gas stations spread across the map. Bring your build to a stop on one (under 1 m/s) while nobody is after you, and after an 8 s countdown on the sign it is serviced where it stands: every destroyed part is rebuilt, every fuel tank filled, every reload gate loaded and every ammo generator full. It's free.
+- No service while you are wanted: the sign says so, and the countdown starts once the police have lost you. One service per visit: drive off the pad and back for another.
+- The pads are on the mini map (a blue ring with an S) and on the full map (M), with a card that says what they do.
+
+#### Known limits
+
+- The service rebuilds by taking your build down and putting a fresh copy up at exactly the same place and facing, at rest, and putting you back in your seat. So everything starts as after a spawn: logic latches, counters, gear and wing positions go back to how they start. Unlike Build on the pad, it doesn't put the world back (target sites stay as they are).
+- Your own build only: a fleet vehicle standing on a pad is not serviced.
+- The carrier has no pad yet.
+
+#### Tested
+
+- New tools/service_test.gd: the pads exist where they should and are on both maps; a test build with three blocks shot off and its tank at 20 % is fully rebuilt on an airport pad without moving, with you still seated and the tank and ammo generator full; no second service while it stays; none on the base's pad at wanted level 2, then one once the level clears; none while rolling slowly across a highway pad.
+- The usual suite (load_all, smoke_test, viper_test launch, traffic_test models, armed_test tank_drive and viper_weapons, wanted_test ground) and fuel_test.
+
 ### New in Build 50
 
 - **The carrier is under way.** It steams slowly (about 6 m/s, 12 knots) round the biggest circle of open water it fits, up to 3 km across, starting from its random spot. The deck carries what stands on it, and a plane left on the deck while you are far away moves with the ship. Its spot on the maps and the photo mission follow it.
