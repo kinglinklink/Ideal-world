@@ -79,7 +79,7 @@ const PORTS := {
 	},
 	"solid_rocket": {"inputs": [["ignite", "Ignite", "bool"]], "outputs": [["thrust", "Thrust", "number"]]},
 	# Aero
-	"propeller": {"inputs": [], "outputs": SPEED_OUT},
+	"propeller": {"inputs": [["pitch", "Blade pitch (°)", "number"]], "outputs": SPEED_OUT},
 	"lift_gas_tank": {"inputs": [["amount", "Amount (0 to 1)", "number"]], "outputs": []},
 	# Logic
 	"input_block": {

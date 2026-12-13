@@ -822,6 +822,15 @@ static func wheel_shape(size_m: Vector3) -> Shape3D:
 	return cylinder
 
 
+## A propeller collides as the disc its blades sweep, not as its square
+## box: a big rotor's corners would reach past its blades' tips.
+static func propeller_shape(size_m: Vector3) -> Shape3D:
+	var disc := CylinderShape3D.new()
+	disc.radius = 0.5 * maxf(size_m.x, size_m.z)
+	disc.height = maxf(size_m.y, 0.005)
+	return disc
+
+
 ## Turns a cylinder's axis (its Y) onto a wheel's axle (its X).
 const WHEEL_TURN := Basis(Vector3(0.0, -1.0, 0.0), Vector3(1.0, 0.0, 0.0), Vector3(0.0, 0.0, 1.0))
 
