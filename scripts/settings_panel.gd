@@ -6,6 +6,8 @@ extends PanelContainer
 
 const Settings = preload("res://scripts/settings.gd")
 const Sound = preload("res://scripts/sound.gd")
+const Birds = preload("res://scripts/birds.gd")
+const AutoQuality = preload("res://scripts/auto_quality.gd")
 
 signal changed(values: Dictionary)
 signal jump_time(fraction: float)   # 0 sunrise, 0.25 noon, 0.5 sunset, 0.75 midnight
@@ -67,6 +69,20 @@ var _quality_label: Label
 var _trees: HSlider
 var _trees_label: Label
 var _fps: CheckBox
+var _auto: CheckBox
+var _target: OptionButton
+var _auto_label: Label
+var _upscaler: OptionButton
+var _textures: OptionButton
+var _shadow_reach: HSlider
+var _shadow_label: Label
+var _view: HSlider
+var _view_label: Label
+var _cars: HSlider
+var _cars_label: Label
+var _birds: HSlider
+var _birds_label: Label
+var _auto_timer := 0.0
 var _sky: OptionButton
 var _crash: CheckBox
 var _checks: Dictionary = {}   # setting key -> CheckBox, for the simple on/off settings
@@ -86,7 +102,7 @@ func _build() -> void:
 	visible = false
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	custom_minimum_size = Vector2(560, 470)
+	custom_minimum_size = Vector2(600, 560)
 	visibility_changed.connect(func() -> void:
 		if not visible:
 			closed.emit())
@@ -105,7 +121,42 @@ func _build() -> void:
 	column.add_child(tabs)
 
 	# --- Display ---
+	# Every setting here takes effect at once, mid-flight included.
 	var display := _page(tabs, "Display")
+	var presets := HBoxContainer.new()
+	display.add_child(presets)
+	presets.add_child(_caption("Quality"))
+	for pair in [["low", "Low"], ["medium", "Medium"], ["high", "High"], ["ultra", "Ultra"]]:
+		var key: String = pair[0]
+		var button := _small_button(str(pair[1]))
+		button.pressed.connect(func() -> void:
+			Settings.use_preset(values, key)
+			_commit())
+		presets.add_child(button)
+	_quality_label = Label.new()
+	presets.add_child(_quality_label)
+
+	var auto_row := _row(display, "Auto quality")
+	_auto = CheckBox.new()
+	_auto.text = "Hold"
+	_auto.focus_mode = Control.FOCUS_NONE
+	_auto.toggled.connect(func(on: bool) -> void:
+		values["auto_quality"] = on
+		_commit())
+	auto_row.add_child(_auto)
+	_target = OptionButton.new()
+	_target.focus_mode = Control.FOCUS_NONE
+	for fps in Settings.TARGETS:
+		_target.add_item("%d fps" % int(fps))
+	_target.item_selected.connect(func(index: int) -> void:
+		values["target_fps"] = Settings.TARGETS[clampi(index, 0, Settings.TARGETS.size() - 1)]
+		_commit())
+	auto_row.add_child(_target)
+	_auto_label = _note("")
+	_auto_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_auto_label.custom_minimum_size = Vector2(500, 0)
+	display.add_child(_auto_label)
+
 	var frame_row := _row(display, "Frame rate")
 	_mode = OptionButton.new()
 	_mode.focus_mode = Control.FOCUS_NONE
@@ -131,15 +182,55 @@ func _build() -> void:
 	_scale_label = Label.new()
 	scale_row.add_child(_scale_label)
 
+	var upscale_row := _row(display, "Upscaling")
+	_upscaler = OptionButton.new()
+	_upscaler.focus_mode = Control.FOCUS_NONE
+	for option in ["Bilinear", "FSR 1 (sharper)", "FSR 2 (sharpest)"]:
+		_upscaler.add_item(option)
+	_upscaler.item_selected.connect(func(index: int) -> void:
+		values["upscaler"] = Settings.UPSCALERS[clampi(index, 0, Settings.UPSCALERS.size() - 1)]
+		_commit())
+	upscale_row.add_child(_upscaler)
+
 	var msaa_row := _row(display, "Edge smoothing")
 	_msaa = OptionButton.new()
 	_msaa.focus_mode = Control.FOCUS_NONE
-	for option in ["Off", "2×", "4×"]:
+	for option in ["Off", "FXAA (cheap)", "MSAA 2×", "MSAA 4×", "MSAA 8×", "TAA"]:
 		_msaa.add_item(option)
 	_msaa.item_selected.connect(func(index: int) -> void:
-		values["msaa"] = Settings.MSAA[clampi(index, 0, 2)]
+		values["msaa"] = Settings.MSAA[clampi(index, 0, Settings.MSAA.size() - 1)]
 		_commit())
 	msaa_row.add_child(_msaa)
+
+	var texture_row := _row(display, "Textures")
+	_textures = OptionButton.new()
+	_textures.focus_mode = Control.FOCUS_NONE
+	for option in ["Low", "Medium", "High"]:
+		_textures.add_item(option)
+	_textures.item_selected.connect(func(index: int) -> void:
+		values["texture_quality"] = Settings.TEXTURES[clampi(index, 0, 2)]
+		_commit())
+	texture_row.add_child(_textures)
+
+	_shadows = CheckBox.new()
+	_shadows.text = "Shadows"
+	_shadows.focus_mode = Control.FOCUS_NONE
+	_shadows.toggled.connect(func(on: bool) -> void:
+		values["shadows"] = on
+		_commit())
+	var shadow_row := _row(display, "Shadow reach")
+	_shadow_reach = _slider(50, 1000, 25)
+	_shadow_reach.value_changed.connect(func(value: float) -> void:
+		values["shadow_distance"] = value
+		_commit())
+	shadow_row.add_child(_shadow_reach)
+	_shadow_label = Label.new()
+	shadow_row.add_child(_shadow_label)
+	shadow_row.add_child(_shadows)
+
+	var light_row := _row(display, "Lighting")
+	_check(light_row, "ssao", "Ambient occlusion")
+	_check(light_row, "glow", "Glow")
 
 	var tree_row := _row(display, "Tree distance")
 	_trees = _slider(500, 5000, 100)
@@ -148,13 +239,32 @@ func _build() -> void:
 	_trees_label = Label.new()
 	tree_row.add_child(_trees_label)
 
-	_shadows = CheckBox.new()
-	_shadows.text = "Shadows and ambient occlusion"
-	_shadows.focus_mode = Control.FOCUS_NONE
-	_shadows.toggled.connect(func(on: bool) -> void:
-		values["shadows"] = on
+	var view_row := _row(display, "View distance")
+	_view = _slider(50, 150, 25)
+	_view.value_changed.connect(func(value: float) -> void:
+		values["view_distance"] = int(value)
 		_commit())
-	display.add_child(_shadows)
+	view_row.add_child(_view)
+	_view_label = Label.new()
+	view_row.add_child(_view_label)
+
+	var cars_row := _row(display, "Real cars")
+	_cars = _slider(0, 8, 1)
+	_cars.value_changed.connect(func(value: float) -> void:
+		values["real_cars"] = int(value)
+		_commit())
+	cars_row.add_child(_cars)
+	_cars_label = Label.new()
+	cars_row.add_child(_cars_label)
+
+	var birds_row := _row(display, "Birds")
+	_birds = _slider(0, Birds.MAX_BIRDS, 10)
+	_birds.value_changed.connect(func(value: float) -> void:
+		values["birds"] = int(value)
+		_commit())
+	birds_row.add_child(_birds)
+	_birds_label = Label.new()
+	birds_row.add_child(_birds_label)
 
 	_fps = CheckBox.new()
 	_fps.text = "Show frames per second"
@@ -162,20 +272,7 @@ func _build() -> void:
 	_fps.toggled.connect(_on_fps)
 	display.add_child(_fps)
 
-	var presets := HBoxContainer.new()
-	display.add_child(presets)
-	presets.add_child(_caption("Quality"))
-	for pair in [["low", "Low"], ["medium", "Medium"], ["high", "High"], ["ultra", "Ultra"]]:
-		var key: String = pair[0]
-		var button := _small_button(str(pair[1]))
-		button.pressed.connect(func() -> void:
-			Settings.use_preset(values, key)
-			_commit())
-		presets.add_child(button)
-	_quality_label = Label.new()
-	presets.add_child(_quality_label)
-
-	display.add_child(_note("Low suits a laptop on built-in graphics, High is the usual, Ultra a strong graphics\ncard. They set resolution, smoothing, shadows, trees, glow, how many nearby cars are\nreal builds and how many birds are about. Physics always runs 240 steps a second."))
+	display.add_child(_note("Low suits a laptop on built-in graphics, High is the usual, Ultra a strong graphics\ncard. Auto quality lowers these a step at a time (resolution first) while the game runs\nbelow your frame rate, and puts them back when there is room; it never goes above\nwhat you set and never saves its changes. Upscaling stretches a lower resolution to\nthe screen. View distance is how far buildings, towns, roads and lakes are drawn;\nthe ground always reaches the horizon. Real cars are nearby highway cars built of\nparts. Physics always runs 240 steps a second, whatever you pick."))
 
 	# --- Sound ---
 	var sound := _page(tabs, "Sound")
@@ -324,7 +421,23 @@ func _show_values() -> void:
 	_scale.set_value_no_signal(int(values["render_scale"]))
 	_scale_label.text = "%d%%" % int(values["render_scale"])
 	_msaa.select(Settings.MSAA.find(str(values["msaa"])))
+	_upscaler.select(Settings.UPSCALERS.find(str(values["upscaler"])))
+	_textures.select(Settings.TEXTURES.find(str(values["texture_quality"])))
+	_auto.set_pressed_no_signal(bool(values["auto_quality"]))
+	var target := Settings.TARGETS.find(int(values["target_fps"]))
+	if target < 0:
+		target = Settings.TARGETS.find(60)
+	_target.select(target)
 	_shadows.set_pressed_no_signal(bool(values["shadows"]))
+	_shadow_reach.set_value_no_signal(float(values["shadow_distance"]))
+	_shadow_label.text = "%d m" % int(values["shadow_distance"])
+	_view.set_value_no_signal(int(values["view_distance"]))
+	_view_label.text = "%d%%" % int(values["view_distance"])
+	_cars.set_value_no_signal(int(values["real_cars"]))
+	_cars_label.text = "%d" % int(values["real_cars"])
+	_birds.set_value_no_signal(int(values["birds"]))
+	_birds_label.text = "%d" % int(values["birds"])
+	_show_auto()
 	_trees.set_value_no_signal(float(values["tree_distance"]))
 	_trees_label.text = "%.1f km" % (float(values["tree_distance"]) / 1000.0)
 	_fps.set_pressed_no_signal(bool(values["show_fps"]))
@@ -346,6 +459,35 @@ func _commit() -> void:
 	Settings.save_settings(values)
 	_show_values()
 	changed.emit(values)
+
+
+## Puts the settings into effect again without saving: auto mode calls this
+## when it lowers or raises a step.
+func reapply() -> void:
+	Settings.apply(values, _forest)
+	_show_auto()
+	changed.emit(values)
+
+
+func _show_auto() -> void:
+	if _auto_label == null:
+		return
+	if not bool(values.get("auto_quality", false)):
+		_auto_label.text = "Auto quality is off: your settings are used as they are."
+	else:
+		_auto_label.text = "Auto: %s." % AutoQuality.status_text()
+		var aimed: Array = AutoQuality.aim(values)
+		if float(aimed[0]) < float(values.get("target_fps", 60)) - 0.5:
+			_auto_label.text += " (VSync or the frame limit holds it to %d fps.)" % int(aimed[0])
+
+
+func _process(delta: float) -> void:
+	if not visible:
+		return
+	_auto_timer -= delta
+	if _auto_timer <= 0.0:
+		_auto_timer = 0.5
+		_show_auto()
 
 
 func _on_mode(index: int) -> void:

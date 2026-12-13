@@ -16,6 +16,7 @@ extends Node3D
 ## that way ("way" +1) keeps to the right of the middle line, traffic going
 ## the other way (-1) to the left.
 
+const SurfaceDetail = preload("res://scripts/surface_detail.gd")
 const MapInfo = preload("res://scripts/map_info.gd")
 const Origin = preload("res://scripts/origin.gd")
 const Units = preload("res://scripts/units.gd")
@@ -77,6 +78,7 @@ func setup(the_terrain: Node) -> void:
 	_look.vertex_color_use_as_albedo = true
 	_look.roughness = 0.92
 	_look.cull_mode = BaseMaterial3D.CULL_DISABLED
+	SurfaceDetail.register(_look)   # grain at High textures (Build 56)
 	_surface = StaticBody3D.new()
 	_surface.name = "HighwaySurface"
 	_surface.physics_material_override = Units.world_surface()

@@ -9,11 +9,21 @@ extends RefCounted
 ##   show_fps       show frames per second beside the speed
 ##   sky            "cycle" (day and night), "day" or "night"
 ##   render_scale   the share of full resolution the 3D view is drawn at, 50 to 100 (%)
-##   msaa           edge smoothing: "off", "2x" or "4x"
+##   upscaler       how a smaller 3D view is stretched to the screen: "bilinear",
+##                  "fsr1" (AMD FidelityFX 1, sharper) or "fsr2" (FidelityFX 2,
+##                  sharpest, does its own edge smoothing, costs more)
+##   msaa           edge smoothing: "off", "fxaa" (cheap, a little soft), "2x",
+##                  "4x" or "8x" (multisample), or "taa" (temporal)
 ##   shadows        whether the sun casts shadows
 ##   shadow_distance  how far out shadows reach, in metres
-##   ssao           ambient occlusion (with shadows on)
+##   ssao           ambient occlusion (the soft shading in corners)
 ##   glow           the glow round bright lights
+##   texture_quality  "low", "medium" (the ground as before Build 56) or "high"
+##                  (close-up ground detail, bumps, rock layers; sharper at an angle)
+##   view_distance  how far buildings, towns, roads, lakes and signs are drawn,
+##                  50 to 150 (% of their usual distance); see view_distance.gd
+##   auto_quality   hold `target_fps` by lowering graphics while slow (auto_quality.gd)
+##   target_fps     20 to 240
 ##   real_cars      highway cars near you that may be real builds at once, 0 to 8
 ##   birds          the most birds about at once
 ##   quality        the last quality preset picked ("low" ... "ultra"), or "custom"
@@ -36,6 +46,9 @@ const EnemyJets = preload("res://scripts/enemy_jets.gd")
 const EnemyFire = preload("res://scripts/enemy_fire.gd")
 const Birds = preload("res://scripts/birds.gd")
 const Quality = preload("res://scripts/quality.gd")
+const AutoQuality = preload("res://scripts/auto_quality.gd")
+const ViewDistance = preload("res://scripts/view_distance.gd")
+const SurfaceDetail = preload("res://scripts/surface_detail.gd")
 
 const PATH := "user://settings.cfg"
 const SKIES := ["cycle", "day", "night"]
@@ -47,11 +60,16 @@ const DEFAULTS := {
 	"show_fps": true,
 	"sky": "cycle",
 	"render_scale": 100,
+	"upscaler": "bilinear",
 	"msaa": "2x",
 	"shadows": true,
 	"shadow_distance": 250.0,
 	"ssao": true,
 	"glow": true,
+	"texture_quality": "high",
+	"view_distance": 100,
+	"auto_quality": false,
+	"target_fps": 60,
 	"real_cars": 8,
 	"birds": 170,
 	"quality": "high",
@@ -73,19 +91,26 @@ const DEFAULTS := {
 	"event_distance": 15,
 }
 const EVENT_DISTANCES := [5, 15, 30, 50]
-const MSAA := ["off", "2x", "4x"]
+const MSAA := ["off", "fxaa", "2x", "4x", "8x", "taa"]
+const UPSCALERS := ["bilinear", "fsr1", "fsr2"]
+const TEXTURES := ["low", "medium", "high"]
+const TARGETS := [30, 40, 50, 60, 75, 90, 120, 144, 165]
 ## Quality presets (Settings > Display). Low is for a laptop on integrated
 ## graphics (aim: 40 fps or better), High is the old defaults, Ultra is for a
 ## strong graphics card. None of them touches the physics or handling.
 const PRESETS := {
-	"low": {"render_scale": 70, "msaa": "off", "shadows": false, "shadow_distance": 150.0, "ssao": false,
-			"glow": false, "tree_distance": 1200.0, "event_distance": 5, "real_cars": 2, "birds": 60},
-	"medium": {"render_scale": 85, "msaa": "2x", "shadows": true, "shadow_distance": 150.0, "ssao": false,
-			"glow": true, "tree_distance": 2000.0, "event_distance": 15, "real_cars": 4, "birds": 110},
-	"high": {"render_scale": 100, "msaa": "2x", "shadows": true, "shadow_distance": 250.0, "ssao": true,
-			"glow": true, "tree_distance": 2600.0, "event_distance": 15, "real_cars": 8, "birds": 170},
-	"ultra": {"render_scale": 100, "msaa": "4x", "shadows": true, "shadow_distance": 500.0, "ssao": true,
-			"glow": true, "tree_distance": 4000.0, "event_distance": 30, "real_cars": 8, "birds": 170},
+	"low": {"render_scale": 70, "upscaler": "fsr1", "msaa": "fxaa", "shadows": false, "shadow_distance": 150.0,
+			"ssao": false, "glow": false, "texture_quality": "low", "view_distance": 75, "tree_distance": 1200.0,
+			"event_distance": 5, "real_cars": 2, "birds": 60},
+	"medium": {"render_scale": 85, "upscaler": "fsr1", "msaa": "2x", "shadows": true, "shadow_distance": 150.0,
+			"ssao": false, "glow": true, "texture_quality": "medium", "view_distance": 100, "tree_distance": 2000.0,
+			"event_distance": 15, "real_cars": 4, "birds": 110},
+	"high": {"render_scale": 100, "upscaler": "bilinear", "msaa": "2x", "shadows": true, "shadow_distance": 250.0,
+			"ssao": true, "glow": true, "texture_quality": "high", "view_distance": 100, "tree_distance": 2600.0,
+			"event_distance": 15, "real_cars": 8, "birds": 170},
+	"ultra": {"render_scale": 100, "upscaler": "bilinear", "msaa": "4x", "shadows": true, "shadow_distance": 500.0,
+			"ssao": true, "glow": true, "texture_quality": "high", "view_distance": 150, "tree_distance": 4000.0,
+			"event_distance": 30, "real_cars": 8, "birds": 170},
 }
 
 
@@ -127,6 +152,13 @@ static func load_settings() -> Dictionary:
 		values["sky"] = "cycle"
 	if not MSAA.has(str(values["msaa"])):
 		values["msaa"] = "2x"
+	if not UPSCALERS.has(str(values["upscaler"])):
+		values["upscaler"] = "bilinear"
+	if not TEXTURES.has(str(values["texture_quality"])):
+		values["texture_quality"] = "high"
+	values["view_distance"] = clampi(int(values["view_distance"]), 50, 150)
+	values["target_fps"] = clampi(int(values["target_fps"]), 20, 240)
+	values["auto_quality"] = bool(values["auto_quality"])
 	values["render_scale"] = clampi(int(values["render_scale"]), 50, 100)
 	values["shadow_distance"] = clampf(float(values["shadow_distance"]), 50.0, 1000.0)
 	values["real_cars"] = clampi(int(values["real_cars"]), 0, 8)
@@ -147,8 +179,20 @@ static func save_settings(values: Dictionary) -> void:
 	file.save(PATH)
 
 
-## Puts the settings into effect. `forest` is forest.gd, or null.
-static func apply(values: Dictionary, forest: Node) -> void:
+## The settings last put into effect: the player's own, less whatever auto
+## mode (auto_quality.gd) has lowered. Never saved.
+static var in_effect: Dictionary = {}
+## The ground shader's detail level last set (0 Low, 1 Medium, 2 High).
+static var texture_level := 2
+
+
+## Puts the settings into effect, every one of them mid-game, with no
+## restart. `forest` is forest.gd, or null. With auto mode on, its caps go
+## on top of `values` (which stay as the player chose them).
+static func apply(chosen: Dictionary, forest: Node) -> void:
+	AutoQuality.configure(bool(chosen.get("auto_quality", false)), int(chosen.get("target_fps", 60)))
+	var values: Dictionary = AutoQuality.capped(chosen)
+	in_effect = values
 	match str(values["frame_mode"]):
 		"vsync":
 			# Adaptive: in step with the screen while the game keeps up, and
@@ -166,9 +210,27 @@ static func apply(values: Dictionary, forest: Node) -> void:
 	if forest != null:
 		forest.set_draw_distance(float(values["tree_distance"]))
 	var root := (Engine.get_main_loop() as SceneTree).root
-	root.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
 	root.scaling_3d_scale = float(values["render_scale"]) / 100.0
-	root.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][MSAA.find(str(values["msaa"]))]
+	var upscaler := str(values.get("upscaler", "bilinear"))
+	if root.scaling_3d_scale >= 0.999 and upscaler != "fsr2":
+		upscaler = "bilinear"   # nothing to stretch; FSR 2 still smooths edges at full size
+	root.scaling_3d_mode = {"bilinear": Viewport.SCALING_3D_MODE_BILINEAR, "fsr1": Viewport.SCALING_3D_MODE_FSR,
+			"fsr2": Viewport.SCALING_3D_MODE_FSR2}.get(upscaler, Viewport.SCALING_3D_MODE_BILINEAR)
+	root.fsr_sharpness = 0.2
+	var aa := str(values["msaa"])
+	root.msaa_3d = {"2x": Viewport.MSAA_2X, "4x": Viewport.MSAA_4X, "8x": Viewport.MSAA_8X}.get(aa, Viewport.MSAA_DISABLED)
+	root.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if aa == "fxaa" else Viewport.SCREEN_SPACE_AA_DISABLED
+	root.use_taa = aa == "taa" and upscaler != "fsr2"   # FSR 2 does its own
+	# Texture quality: how sharp textures stay at a slant, and how much
+	# detail the ground shader draws (terrain.gdshader, texture_detail).
+	var detail := maxi(TEXTURES.find(str(values.get("texture_quality", "high"))), 0)
+	root.anisotropic_filtering_level = [Viewport.ANISOTROPY_2X, Viewport.ANISOTROPY_4X,
+			Viewport.ANISOTROPY_16X][detail]
+	root.texture_mipmap_bias = [0.5, 0.0, -0.25][detail]
+	RenderingServer.global_shader_parameter_set("texture_detail", float(detail))
+	texture_level = detail
+	SurfaceDetail.set_high(detail == 2)
+	ViewDistance.share = float(values.get("view_distance", 100)) / 100.0
 	Sound.apply_volumes(values)
 	Spawner.crash_damage = bool(values["crash_damage"])
 	Stress.failure = bool(values["structural_failure"])

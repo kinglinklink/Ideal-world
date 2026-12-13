@@ -9,6 +9,7 @@ extends CanvasLayer
 ## driver reports it).
 
 const Profiler = preload("res://scripts/profiler.gd")
+const AutoQuality = preload("res://scripts/auto_quality.gd")
 
 const EVERY := 0.5                # seconds between updates
 const ORDER := ["Jolt physics", "drivetrain", "fluids and engines", "aero and drag", "buoyancy", "logic",
@@ -144,6 +145,8 @@ func _show(totals: Dictionary) -> void:
 	var why := cause(heaviest, counts, networks)
 	if why != "":
 		lines.append("[color=#ffb347]Heaviest: %s. %s[/color]" % [heaviest, why])
+	if AutoQuality.enabled:
+		lines.append("Auto quality: %s" % AutoQuality.status_text())
 	_text.text = "\n".join(lines)
 
 
