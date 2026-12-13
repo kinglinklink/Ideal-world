@@ -41,6 +41,24 @@
       "south": 47.79839667295524,
       "lowest_m": 879.62890625,
       "highest_m": 1343.73046875
+    },
+    "region": {
+      "file": "terrain_region.png",
+      "zoom": 12,
+      "tile_x": 738,
+      "tile_y": 1415,
+      "tiles_across": 22,
+      "tiles_down": 22,
+      "pixels": [
+        5632,
+        5632
+      ],
+      "west": -115.13671875,
+      "east": -113.203125,
+      "north": 48.516604348867475,
+      "south": 47.21956811231548,
+      "lowest_m": 724.6484375,
+      "highest_m": 3082.52734375
     }
   }
 }

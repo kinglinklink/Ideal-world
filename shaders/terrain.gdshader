@@ -9,10 +9,12 @@ render_mode world_vertex_coords, cull_back;
 // Each picture holds a 16-bit height in red (high byte) and green (low byte),
 // and in blue the surface kind (low 3 bits) and how wooded the spot is (high
 // 5 bits). The detailed picture covers the islands near the start; the coarse
-// one covers everything.
+// one covers the lake and the mountains round it; the far one (32 m) covers
+// the wide country round all of that, out to the wall at the world's edge.
 
 uniform sampler2D coarse_map : filter_nearest, repeat_disable;
 uniform sampler2D detail_map : filter_nearest, repeat_disable;
+uniform sampler2D far_map : filter_nearest, repeat_disable;
 uniform sampler2D noise_map : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform vec2 coarse_origin;
 uniform float coarse_spacing;
@@ -22,6 +24,10 @@ uniform vec2 detail_origin;
 uniform float detail_spacing;
 uniform vec2 detail_size;
 uniform vec2 detail_code;
+uniform vec2 far_origin;
+uniform float far_spacing;
+uniform vec2 far_size;
+uniform vec2 far_code;
 uniform float lake_y;
 uniform float base_elevation;
 uniform vec4 inner_box;     // the finer grid's square: centre x, centre z, half size, and 1 if there is one
@@ -76,13 +82,21 @@ bool in_detail(vec2 g) {
 	return g.x >= 0.0 && g.y >= 0.0 && g.x <= detail_size.x - 1.001 && g.y <= detail_size.y - 1.001;
 }
 
+bool in_coarse(vec2 g) {
+	return g.x >= 0.0 && g.y >= 0.0 && g.x <= coarse_size.x - 1.001 && g.y <= coarse_size.y - 1.001;
+}
+
 float terrain_height(vec2 xz) {
 	vec2 g = (xz - detail_origin) / detail_spacing;
 	if (in_detail(g)) {
 		return grid_height(detail_map, g, detail_code);
 	}
-	g = clamp((xz - coarse_origin) / coarse_spacing, vec2(0.0), coarse_size - 1.001);
-	return grid_height(coarse_map, g, coarse_code);
+	g = (xz - coarse_origin) / coarse_spacing;
+	if (in_coarse(g)) {
+		return grid_height(coarse_map, g, coarse_code);
+	}
+	g = clamp((xz - far_origin) / far_spacing, vec2(0.0), far_size - 1.001);
+	return grid_height(far_map, g, far_code);
 }
 
 // Adds one sample's blue byte (surface kind and woods) to the running
@@ -112,18 +126,40 @@ float blue_byte(sampler2D map, ivec2 p) {
 void surface_shares(vec2 xz, out vec4 made, out float wooded) {
 	made = vec4(0.0);
 	wooded = 0.0;
+	// 0 detail, 1 coarse, 2 far.
+	int which = 0;
 	vec2 g = (xz - detail_origin) / detail_spacing;
-	bool detail = in_detail(g);
-	if (!detail) {
-		g = clamp((xz - coarse_origin) / coarse_spacing, vec2(0.0), coarse_size - 1.001);
+	if (!in_detail(g)) {
+		which = 1;
+		g = (xz - coarse_origin) / coarse_spacing;
+		if (!in_coarse(g)) {
+			which = 2;
+			g = clamp((xz - far_origin) / far_spacing, vec2(0.0), far_size - 1.001);
+		}
 	}
 	vec2 corner = floor(g);
 	vec2 f = g - corner;
 	ivec2 p = ivec2(corner);
-	float b00 = detail ? blue_byte(detail_map, p) : blue_byte(coarse_map, p);
-	float b10 = detail ? blue_byte(detail_map, p + ivec2(1, 0)) : blue_byte(coarse_map, p + ivec2(1, 0));
-	float b01 = detail ? blue_byte(detail_map, p + ivec2(0, 1)) : blue_byte(coarse_map, p + ivec2(0, 1));
-	float b11 = detail ? blue_byte(detail_map, p + ivec2(1, 1)) : blue_byte(coarse_map, p + ivec2(1, 1));
+	float b00;
+	float b10;
+	float b01;
+	float b11;
+	if (which == 0) {
+		b00 = blue_byte(detail_map, p);
+		b10 = blue_byte(detail_map, p + ivec2(1, 0));
+		b01 = blue_byte(detail_map, p + ivec2(0, 1));
+		b11 = blue_byte(detail_map, p + ivec2(1, 1));
+	} else if (which == 1) {
+		b00 = blue_byte(coarse_map, p);
+		b10 = blue_byte(coarse_map, p + ivec2(1, 0));
+		b01 = blue_byte(coarse_map, p + ivec2(0, 1));
+		b11 = blue_byte(coarse_map, p + ivec2(1, 1));
+	} else {
+		b00 = blue_byte(far_map, p);
+		b10 = blue_byte(far_map, p + ivec2(1, 0));
+		b01 = blue_byte(far_map, p + ivec2(0, 1));
+		b11 = blue_byte(far_map, p + ivec2(1, 1));
+	}
 	add_surface(b00, (1.0 - f.x) * (1.0 - f.y), made, wooded);
 	add_surface(b10, f.x * (1.0 - f.y), made, wooded);
 	add_surface(b01, (1.0 - f.x) * f.y, made, wooded);

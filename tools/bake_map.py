@@ -11,6 +11,7 @@ Writes:
     map_data/world.json           runways, buildings, the boundary wall, carrier spots
     map_data/minimap.png          the picture behind the mini map
     map_data/highways.json        the eight-lane loop round the lake and the Wild Horse bridge (highways.py)
+    map_data/terrain_far.png      the wide country round it all, out to the wall (bake_far.py, run at the end)
     scripts/map_info.gd           the numbers the game needs to read all of the above
 
 Heights in the two terrain pictures: red is the high byte and green the low
@@ -511,6 +512,9 @@ def main():
         json.dump(world, handle)
     open(os.path.join(OUT, ".gdignore"), "w").close()
     write_info_script(coarse, detail, base, lake)
+    # The far terrain round all of this, and the wall at its edge.
+    import bake_far
+    bake_far.main()
     print("Done.")
 
 
@@ -1146,14 +1150,15 @@ def write_minimap(coarse, water, inbounds, base, lake, lines=()):
     step = 4
     h = coarse.h[::step, ::step]
     wet = water[::step, ::step]
-    inside = inbounds[::step, ::step]
     gy, gx = np.gradient(h, COARSE * step)
     light = np.clip(0.75 + (-gx * 0.6 - gy * 0.6) / np.sqrt(1 + gx * gx + gy * gy) * 0.8, 0.35, 1.15)
     high = np.clip((h - lake) / 900.0, 0.0, 1.0)
     rgb = np.stack([(0.30 + 0.45 * high) * light, (0.52 + 0.18 * high) * light, (0.26 + 0.30 * high) * light], -1)
     deep = np.clip((lake - h) / MAX_DEPTH, 0.0, 1.0)
     rgb[wet] = np.stack([0.20 - 0.10 * deep, 0.45 - 0.20 * deep, 0.78 - 0.20 * deep], -1)[wet]
-    rgb[~inside] *= 0.45
+    # (The ground beyond the old wall used to be darkened here. The wall now
+    # stands out at the far terrain's edge, beyond all of this picture: see
+    # bake_far.py, which draws minimap_far.png for the country out there.)
     picture = Image.fromarray((np.clip(rgb, 0, 1) * 255).astype(np.uint8))
     # The highways, as pale lines.
     draw = ImageDraw.Draw(picture)

@@ -687,13 +687,9 @@ func _over_the_lake() -> Vector3:
 ## of the world's wall, at the cruise height above the pad, heading for the
 ## far corner (the longest run there is). Returns its new forward.
 func _to_the_corner() -> Vector3:
-	var terrain: Node = spawner.terrain
-	var walls: Array = terrain.world["walls"][0]
-	var low := Vector2(INF, INF)
-	var high := Vector2(-INF, -INF)
-	for corner in walls:
-		low = Vector2(minf(low.x, float(corner[0])), minf(low.y, float(corner[1])))
-		high = Vector2(maxf(high.x, float(corner[0])), maxf(high.y, float(corner[1])))
+	# The world's wall (terrain.gd builds it at MapInfo.EDGE).
+	var low := Vector2(MapInfo.EDGE.x, MapInfo.EDGE.y)
+	var high := Vector2(MapInfo.EDGE.z, MapInfo.EDGE.w)
 	var start := low + Vector2(1500.0, 1500.0)
 	var aim := (high - Vector2(1500.0, 1500.0)) - start
 	var best_dir := Vector3(aim.x, 0.0, aim.y).normalized()

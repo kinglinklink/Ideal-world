@@ -28,3 +28,15 @@ const WORLD_FILE := "res://map_data/world.json"
 const TREES_FILE := "res://map_data/trees.bin"
 const TREE_TILES_FILE := "res://map_data/tree_tiles.bin"
 const MINIMAP_FILE := "res://map_data/minimap.png"
+
+## --- The far terrain and the world's edge (written by tools/bake_far.py) ---
+const FAR_FILE := "res://map_data/terrain_far.png"
+const FAR_ORIGIN := Vector2(-62592.0, -68096.0)
+const FAR_SPACING := 32.0
+const FAR_SIZE := Vector2i(4096, 4096)
+const FAR_SCALE := 20.0
+const FAR_OFFSET := 300.0
+const FAR_MINIMAP_FILE := "res://map_data/minimap_far.png"
+const FAR_MINIMAP_AREA := Rect2(-62592.0, -68096.0, 131072.0, 131072.0)   ## the world X and Z the far mini map covers
+## The wall round the world: x0, z0, x1, z1 in map metres.
+const EDGE := Vector4(-61056.0, -66560.0, 66912.0, 61408.0)

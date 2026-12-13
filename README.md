@@ -6,6 +6,19 @@ Ideal World is a single-player 3D physics sandbox built in Godot 4. Build machin
 
 Early development. **Milestone 1: Build mode** is mostly in place, and **Milestone 2: Spawn** has its first basic version.
 
+### New in Build 45
+
+- **A much bigger world to fly in.** The invisible wall used to sit about 29 x 50 km round the lake. It now stands 128 x 128 km, about ten times the area, with real terrain all the way out: the Mission Mountains, the Swan Range, the Flathead Valley up past Kalispell and Whitefish, and the hills west towards Hot Springs.
+  - The new ground comes from the same satellite elevation tiles (USGS 3DEP and SRTM, through the AWS Terrarium tiles) as the lake map, at the same place and scale, so everything that was already there (the lake, highways, towns, the military base) is exactly where it was.
+  - It is a third, coarser layer of terrain, one height every 32 m, round the lake map's 16 m and the islands' 4 m. Where the two meet, the lake map's outer kilometre is blended so there's no step (the largest is about 0.2 m).
+  - The mini map and the full map show the new land.
+  - **Height map only for now.** Out there you'll find hills and valleys, but no water, trees, roads or towns yet, so other lakes (Hungry Horse, Swan, Whitefish) show as flat ground at their surface height. Enemy jets, blimps and ground targets still keep to the old area round the lake.
+- `tools/fetch_terrain.py region` fetches the wide elevation area, and `tools/bake_far.py` (also run at the end of `tools/bake_map.py`) bakes it into `map_data/terrain_far.png`.
+
+#### Tested in Godot
+
+`tools/far_map_test.gd` checks the seams on all four sides, real heights at McDonald Peak, Kalispell, Whitefish Lake and Hot Springs (all within 20 m), the new wall, and drops the character on foot 50 to 55 km out in each direction, where it lands on solid ground. The SR-71 test flies the diagonal from the south-west corner at Mach 3.
+
 ### New in Build 44
 
 - **A wanted system.** The world is now peaceful until you give it a reason. Tanks, SAM sites, enemy jets, warships, police and soldiers see you and keep watch, but nobody shoots until you commit a crime. Crimes add heat, and heat sets a **wanted level from 0 to 5**, shown as five stars at the top right under the mini map.
