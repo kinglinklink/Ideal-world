@@ -7,11 +7,17 @@ Run it once on your own computer (the game itself never downloads anything):
 
 It fetches elevation tiles from the free "Terrain Tiles" set on AWS Open Data
 (Terrarium format, built mostly from USGS 3DEP elevation data), stitches them,
-and writes three files into map/:
+and writes these files into map/:
 
+    map/terrain_region.png   the wide country round the lake, out to the world's edge
+                             (Whitefish to Arlee, Marion to Hungry Horse), ~25.6 m per pixel
     map/terrain_lake.png     the whole lake and the mountains around it, ~12.8 m per pixel
     map/terrain_islands.png  Wild Horse, Cromwell, Melita and Dream Islands, ~3.2 m per pixel
     map/terrain.json         where each image sits on the Earth, and how heights are stored
+
+To fetch only some of the layers and keep the others as they are, name them:
+
+    python tools/fetch_terrain.py region
 
 Both images are 16-bit greyscale. Each pixel is the height above sea level in
 decimetres, less 700 m:  height_m = 700 + pixel / 10.  The lake surface (882 m)
@@ -45,6 +51,9 @@ SCALE = 10.0
 
 # name: (west, east, south, north) in degrees, and zoom level
 AREAS = {
+    # The far terrain beyond the lake map (tools/bake_far.py): a 131 km square
+    # round the lake, with a little margin.
+    "region": ((-115.10, -113.26, 47.25, 48.50), 12),
     "lake": ((-114.55, -113.75, 47.60, 48.15), 13),
     "islands": ((-114.32, -114.16, 47.80, 47.88), 15),
 }
@@ -132,8 +141,16 @@ def build(name, box, zoom):
 def main():
     os.makedirs(OUT, exist_ok=True)
     os.makedirs(CACHE, exist_ok=True)
+    wanted = sys.argv[1:] or list(AREAS)
+    for name in wanted:
+        if name not in AREAS:
+            sys.exit("No layer called %s. The layers are: %s" % (name, ", ".join(AREAS)))
     layers = {}
-    for name, (box, zoom) in AREAS.items():
+    old_path = os.path.join(OUT, "terrain.json")
+    if os.path.exists(old_path):
+        layers = json.load(open(old_path)).get("layers", {})
+    for name in wanted:
+        box, zoom = AREAS[name]
         layers[name] = build(name, box, zoom)
     info = {
         "projection": "Web Mercator tiles (EPSG:3857), 256 pixels each",

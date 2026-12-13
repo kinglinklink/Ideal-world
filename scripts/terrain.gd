@@ -1,10 +1,12 @@
 extends Node3D
 ## The world map: Flathead Lake at true size, from the data baked by
-## tools/bake_map.py. See map_info.gd for where everything sits.
+## tools/bake_map.py, inside the wide country round it baked by
+## tools/bake_far.py. See map_info.gd for where everything sits.
 ##
 ## Drawing: a few square grids of vertices follow the camera, each twice as
 ## coarse as the one inside it, and terrain.gdshader lifts every vertex to the
-## height in the baked pictures. One draw per grid covers the whole 60 km map.
+## height in the baked pictures. One draw per grid; the outermost reaches about
+## 49 km from the camera.
 ##
 ## Collision: the ground is solid only in 128 m squares near the character
 ## and near every spawned body, built as they are needed and dropped a few
@@ -12,7 +14,8 @@ extends Node3D
 ## its trees.
 ##
 ## Also here: the lake surface, and the wall round the edge of the world: the
-## four straight sides of a rectangle round the lake, square to north. The
+## four straight sides of a rectangle square to north (MapInfo.EDGE), about
+## 128 km across, at the edge of the far terrain. The
 ## trees are in forest.gd, the airports and buildings in landmarks.gd, the
 ## real towns (roads, houses, bridges) in towns.gd, and the eight-lane
 ## highway round the lake and the Wild Horse bridge in highways.gd.
@@ -78,6 +81,8 @@ var fleet: Node3D = null           # fleet.gd: vehicles spawned from saves
 
 var _coarse := PackedByteArray()
 var _detail := PackedByteArray()
+var _far := PackedByteArray()
+var _far_texture: ImageTexture
 var _coarse_texture: ImageTexture
 var _detail_texture: ImageTexture
 var _noise: NoiseTexture2D
@@ -108,6 +113,7 @@ func setup(player: Node3D, spawner: Node3D, noise: NoiseTexture2D) -> void:
 	world = JSON.parse_string(FileAccess.get_file_as_string(MapInfo.WORLD_FILE))
 	_coarse_texture = _load_heights(MapInfo.COARSE_FILE, true)
 	_detail_texture = _load_heights(MapInfo.DETAIL_FILE, false)
+	_far_texture = _load_far()
 	_build_levels()
 	_build_water()
 	_build_walls()
@@ -239,6 +245,18 @@ func _level_base(image: Image) -> void:
 			image.set_pixel(gx, gz, pixel)
 
 
+## The far terrain round the lake map, out to the world's edge.
+func _load_far() -> ImageTexture:
+	var image := Image.load_from_file(MapInfo.FAR_FILE)
+	if image == null or image.is_empty():
+		push_error("Could not read the map file %s. Run tools/bake_far.py." % MapInfo.FAR_FILE)
+		image = Image.create_empty(2, 2, false, Image.FORMAT_RGB8)
+	if image.get_format() != Image.FORMAT_RGB8:
+		image.convert(Image.FORMAT_RGB8)
+	_far = image.get_data()
+	return ImageTexture.create_from_image(image)
+
+
 static func _pixel_height(image: Image, gx: int, gz: int) -> float:
 	var pixel := image.get_pixel(gx, gz)
 	var value := int(round(pixel.r * 255.0)) * 256 + int(round(pixel.g * 255.0))
@@ -254,9 +272,17 @@ func height_at(x: float, z: float) -> float:
 	var gz := (z - MapInfo.DETAIL_ORIGIN.y) / MapInfo.DETAIL_SPACING
 	if gx >= 0.0 and gz >= 0.0 and gx <= MapInfo.DETAIL_SIZE.x - 1.001 and gz <= MapInfo.DETAIL_SIZE.y - 1.001:
 		return _bilinear(_detail, MapInfo.DETAIL_SIZE.x, gx, gz, MapInfo.DETAIL_SCALE, MapInfo.DETAIL_OFFSET)
-	gx = clampf((x - MapInfo.COARSE_ORIGIN.x) / MapInfo.COARSE_SPACING, 0.0, MapInfo.COARSE_SIZE.x - 1.001)
-	gz = clampf((z - MapInfo.COARSE_ORIGIN.y) / MapInfo.COARSE_SPACING, 0.0, MapInfo.COARSE_SIZE.y - 1.001)
-	return _bilinear(_coarse, MapInfo.COARSE_SIZE.x, gx, gz, MapInfo.COARSE_SCALE, MapInfo.COARSE_OFFSET)
+	gx = (x - MapInfo.COARSE_ORIGIN.x) / MapInfo.COARSE_SPACING
+	gz = (z - MapInfo.COARSE_ORIGIN.y) / MapInfo.COARSE_SPACING
+	if (gx >= 0.0 and gz >= 0.0 and gx <= MapInfo.COARSE_SIZE.x - 1.001 and gz <= MapInfo.COARSE_SIZE.y - 1.001) \
+			or _far.is_empty():
+		gx = clampf(gx, 0.0, MapInfo.COARSE_SIZE.x - 1.001)
+		gz = clampf(gz, 0.0, MapInfo.COARSE_SIZE.y - 1.001)
+		return _bilinear(_coarse, MapInfo.COARSE_SIZE.x, gx, gz, MapInfo.COARSE_SCALE, MapInfo.COARSE_OFFSET)
+	# Beyond the lake map: the far terrain, which meets it exactly at its edge.
+	gx = clampf((x - MapInfo.FAR_ORIGIN.x) / MapInfo.FAR_SPACING, 0.0, MapInfo.FAR_SIZE.x - 1.001)
+	gz = clampf((z - MapInfo.FAR_ORIGIN.y) / MapInfo.FAR_SPACING, 0.0, MapInfo.FAR_SIZE.y - 1.001)
+	return _bilinear(_far, MapInfo.FAR_SIZE.x, gx, gz, MapInfo.FAR_SCALE, MapInfo.FAR_OFFSET)
 
 
 ## The ground height under a world position.
@@ -363,6 +389,11 @@ func _shared_uniforms(material: ShaderMaterial) -> void:
 	material.set_shader_parameter("detail_origin", MapInfo.DETAIL_ORIGIN)
 	material.set_shader_parameter("detail_spacing", MapInfo.DETAIL_SPACING)
 	material.set_shader_parameter("detail_size", Vector2(MapInfo.DETAIL_SIZE))
+	material.set_shader_parameter("far_map", _far_texture)
+	material.set_shader_parameter("far_origin", MapInfo.FAR_ORIGIN)
+	material.set_shader_parameter("far_spacing", MapInfo.FAR_SPACING)
+	material.set_shader_parameter("far_size", Vector2(MapInfo.FAR_SIZE))
+	material.set_shader_parameter("far_code", Vector2(MapInfo.FAR_SCALE, MapInfo.FAR_OFFSET))
 	material.set_shader_parameter("map_offset", Vector2(Origin.offset.x, Origin.offset.z))
 
 
@@ -457,13 +488,16 @@ func _build_water() -> void:
 	add_child(_water)
 
 
-## The wall round the world: the four sides of the rectangle in world.json.
-## A stone wall you can see follows the ground in short pieces, all in one
+## The wall round the world: the four sides of the rectangle MapInfo.EDGE,
+## at the edge of the far terrain. (world.json's "walls" is the old, smaller
+## rectangle round the lake: the blimps, enemy jets and ground targets still
+## keep to it.) A stone wall you can see follows the ground in short pieces, all in one
 ## straight line per side, so there are no corners to snag on. Each side's
 ## solid part is a single straight slab from below the lowest ground along it
 ## up to the barrier height, so nothing can fly out either.
 func _build_walls() -> void:
-	var lines: Array = world.get("walls", [])
+	var edge := MapInfo.EDGE
+	var lines: Array = [[[edge.x, edge.y], [edge.z, edge.y], [edge.z, edge.w], [edge.x, edge.w]]]
 	var body := StaticBody3D.new()
 	body.physics_material_override = Units.world_surface()
 	body.name = "Wall"
