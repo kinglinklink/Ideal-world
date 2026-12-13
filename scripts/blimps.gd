@@ -19,6 +19,7 @@ const Units = preload("res://scripts/units.gd")
 const Sound = preload("res://scripts/sound.gd")
 const Profiler = preload("res://scripts/profiler.gd")
 const FireFx = preload("res://scripts/fire_fx.gd")
+const Wanted = preload("res://scripts/wanted.gd")
 
 const MAX_BLIMPS := 5
 const NEAR := 4000.0           # m: new blimps appear within this of you
@@ -40,6 +41,7 @@ static var enabled := true
 
 var terrain: Node = null           # terrain.gd
 var player: Node3D = null          # player.gd
+var wanted: Node = null            # wanted.gd: shooting a blimp is a crime
 
 var _blimps: Array = []            # see add_blimp
 var _random := RandomNumberGenerator.new()
@@ -335,7 +337,11 @@ func _hurt(blimp: Dictionary, amount: float) -> void:
 	if bool(blimp["falling"]):
 		return
 	blimp["health"] = maxf(float(blimp["health"]) - amount, 0.0)
-	if float(blimp["health"]) <= 0.0:
+	var down := float(blimp["health"]) <= 0.0
+	if wanted != null and Wanted.by_player > 0 and amount > 0.0:
+		var body: Node3D = blimp["body"]
+		wanted.report("destroy_blimp" if down else "attack_blimp", "blimp%d" % body.get_instance_id(), body.global_position)
+	if down:
 		_shoot_down(blimp)
 
 

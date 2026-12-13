@@ -27,6 +27,7 @@ const BuildGrid = preload("res://scripts/build_grid.gd")
 const MaterialLibrary = preload("res://scripts/material_library.gd")
 const Sound = preload("res://scripts/sound.gd")
 const Birds = preload("res://scripts/birds.gd")
+const Wanted = preload("res://scripts/wanted.gd")
 
 const BULLET_DAMAGE := 4.0          # HP per machine gun round
 const BULLET_MASS := 0.01           # kg, the bullet itself
@@ -578,7 +579,10 @@ func _shell_travels(shell: Dictionary, from: Vector3, to: Vector3) -> bool:
 		var structure: Node = _structure_of(hit["collider"])
 		var piece: Variant = part
 		if part == 0 and structure != null:
-			piece = structure.piece_id(hit["collider"], int(hit["shape"]))
+			# Towns and towers number their pieces; ground vehicles, jets, boats
+			# and the base's buildings are one piece each.
+			piece = structure.piece_id(hit["collider"], int(hit["shape"])) if structure.has_method("piece_id") \
+					else (hit["collider"] as Object).get_instance_id()
 		if (part != 0 or structure != null) and skip.has(piece):
 			# Its collision has not been taken out of the world yet; look past it.
 			start = at + direction * 0.002
@@ -590,7 +594,7 @@ func _shell_travels(shell: Dictionary, from: Vector3, to: Vector3) -> bool:
 		if part != 0:
 			health = spawner.health_of(part)
 		elif structure != null:
-			health = structure.piece_health(hit["collider"], int(hit["shape"]))
+			health = structure.piece_health(hit["collider"], int(hit["shape"])) if structure.has_method("piece_health") else INF
 			breakable = health >= 0.0
 		var spent: float = energy   # joules taken out of the shell here
 		var goes_on := false
@@ -755,10 +759,15 @@ func _set_off_blasts() -> void:
 					away = Vector3.UP
 				body.sleeping = false
 				body.apply_impulse(away.normalized() * dealt * BLAST_PUSH, point - body.global_position)
+		Wanted.by_player += 1
+		var wanted := _wanted()
 		for item_structure in structures:
 			var structure: Node = item_structure
 			for spot in structure.blast(centre, radius, peak):
 				_add_dust(spot)
+				if wanted != null and structure.has_method("piece_id"):
+					wanted.report("destroy_building", "fell %s" % str((spot as Vector3).snapped(Vector3.ONE)), spot)
+		Wanted.by_player -= 1
 		_hurt_player(centre, radius)
 	spawner.damage_parts(damage)
 
@@ -807,6 +816,11 @@ func _hurt_player(centre: Vector3, radius: float) -> void:
 
 # --- Buildings and towers ------------------------------------------------------
 
+## The wanted system (wanted.gd), if the game has one.
+func _wanted() -> Node:
+	return get_tree().get_first_node_in_group("wanted") if is_inside_tree() else null
+
+
 ## The towns or towers node a collider belongs to, or null.
 func _structure_of(collider: Object) -> Node:
 	if collider == null or not is_instance_valid(collider) or not collider.has_meta("structure"):
@@ -818,8 +832,18 @@ func _damage_structure(collider: Object, shape: int, amount: float) -> void:
 	var structure: Node = _structure_of(collider)
 	if structure == null:
 		return
-	for spot in structure.damage_piece(collider, shape, amount):
+	var building := structure.has_method("piece_id")
+	var thing: String = str(structure.piece_id(collider, shape)) if building else ""
+	Wanted.by_player += 1
+	var fell: Array = structure.damage_piece(collider, shape, amount)
+	for spot in fell:
 		_add_dust(spot)
+	Wanted.by_player -= 1
+	# Towns' buildings and the towers: property damage (wanted.gd).
+	var wanted := _wanted()
+	if building and wanted != null and thing != "" and amount > 0.0:
+		var where: Vector3 = fell[0] if not fell.is_empty() else (collider as Node3D).global_position
+		wanted.report("destroy_building" if not fell.is_empty() else "damage_building", thing, where)
 
 
 ## A cloud of dust where something big came down.

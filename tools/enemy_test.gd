@@ -33,6 +33,7 @@ const EnemyFire = preload("res://scripts/enemy_fire.gd")
 const EnemyJets = preload("res://scripts/enemy_jets.gd")
 const GroundTargets = preload("res://scripts/ground_targets.gd")
 const Blimps = preload("res://scripts/blimps.gd")
+const Wanted = preload("res://scripts/wanted.gd")
 
 var main: Node
 var mode := "missiles"
@@ -218,6 +219,10 @@ func _process(delta: float) -> bool:
 
 
 func _set_up() -> void:
+	# These test the units' own weapons and the old rules (fire on sight,
+	# jets roused by a wiped-out site): the wanted system off, unless
+	# WANTED=1 (tools/wanted_test.gd tests it).
+	Wanted.enabled = OS.get_environment("WANTED") == "1"
 	EnemyJets.enabled = true
 	EnemyFire.enabled = true
 	Blimps.enabled = false

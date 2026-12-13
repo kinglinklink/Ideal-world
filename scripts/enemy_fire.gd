@@ -89,7 +89,15 @@ const ROUNDS := {
 	"30mm": {"speed": 880.0, "part": 250.0, "splash": 1.5, "splash_hp": 400.0, "hurt": 34.0, "life": 2.6,
 			"tracer": 0.22, "sound": "gunshot"},
 	"tank": {"speed": 900.0, "part": 2500.0, "splash": 3.5, "splash_hp": 3500.0, "hurt": 95.0, "life": 4.5,
-			"tracer": 0.4, "sound": "cannon"},
+			"tracer": 0.4, "sound": "cannon", "big": true},
+	# The wanted system's: soldiers' and police rifles, police pistols, and
+	# the frigate's deck gun.
+	"rifle": {"speed": 850.0, "part": 45.0, "splash": 0.3, "splash_hp": 0.0, "hurt": 14.0, "life": 1.4,
+			"tracer": 0.1, "sound": "gunshot"},
+	"pistol": {"speed": 380.0, "part": 15.0, "splash": 0.2, "splash_hp": 0.0, "hurt": 9.0, "life": 1.2,
+			"tracer": 0.06, "sound": "gunshot"},
+	"76mm": {"speed": 920.0, "part": 1800.0, "splash": 3.0, "splash_hp": 2600.0, "hurt": 80.0, "life": 6.0,
+			"tracer": 0.35, "sound": "cannon", "big": true},
 }
 
 static var enabled := true       # settings.gd: "Enemies fire back"
@@ -513,7 +521,7 @@ func fire_round(kind: String, from: Vector3, direction: Vector3, carried: Vector
 	_rounds.append({"at": Origin.to_map(from), "velocity": carried + direction.normalized() * float(spec["speed"]),
 			"kind": kind, "life": float(spec["life"]), "skip": skip_rids, "node": node, "who": who})
 	_sound_count += 1
-	if kind == "tank":
+	if bool(spec.get("big", false)):
 		Sound.play_at("cannon", from, 8.0, 400.0, 0.7)
 		_puff(from + direction.normalized() * 3.0, 3.0, Color(0.9, 0.7, 0.4, 0.8), 0.25)
 	elif _sound_count % 3 == 0:
@@ -606,14 +614,14 @@ func _round_hit(shot: Dictionary, hit: Dictionary, where: Vector3) -> void:
 			_damage_build(spawner, where, float(spec["splash"]), float(spec["splash_hp"]))
 			_hurt_by_seat(where, float(spec["splash"]) + 1.5, float(spec["hurt"]), who)
 			_puff(where, float(spec["splash"]), Color(1.0, 0.75, 0.3, 0.95), 0.2)
-			if shot["kind"] == "tank":
+			if bool(spec.get("big", false)):
 				FireFx.fireball(self, where, 3.0, 4.0, 600.0)
 			else:
 				Sound.play_at("spark", where, 0.0, 60.0, randf_range(0.8, 1.1))
 			return
 	# The ground, a tree, a building's wall.
 	var near := player != null and where.distance_to(player.global_position) < 2500.0
-	if shot["kind"] == "tank":
+	if bool(spec.get("big", false)):
 		FireFx.fireball(self, where, 3.0, 4.0, 600.0)
 		_hurt_near(where, float(spec["splash"]), who)
 		_damage_builds(where, float(spec["splash"]), float(spec["splash_hp"]))

@@ -76,6 +76,8 @@ static var busy := false
 var terrain: Node = null        # terrain.gd
 var player: Node3D = null       # player.gd
 var roads: RefCounted = null    # roads.gd
+var wanted: Node = null         # wanted.gd: ramming cars is a crime
+var _hit_timer := 0.0
 
 var _cars: Array = []
 var _planes: Array = []
@@ -194,12 +196,40 @@ func _physics_tick(delta: float) -> void:
 		if not _drive(car, step, shifted):
 			_drop_fast(index)
 	Profiler.add("traffic (highway cars)", highway)
+	_hit_timer -= delta
+	if _hit_timer <= 0.0 and wanted != null:
+		_hit_timer = 0.1
+		_check_hits()
 	_swap_timer -= delta
 	if _swap_timer <= 0.0:
 		_swap_timer = 0.25
 		var began := Profiler.start()
 		_swap()
 		Profiler.add("traffic (swaps)", began)
+
+
+## Ramming: your build running into a town or highway car at speed is a
+## crime (wanted.gd); if a highway car you rammed is wrecked within a few
+## seconds, so is that.
+func _check_hits() -> void:
+	var aim: Dictionary = wanted.you()
+	if str(aim.get("kind", "none")) not in ["ride", "test"]:
+		return
+	var you: Vector3 = aim["position"]
+	var your_velocity: Vector3 = aim["velocity"]
+	if your_velocity.length() < 7.0:
+		return
+	var reach: float = float(aim.get("radius", 4.0)) + 4.5
+	for list in [_cars, _fast]:
+		for car in list:
+			var body: Variant = car.get("body", null)
+			if body == null or not is_instance_valid(body):
+				continue
+			var at: Vector3 = (body as Node3D).global_position
+			if at.distance_to(you) > reach or (at - you).dot(your_velocity) <= 0.0:
+				continue
+			car["hit_at"] = Time.get_ticks_msec() / 1000.0
+			wanted.report("hit_car", "car%d" % (body as Object).get_instance_id(), at)
 
 
 ## How far to move a car or plane this tick: the tick's time and any it was
@@ -856,6 +886,10 @@ func _swap() -> void:
 		var car: Dictionary = _fast[index]
 		if car.has("driver") and bool((car["driver"] as RefCounted).wrecked):
 			_wrecks.append({"spawner": (car["driver"] as RefCounted).spawner, "driver": car["driver"]})
+			if wanted != null and float(car.get("hit_at", -1.0e9)) > Time.get_ticks_msec() / 1000.0 - 8.0:
+				var chassis: Variant = (car["driver"] as RefCounted).chassis
+				if is_instance_valid(chassis):
+					wanted.report("wreck_car", "car%d" % int(car["id"]), (chassis as Node3D).global_position)
 			if log_swaps:
 				var chassis: Variant = (car["driver"] as RefCounted).chassis
 				print("traffic: t %.1f wrecked %s #%d (%s) at map %s" % [Engine.get_physics_frames() / 240.0, car["model"], int(car["id"]), (car["driver"] as RefCounted).why,

@@ -6,6 +6,44 @@ Ideal World is a single-player 3D physics sandbox built in Godot 4. Build machin
 
 Early development. **Milestone 1: Build mode** is mostly in place, and **Milestone 2: Spawn** has its first basic version.
 
+### New in Build 44
+
+- **A wanted system.** The world is now peaceful until you give it a reason. Tanks, SAM sites, enemy jets, warships, police and soldiers see you and keep watch, but nobody shoots until you commit a crime. Crimes add heat, and heat sets a **wanted level from 0 to 5**, shown as five stars at the top right under the mini map.
+  - **Who comes depends on the crime.** A fight on the ground brings the ground forces first and the jets from level 3. A fight in the air brings jets, and the SAM sites join in only when you attack the ground from the air (or at level 4). A fight on the lake brings warships first and aircraft from level 3, and never ground forces. Crashing into cars, sinking boats or wrecking buildings brings the police, and the army only from level 4.
+  - **Plane crimes are serious.** Any crime while you're flying, and shooting down a blimp, puts you at level 2 at least.
+  - **Seeing you isn't the same as chasing you.** Each unit looks for you with its own eyes or radar. Hills block the view, and stealth and jamming cut radar. While anyone after you can see you, they all share where you are by radio. Once nobody can, they only know where you were last seen, and they spread out and search there.
+  - **Escaping:** stay out of sight and the level drops one star at a time: 12 s out of sight at level 1, then 20, 32, 45 and 60 s at levels 2 to 5. The stars blink while you're out of sight, and the line under them counts down.
+  - **Reinforcements** come from out of sight, never beside you: more police cars, convoys from the military base, jets scrambled from its runway and more warships, each capped by level.
+  - Units have clear states: patrol, observe, pursue, attack, search and return to patrol.
+- **Police cars** patrol near the towns in black and white with a red and blue light bar, and fire pistols once you're wanted.
+- **A navy on the lake:** patrol boats with 30 mm guns and, now and then, a frigate with a 76 mm gun that switches to SAMs when you fly above 150 m.
+- **The military base,** about 5 km east of Polson on cleared, levelled ground (it is on the full map as "Military base"). It is 1.36 km by 860 m inside a perimeter fence, with two gates and seven watchtowers. Inside are a 1,150 m runway and apron, three hangars, a control tower, HQ, four barracks, a mess hall, a workshop, three fuel tanks, a radar, a motor pool and four parked MiG-29s.
+  - **The garrison** of 28 turns out when you come within 12 km: gate, tower and apron guards, two patrol pairs on the fence, three tanks, three armoured carriers, two SAM launchers and a truck.
+  - **Crossing the fence** (or flying over it below 600 m) puts you at level 3 at once. Coming back while you're still wanted doesn't raise it again, and the level holds after you leave.
+  - **Its protected airspace,** 3 km round the base and up to 2,500 m, puts you at level 2 when you fly in.
+  - **Attacking the base** takes you to level 4, and destroying its buildings to 5. Crimes inside the fence count 1.5 times over, and the level never drops while you're inside. The fence, buildings and fuel tanks can all be shot or blown down, and the fuel tanks go up in a big fireball.
+- Everything that tunes the system (heat per crime, levels, who joins at which level, sensor ranges, escape times, reinforcement caps) is in one place at the top of `scripts/wanted.gd`.
+
+#### Tested in Godot
+
+`tools/wanted_test.gd` runs each scenario headless in the real game: `peaceful`, `ground`, `aircraft`, `naval`, `civilian`, `trespass`, `escalate`, `airspace`, `escape` and `blimp`. All ten pass.
+
+| Scenario | What happened |
+| --- | --- |
+| Peaceful | Units saw you and only watched; level stayed 0, nobody fired |
+| Ground | Level 1, the site's units attacked (28 rounds); jets joined at level 3; a convoy came |
+| Aircraft | Level 2 at once; jets attacked; ground units and SAMs stayed out until you hit the ground, then the SAM joined |
+| Naval | Three warships attacked (175 rounds); no ground forces |
+| Civilian | Level 2; police after you; military joined at level 4; 6 more police cars sent |
+| Trespass | Level 3 at the gate; no second raise on re-entry; held after leaving; the garrison fired 178 rounds |
+| Escalate | Level 4, then 5; buildings came down; 4 jets scrambled; tanks attacked; no drop inside the fence |
+| Airspace | Level 2 in the airspace, 3 low over the fence; SAMs and jets after you |
+| Escape | Units searched the last-known spot; 2 to 1 after 21 s out of sight, 1 to 0 after 33 s |
+| Blimp | Shooting one down: level 2 |
+
+- The older enemy tests (`tools/enemy_test.gd`) switch the wanted system off, so they still check the old fire-on-sight behaviour; set `WANTED=1` to run them with it on. They, the ground target, traffic, boat and blimp tests still pass, and every save loads.
+- **Known limits:** line of sight is blocked by hills only, not by buildings or trees. Police drive straight at you with simple detours rather than following roads. A crime counts as a plane crime when you're airborne, so a crime while taxiing counts as a ground one. Boats stay on the water by looking ahead, so one may beach in a narrow channel. In the civilian test the car crimes are reported directly rather than by driving into a car.
+
 ### New in Build 43
 
 - **Five new planes** in the saves folder: the **J-27 Mark 2**, **F-14 Tomcat Mark 3**, **B-1B Lancer Mark 2**, **B-2 Spirit Mark 2** and the **SR-72**. All are cobalt-titanium alloy, and all share:
@@ -806,8 +844,11 @@ One grid cell is a 0.25 meter cube. Sizes and positions are stored as whole mult
 | `scripts/fuel.gd` | Fuel stations, pumps and prices |
 | `scripts/damage_fx.gd` | Smoke, scorch, fuel-tank fires and coughing engines |
 | `scripts/failure_log.gd` | Notes of every break, crash and jam, and the log window (L) |
-| `scripts/blimps.gd`, `ground_targets.gd`, `targeting_hud.gd`, `fire_fx.gd` | Blimps, and the armoured vehicles at the ground target sites (and their guns and SAMs); the lock boxes on the screen; the fireballs, fire and smoke they go up in |
+| `scripts/blimps.gd`, `ground_targets.gd`, `targeting_hud.gd`, `fire_fx.gd` | Blimps, and the armoured vehicles at the ground target sites (and their guns and SAMs), the police cars and the warships on the lake; the lock boxes on the screen; the fireballs, fire and smoke they go up in |
 | `scripts/enemy_jets.gd`, `enemy_fire.gd`, `threat_hud.gd` | The enemy jets (MiG-29s and Su-47s: their flight model, who they fight, dogfighting and gun runs); the rounds and missiles the enemies fire and who they fire at; the missile and lock warnings, the enemy jet marks and the gun sight |
+| `scripts/wanted.gd`, `wanted_hud.gd` | The wanted system: crimes, wanted levels, who joins in, sight and radio, escaping and reinforcements; the stars on the screen |
+| `scripts/military_base.gd` | The military base: fence, gates, towers, buildings, runway, garrison and restricted zones |
+| `tools/wanted_test.gd` | Headless test of the wanted system: `peaceful`, `ground`, `aircraft`, `naval`, `civilian`, `trespass`, `escalate`, `airspace`, `escape`, `blimp` |
 | `scripts/boats.gd`, `ice.gd`, `flowers.gd` | Docks and summer boats, winter ice, spring flowers |
 | `scripts/volcano.gd` | The volcano's cone, crater and lava lake |
 | `scripts/assembly_menu.gd` | The sub-assemblies menu (7) |

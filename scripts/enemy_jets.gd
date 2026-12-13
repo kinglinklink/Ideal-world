@@ -42,6 +42,7 @@ const Sound = preload("res://scripts/sound.gd")
 const Profiler = preload("res://scripts/profiler.gd")
 const FireFx = preload("res://scripts/fire_fx.gd")
 const EnemyFire = preload("res://scripts/enemy_fire.gd")
+const Wanted = preload("res://scripts/wanted.gd")
 
 const GRAVITY := 9.81
 const MAX_JETS := 6
@@ -83,6 +84,7 @@ static var enabled := true
 var terrain: Node = null           # terrain.gd
 var player: Node3D = null          # player.gd
 var fire: Node = null              # enemy_fire.gd: their rounds and missiles
+var wanted: Node = null            # wanted.gd: when it is on, it alone decides who they fight
 
 signal news(text: String, subtitle: String)
 
@@ -410,6 +412,10 @@ func _update_flight(flight: Dictionary, aim: Dictionary) -> void:
 	var kind := str(aim.get("kind", "none"))
 	if kind == "none" or not EnemyFire.enabled:
 		flight["engaged"] = false
+		flight["searching"] = false
+		return
+	if wanted != null and Wanted.enabled:
+		_wanted_flight(flight, members)
 		return
 	var where := Origin.to_map(aim["position"])
 	var nearest := INF
@@ -429,6 +435,93 @@ func _update_flight(flight: Dictionary, aim: Dictionary) -> void:
 			flight["engaged"] = false
 	else:
 		flight["engaged"] = false
+
+
+## With the wanted system on: a flight fights you only while one of its
+## jets is after you and sees you (or hears where you are by radio); after
+## you but not knowing where you are, it flies to where you were last seen
+## and circles there; otherwise it patrols, peacefully.
+func _wanted_flight(flight: Dictionary, members: Array) -> void:
+	var best := {}
+	for jet in members:
+		var stance: Dictionary = wanted.stance(_key_of(jet), "air", jet["at"])
+		jet["state"] = stance["state"]
+		if not bool(stance["hostile"]):
+			continue
+		if best.is_empty() or str(stance["state"]) in ["attack", "pursue"]:
+			best = stance
+	var was := bool(flight["engaged"])
+	if best.is_empty():
+		flight["engaged"] = false
+		if bool(flight.get("searching", false)):
+			flight["searching"] = false
+			_pick_goal(flight, (members[0] as Dictionary)["at"])
+		return
+	if str(best["state"]) in ["attack", "pursue"]:
+		flight["engaged"] = true
+		flight["searching"] = false
+		if not was:
+			var name := str(KINDS[flight["kind"]]["name"])
+			news.emit("Enemy jets" if members.size() > 1 else "Enemy jet", "%s coming at you" % name)
+		return
+	flight["engaged"] = false
+	if best.get("go") != null:
+		var go: Vector3 = best["go"]
+		flight["searching"] = true
+		flight["goal"] = Vector3(go.x, _ground(Vector2(go.x, go.z)) + 1200.0, go.z)
+
+
+func _key_of(jet: Dictionary) -> String:
+	return "ej%d" % int(jet["id"])
+
+
+## For wanted.gd: every jet in the air, {"key", "cls", "sensor", "at", "eye"}.
+func wanted_units() -> Array:
+	var list: Array = []
+	for jet in _jets:
+		if bool(jet["dead"]):
+			continue
+		list.append({"key": _key_of(jet), "cls": "air", "sensor": "air", "at": jet["at"],
+				"eye": Origin.to_world(jet["at"]), "state": jet.get("state", "patrol")})
+	return list
+
+
+## For wanted.gd: if the level calls for more jets than are after you, a
+## pair (or one) is scrambled from the base's runway if it is within reach,
+## or else comes in from out of sight. They are enlisted: after you
+## wherever they start.
+func dispatch(from_wanted: Node, toward: Vector3) -> void:
+	if not enabled or terrain == null:
+		return
+	var needed: int = from_wanted.wanted_responders("air")
+	if needed <= 0:
+		return
+	var busy := 0
+	for jet in _jets:
+		if not bool(jet["dead"]) and str(jet.get("state", "patrol")) not in ["patrol", "observe"]:
+			busy += 1
+	var count := mini(needed - busy, 2)
+	if count <= 0 or jet_count() + count > MAX_JETS + 2:
+		return
+	var id := -1
+	var base: Node = from_wanted.base
+	if base != null and is_instance_valid(base) and base.has_method("scramble_point"):
+		var start: Array = base.scramble_point()
+		var from: Vector3 = start[0]
+		if Vector2(from.x, from.z).distance_to(Vector2(toward.x, toward.z)) < 40000.0:
+			id = add_flight(from, float(start[1]), count, false, "MiG-29")
+			if id >= 0:
+				from_wanted.note("jets scrambled from the base: %d" % count)
+				news.emit("Jets scrambled", "Fighters are taking off from the military base")
+	if id < 0:
+		id = _add_flight(toward, count, false)
+		if id >= 0:
+			from_wanted.note("jets sent from out of sight: %d" % count)
+	if id < 0:
+		return
+	for jet in _jets:
+		if int(jet["flight"]) == id:
+			from_wanted.enlist(_key_of(jet))
 
 
 ## Your homing missiles in the air and which jets they are after.
@@ -520,7 +613,8 @@ func _patrol(jet: Dictionary, flight: Dictionary) -> Array:
 			leader = other
 	if leader.is_empty() or flight.is_empty():
 		var goal: Vector3 = flight.get("goal", at + velocity)
-		if Vector2(goal.x, goal.z).distance_to(Vector2(at.x, at.z)) < 1500.0 and not flight.is_empty():
+		if Vector2(goal.x, goal.z).distance_to(Vector2(at.x, at.z)) < 1500.0 and not flight.is_empty() \
+				and not bool(flight.get("searching", false)):
 			_pick_goal(flight, at)
 			goal = flight["goal"]
 		var to_goal := goal - at
@@ -820,6 +914,7 @@ func damage_piece(collider: Object, _shape: int, amount: float) -> Array:
 	var jet := _jet_of(collider)
 	if not jet.is_empty():
 		_hurt(jet, amount)
+		_crime(jet)
 	return []
 
 
@@ -830,7 +925,20 @@ func blast(centre: Vector3, radius: float, peak: float) -> Array:
 		var distance := surface_distance(_target_of(jet), centre)
 		if distance < radius:
 			_hurt(jet, peak * (1.0 - distance / radius))
+			_crime(jet)
 	return []
+
+
+## You hit one (Wanted.by_player is set while your weapons do damage).
+func _crime(jet: Dictionary) -> void:
+	if wanted == null or Wanted.by_player <= 0:
+		return
+	var dead := bool(jet["dead"])
+	if dead and bool(jet.get("reported_dead", false)):
+		return
+	if dead:
+		jet["reported_dead"] = true
+	wanted.report("destroy_aircraft" if dead else "attack_aircraft", _key_of(jet), Origin.to_world(jet["at"]), _key_of(jet))
 
 
 func _hurt(jet: Dictionary, amount: float) -> void:
@@ -849,7 +957,8 @@ func _hurt(jet: Dictionary, amount: float) -> void:
 	# are (not for the wreck of your last build going off after you died).
 	var flight := _flight_of(jet)
 	var someone := fire != null and str(fire.target().get("kind", "none")) != "none"
-	if someone and _clock > _calm_until and not flight.is_empty() and float(flight["aggro_until"]) < _clock + 60.0:
+	if (wanted == null or not Wanted.enabled) and someone and _clock > _calm_until and not flight.is_empty() \
+			and float(flight["aggro_until"]) < _clock + 60.0:
 		flight["aggro_until"] = _clock + 60.0
 	if float(jet["health"]) <= 0.0:
 		stats["shot_down"] = int(stats["shot_down"]) + 1
