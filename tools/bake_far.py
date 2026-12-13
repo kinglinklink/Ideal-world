@@ -208,6 +208,9 @@ def main():
 
     write_info(edge)
     print("Done.")
+    # The far land's lakes, rivers, towns, airports and US 93 (Build 46).
+    import bake_far_land
+    bake_far_land.main()
 
 
 def write_minimap(far, water, far_in):

@@ -33,6 +33,7 @@ const Forest = preload("res://scripts/forest.gd")
 const Landmarks = preload("res://scripts/landmarks.gd")
 const Towns = preload("res://scripts/towns.gd")
 const Highways = preload("res://scripts/highways.gd")
+const FarLand = preload("res://scripts/far_land.gd")
 const Towers = preload("res://scripts/towers.gd")
 const Weather = preload("res://scripts/weather.gd")
 const Caves = preload("res://scripts/caves.gd")
@@ -74,6 +75,7 @@ var forest: Node3D = null          # forest.gd
 var landmarks: Node3D = null       # landmarks.gd
 var towns: Node3D = null           # towns.gd
 var highways: Node3D = null        # highways.gd
+var far_land: Node3D = null        # far_land.gd: far lakes, rivers, town blocks
 var towers: Node3D = null          # towers.gd
 var caves: Node3D = null           # caves.gd
 var extra_sources: Array = []      # other things that need solid ground under them: objects with body_motions()
@@ -111,6 +113,7 @@ func setup(player: Node3D, spawner: Node3D, noise: NoiseTexture2D) -> void:
 	_spawner = spawner
 	_noise = noise
 	world = JSON.parse_string(FileAccess.get_file_as_string(MapInfo.WORLD_FILE))
+	var far_data := FarLand.merge_into(world)
 	_coarse_texture = _load_heights(MapInfo.COARSE_FILE, true)
 	_detail_texture = _load_heights(MapInfo.DETAIL_FILE, false)
 	_far_texture = _load_far()
@@ -133,6 +136,11 @@ func setup(player: Node3D, spawner: Node3D, noise: NoiseTexture2D) -> void:
 	towns.name = "Towns"
 	add_child(towns)
 	towns.setup(world)
+
+	far_land = FarLand.new()
+	far_land.name = "FarLand"
+	add_child(far_land)
+	far_land.setup(far_data)
 
 	highways = Highways.new()
 	highways.name = "Highways"
@@ -283,6 +291,19 @@ func height_at(x: float, z: float) -> float:
 	gx = clampf((x - MapInfo.FAR_ORIGIN.x) / MapInfo.FAR_SPACING, 0.0, MapInfo.FAR_SIZE.x - 1.001)
 	gz = clampf((z - MapInfo.FAR_ORIGIN.y) / MapInfo.FAR_SPACING, 0.0, MapInfo.FAR_SIZE.y - 1.001)
 	return _bilinear(_far, MapInfo.FAR_SIZE.x, gx, gz, MapInfo.FAR_SCALE, MapInfo.FAR_OFFSET)
+
+
+## How wooded the far terrain is at a map position, 0 to 1 (Build 46):
+## the wooded bits of the nearest far sample, on natural ground only.
+func far_woods(x: float, z: float) -> float:
+	if _far.is_empty():
+		return 0.0
+	var gx := clampi(int(round((x - MapInfo.FAR_ORIGIN.x) / MapInfo.FAR_SPACING)), 0, MapInfo.FAR_SIZE.x - 1)
+	var gz := clampi(int(round((z - MapInfo.FAR_ORIGIN.y) / MapInfo.FAR_SPACING)), 0, MapInfo.FAR_SIZE.y - 1)
+	var b := _far[(gz * MapInfo.FAR_SIZE.x + gx) * 3 + 2]
+	if b & 7 != 0:
+		return 0.0
+	return float(b >> 3) / 31.0
 
 
 ## The ground height under a world position.

@@ -74,6 +74,7 @@ func setup(world: Dictionary) -> void:
 				_runs[square] = []
 			var list: Array = _runs[square]
 			list.append([table[index + 2], table[index + 3], table[index + 4]])
+	_add_far_roads(world.get("far_roads", []))
 	var towns: Dictionary = world.get("towns", {})
 	for item in towns.get("buildings", []):
 		var entry: Array = item
@@ -141,6 +142,52 @@ func _free_square(square: Vector2i) -> void:
 		var node: Node = item
 		node.queue_free()
 	_built.erase(square)
+
+
+## Streets of the far towns (far_land.json, Build 46): polylines in map
+## metres, cut into runs per square like roads.bin's.
+func _add_far_roads(roads: Array) -> void:
+	if roads.is_empty():
+		return
+	var extra := PackedFloat32Array()
+	var base := _samples.size() / 3
+	for item in roads:
+		var road: Array = item
+		var code := int(road[0])
+		var points: Array = road[1]
+		var square := Vector2i(2147483647, 0)
+		var first := 0
+		var count := 0
+		for index in points.size():
+			var p: Array = points[index]
+			var here := Vector2i(floori(float(p[0]) / MapInfo.CELL), floori(float(p[2]) / MapInfo.CELL))
+			if here != square:
+				if count >= 2:
+					_add_run(square, [first, count, code])
+				square = here
+				first = base + extra.size() / 3
+				count = 0
+				if index > 0:
+					_add_sample(extra, points[index - 1], square)
+					count += 1
+			_add_sample(extra, p, square)
+			count += 1
+		if count >= 2:
+			_add_run(square, [first, count, code])
+	_samples.append_array(extra)
+
+
+func _add_run(square: Vector2i, run: Array) -> void:
+	if not _runs.has(square):
+		_runs[square] = []
+	(_runs[square] as Array).append(run)
+
+
+static func _add_sample(into: PackedFloat32Array, point: Variant, square: Vector2i) -> void:
+	var p: Array = point
+	into.append(float(p[0]) - (square.x + 0.5) * MapInfo.CELL)
+	into.append(float(p[1]))
+	into.append(float(p[2]) - (square.y + 0.5) * MapInfo.CELL)
 
 
 func _build_square(square: Vector2i) -> void:

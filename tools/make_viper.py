@@ -555,20 +555,26 @@ def weigh(parts, only=None):
     return mass, (mx / mass, my / mass, mz / mass)
 
 
-b.write(OUT)
-names = {"seat": SEAT, "speed": SPEED, "wing_servo": WING_SERVO, "splitter_servo": SPLIT_SERVO,
-         "steer_L": STEERS[1], "steer_R": STEERS[-1], "motor_FL": FRONT_MOTORS[1], "motor_FR": FRONT_MOTORS[-1],
-         "motor_RL": REAR_MOTORS[1], "motor_RR": REAR_MOTORS[-1], "wing": WING, "flap": WING_FLAP, "splitter": SPLITTER,
-         "g_drive": drive, "g_braking": braking, "g_rear_brake": rear_brake, "g_backing": backing,
-         "g_steer": steer_angle, "g_wing": wing_angle, "g_share": share,
-         "tc_FL": TRACTION[FRONT_MOTORS[1]], "tc_FR": TRACTION[FRONT_MOTORS[-1]],
-         "tc_RL": TRACTION[REAR_MOTORS[1]], "tc_RR": TRACTION[REAR_MOTORS[-1]],
-         "spring_FL": SPRINGS[(1, "F")], "spring_FR": SPRINGS[(-1, "F")],
-         "spring_RL": SPRINGS[(1, "R")], "spring_RR": SPRINGS[(-1, "R")]}
-with open(os.path.join(HERE, "viper.names.json"), "w") as f:
-    json.dump(names, f)
-mass, cg = weigh(b.parts)
-wheels, _ = weigh(b.parts, lambda p_: p_["type"] == "wheel")
-print("parts %d (logic %d) | %.0f kg (tyres %.0f) | centre of mass %.2f m back from the nose, %.2f m up, "
-      "%.3f m to the left | front axle at %.2f, rear at %.2f" % (
-          len(b.parts), _logic_slot[0], mass, wheels, (XN - cg[0]) / M, cg[1] / M, (ZC - cg[2]) / M, AF, AR))
+
+def main():
+    b.write(OUT)
+    names = {"seat": SEAT, "speed": SPEED, "wing_servo": WING_SERVO, "splitter_servo": SPLIT_SERVO,
+             "steer_L": STEERS[1], "steer_R": STEERS[-1], "motor_FL": FRONT_MOTORS[1], "motor_FR": FRONT_MOTORS[-1],
+             "motor_RL": REAR_MOTORS[1], "motor_RR": REAR_MOTORS[-1], "wing": WING, "flap": WING_FLAP, "splitter": SPLITTER,
+             "g_drive": drive, "g_braking": braking, "g_rear_brake": rear_brake, "g_backing": backing,
+             "g_steer": steer_angle, "g_wing": wing_angle, "g_share": share,
+             "tc_FL": TRACTION[FRONT_MOTORS[1]], "tc_FR": TRACTION[FRONT_MOTORS[-1]],
+             "tc_RL": TRACTION[REAR_MOTORS[1]], "tc_RR": TRACTION[REAR_MOTORS[-1]],
+             "spring_FL": SPRINGS[(1, "F")], "spring_FR": SPRINGS[(-1, "F")],
+             "spring_RL": SPRINGS[(1, "R")], "spring_RR": SPRINGS[(-1, "R")]}
+    with open(os.path.join(HERE, "viper.names.json"), "w") as f:
+        json.dump(names, f)
+    mass, cg = weigh(b.parts)
+    wheels, _ = weigh(b.parts, lambda p_: p_["type"] == "wheel")
+    print("parts %d (logic %d) | %.0f kg (tyres %.0f) | centre of mass %.2f m back from the nose, %.2f m up, "
+          "%.3f m to the left | front axle at %.2f, rear at %.2f" % (
+              len(b.parts), _logic_slot[0], mass, wheels, (XN - cg[0]) / M, cg[1] / M, (ZC - cg[2]) / M, AF, AR))
+
+
+if __name__ == "__main__":
+    main()

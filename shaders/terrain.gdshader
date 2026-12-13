@@ -50,6 +50,7 @@ uniform vec3 snow : source_color = vec3(0.93, 0.95, 0.98);
 // The seasons and the weather (weather.gd), the volcano (disasters.gd) and
 // the cave mouths (caves.gd).
 uniform float snow_line = 2300.0;     // metres above sea level
+uniform float tree_line = 2150.0;     // metres above sea level, where the forest gives way to rock
 uniform float autumn = 0.0;           // 0 to 1
 uniform float spring_green = 0.0;     // 0 to 1
 uniform float cold = 0.0;             // 0 midsummer to 1 midwinter
@@ -222,6 +223,10 @@ void fragment() {
 	// Under the trees, steep rock, beaches, the lake bed and high snow.
 	color = mix(color, forest_floor * (0.85 + 0.3 * fine), smoothstep(0.05, 0.6, wooded));
 	color = mix(color, rock * (0.8 + 0.4 * fine), smoothstep(0.35, 0.6, steep));
+	// Bare rock and scree above the tree line (Build 46), on the high peaks.
+	float alpine = smoothstep(tree_line - 60.0, tree_line + 140.0,
+			world_position.y + base_elevation + (medium - 0.5) * 220.0 + (broad - 0.5) * 120.0);
+	color = mix(color, rock * (0.75 + 0.45 * fine) * vec3(1.02, 1.0, 0.97), alpine * 0.85);
 	color = mix(color, sand * (0.9 + 0.2 * fine), 1.0 - smoothstep(0.6, 1.6, above_lake));
 	if (above_lake < 0.0) {
 		color = mix(sand, lake_bed, smoothstep(0.0, 6.0, -above_lake)) * (0.85 + 0.3 * fine);

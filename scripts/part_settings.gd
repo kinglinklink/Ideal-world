@@ -318,6 +318,7 @@ static func _build_table() -> void:
 	_table["large_cannon"] = [
 		projectile,
 		_flag("unlimited_ammo", "Unlimited ammo", true),
+		_number("shell_blast", "Explosive shells: blast radius (0 solid shot)", "m", 0.0, 0.0, 100.0, 0.5),
 	]
 	_table["ammo_generator"] = [
 		_choice("ammo_type", "Ammo type", ["Machine gun rounds", "Cannon shells"]),

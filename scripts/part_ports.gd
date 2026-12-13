@@ -151,7 +151,7 @@ const PORTS := {
 	"explosive_block": {"inputs": [["detonate", "Detonate", "bool"]], "outputs": []},
 	"machine_gun": {"inputs": GUN_IN, "outputs": []},
 	"hitscan_gun": {"inputs": GUN_IN, "outputs": [["firing", "Firing", "bool"], ["hit_distance", "Distance to aim point", "number"]]},
-	"large_cannon": {"inputs": GUN_IN, "outputs": []},
+	"large_cannon": {"inputs": GUN_IN, "outputs": [["ready", "Ready (loaded)", "bool"], ["reload_left", "Reload left (s)", "number"]]},
 	"reload_gate": {
 		"inputs": [["release", "Release", "bool"], ["reload_time", "Reload time (s)", "number"]],
 		"outputs": [["loaded", "Loaded", "bool"], ["reloads", "Reloads used", "number"]],
@@ -191,7 +191,10 @@ const PORTS := {
 		"outputs": [["ammo", "Ammo supply", "ammo"], ["stored", "Ammo stored", "number"]],
 	},
 	# Misc
-	"seat": {"inputs": [], "outputs": [["occupied", "Occupied", "bool"]]},
+	"seat": {"inputs": [], "outputs": [
+		["occupied", "Occupied", "bool"], ["aim_right", "Aim: degrees right", "number"],
+		["aim_up", "Aim: degrees up", "number"], ["aim_distance", "Aim: distance (m)", "number"],
+	]},
 	"camera": {"inputs": [["seat", "Seat (link a seat's Occupied here)", "bool"]], "outputs": []},
 	"magnet": {"inputs": [["on", "On", "bool"]], "outputs": [["holding", "Holding", "bool"]]},
 	"winch": {
