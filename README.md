@@ -6,6 +6,37 @@ Ideal World is a single-player 3D physics sandbox built in Godot 4. Build machin
 
 Early development. **Milestone 1: Build mode** is mostly in place, and **Milestone 2: Spawn** has its first basic version.
 
+### New in Build 46
+
+- **The Dart,** a small, acrobatic air racer in the saves folder (`saves/Dart.json`). It is a twin-engine, forward-swept-wing jet shaped after the Su-47, about 16 m long and 13 m across and about 7.8 t: under a third of the F-35's length and a fortieth of its weight. Cobalt-titanium alloy, a g-proof seat, made only from existing part types, with no engine changes.
+  - **Top speed:** 1,000 m/s in level flight 12 s after lighting the afterburner at 300 m/s, at about 1,330 m above sea level (map height 432, about 290 m over the ground), and it tops out at about 1,048 m/s there. Higher up, at about 2,660 m above sea level, where the air is thinner, it reaches about 1,130 m/s.
+  - **Slow flight:** it held level at 102 m/s for 30 s in the test, at about 3° angle of attack and a quarter throttle.
+  - **Air brake** (B, D-pad down or Q, held): the throttle drops to idle and the afterburner goes out. Four brake panels on servos, set round the centre of mass, open, and the flaperons, canards and fins split in opposing pairs so the drag doesn't pitch, roll or yaw the jet. The panels open less the faster you go (their drag grows with v²), so from 500 m/s it pulls 10 to 20 g instead of tearing itself up; below about 170 m/s reverse thrust adds the rest. 498 to 100 m/s took 3.7 s, peaking at 21.5 g, with nothing broken.
+  - **Thrust vectoring and two engines:** both nozzles swivel in pitch and yaw, and the engines' throttles split for yaw. In normal mode the vectoring helps the control surfaces and the jet flies where the nose points. In the turn test it held about 42 to 46°/s at 110 to 150 m/s (11 to 17 g), and rolled at about 185 to 190°/s.
+  - **Decoupled mode** (L3 or V): the nose points on its own while the jet keeps sliding along its path. Swing it round to aim at the next ring, then switch back and the path follows. In the test at about 147 m/s the nose pitched 166° at up to 183°/s while the path turned 31°, and yawed 142° at about 150°/s while the path turned 6°.
+  - **Hyper mode** (LB or H, or full throttle with full afterburner) raises the limits to 17 g and 200°/s when slow.
+  - **The flight controller is built in the game** from the existing PID, logic and sensor blocks (speed, height, pitch, roll and yaw and their rates), so you can open it in Build mode and tune it. Stability is relaxed: the centre of lift sits about 0.1 m ahead of the centre of mass, and the controller holds it steady.
+  - **Controller:** RT throttle, LT afterburner (with RT all the way in), left stick pitch and roll, D-pad left and right yaw, B / D-pad down air brake, L3 decoupled, LB hyper, RB reverse on the ground, D-pad up gear. Keyboard: W/S pitch, A/D roll, Z/X yaw, K full throttle, M cruise, Shift afterburner, Q air brake, V decoupled, H hyper, N reverse, G gear.
+- `tools/make_racer.py` writes the Dart (`python3 tools/make_racer.py /tmp/racer.json`, then copy it to `saves/Dart.json`; it also writes `racer.json.names.json`, the part list the test reads, which shouldn't go in `saves/`), `tools/racer_test.gd` flies it (takeoff, top speed, slow flight, the brake, turns, rates, decoupled flight and the game's five air races with an autopilot), and `tools/speed_check.gd` checks the engine at 1,000 m/s.
+
+#### Tested in Godot
+
+**At 1,000 m/s** (about 4.2 m per physics step at 240 steps a second): lift and drag stay steady, the ground squares are built well ahead of the jet, render quality keeps up, and a 20° dive into the ground at 1,000 m/s hits it instead of going through. No engine changes were needed.
+
+**The five air races** (the game's own races, rings and rivals), flown by the test autopilot from the runway through every ring. The runs in the table lost no parts:
+
+| Race | Dart | Rivals | Place |
+|---|---|---|---|
+| Rookie | 132.4 s | 204.5 to 229.0 s | 1st |
+| Islands | 95.4 s | 152.5 to 169.5 s | 1st |
+| Circuit | 251.4 s (249.4 and 248.7 s in earlier runs) | 307.8 to 340.9 s | 1st |
+| Demon | 167.6 s | 172.2 to 189.2 s | 1st |
+| Gauntlet | 252.6 s | 227.8 to 250.4 s | 4th |
+
+The gauntlet is lost in the mountain turns and the last ring, where the autopilot flies a wider, slower line than the rivals' spline; a human who cuts the corners should do better. In one circuit run the autopilot pulled up into a wizard tower (they move each game) and broke up; the other three circuit runs won. Rings don't take the towers into account.
+
+The races start every build with its back end down the runway, so a jet whose nose is its +Z (the Dart, the F-35, the J-27) starts facing backwards off the near end of the runway, and to one side of the centreline. The Dart's turning circle on the ground is wider than the 30 m mountain runways. The test turns the jet round onto the centreline before the start, the way a fixed spawn would; the spawn itself is unchanged for now.
+
 ### New in Build 45
 
 - **A much bigger world to fly in.** The invisible wall used to sit about 29 x 50 km round the lake. It now stands 128 x 128 km, about ten times the area, with real terrain all the way out: the Mission Mountains, the Swan Range, the Flathead Valley up past Kalispell and Whitefish, and the hills west towards Hot Springs.
