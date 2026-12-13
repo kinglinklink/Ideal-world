@@ -716,6 +716,32 @@ The blue **To runway** button beside Spawn (or **Take the build to a runway** in
 - **Controls** (controller): **RT** gas, **LT** brake (hold it at a stop to back up, up to about 32 km/h), **RB** parking brake (it locks the rear wheels: pull it with some lock to kick the tail out, then steer into the slide and feed in gas), **left stick** steer. Keyboard: **W** gas, **S** brake and reverse, **A**/**D** steer, **Shift** parking brake. The HUD shows km/h, **R** when backing up and **PARKING BRAKE**.
 - **In the tests:** 0 to 100 km/h in 3.3 s, 0 to 200 in 7.3 s, 315 km/h flat out, 260 km/h to a stop in about 250 m, lane changes at 150 km/h without a slide, and the whole bridge road from the pad to the lake loop.
 
+## The Viper Interceptor
+
+`saves/Viper Interceptor.json` is the Dodge Viper modded for a fight, made by `tools/make_viper_interceptor.py` on top of `tools/make_viper.py`, so it drives exactly like the Viper. Its stripes are gunmetal.
+
+- **Guns:** two hit-scan machine guns hidden in the front bumper, either side of the grille. They fire where you aim (the crosshair), within 15° of straight ahead, 20 rounds a second each.
+- **Pop-up missiles:** a pod under the hood whose lid is a piece of the hood, sitting flush with it. Armed, a piston lifts it 0.3 m in about half a second and two missiles look out over the nose; disarmed, it sinks back flush. Each missile has a seeker (air targets first, then the ground target sites, within 25° and 3 km), a contact and proximity fuse, a 12 m warhead and a rocket. With nothing to lock on, its flat back holds it up in a long straight shot (565 m in the test). A fresh one is made 5 s after each goes.
+- **Also:** a targeting seeker on the dash that shows its lock on the screen, and flare dispensers beside the exhausts.
+- **Controls** (on top of the Viper's): **X** (Square), the left mouse button or **F** for the guns; **LB** (L1) or **G** to arm or disarm the pod; **B** (Circle) or **R** for a missile (pod up); **A** (Cross) or **Y** for flares. The HUD shows MISSILES ARMED, MSL (missiles ready), LOCK, MISSILE AWAY and FLARES.
+
+## The Heavy Tank
+
+`saves/Heavy Tank.json` is a main battle tank about the size of an M1: 7.9 m long, 3.8 m wide over the skirts, 62 t. It is made by `tools/make_tank.py` and tested by `tools/armed_test.gd` (with the Interceptor).
+
+- **Armour:** cobalt-titanium plate, the game's strongest material, so it shrugs off knocks that would wreck a car. The plate is light, so the weight is steel ballast low in the hull and on the turret floor.
+- **Running gear:** there is no track part, so seven steel road wheels a side, each on its own motor and coil spring, do the tracks' work. It steers by running the two sides at different speeds and turns on the spot. A gyro holds it straight with the stick centred. Top speed is 65 km/h, and it backs up at about 35 km/h.
+- **Turret and gun:** the turret turns all the way round on a motor in its ring, and the gun lifts from −3° to +15° on a servo. Both follow where you aim: the seat's new Aim outputs give the way to the middle of the screen (or the mouse cursor), and the turret comes round to it at up to 54°/s. With the hull turning under it, the turret holds its aim to within about 5°.
+- **Main gun:** a large cannon 6.5 m long with a 0.1 m bore and explosive shells: 5 MJ at the muzzle and an 8 m blast where a shell lands, one shot every 3.25 s. One shell took a car 60 m away apart in the test, and the tank rocks back as it fires.
+- **Also:** a machine gun beside the main gun, and one on a pintle in front of the hatch that fires where you aim. Four anti-tank missiles sit in a box on the turret's left; they seek ground targets, or with no lock fly straight out (1.5 km in the test), and each tube makes a fresh one in 8 s. Smoke (flare) launchers sit on the turret's back corners.
+- **Controls:** **left stick** (W A S D) drives; aim with the right stick or the mouse; **RT** or the left mouse button fires the main gun (one shot a press); **LT** or the right mouse button fires the machine guns; **RB** or **R** fires a missile; **LB** or **Y** fires smoke. The HUD shows GUN READY, RELOADING with the seconds left, RANGE to what you aim at, MSL, LOCK, MISSILE AWAY and SMOKE.
+
+New for both:
+- A seat has **Aim** outputs (degrees right, degrees up, distance).
+- A large cannon can fire **explosive shells**, and has Ready and Reload left outputs.
+- Rounds, shells and blasts now hurt **other builds** too: fleet vehicles, and the real cars in the traffic.
+- With a controller connected and the mouse left alone, guns and Aim aim through the middle of the screen, and the crosshair cursor sits there.
+
 ## Highway traffic cars
 
 The cars on the highways near you are real machines, built of the game's parts like anything you build, so they drive, handle and crash the same way your own cars do. Five kinds, each in one of nine colours: a hatchback, a sedan, an SUV, a pickup and a box truck (the lorry).
@@ -835,6 +861,8 @@ One grid cell is a 0.25 meter cube. Sizes and positions are stored as whole mult
 | `scripts/traffic.gd` | Cars on the town roads, cars and lorries in the highway lanes (real near you, stand-ins further off; their turns), and planes between the airports |
 | `scripts/traffic_cars.gd`, `traffic_driver.gd` | The highway cars' builds and stand-in meshes; the driver of a real one |
 | `tools/make_traffic.py`, `traffic/` | Writes the five highway car builds |
+| `tools/make_viper_interceptor.py`, `tools/make_tank.py` | Write the Viper Interceptor and the Heavy Tank |
+| `tools/armed_test.gd` | Headless test of both: `tank_pad`, `tank_drive`, `tank_turret`, `tank_fire`, `viper_weapons` |
 | `tools/traffic_test.gd` | Headless test of the real highway cars: `models`, `near`, `uturn`, `crash` |
 | `scripts/races.gd` | Air, car and boat races, rivals, cargo runs and the people who offer them |
 | `scripts/ghosts.gd` | Recording your best run and racing it as a ghost |

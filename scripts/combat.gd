@@ -11,6 +11,11 @@ extends Node3D
 ##                   A hit does 1 HP per kJ the shell still carries, and the
 ##                   shell goes through any part it destroys, slowed by the
 ##                   energy that took. One shot per 0.5 s per metre of barrel.
+##                   With "Explosive shells" set, a shell stops at the first
+##                   thing it hits and goes off there with that blast radius.
+##   other builds    rounds, shells and blasts hurt other builds' parts too
+##                   (a fleet vehicle, a car in the traffic), not only this
+##                   build's and the buildings.
 ##   ammo generator  makes its rate per second, up to its storage, and weighs
 ##                   more as it fills. A gun linked to one spends from it.
 ##   hit-scan gun    the machine gun aimed by the mouse: where the cursor
@@ -28,6 +33,7 @@ const MaterialLibrary = preload("res://scripts/material_library.gd")
 const Sound = preload("res://scripts/sound.gd")
 const Birds = preload("res://scripts/birds.gd")
 const Wanted = preload("res://scripts/wanted.gd")
+const Gamepad = preload("res://scripts/gamepad.gd")
 
 const BULLET_DAMAGE := 4.0          # HP per machine gun round
 const BULLET_MASS := 0.01           # kg, the bullet itself
@@ -44,6 +50,13 @@ const FLASH_LIFE := 0.35            # s
 const MAX_TRACERS := 96
 const RAY_MASK := Units.LAYER_WORLD | Units.LAYER_BODIES
 const AIM_REACH := 10000.0          # m the aiming ray from the camera looks
+
+## Tests: aim through the middle of the screen whatever the mouse does (a
+## headless run can't capture it).
+static var aim_at_middle := false
+## When the mouse last moved (ms): with a controller connected and the
+## mouse left alone, you aim through the middle of the screen.
+static var _mouse_moved_at := -100000
 
 ## The mouse cursor becomes a crosshair while any hit-scan gun can be aimed.
 static var _crosshair_frame := -100
@@ -64,6 +77,8 @@ var _shells: Array = []            # {"node", "at", "speed", "mass", "life", "sk
 var _pending_blasts: Array = []    # [where, radius] to set off next tick
 var _tracers: Array = []           # [node, time left]
 var _flashes: Array = []           # [node, time left, full size]
+var _aim_wanted := false           # something reads a seat's Aim outputs
+var _aim_seat := 0                 # the seat whose Aim outputs were last set
 
 var _tracer_mesh: Mesh = null
 var _shell_mesh: Mesh = null
@@ -120,6 +135,8 @@ func _physics_process(delta: float) -> void:
 		_clear()
 		_start()
 	_set_off_blasts()
+	if _aim_wanted:
+		_report_aim()
 	_run_generators(delta)
 	_run_explosives()
 	_run_guns(delta)
@@ -147,6 +164,11 @@ func _start() -> void:
 	if not spawner.parts_added.is_connected(_on_parts_added):
 		spawner.parts_added.connect(_on_parts_added)
 	var records: Dictionary = spawner.all_records()
+	_aim_wanted = false
+	for key in records:
+		for port in (records[key] as Dictionary).get("links", {}).values():
+			if str((port as Dictionary).get("output", "")).begins_with("aim_"):
+				_aim_wanted = true
 	var cannon_shell_mass: Dictionary = {}   # generator uid -> heaviest shell a linked cannon fires
 	for key in records:
 		var uid: int = key
@@ -270,6 +292,9 @@ func _run_guns(delta: float) -> void:
 				aim = _aim_point()
 			firing = _hitscan_wants(uid, record, aim, firing)
 			gun["aim"] = aim.get("point", Vector3.ZERO)
+		if record["type"] == "large_cannon":
+			# Ready (loaded) and how long until it is, for a build's screen.
+			spawner.set_outputs(uid, {"ready": 1.0 if cooldown <= 0.0 else 0.0, "reload_left": maxf(cooldown, 0.0)})
 		if not firing:
 			gun["cooldown"] = maxf(cooldown, 0.0)
 			continue
@@ -296,6 +321,30 @@ func _run_guns(delta: float) -> void:
 			cooldown += interval
 			shots += 1
 		gun["cooldown"] = cooldown
+		if record["type"] == "large_cannon" and shots > 0:
+			spawner.set_outputs(uid, {"ready": 0.0, "reload_left": maxf(cooldown, 0.0)})
+
+
+## A seat's Aim outputs, while you sit in it: the way from the seat to the
+## point in the middle of the screen (or under the cursor), in degrees right
+## of and up from the seat's front, and how far it is. Off the seat, 0. A
+## tank's turret and gun follow these.
+func _report_aim() -> void:
+	var seat := int(spawner.occupied_seat)
+	if seat != _aim_seat and _aim_seat != 0:
+		spawner.set_outputs(_aim_seat, {})
+	_aim_seat = seat
+	if seat == 0:
+		return
+	var frame: Array = spawner.seat_frame(seat)
+	var aim := _aim_point()
+	if frame.is_empty() or aim.is_empty():
+		return
+	var place: Transform3D = frame[0]
+	var local: Vector3 = place.basis.orthonormalized().inverse() * ((aim["point"] as Vector3) - place.origin)
+	var flat := Vector2(local.x, local.z).length()
+	spawner.set_outputs(seat, {"aim_right": rad_to_deg(atan2(local.x, -local.z)),
+			"aim_up": rad_to_deg(atan2(local.y, flat)), "aim_distance": local.length()})
 
 
 ## Where the mouse points: the camera's ray through the cursor (the middle
@@ -307,8 +356,14 @@ func _aim_point() -> Dictionary:
 		return {}
 	var screen := get_viewport().get_visible_rect().size
 	var cursor := get_viewport().get_mouse_position()
-	if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+	if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED or aim_at_middle:
 		cursor = screen * 0.5
+	elif Gamepad.connected() and Time.get_ticks_msec() - _mouse_moved_at > 2000:
+		# Playing with a controller: aim through the middle of the screen,
+		# and put the (crosshair) cursor there to show it.
+		cursor = screen * 0.5
+		if get_viewport().get_mouse_position().distance_to(cursor) > 1.0:
+			Input.warp_mouse(cursor)
 	var from := camera.project_ray_origin(cursor)
 	var direction := camera.project_ray_normal(cursor)
 	var query := PhysicsRayQueryParameters3D.create(from, from + direction * AIM_REACH, RAY_MASK)
@@ -413,8 +468,21 @@ func add_blast(world: Vector3, radius: float) -> void:
 
 
 ## Damage to something that is not a part of this build: another build's
-## part (a fleet vehicle), or a building or tower block.
-func _hit_other(collider: Object, shape: int, amount: float) -> void:
+## part (a fleet vehicle, a car in the traffic), or a building or tower block.
+func _hit_other(collider: Object, shape: int, amount: float, at := Vector3.INF) -> void:
+	var other := _other_part(collider, shape)
+	if not other.is_empty():
+		if at != Vector3.INF:
+			_spark(at, (other[0] as Node).record_of(int(other[1])))
+		(other[0] as Node).damage_part(int(other[1]), amount)
+		return
+	_damage_structure(collider, shape, amount)
+
+
+## Another build's part a collider's shape is: [its spawner, uid], or [].
+func _other_part(collider: Object, shape: int) -> Array:
+	if collider == null or not is_instance_valid(collider) or not (collider is RigidBody3D):
+		return []
 	for node in get_tree().get_nodes_in_group("combat"):
 		if node == self:
 			continue
@@ -423,9 +491,15 @@ func _hit_other(collider: Object, shape: int, amount: float) -> void:
 			continue
 		var part: int = other.part_of_shape(collider, shape)
 		if part != 0:
-			other.damage_part(part, amount)
-			return
-	_damage_structure(collider, shape, amount)
+			return [other, part]
+	return []
+
+
+func _input(event: InputEvent) -> void:
+	# The mouse moved (not just put in the middle of the screen, above).
+	var motion := event as InputEventMouseMotion
+	if motion != null and motion.position.distance_to(get_viewport().get_visible_rect().size * 0.5) > 1.0:
+		_mouse_moved_at = Time.get_ticks_msec()
 
 
 func _process(_delta: float) -> void:
@@ -497,7 +571,7 @@ func _fire_bullet(uid: int, record: Dictionary) -> void:
 			_spark(to, spawner.record_of(part))
 			spawner.damage_part(part, BULLET_DAMAGE)
 		else:
-			_damage_structure(hit["collider"], int(hit["shape"]), BULLET_DAMAGE)
+			_hit_other(hit["collider"], int(hit["shape"]), BULLET_DAMAGE, to)
 	if body != null and not body.freeze:
 		body.apply_impulse(-direction * BULLET_MASS * BULLET_SPEED, from - body.global_position)
 	_add_tracer(from, to)
@@ -530,8 +604,9 @@ func _fire_shell(uid: int, record: Dictionary) -> void:
 	node.scale = Vector3.ONE * maxf(bore, 0.02)
 	add_child(node)
 	node.global_position = from
+	var props: Dictionary = record.get("props", {})
 	_shells.append({"node": node, "at": from, "speed": carried + direction * speed,
-			"mass": mass, "life": SHELL_LIFE, "skip": []})
+			"mass": mass, "life": SHELL_LIFE, "skip": [], "blast": maxf(float(props.get("shell_blast", 0.0)), 0.0)})
 	_add_flash(from, maxf(bore * 6.0, 0.3))
 	# Bigger guns are louder and carry further.
 	Sound.gun("cannon", from, clampf(linear_to_db(maxf(bore / 0.05, 0.2)), -12.0, 8.0), clampf(bore * 800.0, 30.0, 250.0))
@@ -575,9 +650,15 @@ func _shell_travels(shell: Dictionary, from: Vector3, to: Vector3) -> bool:
 		var at: Vector3 = hit["position"]
 		var speed: Vector3 = shell["speed"]
 		var direction: Vector3 = speed.normalized()
+		var owner: Node = spawner   # the build the part hit is in: this one, or another
 		var part: int = spawner.part_of_shape(hit["collider"], int(hit["shape"]))
-		var structure: Node = _structure_of(hit["collider"])
-		var piece: Variant = part
+		if part == 0:
+			var other := _other_part(hit["collider"], int(hit["shape"]))
+			if not other.is_empty():
+				owner = other[0]
+				part = other[1]
+		var structure: Node = _structure_of(hit["collider"]) if part == 0 else null
+		var piece: Variant = part if owner == spawner else "%d:%d" % [owner.get_instance_id(), part]
 		if part == 0 and structure != null:
 			# Towns and towers number their pieces; ground vehicles, jets, boats
 			# and the base's buildings are one piece each.
@@ -592,12 +673,18 @@ func _shell_travels(shell: Dictionary, from: Vector3, to: Vector3) -> bool:
 		var health: float = 0.0
 		var breakable := part != 0
 		if part != 0:
-			health = spawner.health_of(part)
+			health = owner.health_of(part)
 		elif structure != null:
 			health = structure.piece_health(hit["collider"], int(hit["shape"])) if structure.has_method("piece_health") else INF
 			breakable = health >= 0.0
 		var spent: float = energy   # joules taken out of the shell here
 		var goes_on := false
+		var blast: float = shell.get("blast", 0.0)
+		if blast > 0.0:
+			# An explosive shell: it stops here and goes off, just short of
+			# what it hit, its strike landing too.
+			breakable = false
+			_pending_blasts.append([at - direction * 0.3, blast])
 		if breakable and health < INF and health * 1000.0 < energy:
 			spent = health * 1000.0
 			goes_on = true
@@ -610,8 +697,11 @@ func _shell_travels(shell: Dictionary, from: Vector3, to: Vector3) -> bool:
 			target.sleeping = false
 			target.apply_impulse((speed - new_speed) * mass, at - target.global_position)
 		if part != 0:
-			spawner.damage_part(part, spent * HP_PER_JOULE)
+			owner.damage_part(part, minf(spent, owner.health_of(part) * 1000.0 + 1.0) * HP_PER_JOULE if blast > 0.0 \
+					else spent * HP_PER_JOULE)
 		elif breakable:
+			_damage_structure(hit["collider"], int(hit["shape"]), spent * HP_PER_JOULE)
+		elif blast > 0.0 and structure != null:
 			_damage_structure(hit["collider"], int(hit["shape"]), spent * HP_PER_JOULE)
 		if not goes_on or new_speed == Vector3.ZERO:
 			return false
@@ -769,7 +859,20 @@ func _set_off_blasts() -> void:
 					wanted.report("destroy_building", "fell %s" % str((spot as Vector3).snapped(Vector3.ONE)), spot)
 		Wanted.by_player -= 1
 		_hurt_player(centre, radius)
+		_blast_others(centre, radius, peak)
 	spawner.damage_parts(damage)
+
+
+## A blast of this build's also damages and pushes the parts of the other
+## builds near it: fleet vehicles, cars in the traffic.
+func _blast_others(centre: Vector3, radius: float, peak: float) -> void:
+	for node in get_tree().get_nodes_in_group("combat"):
+		if node == self or node.spawner == null or not bool(node.spawner.spawned):
+			continue
+		for body in node.spawner.all_bodies():
+			if is_instance_valid(body) and (body as Node3D).global_position.distance_to(centre) < radius + 20.0:
+				node.damage_near(centre, radius, peak)
+				break
 
 
 ## A blast from outside the build (a lava bomb, a lightning strike): damages
