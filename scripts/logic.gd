@@ -64,6 +64,20 @@ var _graph_clock := 0.0
 var _graph_timer := 0.0
 var _graph_draw := 0.0
 
+## true: the gates run the old way (_run_gates_reference), for checking the
+## fast path against. Off in the game.
+static var reference_gates := false
+## true: every tick the gates run both ways from the same start and what each
+## way left (outputs and memory) is compared, then the fast way's is kept.
+## For tools/logic_match_test.gd; the totals below say how it went.
+static var cross_check := false
+static var cross_ticks := 0
+static var cross_differences := 0
+static var cross_first := ""
+var _program_mode := -1        # which path ran last tick: 0 reference, 1 fast
+var _program_dirty := true     # the fast path's program needs building again
+var _bindings: Array = []      # per entry in _compiled: what each input reads, fixed at sort time (see _bind)
+
 
 func setup(the_spawner: Node3D) -> void:
 	spawner = the_spawner
@@ -94,6 +108,30 @@ func _physics_tick(delta: float) -> void:
 		_run_seekers(delta)
 	if _order_dirty:
 		_sort_gates()
+	if reference_gates:
+		if _program_mode != 0:
+			_program_mode = 0
+		_run_gates_reference(delta)
+	elif cross_check:
+		_cross_check(delta)
+	else:
+		if _program_mode != 1:
+			_program_mode = 1
+			_program_dirty = true
+		_run_gates_fast(delta)
+	if defence != null and not defence.is_empty():
+		defence.run(delta)
+	_run_vanish()
+	_run_propellers()
+	_run_tanks()
+	_run_graphs(delta)
+
+
+## The gates the way they ran up to Build 58, one dictionary lookup at a
+## time: kept as the yardstick the fast path (_run_gates_fast) is checked
+## against (tools/logic_match_test.gd), and switched on with
+## Logic.reference_gates.
+func _run_gates_reference(delta: float) -> void:
 	# A gate that isn't in a loop is settled the first time it runs (see
 	# _sort_gates), so it runs once, as the last pass; gates in loops, and
 	# those they feed, run every pass so their signals can go round.
@@ -136,12 +174,54 @@ func _physics_tick(delta: float) -> void:
 					else:
 						_run_compiled(entry, delta, true)
 				break
-	if defence != null and not defence.is_empty():
-		defence.run(delta)
-	_run_vanish()
-	_run_propellers()
-	_run_tanks()
-	_run_graphs(delta)
+
+
+## Runs the gates the old way, notes what that left, puts everything back
+## as it was, runs them the fast way and compares (see cross_check).
+func _cross_check(delta: float) -> void:
+	if _program_mode != 1:
+		_program_mode = 1
+		_program_dirty = true
+	var saved_out := {}
+	var saved_state := {}
+	for uid in _gates:
+		saved_out[uid] = (_owned.get(uid, {}) as Dictionary).duplicate()
+		saved_state[uid] = (_state.get(uid, {}) as Dictionary).duplicate()
+	_run_gates_reference(delta)
+	var reference_out := {}
+	var reference_state := {}
+	for uid in _gates:
+		reference_out[uid] = (_owned.get(uid, {}) as Dictionary).duplicate()
+		reference_state[uid] = (_state.get(uid, {}) as Dictionary).duplicate()
+		var out: Dictionary = _owned.get(uid, {})
+		var before: Dictionary = saved_out[uid]
+		for key in before:
+			out[key] = before[key]
+		var state: Dictionary = _state.get(uid, {})
+		var state_before: Dictionary = saved_state[uid]
+		for key in state_before:
+			state[key] = state_before[key]
+	_run_gates_fast(delta)
+	cross_ticks += 1
+	for uid in _gates:
+		var fast_out: Dictionary = _owned.get(uid, {})
+		var fast_state: Dictionary = _state.get(uid, {})
+		var want_out: Dictionary = reference_out[uid]
+		var want_state: Dictionary = reference_state[uid]
+		var same := fast_out.size() == want_out.size() and fast_state.size() == want_state.size()
+		if same:
+			for key in want_out:
+				if not fast_out.has(key) or typeof(fast_out[key]) != typeof(want_out[key]) or fast_out[key] != want_out[key]:
+					same = false
+			for key in want_state:
+				if not fast_state.has(key) or fast_state[key] != want_state[key]:
+					same = false
+		if not same:
+			cross_differences += 1
+			if cross_first == "":
+				cross_first = "tick %d, gate %d (%s): old way %s %s, fast way %s %s" % [cross_ticks, int(uid),
+						str(spawner.record_of(int(uid)).get("type", "?")), str(want_out), str(want_state), str(fast_out),
+						str(fast_state)]
 
 
 ## Light panels and instruments only change what is drawn, so they follow
@@ -186,6 +266,8 @@ func _on_part_destroyed(uid: int, _type: String, _at: Vector3, _props: Dictionar
 	var entry: Variant = _entry_of.get(uid)
 	if entry != null and int(entry[1]) != KIND_OTHER:
 		entry[1] = KIND_DEAD
+	if entry != null:
+		_program_dirty = true
 	var out: Variant = _owned.get(uid)
 	if out != null:
 		for key in out:
@@ -287,6 +369,9 @@ func _clear() -> void:
 	_owned.clear()
 	_entry_of.clear()
 	_looping = false
+	_bindings.clear()
+	_program_dirty = true
+	_vm_clear()
 	_graphs.clear()
 	for item in _instruments:
 		var dial: Node = (item as Dictionary)["viewport"]
@@ -432,6 +517,8 @@ func _sort_gates() -> void:
 				port_index += 1
 		result.append(entry)
 	_compiled = result
+	_bind_all()
+	_program_dirty = true
 
 
 ## How a gate reads one input, worked out once: [] if it isn't linked;
@@ -1729,3 +1816,458 @@ func graphs_for_screen() -> Array:
 		if bool(graph["on_screen"]) and not spawner.record_of(int(graph["uid"])).is_empty():
 			shown.append(graph)
 	return shown
+
+
+# --- Gates, fast path -----------------------------------------------------------
+# The same gates, worked out the same way and in the same order as
+# _run_gates_reference, but with every signal in one flat list of numbers
+# (registers) instead of a dictionary per gate. Each gate's inputs and
+# outputs are register numbers, fixed when the program is built, so a gate
+# is a few array reads, its sum and one or two writes. What is read from
+# outside the gates (sensors, seekers, keys, seats, other parts) does not
+# change while the gates run, so it is copied into its registers once at the
+# start of a tick; at the end, each gate's outputs go back into its outputs
+# dictionary, where motors, thrusters, guns and the screens read them.
+# A gate fed only by constants (unlinked inputs, Constant gates, other such
+# gates) always works out the same, so it is worked out once, when the
+# program is built, and not every tick.
+# The program is built again when the gates are sorted again (parts added)
+# or a gate is destroyed (so what read it reads zero from then on).
+
+const KIND_PID := 3
+const KIND_PWM := 4
+
+var _reg := PackedFloat64Array()     # every signal the gates read or put out
+var _reg_last := PackedFloat64Array() # what each output register held when last put in its dictionary
+var _reg_const := PackedByteArray()   # 1: the register never changes
+var _const_slots: Dictionary = {}     # constant value -> its register
+var _vk := PackedInt32Array()   # per entry: kind (KIND_BOOL, KIND_NUMBER, KIND_PID, KIND_PWM, KIND_DEAD)
+var _vo := PackedInt32Array()   # operation
+var _va := PackedInt32Array()   # input registers (PID: setpoint, measurement; PWM: enable, frequency, duty)
+var _vb := PackedInt32Array()
+var _vc := PackedInt32Array()
+var _vr := PackedInt32Array()   # result register (PID, PWM: output)
+var _vt := PackedInt32Array()   # is_true register (PWM: phase; -1 if none)
+var _vv := PackedFloat64Array() # number gate value, timer seconds
+var _vloop := PackedByteArray() # 1: in a loop or fed by one (runs every pass)
+var _vstate: Array = []         # the gate's _state dictionary (latch, timer, PID, PWM)
+var _vextra: Array = []         # PID: [low, high, kp, ki, kd]
+var _vout: Array = []           # the gate's outputs dictionary
+var _run_all := PackedInt32Array()   # entries run on the first pass, in order (folded and dead ones left out)
+var _run_loop := PackedInt32Array()  # entries run on the later passes
+var _write_back := PackedInt32Array() # live entries whose outputs go back to their dictionaries
+var _snap_slot := PackedInt32Array()  # registers copied from a sensor's, seeker's or radar's outputs each tick
+var _snap_dict: Array = []
+var _snap_key: Array = []
+var _ext_slot := PackedInt32Array()   # registers read through spawner.read_output each tick
+var _ext_uid := PackedInt32Array()
+var _ext_key: Array = []
+var _ext_unlinked := PackedFloat64Array()
+var _gate_slots: Dictionary = {}      # gate uid -> {output id -> register}
+
+
+func _vm_clear() -> void:
+	_reg = PackedFloat64Array()
+	_reg_last = PackedFloat64Array()
+	_reg_const = PackedByteArray()
+	_const_slots = {}
+	_vk = PackedInt32Array()
+	_run_all = PackedInt32Array()
+	_run_loop = PackedInt32Array()
+	_write_back = PackedInt32Array()
+	_snap_slot = PackedInt32Array()
+	_snap_dict = []
+	_snap_key = []
+	_ext_slot = PackedInt32Array()
+	_ext_uid = PackedInt32Array()
+	_ext_key = []
+	_ext_unlinked = PackedFloat64Array()
+	_gate_slots = {}
+
+
+## What each input of each gate reads, decided when the gates are sorted,
+## the way _reader decides it: [port, source uid, output id, unlinked value,
+## mode], mode 0 unlinked, 1 a gate's outputs, 2 another part's outputs
+## dictionary that logic fills (sensors, detectors, seekers, radars),
+## 3 through spawner.read_output.
+func _bind_all() -> void:
+	_bindings.clear()
+	for entry in _compiled:
+		var uid: int = entry[0]
+		var record: Dictionary = spawner.record_of(uid)
+		var links: Dictionary = record.get("links", {})
+		var props: Dictionary = record.get("props", {})
+		var type := str(record.get("type", ""))
+		var ports: Array = []
+		if type == "pid_controller":
+			ports = [["setpoint", 0.0], ["measurement", 0.0]]
+		elif type == "pwm_generator":
+			ports = [["enable", 1.0], ["frequency", float(props.get("frequency", 2.0))],
+					["duty", float(props.get("duty", 50.0)) / 100.0]]
+		elif type == "number_gate":
+			ports = [["a", 0.0], ["b", float(props.get("value", 0.0))], ["c", 0.0]]
+		else:
+			ports = [["a", 0.0], ["b", 0.0], ["c", 0.0]]
+		var through_spawner := type == "pid_controller" or type == "pwm_generator"
+		var bound: Array = []
+		for port in ports:
+			var unlinked: float = port[1]
+			if not links.has(port[0]):
+				bound.append([0, 0, "", unlinked])
+				continue
+			var link: Dictionary = links[port[0]]
+			var source := int(link.get("uid", 0))
+			var output := str(link.get("output", ""))
+			var mode := 3
+			if _owned.has(source) and not _dead_table.has(source):
+				if _entry_of.has(source):
+					mode = 1
+				elif not through_spawner:
+					mode = 2
+			bound.append([mode, source, output, unlinked])
+		_bindings.append(bound)
+
+
+func _const_slot(value: float) -> int:
+	if _const_slots.has(value):
+		return _const_slots[value]
+	var slot := _new_slot(value)
+	_reg_const[slot] = 1
+	_const_slots[value] = slot
+	return slot
+
+
+func _new_slot(value: float) -> int:
+	_reg.append(value)
+	_reg_last.append(value)
+	_reg_const.append(0)
+	return _reg.size() - 1
+
+
+## Builds the registers and the program from _compiled and _bindings.
+func _build_program() -> void:
+	_program_dirty = false
+	_vm_clear()
+	var count := _compiled.size()
+	_vk.resize(count)
+	_vo.resize(count)
+	_va.resize(count)
+	_vb.resize(count)
+	_vc.resize(count)
+	_vr.resize(count)
+	_vt.resize(count)
+	_vv.resize(count)
+	_vloop.resize(count)
+	_vstate = []
+	_vextra = []
+	_vout = []
+	_vstate.resize(count)
+	_vextra.resize(count)
+	_vout.resize(count)
+	_const_slot(0.0)
+	# Every gate's outputs get registers first, holding what they hold now.
+	for i in count:
+		var entry: Array = _compiled[i]
+		var uid: int = entry[0]
+		var record: Dictionary = spawner.record_of(uid)
+		var type := str(record.get("type", ""))
+		var dead := record.is_empty() or int(entry[1]) == KIND_DEAD
+		var out: Dictionary = _owned.get(uid, {})
+		_vout[i] = out
+		_vstate[i] = _state.get(uid, {})
+		_vloop[i] = 1 if bool(entry[entry.size() - 1]) else 0
+		var slots := {}
+		var names: Array = []
+		if type == "boolean_gate":
+			_vk[i] = KIND_BOOL
+			names = ["result"]
+		elif type == "number_gate":
+			_vk[i] = KIND_NUMBER
+			names = ["result", "is_true"]
+		elif type == "pid_controller":
+			_vk[i] = KIND_PID
+			names = ["output"]
+		elif type == "pwm_generator":
+			_vk[i] = KIND_PWM
+			names = ["output", "phase"]
+		else:
+			dead = true
+		if dead:
+			_vk[i] = KIND_DEAD
+		for name in names:
+			var slot := _new_slot(float(out.get(name, 0.0)))
+			if dead:
+				_reg_const[slot] = 1
+			slots[name] = slot
+		_gate_slots[uid] = slots
+		_vr[i] = slots.get(names[0], 0) if not names.is_empty() else 0
+		_vt[i] = slots.get(names[1], -1) if names.size() > 1 else -1
+		_vo[i] = int(entry[2]) if _vk[i] == KIND_BOOL or _vk[i] == KIND_NUMBER else 0
+		_vv[i] = float(entry[6]) if _vk[i] == KIND_BOOL or _vk[i] == KIND_NUMBER else 0.0
+		if _vk[i] == KIND_PID:
+			var props: Dictionary = record.get("props", {})
+			var low := float(props.get("output_min", -1.0))
+			var high := float(props.get("output_max", 1.0))
+			if high < low:
+				var swap := low
+				low = high
+				high = swap
+			_vextra[i] = [low, high, float(props.get("kp", 1.0)), float(props.get("ki", 0.0)), float(props.get("kd", 0.0))]
+	# Then the inputs, one register per thing read.
+	var snap_of := {}
+	var ext_of := {}
+	for i in count:
+		var bound: Array = _bindings[i] if i < _bindings.size() else []
+		var slots: Array = [0, 0, 0]
+		for p in bound.size():
+			var item: Array = bound[p]
+			var mode: int = item[0]
+			var slot := 0
+			if mode == 0:
+				slot = _const_slot(item[3])
+			elif mode == 1:
+				var outs: Dictionary = _gate_slots.get(int(item[1]), {})
+				# A gate output that doesn't exist reads zero, as dict.get(id, 0.0) did.
+				slot = outs[item[2]] if outs.has(item[2]) else _const_slot(0.0)
+			elif mode == 2:
+				var key := "%d/%s" % [int(item[1]), str(item[2])]
+				if not snap_of.has(key):
+					var dict: Dictionary = _owned.get(int(item[1]), {})
+					var new_slot := _new_slot(float(dict.get(item[2], 0.0)))
+					_snap_slot.append(new_slot)
+					_snap_dict.append(dict)
+					_snap_key.append(item[2])
+					snap_of[key] = new_slot
+				slot = snap_of[key]
+			else:
+				var key := "%d/%s/%s" % [int(item[1]), str(item[2]), var_to_str(float(item[3]))]
+				if not ext_of.has(key):
+					var new_slot := _new_slot(0.0)
+					_ext_slot.append(new_slot)
+					_ext_uid.append(int(item[1]))
+					_ext_key.append(item[2])
+					_ext_unlinked.append(float(item[3]))
+					ext_of[key] = new_slot
+				slot = ext_of[key]
+			slots[p] = slot
+		_va[i] = slots[0]
+		_vb[i] = slots[1]
+		_vc[i] = slots[2]
+	# Fold the gates fed only by constants, in order, so a chain of them folds.
+	for i in count:
+		var kind := _vk[i]
+		if kind == KIND_DEAD:
+			continue
+		_write_back.append(i)
+		if _vloop[i] == 1 or not _foldable(i):
+			_run_all.append(i)
+			if _vloop[i] == 1:
+				_run_loop.append(i)
+			continue
+		_vm_pass(PackedInt32Array([i]), 0, true, 0.0, false)
+		_reg_const[_vr[i]] = 1
+		if _vt[i] >= 0:
+			_reg_const[_vt[i]] = 1
+
+
+## A gate with no memory (not a latch, timer, PID or PWM) whose inputs never change.
+func _foldable(i: int) -> bool:
+	var kind := _vk[i]
+	var op := _vo[i]
+	if kind == KIND_BOOL:
+		if op == 6 or op == 7:
+			return false
+		return _reg_const[_va[i]] == 1 and (_reg_const[_vb[i]] == 1 or op == 2)
+	if kind == KIND_NUMBER:
+		if op == 0:
+			return true
+		if _reg_const[_va[i]] == 0:
+			return false
+		if op != 5 and _reg_const[_vb[i]] == 0:
+			return false
+		if (op == 8 or op == 10 or op == 11 or op == 13) and _reg_const[_vc[i]] == 0:
+			return false
+		return true
+	return false
+
+
+func _run_gates_fast(delta: float) -> void:
+	if _program_dirty:
+		_build_program()
+	# What the gates read from outside, as it stands this tick.
+	for n in _snap_slot.size():
+		_reg[_snap_slot[n]] = (_snap_dict[n] as Dictionary).get(_snap_key[n], 0.0)
+	for n in _ext_slot.size():
+		_reg[_ext_slot[n]] = spawner.read_output(_ext_uid[n], _ext_key[n], _ext_unlinked[n])
+	# The same passes as _run_gates_reference.
+	_vm_pass(_run_all, 0, false, delta, false)
+	if not _run_loop.is_empty():
+		for pass_index in range(1, GATE_PASSES):
+			var last_pass := pass_index == GATE_PASSES - 1
+			var changed := _vm_pass(_run_loop, pass_index, last_pass, delta, not last_pass)
+			if not last_pass and not changed:
+				_vm_pass(_run_loop, GATE_PASSES - 1, true, delta, false)
+				break
+	# Outputs back to their dictionaries, where they changed.
+	for n in _write_back.size():
+		var i := _write_back[n]
+		var r := _vr[i]
+		var t := _vt[i]
+		if _reg[r] != _reg_last[r] or (t >= 0 and _reg[t] != _reg_last[t]):
+			var out: Dictionary = _vout[i]
+			var kind := _vk[i]
+			if kind == KIND_BOOL or kind == KIND_NUMBER:
+				out["result"] = _reg[r]
+				if t >= 0:
+					out["is_true"] = _reg[t]
+			elif kind == KIND_PWM:
+				out["output"] = _reg[r]
+				out["phase"] = _reg[t]
+			else:
+				out["output"] = _reg[r]
+			_reg_last[r] = _reg[r]
+			if t >= 0:
+				_reg_last[t] = _reg[t]
+
+
+## One pass over `entries`. On the first pass (pass_index 0) a gate that
+## isn't in a loop runs as its last pass; on later passes `last_pass` says.
+## With `check`, returns whether any result changed.
+func _vm_pass(entries: PackedInt32Array, pass_index: int, last_pass: bool, delta: float, check: bool) -> bool:
+	# Taken out of the member while it is written, so the writes don't copy it.
+	var reg := _reg
+	_reg = PackedFloat64Array()
+	var changed := false
+	var first := pass_index == 0
+	for n in entries.size():
+		var i := entries[n]
+		var kind := _vk[i]
+		var r := _vr[i]
+		var before := reg[r]
+		var lp := last_pass
+		if first:
+			lp = _vloop[i] == 0
+		if kind == KIND_NUMBER:
+			var operation := _vo[i]
+			var a := reg[_va[i]]
+			var b := reg[_vb[i]]
+			var result := 0.0
+			var is_true := false
+			if operation == 3:
+				result = a * b
+			elif operation == 1:
+				result = a + b
+			elif operation == 2:
+				result = a - b
+			elif operation == 6:
+				result = minf(a, b)
+			elif operation == 7:
+				result = maxf(a, b)
+			elif operation == 9:
+				is_true = a > b
+				result = 1.0 if is_true else 0.0
+			elif operation == 0:
+				result = _vv[i]
+			elif operation == 4:
+				result = a / b if absf(b) > 1e-9 else 0.0
+			elif operation == 5:
+				result = absf(a)
+			elif operation == 10:
+				result = b if a != 0.0 else reg[_vc[i]]
+			elif operation == 8 or operation == 11 or operation == 13:
+				var c := reg[_vc[i]]
+				if operation == 8:
+					result = clampf(a, minf(b, c), maxf(b, c))
+				elif operation == 11:
+					result = (a - b) / (c - b) if absf(c - b) > 1e-9 else 0.0
+				else:
+					is_true = a >= minf(b, c) and a <= maxf(b, c)
+					result = 1.0 if is_true else 0.0
+			elif operation == 12:
+				result = fposmod(a, b) if absf(b) > 1e-9 else 0.0
+			if not is_finite(result):
+				result = 0.0
+			if operation != 9 and operation != 13:
+				is_true = result != 0.0
+			reg[r] = result
+			reg[_vt[i]] = 1.0 if is_true else 0.0
+		elif kind == KIND_BOOL:
+			var operation := _vo[i]
+			var on_a := reg[_va[i]] != 0.0
+			var on_b := reg[_vb[i]] != 0.0
+			var on := false
+			if operation == 0:
+				on = on_a and on_b
+			elif operation == 1:
+				on = on_a or on_b
+			elif operation == 2:
+				on = not on_a
+			elif operation == 3:
+				on = on_a != on_b
+			elif operation == 4:
+				on = not (on_a and on_b)
+			elif operation == 5:
+				on = not (on_a or on_b)
+			elif operation == 6:
+				# Latch: A switches it on, B switches it off.
+				var state: Dictionary = _vstate[i]
+				if lp:
+					if on_b:
+						state["latched"] = false
+					elif on_a:
+						state["latched"] = true
+				on = state["latched"]
+			elif operation == 7:
+				# Timer: when A switches on, the result stays on for the timer length.
+				var state: Dictionary = _vstate[i]
+				if lp:
+					if on_a and not state["was_on"]:
+						state["timer"] = _vv[i]
+					elif state["timer"] > 0.0:
+						state["timer"] = maxf(float(state["timer"]) - delta, 0.0)
+					state["was_on"] = on_a
+				on = float(state["timer"]) > 0.0 or (on_a and not state["was_on"])
+			reg[r] = 1.0 if on else 0.0
+		elif kind == KIND_PWM:
+			var state: Dictionary = _vstate[i]
+			var enabled := reg[_va[i]] != 0.0
+			var frequency := clampf(reg[_vb[i]], 0.0, 120.0)
+			var duty := clampf(reg[_vc[i]], 0.0, 1.0)
+			if not bool(state["primed"]):
+				state["primed"] = true
+				state["last"] = 0.0
+			if pass_index == 0:
+				state["last"] = fposmod(float(state["last"]) + frequency * delta, 1.0) if enabled else 0.0
+			var phase: float = state["last"]
+			var pwm_on := enabled and duty > 0.0 and (duty >= 1.0 or phase < duty)
+			reg[r] = 1.0 if pwm_on else 0.0
+			reg[_vt[i]] = phase
+		elif kind == KIND_PID:
+			if not lp:
+				continue   # it integrates over time, so it runs once a tick
+			var state: Dictionary = _vstate[i]
+			var extra: Array = _vextra[i]
+			var setpoint := reg[_va[i]]
+			var measured := reg[_vb[i]]
+			var low: float = extra[0]
+			var high: float = extra[1]
+			var kp: float = extra[2]
+			var ki: float = extra[3]
+			var kd: float = extra[4]
+			var error := setpoint - measured
+			var rate := 0.0
+			if state["primed"]:
+				rate = -(measured - float(state["last"])) / maxf(delta, 1e-6)
+			state["last"] = measured
+			state["primed"] = true
+			var integral := float(state["integral"]) + error * delta
+			var output := kp * error + ki * integral + kd * rate
+			if (output > high and error > 0.0) or (output < low and error < 0.0):
+				integral = float(state["integral"])
+				output = kp * error + ki * integral + kd * rate
+			state["integral"] = integral
+			reg[r] = clampf(output, low, high) if is_finite(output) else 0.0
+		if check and reg[r] != before:
+			changed = true
+	_reg = reg
+	return changed

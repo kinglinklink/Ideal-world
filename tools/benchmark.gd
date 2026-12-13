@@ -287,6 +287,10 @@ func _report() -> void:
 			"process_ms": snappedf(float(proc_usec) / 1000.0 / maxf(n, 1), 0.01),
 			"physics_ms": snappedf(float(phys_usec) / 1000.0 / maxf(n, 1), 0.01)}
 	print("BENCH: profiled ms per tick: ", ", ".join(lines))
+	var frame_lines: Array = []
+	for key in keys:
+		frame_lines.append("%s %.3f" % [key, float(totals[key]) / 1000.0 / maxf(n, 1)])
+	print("BENCH: profiled ms per frame (all): ", ", ".join(frame_lines))
 	print("BENCH: RESULT ", JSON.stringify(result))
 
 
