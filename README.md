@@ -230,25 +230,34 @@ Building, faster. Search parts, Undo / Redo, copy / cut / paste with links, G to
 
 ### New in Build 46
 
-- **The far land is filled in.** Build 45 brought the land out to the 128 km wall as bare height map. Now it has water, woods, towns, airports and a highway, all at their real places and heights:
-  - **Lakes:** Hungry Horse Reservoir (1,086 m), Whitefish Lake (914 m), Swan Lake (936 m), Tally Lake (1,023 m) and Ashley Lake (1,204 m), each a flat sheet at its real level with a lake bed shelving down to about 45 m deep, so nothing flickers at the shore.
-  - **Rivers:** the Flathead from Columbia Falls down to Flathead Lake, the Stillwater through Kalispell, and the Swan above and below Swan Lake. Each follows the lowest way down its valley in the elevation data and runs downhill all the way, in a channel cut into the ground.
-  - **Forest by elevation:** fields on the valley floors, forest up the slopes, thinning out at a tree line about 2,200 m with noise, and bare rock and scree above it, under the snow on the highest peaks. The trees out there are made as you get close, in the same species as round the lake.
-  - **Towns:** Kalispell, Whitefish and Columbia Falls in the existing town style, with a street grid, a downtown of 2 to 4 storey blocks, houses round it, and a few schools and churches. Bigfork and Lakeside were already there from real building outlines. From a distance each new town shows as a cheap block model, and its streets and buildings appear close in, as the old towns do.
-  - **Airports:** Glacier Park International (2,743 m paved runway on its real heading, apron, terminal, two hangars, edge lights at night), and three gravel mountain strips at Spotted Bear, Meadow Creek and Condon, each on the flattest line nearby with the ground levelled. They all show on the map's runway list.
-  - **US 93 north:** two lanes from the lake loop at Somers through Kalispell to Whitefish, 37.5 km, with 8 river bridges, a steepest grade of 4.9 % and curves of at least 400 m radius. It joins the loop with a junction like the Wild Horse link, and KALISPELL WHITEFISH signs on the loop.
-- `tools/bake_far_land.py` bakes it all (also run at the end of `tools/bake_far.py`). It needs `scipy`.
-
-#### Known limits
-
-- **You can't float or swim on the far lakes and rivers yet.** They are drawn, with beds under them, but boats and buoyancy still only know Flathead Lake, so a seaplane landing on Whitefish Lake sinks to the bottom.
-- The rivers follow the valley floors in the elevation data, not mapped river lines, and the new towns' streets and buildings are generated, not real outlines: the cloud computer this was built on couldn't reach OpenStreetMap.
-- Hungry Horse comes out about 110 km² (real 95), since the height data can't tell the reservoir's surface from flat ground at the same level round its arms.
-- No highway to Columbia Falls (US 2) yet.
+- **The Dart,** a small, acrobatic air racer in the saves folder (`saves/Dart.json`). It is a twin-engine, forward-swept-wing jet shaped after the Su-47, about 16 m long and 13 m across and about 7.8 t: under a third of the F-35's length and a fortieth of its weight. Cobalt-titanium alloy, a g-proof seat, made only from existing part types, with no engine changes.
+  - **Top speed:** 1,000 m/s in level flight 12 s after lighting the afterburner at 300 m/s, at about 1,330 m above sea level (map height 432, about 290 m over the ground), and it tops out at about 1,048 m/s there. Higher up, at about 2,660 m above sea level, where the air is thinner, it reaches about 1,130 m/s.
+  - **Slow flight:** it held level at 102 m/s for 30 s in the test, at about 3° angle of attack and a quarter throttle.
+  - **Air brake** (B, D-pad down or Q, held): the throttle drops to idle and the afterburner goes out. Four brake panels on servos, set round the centre of mass, open, and the flaperons, canards and fins split in opposing pairs so the drag doesn't pitch, roll or yaw the jet. The panels open less the faster you go (their drag grows with v²), so from 500 m/s it pulls 10 to 20 g instead of tearing itself up; below about 170 m/s reverse thrust adds the rest. 498 to 100 m/s took 3.7 s, peaking at 21.5 g, with nothing broken.
+  - **Thrust vectoring and two engines:** both nozzles swivel in pitch and yaw, and the engines' throttles split for yaw. In normal mode the vectoring helps the control surfaces and the jet flies where the nose points. In the turn test it held about 42 to 46°/s at 110 to 150 m/s (11 to 17 g), and rolled at about 185 to 190°/s.
+  - **Decoupled mode** (L3 or V): the nose points on its own while the jet keeps sliding along its path. Swing it round to aim at the next ring, then switch back and the path follows. In the test at about 147 m/s the nose pitched 166° at up to 183°/s while the path turned 31°, and yawed 142° at about 150°/s while the path turned 6°.
+  - **Hyper mode** (LB or H, or full throttle with full afterburner) raises the limits to 17 g and 200°/s when slow.
+  - **The flight controller is built in the game** from the existing PID, logic and sensor blocks (speed, height, pitch, roll and yaw and their rates), so you can open it in Build mode and tune it. Stability is relaxed: the centre of lift sits about 0.1 m ahead of the centre of mass, and the controller holds it steady.
+  - **Controller:** RT throttle, LT afterburner (with RT all the way in), left stick pitch and roll, D-pad left and right yaw, B / D-pad down air brake, L3 decoupled, LB hyper, RB reverse on the ground, D-pad up gear. Keyboard: W/S pitch, A/D roll, Z/X yaw, K full throttle, M cruise, Shift afterburner, Q air brake, V decoupled, H hyper, N reverse, G gear.
+- `tools/make_racer.py` writes the Dart (`python3 tools/make_racer.py /tmp/racer.json`, then copy it to `saves/Dart.json`; it also writes `racer.json.names.json`, the part list the test reads, which shouldn't go in `saves/`), `tools/racer_test.gd` flies it (takeoff, top speed, slow flight, the brake, turns, rates, decoupled flight and the game's five air races with an autopilot), and `tools/speed_check.gd` checks the engine at 1,000 m/s.
 
 #### Tested in Godot
 
-`tools/far_land_test.gd` checks each lake has water over a real bed with no ground level with the water, every river runs downhill with the ground under its surface, the four airports lie flat on their baked lines, woods by elevation (valley 0.40, slopes 0.91, above 2,400 m 0.00), that Kalispell and Whitefish have streets and buildings and a far look, that US 93 north reaches Whitefish and joins the loop, and drops the character in downtown Kalispell and on the Glacier Park International runway, landing on solid ground both times, with far trees built round it. `tools/far_map_test.gd` still finds no step bigger than 0.22 m at the lake map's edge, and Whitefish Lake within 1 m of its real height. `tools/highway_test.gd` checks US 93 north's grades, curves and ground the same way as the loop.
+**At 1,000 m/s** (about 4.2 m per physics step at 240 steps a second): lift and drag stay steady, the ground squares are built well ahead of the jet, render quality keeps up, and a 20° dive into the ground at 1,000 m/s hits it instead of going through. No engine changes were needed.
+
+**The five air races** (the game's own races, rings and rivals), flown by the test autopilot from the runway through every ring. The runs in the table lost no parts:
+
+| Race | Dart | Rivals | Place |
+|---|---|---|---|
+| Rookie | 132.4 s | 204.5 to 229.0 s | 1st |
+| Islands | 95.4 s | 152.5 to 169.5 s | 1st |
+| Circuit | 251.4 s (249.4 and 248.7 s in earlier runs) | 307.8 to 340.9 s | 1st |
+| Demon | 167.6 s | 172.2 to 189.2 s | 1st |
+| Gauntlet | 252.6 s | 227.8 to 250.4 s | 4th |
+
+The gauntlet is lost in the mountain turns and the last ring, where the autopilot flies a wider, slower line than the rivals' spline; a human who cuts the corners should do better. In one circuit run the autopilot pulled up into a wizard tower (they move each game) and broke up; the other three circuit runs won. Rings don't take the towers into account.
+
+The races start every build with its back end down the runway, so a jet whose nose is its +Z (the Dart, the F-35, the J-27) starts facing backwards off the near end of the runway, and to one side of the centreline. The Dart's turning circle on the ground is wider than the 30 m mountain runways. The test turns the jet round onto the centreline before the start, the way a fixed spawn would; the spawn itself is unchanged for now.
 
 ### New in Build 45
 
