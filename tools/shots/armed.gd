@@ -1,7 +1,7 @@
 extends RefCounted
 ## Pictures of the Viper Interceptor and the Heavy Tank on the pad.
 ##     ARMED_SHOT=viper xvfb-run -s "-screen 0 1280x720x24" godot --path . --rendering-driver opengl3 -s tools/shot.gd -- armed
-##     ARMED_SHOT=tank  (the same)
+##     ARMED_SHOT=tank  (the same); ARMED_VIEWS=tank_front,tank_fire takes only those
 
 const SaveManager = preload("res://scripts/save_manager.gd")
 const Origin = preload("res://scripts/origin.gd")
@@ -72,7 +72,8 @@ func step(main: Node, frame: int, tree: SceneTree) -> bool:
 		print("SHOT: loaded ", SaveManager.load_build(grid, "_armed_shot"))
 		DirAccess.remove_absolute(SaveManager.path_for("_armed_shot"))
 		main.get_node("BuildController").toggle_spawn()
-		main.get_node("BuildController").sit_in(spawner)
+		if not tank:
+			main.get_node("BuildController").sit_in(spawner)
 		camera = Camera3D.new()
 		camera.name = "ShotCamera"
 		camera.fov = 50.0
@@ -82,6 +83,9 @@ func step(main: Node, frame: int, tree: SceneTree) -> bool:
 	if frame < 40:
 		return false
 	_hud(main, false)
+	var only := OS.get_environment("ARMED_VIEWS")
+	while only != "" and view < views.size() and not (str(views[view][0]) in only.split(",")):
+		view += 1
 	if view >= views.size():
 		return true
 	var spec: Array = views[view]
@@ -89,6 +93,10 @@ func step(main: Node, frame: int, tree: SceneTree) -> bool:
 	if started < 0:
 		started = ticks
 		acted = -1
+		# The tank's turret follows the aim of whoever sits in it, here the
+		# picture's own camera: sit in only for the views that want that.
+		if tank and str(spec[3]) != "":
+			main.get_node("BuildController").sit_in(spawner)
 	var chassis: RigidBody3D = spawner.heaviest_body()
 	if tank:
 		# The hull: the heaviest body that sits low.
