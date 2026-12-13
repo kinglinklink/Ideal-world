@@ -99,6 +99,7 @@ const Ice = preload("res://scripts/ice.gd")
 const Flowers = preload("res://scripts/flowers.gd")
 const DamageFx = preload("res://scripts/damage_fx.gd")
 const CarrierOps = preload("res://scripts/carrier_ops.gd")
+const ServicePads = preload("res://scripts/service_pads.gd")
 const FailureLog = preload("res://scripts/failure_log.gd")
 const Inspector = preload("res://scripts/inspector.gd")
 const PerfOverlay = preload("res://scripts/perf_overlay.gd")
@@ -440,6 +441,19 @@ func _ready() -> void:
 	carrier.name = "CarrierOps"
 	add_child(carrier)
 	carrier.setup(terrain)
+	# Service pads: repairs, fuel and ammo at airports, the base and a few gas stations.
+	var service: Node = ServicePads.new()
+	service.name = "ServicePads"
+	add_child(service)
+	service.terrain = terrain
+	service.races = races
+	service.fuel = fuel
+	service.base = base
+	service.wanted = wanted
+	service.controller = _controller
+	service.spawner = _spawner
+	service.game_hud = game_hud
+	service.setup()
 	var failures: CanvasLayer = FailureLog.new()
 	failures.name = "FailureLog"
 	add_child(failures)

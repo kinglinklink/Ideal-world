@@ -216,6 +216,18 @@ func _draw() -> void:
 		if Rect2(Vector2.ZERO, extent).has_point(site_spot):
 			draw_target_site(self, site_spot)
 
+	# Service pads (service_pads.gd): blue rings with an S.
+	var service: Node = get_tree().get_first_node_in_group("service_pads")
+	if service != null:
+		for item in service.pad_spots():
+			var pad_at: Vector2 = item
+			var pad_spot := _to_map(pad_at.x, pad_at.y, centre, pixels_per_metre)
+			if Rect2(Vector2.ZERO, extent).has_point(pad_spot):
+				draw_circle(pad_spot, 6.0, Color(0.05, 0.06, 0.1, 0.85))
+				draw_arc(pad_spot, 5.5, 0.0, TAU, 20, Color(0.35, 0.6, 1.0), 1.5)
+				draw_string(font, pad_spot + Vector2(-3.5, 4.0), "S", HORIZONTAL_ALIGNMENT_LEFT, -1.0, 10,
+						Color(0.55, 0.8, 1.0))
+
 	# Enemy jets: red arrowheads the way they fly.
 	if enemy_jets != null:
 		for item in enemy_jets.air_targets():

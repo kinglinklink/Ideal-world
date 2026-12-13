@@ -79,11 +79,16 @@ func setup() -> void:
 			# highway (its line runs one way, down one carriageway): the
 			# right-hand edge, or the far one if that is the lake side.
 			var spot := point - right * 16.0
+			var service := Vector3.INF   # room for a service pad (service_pads.gd) beyond a highway station
 			if roads.is_highway(found[0]):
 				spot = point + right * (roads.edge_right(found[0]) + 10.0)
+				service = point + right * (roads.edge_right(found[0]) + 52.0)
 				if terrain.is_lake(spot.x, spot.z) or terrain.height_at(spot.x, spot.z) < MapInfo.LAKE_Y + 1.0:
 					spot = point - right * (roads.edge_left(found[0]) + 10.0)
+					service = point - right * (roads.edge_left(found[0]) + 52.0)
 			_add("%s fuel" % str(town["name"]), Vector2(spot.x, spot.z), 6.0, false)
+			if service != Vector3.INF and not terrain.is_lake(service.x, service.z):
+				(stations[stations.size() - 1] as Dictionary)["service"] = Vector2(service.x, service.z)
 	for item in terrain.landmarks.map_points:
 		var point: Array = item
 		if str(point[1]).ends_with("dock"):
