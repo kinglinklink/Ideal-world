@@ -6,6 +6,22 @@ Ideal World is a single-player 3D physics sandbox built in Godot 4. Build machin
 
 Early development. **Milestone 1: Build mode** is mostly in place, and **Milestone 2: Spawn** has its first basic version.
 
+### New in Build 58
+
+Real traffic in the towns, with traffic lights, stop signs and police sirens.
+
+- **Town traffic (scripts/town_traffic.gd).** The old stand-ins on the town roads are gone. Every paved street within about 1 km of you is read into a street map (on a worker thread, again each time you move 450 m, and not while you are high up), and up to 16 cars drive it, the same five kinds of car as the highway's. Near you, as many as the Real cars setting allows are real builds (scripts/town_driver.gd): they crash and break like yours, and a wreck stays until you are 500 m away. Further off they are stand-ins built from the same parts.
+- **Traffic lights and stop signs.** Where bigger streets cross there are traffic lights on posts (14 s green, 3.5 s yellow, 1.5 s all red); where small streets meet, red stop signs: all-way at a crossroads, the side street at a T, the small street where it meets a bigger one. Each has a white stop line. Cars stop at red and, if they can, at yellow; at a stop sign they stop at the line, take turns (first to stop goes first) and go when the junction is clear. Turning left they wait for oncoming cars, they keep their distance, and they stop for you and your builds. Streets cut off at a bridge or a steep bank, or running on a highway, are left out of their routes, so a village like Rollins, where every street is a spur off US 93, has the highway's traffic and no town cars.
+- **Turning at junctions.** At each junction a car picks a way on (straight most often), signals, and follows a curve round the corner into the next street.
+- **Sirens (scripts/siren.gd).** A police car chasing someone has flashing red and blue lights and a wailing siren (sounds/siren_loop.wav, made by tools/make_sounds.py). Town cars it comes close to signal, pull over to the kerb and wait until it has gone by.
+- **Car lights (scripts/car_lights.gd)** on every traffic car, the highway's too: headlights, tail lights that brighten when braking, and turn signals (also when highway cars change lanes). At night the nearest 6 cars' headlights light the road (only when Real cars is above 2, so the Low preset skips them).
+- Ramming or wrecking a town car counts toward your wanted level like a highway car.
+- traffic.gd, traffic_cars.gd and traffic_driver.gd are unchanged: the old town stand-ins are switched off by handing traffic.gd an empty town road list. Races and cargo runs still use the same roads.
+- **tools/town_traffic_test.gd**: `streets polson|bigfork|rollins` drives a town for a few minutes and checks turns of every kind, no red lights or stop signs run, no crashes, brake lights and signals working and no town car on a highway; `siren` checks cars pull over and drive on; `night` checks headlights and road beams; `off` checks switching it off brings the old roads back.
+- **tools/shots/town_traffic.gd**: a set of lights by day and night, and a stop sign.
+
+**Not measured on your PC:** on the cloud computer (no graphics card) town traffic costs about 0.5 to 0.6 ms a physics step on average and 0.8 ms at the 95th percentile, with an occasional single step of up to about 14 ms when a real car is built near you. The busy-road highway test still fails now and then (1 of 5 runs here, 2 of 5 on Build 57): two highway cars side by side clip each other while cruising, inside traffic_driver.gd, which I left alone as you asked.
+
 ### New in Build 57
 
 Clearer air and a new look for the player.
