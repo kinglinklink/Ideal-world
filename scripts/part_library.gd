@@ -110,6 +110,8 @@ const PARTS := {
 	"instrument": ["Instrument", "Logic", Vector3(2, 2, 0.25), 0.6, Vector3(0, 0, 0), "box"],
 	"seat": ["Seat", "Misc", Vector3(3, 3, 3), 0.4, Vector3(0, 0, 0), "box"],
 	"ejection_seat": ["Ejection seat", "Misc", Vector3(3, 3, 3), 0.4, Vector3(0, 0, 0), "box"],
+	"tailhook": ["Tailhook", "Misc", Vector3(1, 1, 2), 0.5, Vector3(0, 0, 0), "box"],
+	"launch_bar": ["Launch bar", "Misc", Vector3(1, 1, 1), 0.5, Vector3(0, 0, 0), "box"],
 	"camera": ["Camera", "Misc", Vector3(1, 1, 1), 0.5, Vector3(0, 0, 0), "box"],
 	"anchor_block": ["Anchor block", "Misc", Vector3(1, 1, 1), 0.9, Vector3(0, 0, 0), "box"],
 	"dynamic_offsetter": ["Dynamic offsetter", "Misc", Vector3(1, 1, 1), 0.8, Vector3(0, 0, 0), "box"],

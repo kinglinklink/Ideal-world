@@ -6,6 +6,25 @@ Ideal World is a single-player 3D physics sandbox built in Godot 4. Build machin
 
 Early development. **Milestone 1: Build mode** is mostly in place, and **Milestone 2: Spawn** has its first basic version.
 
+### New in Build 50
+
+- **The carrier is under way.** It steams slowly (about 6 m/s, 12 knots) round the biggest circle of open water it fits, up to 3 km across, starting from its random spot. The deck carries what stands on it, and a plane left on the deck while you are far away moves with the ship. Its spot on the maps and the photo mission follow it.
+- **Catapult** on the bow. A plane with the new **Launch bar** part (Misc) that sits on the catapult's start, slowly, is hooked on: the screen says "Launch bar on the catapult: press U to launch" and the bar's Hooked output comes on. Its launch key (U by default) or its Launch input throws the plane from rest to 75 m/s in about 2.5 s. Run the engines up first.
+- **Arresting wires.** Four wires across the angled landing deck. A plane with the new **Tailhook** part (Misc) that rolls or flies in toward the bow along the angled deck, faster than 15 m/s, with the hook within its reach of the deck (4 m by default), catches the first wire it crosses and stops in about 100 m. Miss them all and it is a bolter: go round. The hook's Down input raises it when off (unlinked, it is always down) and its Caught output is on while a wire holds you.
+- **Deck lights and the meatball.** At night the angled deck's edges and centre line, a red drop line down the stern and blue catapult lights come on. On the port side by the third wire, the IFLOLS "meatball" shows the 3.5° glide slope day and night: an amber ball between two green bars, above them when you are high, below when low, and red at the bottom when you are much too low.
+- The **F-14** (all three marks), **F-35** and **J-27** (both) now carry a tailhook and a launch bar, from their generators (build_kit.fit_carrier_gear). The F-35's hook reaches 5 m, the others 4 m. Nothing else on them changed.
+
+#### Known limits
+
+- The ship doesn't pitch or roll, makes no wake, and has no ILS (fly the meatball).
+- The tests put the F-35 on the deck already rolling at 65 m/s for the traps and 80 m/s above the wires for the bolter. Nothing flies a whole approach by itself, so the approach is untested.
+- A plane parked on the deck far from you rides with the ship frozen. When you come back it wakes at rest rather than at the ship's 6 m/s, so it may slide a little before the deck's grip takes it.
+
+#### Tested in Godot
+
+- `tools/carrier_test.gd`: circle (a 2.5 to 3 km circle, 6.0 m/s, still on open water after 16 s; a parked F-35 drifts 0.4 m and a seated one 1.2 m), launch (hooked, 75.0 m/s after 2.56 s and 99 m), trap1 to trap4 (each catches its own wire at 65 m/s and stops in 96 m, no parts lost), bolter (hook 11 to 17 m above the deck: all four wires missed).
+- The usual suite, plus eject_test, crash_test and the F-14, F-35 and J-27 tests for the planes that got a hook and a bar.
+
 ### New in Build 49
 
 - **Ejection seat** (new part, Misc). It works like a seat, plus an eject key (O by default, set in its settings) and an Eject input you can link a button or logic to.

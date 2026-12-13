@@ -1316,10 +1316,12 @@ else:
 ladder_away = bgate("OR", T(engines_on), (gear_up, "result"))
 b.link(LADDER, "stowed", ladder_away, "result")
 
+# Build 50: a tailhook and a launch bar for the carrier.
+HOOK, LAUNCH_BAR = b.fit_carrier_gear()
 b.write(OUT)
 
 # Names of the parts the tests look at, by index in the file.
-names = {"seat": SEAT, "camera": CAMERA, "att": ATT, "speed": SPEED, "dist": DIST, "alt": ALT, "accel": ACCEL,
+names = {"tailhook": HOOK, "launch_bar": LAUNCH_BAR, "seat": SEAT, "camera": CAMERA, "att": ATT, "speed": SPEED, "dist": DIST, "alt": ALT, "accel": ACCEL,
          "ladder": LADDER, "steer": NOSE_STEER, "nozzle_L": NOZZLES[0], "nozzle_R": NOZZLES[1],
          "thrust_L": THRUST[1], "thrust_R": THRUST[-1], "burner_L": BURNERS[1], "burner_R": BURNERS[-1],
          "vert_L": VERTS[1], "vert_R": VERTS[-1], "yaw_L": YAWS[1], "yaw_R": YAWS[-1],

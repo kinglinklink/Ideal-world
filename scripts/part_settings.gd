@@ -283,6 +283,12 @@ static func _build_table() -> void:
 		_number("clear", "Throws you clear by", "m", 20.0, 5.0, 100.0, 1.0),
 		_flag("g_proof", "No wear from hard flying (knocks still count)", true),
 	]
+	_table["tailhook"] = [
+		_number("reach", "Hook reaches down", "m", 4.0, 0.5, 20.0, 0.1),
+	]
+	_table["launch_bar"] = [
+		_text("key", "Launch key", "U"),
+	]
 	_table["impact_detector"] = [
 		_number("threshold", "Trigger above", "g", 10.0, 0.0, 100000.0, 0.1),
 		_number("pulse", "Signal length", "s", 0.1, 0.0, 1000.0, 0.01),

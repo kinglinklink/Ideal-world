@@ -46,6 +46,7 @@ const CARRIER_SCALE := 3.0     # times the size of a real Nimitz-class carrier
 
 ## Places for the mini map: [Vector2 x and z, label].
 var map_points: Array = []
+var carrier_body: StaticBody3D = null   # the aircraft carrier, which carrier_ops.gd steams round
 
 
 func setup(world: Dictionary) -> void:
@@ -696,6 +697,7 @@ func _carrier(spots: Array) -> void:
 	ship.box(Vector3(-40.0 * k, deck_top, 90.0 * k), Vector3(14.0 * k, 0.04, 16.0 * k), Color(0.30, 0.31, 0.33), false)
 	_painted_number(ship.body, "77", Vector3(-6.0 * k, deck_top + 0.02, -140.0 * k), PI)
 	ship.finish()
+	carrier_body = ship.body
 
 
 # --- Small pieces --------------------------------------------------------------
