@@ -588,7 +588,7 @@ for dx in (3.2, 6.4):
         arms.missile(X0 + s * dx, YC - 0.25 - 0.6, BAY_Z[1] - 20.5, YC, seek=missile_seek(), blast=BLAST,
                      reload=RELOAD, safe=SAFE)
 for s in SIDES:
-    arms.bomb(X0 + s * 4.8, YC - 0.25 - 0.8, BAY_Z[0] + 2.0, YC, seek=bomb_seek(), blast=BOMB_BLAST,
+    arms.bomb(X0 + s * 4.8, YC - 0.65 - 0.8, BAY_Z[0] + 2.0, YC, seek=bomb_seek(), blast=BOMB_BLAST,
               reload=RELOAD, safe=SAFE, color=STRIPE, band=HEAT, nose_color=HEAT)
 for s in SIDES:
     bay_door(s, BAY_DX[1], -1)     # the outer door, hinged on the outer wall

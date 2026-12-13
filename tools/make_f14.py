@@ -150,6 +150,7 @@ def O(i):
 # Forward fuselage: radome, cockpit section, canopy.
 FF_Z0, FF_Z1 = 141.0, 166.0          # cockpit section
 FF_X = 5.0                           # half width
+SHOULDER_Y = 14.5                    # the side walls' tops; rounded shoulders above
 # The nose leg folds back into its well, under the cockpit floor
 # (build_kit.nose_gear): the hinge at NOSE_Z, the folded wheels back by the
 # leg's length.
@@ -172,8 +173,13 @@ for (x0, x1, z0, z1) in holes_cut((X0 - FF_X, X0 + FF_X, FF_Z0, FF_Z1), [NOSE_BA
     b.box((x0, x1, BELLY, BELLY + WALL, z0, z1), BLACK)
 # Side walls, top deck, front bulkhead (the radome closes the front).
 for s in SIDES:
-    b.box(side_box(s, FF_X - WALL, FF_X, BELLY, 16.5, FF_Z0, FF_Z1), BLACK)
-b.box((X0 - FF_X, X0 + FF_X, 16.0, 16.5, 158.0, FF_Z1), BLACK)          # deck ahead of the windscreen
+    b.box(side_box(s, FF_X - WALL, FF_X, BELLY, SHOULDER_Y, FF_Z0, FF_Z1), BLACK)
+    # Rounded shoulders on top of the walls (redesign, from the reference
+    # model): the cockpit section's top corners are a quarter round, so it
+    # runs smoothly into the round radome ahead.
+    b.wedge(side_box(s, FF_X - (16.5 - SHOULDER_Y), FF_X, SHOULDER_Y, 16.5, FF_Z0, FF_Z1), (-s, 0, 0), (0, -1, 0), BLACK,
+            ptype="convex_curve")
+b.box((X0 - 2.0, X0 + 2.0, 16.0, 16.5, 158.0, FF_Z1), BLACK)          # deck ahead of the windscreen
 # Chines: the lower and upper edges bevelled.
 for s in SIDES:
     lo = side_box(s, FF_X, FF_X + 1.0, BELLY, BELLY + 1.5, FF_Z0, FF_Z1)
@@ -185,9 +191,11 @@ b.box((X0 - FF_X + WALL, X0 + FF_X - WALL, 12.5, 13.0, FF_Z0, 158.0), DARK)
 # well, that the radome is set against.
 b.box((X0 - FF_X + WALL, X0 + FF_X - WALL, 12.0, 16.0, 164.0, FF_Z1), DARK)
 # Radome: a tapered nose to a red tip.
-b.along("frustum", (X0 - FF_X, X0 + FF_X, 8.5, 16.5, FF_Z1, 178.0), (0, 0, 1), BLACK)
-b.along("frustum", (X0 - 2.5, X0 + 2.5, 10.5, 14.5, 178.0, 181.5), (0, 0, 1), BLACK)
-b.along("cone", (X0 - 1.25, X0 + 1.25, 11.5, 13.5, 181.5, 185.0), (0, 0, 1), RED)
+# (Redesign: longer and more slender, like the real Tomcat's, with a pitot.)
+b.along("frustum", (X0 - FF_X, X0 + FF_X, 8.5, 16.5, FF_Z1, 180.0), (0, 0, 1), BLACK)
+b.along("frustum", (X0 - 2.5, X0 + 2.5, 10.5, 14.5, 180.0, 185.5), (0, 0, 1), BLACK)
+b.along("cone", (X0 - 1.25, X0 + 1.25, 11.5, 13.5, 185.5, 190.0), (0, 0, 1), RED)
+b.along("cylinder", (X0 - 0.15, X0 + 0.15, 12.35, 12.65, 189.5, 193.0), (0, 0, 1), GREY)
 # Chin: from the belly up to the radome.
 b.wedge((X0 - FF_X, X0 + FF_X, BELLY, 8.5, FF_Z1, 171.0), (0, 0, -1), (0, 1, 0), BLACK)
 
@@ -201,9 +209,6 @@ for zf in (146.5, 151.8):    # canopy frames
     b.add("half_cylinder", (X0 - 3.05, X0 + 3.05, 16.5, 22.05, zf, zf + 0.3), IDENT, BLACK)
 b.box((X0 - 3.0, X0 + 3.0, DECK, 16.5, 126.0, 141.0), BLACK)       # the spine under the fairing
 b.wedge((X0 - 3.0, X0 + 3.0, 16.5, 22.0, 126.0, 141.0), (0, 0, 1), (0, -1, 0), BLACK, ptype="rounded_wedge")
-# The deck either side of the canopy.
-for s in SIDES:
-    b.box(side_box(s, 3.0, FF_X, 16.0, 16.5, FF_Z0, 158.0), BLACK)
 # Seat, facing the nose, on the cockpit floor.
 SEAT = b.add("seat", (X0 - 1.5, X0 + 1.5, 13.0, 16.0, 150.5, 153.5), ([-1, 0, 0], [0, 1, 0], [0, 0, -1]),
              GREY, settings={"g_proof": True} if MK3 else {})
@@ -327,7 +332,7 @@ for s in SIDES:
 LADDER_Z = NAC_Z1 + RAKE + 0.5          # just ahead of the raked intake's top lip
 LADDER = b.add("ladder", side_box(1, 6.0, 6.25, 1.5, 17.5, LADDER_Z, LADDER_Z + 2.0), ([0, 0, -1], [0, 1, 0], [1, 0, 0]),
                "#55585f")
-for (y0, y1) in [(10.0, 11.0), (15.5, 16.5)]:
+for (y0, y1) in [(10.0, 11.0), (12.5, 13.5)]:
     b.box(side_box(1, FF_X, 6.0, y0, y1, LADDER_Z + 0.5, LADDER_Z + 1.5), BLACK)
 
 # ---------------------------------------------------------------------------
@@ -345,6 +350,9 @@ for s in SIDES:
                 ptype="aero_panel_triangle_dragless")
     b.tri_panel(side_box(s, NAC_OUT, 20.0, GLOVE_Y1 + 0.05, GLOVE_Y1 + 0.1, 124.5, 147.0), (0, 0, 1), (s, 0, 0), BLACK,
                 ptype="aero_panel_triangle_dragless")
+    # Glove strake (redesign): the glove's edge carries on forward over
+    # the intake to the cockpit's side, like the real Tomcat's.
+    b.flat_tri(side_box(s, FF_X, NAC_OUT, 15.5, 16.0, 154.75, 164.0), (s, 0, 0), (0, 0, 1), BLACK)
     # Pivot fairing.
     b.along("cylinder", side_box(s, 19.5, 22.5, GLOVE_Y0, GLOVE_Y1, PIVOT_Z - 1.5, PIVOT_Z + 1.5), (0, 1, 0), BLACK)
     # The sweep servo hangs under the glove; the wing hangs from its output.
@@ -418,6 +426,17 @@ for s in SIDES:
     # Root fairing: a thick block the stabiliser's root is set into, so its
     # load goes into the nacelle wall over a wide joint.
     b.box(side_box(s, NAC_OUT, NAC_OUT + 1.4, 11.6, 12.8, 74.0, 96.0), BLACK)
+
+# Engine fairings (redesign): round tops over the engines behind the
+# wings, so the nacelles read as the real Tomcat's two tubes either side of
+# the flat "pancake".
+EF_TOP = DECK + 1.5     # low: taller tops add drag high up that pushes the nose down at speed
+for s in SIDES:
+    b.add("half_cylinder", side_box(s, NAC_IN, NAC_OUT, DECK, EF_TOP, 86.0, 104.0), IDENT, BLACK)
+    b.wedge(side_box(s, NAC_IN, NAC_OUT, DECK, EF_TOP, 104.0, 110.0), (0, 0, -1), (0, -1, 0), BLACK,
+            ptype="rounded_wedge")
+    b.wedge(side_box(s, NAC_IN, NAC_OUT, DECK, EF_TOP, 83.0, 86.0), (0, 0, 1), (0, -1, 0), BLACK,
+            ptype="rounded_wedge")
 
 FIN_DX = 9.0
 RUDDERS = []

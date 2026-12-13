@@ -30,7 +30,7 @@ from weapons_kit import Arsenal, missile_seek, bomb_seek  # noqa: E402
 MK2 = "--mk2" in sys.argv
 _args = [a for a in sys.argv[1:] if not a.startswith("--")]
 OUT = _args[0] if _args else ("/tmp/b2mk2.json" if MK2 else "/tmp/b2.json")
-THRUST = float(os.environ.get("B2_THRUST", "285000"))   # each of four engines (up from 250 kN: the looks pass's fairings and ballast add about 11 t)
+THRUST = float(os.environ.get("B2_THRUST", "305000"))   # each of four engines (up from 250 kN: the looks pass and the redesigned body add about 19 t)
 
 SMALL_RADIUS = 100.0       # m, small bombs' blast
 BIG_RADIUS = 500.0         # m, the big one's
@@ -76,6 +76,8 @@ if MK2:
     DARK = "#141519"
     EDGE = "#191b20"
 GLASS = "#1d2a38"
+INTAKE = "#0b0c0e"         # the intake mouths, near black
+FAIRING = "balsa"          # the redesign's fairings (hollow where they can be, to keep them light)
 BAY = "#1a1b1f"
 METAL = "#55585f"
 BOMB = "#4b5233"           # olive drab
@@ -100,8 +102,14 @@ TIP_LE = 104.5
 CENTRE_TE = 90.5         # the trailing edge's points: the middle of the tail
 NOTCH_TE = 110.0         # the notches at dx 30
 W_TE = 90.5              # the points at dx 60
-HINGE = 98.0             # hinge line of the outer wing's surfaces
-SURF_TE = 90.0           # their trailing edge: long surfaces, for a heavy wing
+# Redesign (from the real B-2): the outer wing tapers to a short tip, its
+# trailing edge running forward from the outer points to the tip, so each
+# pair of surfaces sits a little further forward than the one inboard.
+SURF_CHORD = 7.0         # cells from each surface's hinge to its trailing edge
+IN_TE, OUT_TE = 91.5, 95.0               # the inner and outer surfaces' trailing edges
+IN_HINGE = IN_TE + 1.0 + SURF_CHORD      # their hinge lines
+OUT_HINGE = OUT_TE + 1.0 + SURF_CHORD
+TIP_TE = 97.0            # the tip's trailing edge: a 1.9 m tip chord
 
 # The bay box: the centre body between the walls, full of bomb bays.
 BOX_DX = 22.25
@@ -120,7 +128,8 @@ HUMP_DX0, HUMP_DX1 = 28.25, 38.25
 ROOT_DX = 38.25          # the wing's root, full depth, reaches out under the humps
 ROOF = SLAB + 2.0        # the root, round the wells, is twice as deep: 1 m
 HUMP_Z0, HUMP_Z1 = 110.0, 144.0
-HUMP_TOP = 19.0
+HUMP_TOP = 16.0          # the humps' walls (redesign: lower, with a round crown)
+HUMP_CROWN = 18.5
 GEAR_Z = float(os.environ.get("B2_GEAR_Z", "122.0"))
 GEAR_DX = 33.25
 NOSE_GEAR_Z = 163.0
@@ -263,7 +272,8 @@ for s in SIDES:
     b.tri_panel(side_box(s, 30.0, 60.0, MID_BOT, MID_TOP, 133.0, le(30.0)), (s, 0, 0), (0, 0, 1), SKIN)
     b.tri_panel(side_box(s, 30.0, 60.0, MID_BOT, MID_TOP, W_TE, NOTCH_TE), (-s, 0, 0), (0, 0, -1), SKIN)
     # Outer wing, thinner.
-    b.box(side_box(s, 60.0, TIP, OUT_BOT, SLAB, HINGE, TIP_LE), SKIN, ptype="aero_panel")
+    b.box(side_box(s, 60.0, 81.0, OUT_BOT, SLAB, IN_HINGE, TIP_LE), SKIN, ptype="aero_panel")
+    b.box(side_box(s, 81.0, TIP, OUT_BOT, SLAB, OUT_HINGE, TIP_LE), SKIN, ptype="aero_panel")
     b.tri_panel(side_box(s, 60.0, TIP, OUT_BOT, SLAB, TIP_LE, 133.0), (s, 0, 0), (0, 0, 1), SKIN)
 
 # Trailing-edge surfaces on the outer wing: split, like the real B-2's.
@@ -294,13 +304,15 @@ def split_surface(s, dx0, dx1, y0, y1, hinge_z, chord, name):
 
 TIPS = {}
 for s in SIDES:
-    split_surface(s, 61.0, 80.5, OUT_BOT, SLAB, HINGE, HINGE - 1.0 - SURF_TE, "inner")
-    split_surface(s, 81.5, 101.0, OUT_BOT, SLAB, HINGE, HINGE - 1.0 - SURF_TE, "outer")
-    # Fixed trailing edge either side of the surfaces, clear of them.
-    for (d0, d1) in [(60.0, 60.9), (80.6, 81.4), (101.1, TIP)]:
-        b.box(side_box(s, d0, d1, OUT_BOT, SLAB, SURF_TE, HINGE), SKIN)
+    split_surface(s, 61.0, 80.5, OUT_BOT, SLAB, IN_HINGE, SURF_CHORD, "inner")
+    split_surface(s, 81.5, 101.0, OUT_BOT, SLAB, OUT_HINGE, SURF_CHORD, "outer")
+    # Fixed trailing edge either side of the surfaces, clear of them,
+    # stepping forward toward the tip.
+    for (d0, d1, z0, z1) in [(60.0, 60.9, W_TE, IN_HINGE), (80.6, 81.4, 93.0, OUT_HINGE),
+                             (101.1, TIP, TIP_TE, OUT_HINGE)]:
+        b.box(side_box(s, d0, d1, OUT_BOT, SLAB, z0, z1), SKIN)
     # Wing tip: navigation light, red on the left, green on the right.
-    TIPS[s] = b.add("light_panel", side_box(s, TIP, TIP + 0.125, OUT_BOT + 0.1, SLAB - 0.1, 99.0, 103.0),
+    TIPS[s] = b.add("light_panel", side_box(s, TIP, TIP + 0.125, OUT_BOT + 0.1, SLAB - 0.1, 99.0, 102.5),
                     ([0, 0, 1], [s, 0, 0], [0, s, 0]), "#ff2222" if s > 0 else "#22ff44",
                     settings={"color": "#ff2222" if s > 0 else "#22ff44", "brightness": 2.0})
 
@@ -330,24 +342,41 @@ b.box((X0 - 2.75, X0 + 2.75, DECK, DECK + 0.5, BIG_END + 0.5, BOX_Z1 - 0.5), BAY
 b.box((bx0, bx1, BOX_TOP - 1.0, BOX_TOP, BOX_Z0 + 0.5, BOX_Z1 - 0.5), SKIN, ptype="aero_panel")
 # Ballast in the tail: a tungsten slab that brings the weight back over the
 # lift. (Half what it was before the engines moved back onto their swivels.)
-BALLAST = b.box((X0 - 2.0, X0 + 2.0, SLAB, SLAB + 1.0, 96.0, 98.0), DARK, material="tungsten")
+BALLAST = b.box((X0 - 2.0, X0 + 2.0, SLAB, SLAB + 1.0, 95.25, 98.0), DARK, material="tungsten")
 if MK2:
     # The alloy wing and the sensors in the nose bring the weight forward:
     # more tungsten just behind, to keep it over the lift as before.
-    b.box((X0 - 2.0, X0 + 2.0, SLAB, SLAB + 1.0, 93.0, 96.0), DARK, material="tungsten")
-else:
-    # The looks pass's fairings round the humps and the cockpit sit ahead of
-    # the centre of mass: a little more tungsten just behind brings it back
-    # to where it was (about cell 124.5).
-    b.box((X0 - 2.0, X0 + 2.0, SLAB, SLAB + 1.0, 93.5, 96.0), DARK, material="tungsten")
+    b.box((X0 - 1.0, X0 + 1.0, SLAB, SLAB + 1.0, 93.75, 95.25), DARK, material="tungsten")
+# (Redesign: the tapered outer wing moves the lift forward and the new
+# fairings sit ahead of the centre of mass; with this tungsten the centre of
+# mass stays about 2 cells ahead of the lift, as before.)
 # Slopes down to the wing all round (the cockpit hump fills the front middle).
+# (Foam, as the redesign's fairings; its front is the cockpit's fairings.)
 for s in SIDES:
-    b.wedge(side_box(s, BOX_DX, BOX_DX + 4.0, ROOF, BOX_TOP, BOX_Z0, BOX_Z1), (-s, 0, 0), (0, -1, 0), SKIN)
+    b.wedge(side_box(s, BOX_DX, BOX_DX + 4.0, ROOF, BOX_TOP, BOX_Z0, BOX_Z1), (-s, 0, 0), (0, -1, 0), SKIN,
+            material=FAIRING)
     for (z0, z1) in ((BOX_Z0, NOTCH_TE), (133.0, BOX_Z1)):
-        b.box(side_box(s, BOX_DX, BOX_DX + 4.0, SLAB, ROOF, z0, z1), SKIN)
-    b.wedge(side_box(s, CP_DX, BOX_DX, SLAB, BOX_TOP, BOX_Z1, BOX_Z1 + 4.0), (0, 0, -1), (0, -1, 0), SKIN)
-    b.corner(side_box(s, BOX_DX, BOX_DX + 3.5, SLAB, BOX_TOP, BOX_Z1, BOX_Z1 + 3.5), (-s, 0, 0), (0, 0, -1), (0, -1, 0), SKIN)
-b.wedge((X0 - 19.0, X0 + 19.0, SLAB, BOX_TOP, BOX_Z0 - 2.5, BOX_Z0), (0, 0, 1), (0, -1, 0), SKIN)
+        b.box(side_box(s, BOX_DX, BOX_DX + 4.0, SLAB, ROOF, z0, z1), SKIN, material=FAIRING)
+    b.corner(side_box(s, BOX_DX, BOX_DX + 3.5, SLAB, BOX_TOP, BOX_Z1, BOX_Z1 + 3.5), (-s, 0, 0), (0, 0, -1), (0, -1, 0), SKIN,
+             material=FAIRING)
+b.wedge((X0 - 19.0, X0 + 19.0, SLAB, BOX_TOP, BOX_Z0 - 2.5, BOX_Z0), (0, 0, 1), (0, -1, 0), SKIN, material=FAIRING)
+# Redesign (from the real B-2): the centre body is a smooth dome, not a flat
+# box. A low round roof over the bay box, rounded caps fore and aft, and a
+# spine running back from the cockpit, falling away into the dome.
+DOME_TOP = 17.5
+DOME_Z0, DOME_Z1 = 116.0, 140.0
+# (Hollow: rounded edges either side and a thin roof between, closed by
+# the caps; a solid dome would weigh about 6 t.)
+DOME_EDGE = 8.0
+for s in SIDES:
+    b.wedge(side_box(s, BOX_DX - DOME_EDGE, BOX_DX, BOX_TOP, DOME_TOP, DOME_Z0, DOME_Z1), (-s, 0, 0), (0, -1, 0),
+            SKIN, ptype="convex_curve", material=FAIRING)
+b.box((bx0 + DOME_EDGE, bx1 - DOME_EDGE, DOME_TOP - 0.25, DOME_TOP, DOME_Z0, DOME_Z1), SKIN, material=FAIRING)
+b.wedge((bx0, bx1, BOX_TOP, DOME_TOP, DOME_Z1, BOX_Z1), (0, 0, -1), (0, -1, 0), SKIN, ptype="rounded_wedge", material=FAIRING)
+b.wedge((bx0, bx1, BOX_TOP, DOME_TOP, BOX_Z0, DOME_Z0), (0, 0, 1), (0, -1, 0), SKIN, ptype="rounded_wedge", material=FAIRING)
+b.wedge((X0 - CP_DX, X0 + CP_DX, DOME_TOP, CP_TOP, 126.0, BOX_Z1), (0, 0, 1), (0, -1, 0), SKIN,
+        ptype="rounded_wedge", material=FAIRING)
+b.box((X0 - CP_DX, X0 + CP_DX, BOX_TOP, DOME_TOP, DOME_Z1, BOX_Z1), SKIN, material=FAIRING)   # under its front
 
 # ---------------------------------------------------------------------------
 # Bombs. Each hangs nose forward on a reload gate under the ceiling, clear
@@ -429,8 +458,16 @@ for s in SIDES:
         b.box((wx[0], wx[1], ROOF, HUMP_TOP, HUMP_Z0 + 2.0, 133.0), SKIN)
         b.box((wx[0], wx[1], SLAB, HUMP_TOP, 133.0, HUMP_Z1 - 6.0), SKIN)
     b.box((hx0, hx1, HUMP_TOP - 0.5, HUMP_TOP, HUMP_Z0 + 2.0, HUMP_Z1 - 6.0), SKIN, ptype="aero_panel")
-    b.wedge((hx0, hx1, SLAB, HUMP_TOP, HUMP_Z1 - 6.0, HUMP_Z1), (0, 0, -1), (0, -1, 0), EDGE)    # intake front
-    b.wedge((hx0, hx1, ROOF, HUMP_TOP, HUMP_Z0, HUMP_Z0 + 2.0), (0, 0, 1), (0, -1, 0), SKIN)     # exhaust deck
+    # Redesign: a round crown over the roof, its front a brow over the dark
+    # intake mouth, with a ramp below the mouth running forward to the wing,
+    # and its back a rounded hood sloping down over the engines.
+    zf1 = HUMP_Z1 - 6.0
+    b.add("half_cylinder", (hx0, hx1, HUMP_TOP, HUMP_CROWN, HUMP_Z0 + 2.0, zf1), IDENT, SKIN, material=FAIRING)
+    b.box((hx0 + 0.5, hx1 - 0.5, 13.0, HUMP_TOP, zf1 - 0.25, zf1), INTAKE)                     # intake mouth
+    b.wedge((hx0, hx1, SLAB, 13.0, zf1, HUMP_Z1 + 2.0), (0, 0, -1), (0, -1, 0), SKIN, ptype="curved_wedge",
+            material=FAIRING)
+    b.wedge((hx0, hx1, ROOF + 0.5, HUMP_CROWN, HUMP_Z0 - 6.0, HUMP_Z0 + 2.0), (0, 0, 1), (0, -1, 0), SKIN,
+            ptype="rounded_wedge", material=FAIRING)                                          # exhaust hood
     # Engines: a hidden thruster each, pushing on an aluminium bulkhead
     # that spreads the push into the hump and the wing.
     # Engines: low, just behind the wing's deep root, so the push goes
@@ -459,26 +496,31 @@ for s in SIDES:
                              ([1, 0, 0], [0, 0, -1], [0, 1, 0]), "#ff6a1a",
                              settings={"color": "#ff6a1a", "brightness": 3.0}))
 
-# Fairings round the humps, so they blend into the wing as the real ones do
-# (looks pass): a slope down the outside of each hump to the wing, a slope
-# down the inside to the root beside the bay box, and corner pieces rounding
-# off each slope's front and back. Light balsa, not aero panels: they add
-# shape, not lift.
-FAIR_OUT = 4.0           # cells the outer slope reaches out past the hump
+# Fairings round the humps, so they blend into the wing as the real ones do:
+# a curved slope down the outside of each hump to the wing, with corner
+# pieces rounding off its front and back, and between the hump and the
+# centre body a shallow saddle, so body and humps read as one blended shape
+# (redesign). Light balsa, not aero panels: they add shape, not lift.
+FAIR_OUT = 6.0           # cells the outer slope reaches out past the hump
 for s in SIDES:
     zf0, zf1 = HUMP_Z0 + 2.0, HUMP_Z1 - 6.0
     # Outside: from the hump's top edge down to the middle wing's top.
-    b.wedge(side_box(s, HUMP_DX1, HUMP_DX1 + FAIR_OUT, SLAB, HUMP_TOP, zf0, zf1), (-s, 0, 0), (0, -1, 0), SKIN)
-    b.corner(side_box(s, HUMP_DX1, HUMP_DX1 + FAIR_OUT, SLAB, HUMP_TOP, zf1, HUMP_Z1), (-s, 0, 0), (0, -1, 0),
-             (0, 0, -1), EDGE)
+    b.wedge(side_box(s, HUMP_DX1, HUMP_DX1 + FAIR_OUT, SLAB, HUMP_TOP, zf0, zf1), (-s, 0, 0), (0, -1, 0), SKIN,
+            ptype="curved_wedge", material=FAIRING)
+    b.corner(side_box(s, HUMP_DX1, HUMP_DX1 + FAIR_OUT, SLAB, HUMP_TOP, zf1, HUMP_Z1 + 2.0), (-s, 0, 0), (0, -1, 0),
+             (0, 0, -1), SKIN)
     b.corner(side_box(s, HUMP_DX1, HUMP_DX1 + FAIR_OUT, SLAB, HUMP_TOP, HUMP_Z0, zf0), (-s, 0, 0), (0, -1, 0),
              (0, 0, 1), SKIN)
-    # Inside: from the hump's top edge down to the root, beside the bay box.
-    b.wedge(side_box(s, BOX_DX, HUMP_DX0, ROOF, HUMP_TOP, zf0, zf1), (s, 0, 0), (0, -1, 0), SKIN)
-    b.corner(side_box(s, BOX_DX, HUMP_DX0, ROOF, HUMP_TOP, zf1, HUMP_Z1), (s, 0, 0), (0, -1, 0), (0, 0, -1), EDGE)
-    b.corner(side_box(s, BOX_DX, HUMP_DX0, ROOF, HUMP_TOP, HUMP_Z0, zf0), (s, 0, 0), (0, -1, 0), (0, 0, 1), SKIN)
-    # Under the inside slope's front, where the root is thinner: a filler.
-    b.box(side_box(s, BOX_DX, HUMP_DX0, SLAB, ROOF, 133.0, HUMP_Z1), SKIN)
+    # The saddle: from the hump's top edge down to the centre body's edge.
+    b.wedge(side_box(s, BOX_DX, HUMP_DX0, BOX_TOP, HUMP_TOP, zf0, zf1), (s, 0, 0), (0, -1, 0), SKIN, material=FAIRING)
+    # Its walls under the slope, beside the bay box (hollow between).
+    b.box(side_box(s, BOX_DX, HUMP_DX0, ROOF, BOX_TOP, zf0, zf0 + 0.5), SKIN, material=FAIRING)
+    # Its front: a curved ramp up from the wing, beside the intakes.
+    b.wedge(side_box(s, BOX_DX, HUMP_DX0, SLAB, HUMP_TOP, zf1, HUMP_Z1 + 2.0), (0, 0, -1), (0, -1, 0), SKIN,
+            ptype="curved_wedge", material=FAIRING)
+    # Its back: a curved ramp down to the wing's root.
+    b.wedge(side_box(s, BOX_DX, HUMP_DX0, ROOF, HUMP_TOP, HUMP_Z0 - 4.0, zf0), (0, 0, 1), (0, -1, 0), SKIN,
+            ptype="curved_wedge", material=FAIRING)
 
 # ---------------------------------------------------------------------------
 # Landing gear: each leg on a piston that pulls it up into its well, under
@@ -544,20 +586,29 @@ NOSE_STEER = NOSE_GEAR["steer"]
 # Cockpit hump over the nose: hollow, glazed at the front, the seat behind
 # the hatch the ladder comes up through.
 cx0, cx1 = X0 - CP_DX, X0 + CP_DX
+# Redesign (from the real B-2): walls to CP_WALL with a round roof over
+# them, a windscreen whose top is rounded to the roof, curved slopes down
+# each side into the wing, and a pointed fairing ahead running down to the
+# nose's sharp leading edge.
+CP_WALL = 19.5
 for s in SIDES:
-    b.box(side_box(s, CP_DX - 0.5, CP_DX, SLAB, CP_TOP, CP_Z0, 164.0), SKIN)
-b.box((cx0, cx1, CP_TOP - 0.5, CP_TOP, CP_Z0, 164.0), SKIN, ptype="aero_panel")
-b.box((cx0 + 0.5, cx1 - 0.5, BOX_TOP, CP_TOP - 0.5, CP_Z0, CP_Z0 + 0.5), SKIN)   # back wall, over the bay box
-b.wedge((cx0, cx1, 14.0, CP_TOP, 164.0, CP_Z1), (0, 0, -1), (0, -1, 0), GLASS)
-b.box((cx0, cx1, SLAB, 14.0, CP_Z1 - 0.5, CP_Z1), SKIN)                             # under the windscreen
-# Its sides slope out and down into the wing, and the bay box's front face
-# is faired by a ramp, so the cockpit sits in a smooth hump (looks pass).
+    b.box(side_box(s, CP_DX - 0.5, CP_DX, SLAB, CP_WALL, CP_Z0, 164.0), SKIN)
+b.box((cx0, cx1, CP_WALL - 0.5, CP_WALL, CP_Z0, 164.0), SKIN, ptype="aero_panel")
+b.add("half_cylinder", (cx0, cx1, CP_WALL, CP_TOP, CP_Z0, 164.0), IDENT, SKIN, material=FAIRING)
+b.box((cx0 + 0.5, cx1 - 0.5, BOX_TOP, CP_WALL - 0.5, CP_Z0, CP_Z0 + 0.5), SKIN)   # back wall, over the bay box
+b.wedge((cx0, cx1, 14.0, CP_WALL, 164.0, 167.0), (0, 0, -1), (0, -1, 0), GLASS)
+b.wedge((cx0, cx1, CP_WALL, CP_TOP, 164.0, 166.0), (0, 0, -1), (0, -1, 0), GLASS, ptype="rounded_wedge", material=FAIRING)
+b.box((cx0, cx1, SLAB, 14.0, 167.0, CP_Z1), SKIN)                                   # under the windscreen
 CP_FAIR = 4.0
 for s in SIDES:
-    b.wedge(side_box(s, CP_DX, CP_DX + CP_FAIR, SLAB, CP_TOP - 2.0, CP_Z0, 164.0), (-s, 0, 0), (0, -1, 0), SKIN)
-    b.corner(side_box(s, CP_DX, CP_DX + CP_FAIR, SLAB, CP_TOP - 2.0, 164.0, CP_Z1), (-s, 0, 0), (0, -1, 0),
+    b.wedge(side_box(s, CP_DX, CP_DX + CP_FAIR, SLAB, CP_WALL, CP_Z0, 164.0), (-s, 0, 0), (0, -1, 0), SKIN,
+            ptype="curved_wedge", material=FAIRING)
+    b.corner(side_box(s, CP_DX, CP_DX + CP_FAIR, SLAB, CP_WALL, 164.0, CP_Z1), (-s, 0, 0), (0, -1, 0),
              (0, 0, -1), SKIN)
-    b.wedge(side_box(s, CP_DX + CP_FAIR, BOX_DX, SLAB, BOX_TOP, BOX_Z1, BOX_Z1 + 6.0), (0, 0, -1), (0, -1, 0), SKIN)
+    b.wedge(side_box(s, CP_DX + CP_FAIR, BOX_DX, SLAB, BOX_TOP, BOX_Z1, BOX_Z1 + 6.0), (0, 0, -1), (0, -1, 0), SKIN,
+            ptype="curved_wedge", material=FAIRING)
+    # The nose: a pointed fairing from under the windscreen down to the apex.
+    b.corner(side_box(s, 0.0, CP_DX, SLAB, 14.0, CP_Z1, NZ), (-s, 0, 0), (0, -1, 0), (0, 0, -1), SKIN)
 SEAT = b.add("seat", (X0 - 1.5, X0 + 1.5, CP_FLOOR, CP_FLOOR + 3.0, 150.5, 153.5), ([-1, 0, 0], [0, 1, 0], [0, 0, -1]),
              METAL, settings={"g_proof": True} if MK2 else {})   # Mark 2: its missiles may turn hard
 b.box((X0 - 3.0, X0 + 3.0, CP_FLOOR, CP_FLOOR + 3.0, 158.0, 159.0), DARK)    # instrument panel
@@ -626,7 +677,7 @@ SPEED = b.add("speed_sensor", (X0 - 4.5, X0 - 3.5, SLAB, SLAB + 1.0, 155.0, 156.
               ([-1, 0, 0], [0, 1, 0], [0, 0, -1]), DARK)
 DIST = b.add("distance_sensor", side_box(1, 70.0, 71.0, OUT_BOT - 0.5, OUT_BOT, 110.0, 111.0),
              ([1, 0, 0], [0, 0, -1], [0, 1, 0]), DARK, settings={"range": 3000.0})
-BEACON = b.add("light_panel", (X0 - 0.5, X0 + 0.5, CP_TOP, CP_TOP + 0.125, 152.0, 153.0), IDENT, "#ff1010",
+BEACON = b.add("light_panel", (X0 - 0.5, X0 + 0.5, CP_TOP + 0.125, CP_TOP + 0.25, 152.0, 153.0), IDENT, "#ff1010",
                settings={"color": "#ff1010", "brightness": 3.0})
 if MK2:
     # Sensors and defences on the cockpit floor, ahead of the seat: the
@@ -990,11 +1041,12 @@ with open(OUT + ".names.json", "w") as f:
 # A rough weigh-in (overlaps counted twice), for tuning: the weight, where
 # its centre is, and where the wing's lift centres.
 DENSITY = {"kevlar": 1440.0, "balsa": 150.0, "aluminum": 2700.0, "steel": 7850.0, "fiberglass": 1900.0, "plastic": 1050.0,
-           "glass": 2500.0, "tungsten": 19250.0, "cobalt_titanium": 220.0, "carbon_fiber": 1600.0}
+           "glass": 2500.0, "tungsten": 19250.0, "cobalt_titanium": 220.0, "carbon_fiber": 1600.0, "foam": 50.0}
 FILL = {"wedge": 0.5, "corner_wedge": 1 / 6, "cylinder": 0.785, "cone": 0.262, "aero_panel_triangle": 0.5,
         "servo": 0.5, "door_hinge_servo": 0.5, "piston": 0.5, "wheel": 0.5, "light_panel": 0.5,
         "impact_detector": 0.4, "explosive_block": 0.8, "reload_gate": 0.8, "ladder": 0.3, "seat": 0.4,
-        "attitude_sensor": 0.3, "speed_sensor": 0.3, "distance_sensor": 0.3}
+        "attitude_sensor": 0.3, "speed_sensor": 0.3, "distance_sensor": 0.3,
+        "half_cylinder": 0.785, "rounded_wedge": 0.524, "curved_wedge": 0.667}
 LOGIC = {"gamepad_input", "input_block", "number_gate", "boolean_gate", "pid_controller", "pwm_generator",
          "hud_indicator"}
 mass = 0.0

@@ -126,7 +126,7 @@ UP, DOWN, FWD, AFT = (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)
 
 # ---------------------------------------------------------------------------
 # Layout, in cells (4 to the metre).
-NOSE_Z = 216.0           # the tip of the nose
+NOSE_Z = 226.0           # the tip of the nose (redesign: 2.5 m longer)
 CONE_Z = 196.0           # where the nose cone meets the cockpit section
 TAIL_CUT = 72.0          # where the tail cone starts
 TAIL_END = 40.0
@@ -155,6 +155,7 @@ NOSE_WELL = (NOSE_GEAR_Z - (NG_HINGE_Y - NW_D / 2) - NW_D / 2 - 0.4, NOSE_GEAR_Z
 NAC_IN, NAC_OUT = FW, 23.0
 NAC_Y0, NAC_Y1 = 9.0, 19.0
 NAC_Z0, NAC_Z1 = 68.0, 128.0
+NAC_R = 3.0              # the rounding of each nacelle's outer bottom edge
 INLET_RAKE = 5.0        # the intakes' bottom lip reaches this far ahead of the top
 ENG_DX = (12.5, 19.5)
 ENG_Y = 14.0
@@ -352,8 +353,15 @@ def fuselage_run(z0, z1, holes, color=SKIN):
 # ---------------------------------------------------------------------------
 # The nose: a long cone, its tip low, the radome a shade darker.
 NOSE_TIP_Y = 16.5
-half("half_cone", (X0 - FW, X0 + FW, NOSE_TIP_Y, DECK, CONE_Z, NOSE_Z), FWD, UP, NOSE_C)
-half("half_cone", (X0 - FW, X0 + FW, BELLY, NOSE_TIP_Y, CONE_Z, NOSE_Z), FWD, DOWN, NOSE_C)
+# (Redesign: an ogive, longer and more slender, like the real B-1B's: a
+# tapered half cylinder to half size, then a half cone to the tip.)
+OGIVE_Z = CONE_Z + 12.0
+half("half_frustum", (X0 - FW, X0 + FW, NOSE_TIP_Y, DECK, CONE_Z, OGIVE_Z), FWD, UP, NOSE_C)
+half("half_frustum", (X0 - FW, X0 + FW, BELLY, NOSE_TIP_Y, CONE_Z, OGIVE_Z), FWD, DOWN, NOSE_C)
+half("half_cone", (X0 - FW / 2, X0 + FW / 2, NOSE_TIP_Y, NOSE_TIP_Y + (DECK - NOSE_TIP_Y) / 2, OGIVE_Z, NOSE_Z),
+     FWD, UP, NOSE_C)
+half("half_cone", (X0 - FW / 2, X0 + FW / 2, NOSE_TIP_Y - (NOSE_TIP_Y - BELLY) / 2, NOSE_TIP_Y, OGIVE_Z, NOSE_Z),
+     FWD, DOWN, NOSE_C)
 # A bulkhead behind the radome.
 box_((X0 - FW + WALL, X0 + FW - WALL, BELLY + WALL, DECK - WALL, CONE_Z - WALL, CONE_Z), DARK)
 
@@ -426,11 +434,13 @@ for s in SIDES:
         a, c = sorted((X0 + s * rect[0], X0 + s * rect[1]))
         holes.append((a, c, rect[2], rect[3]))
     a, c = sorted((X0 + s * NAC_IN, X0 + s * NAC_OUT))
+    a, c = sorted((X0 + s * NAC_IN, X0 + s * (NAC_OUT - NAC_R)))
     for (x0, x1, z0, z1) in holes_cut((a, c, NAC_Z0, NAC_Z1 - 2.0), holes):
         box_((x0, x1, NAC_Y0, NAC_Y0 + WALL, z0, z1), SKIN)
-    box_(side_box(s, NAC_OUT - WALL, NAC_OUT, NAC_Y0, NAC_Y1, NAC_Z0, NAC_Z1 - 2.0), SKIN)
+    box_(side_box(s, NAC_OUT - WALL, NAC_OUT, NAC_Y0 + NAC_R, NAC_Y1, NAC_Z0, NAC_Z1 - 2.0), SKIN)
     box_(side_box(s, NAC_IN, NAC_OUT, NAC_Y1 - WALL, NAC_Y1, NAC_Z0, NAC_Z1 - 2.0), SKIN)
-    # The outer bottom edge rounded.
+    # The outer bottom edge rounded (redesign, like the real B-1B's).
+    quarter(side_box(s, NAC_OUT - NAC_R, NAC_OUT, NAC_Y0, NAC_Y0 + NAC_R, NAC_Z0 + WALL, NAC_Z1 - 2.0), (s, 0, 0), DOWN, SKIN)
     # Tail plate.
     box_(side_box(s, NAC_IN, NAC_OUT, NAC_Y0, NAC_Y1, NAC_Z0, NAC_Z0 + WALL), DARK)
     # Intakes: dark lips round two openings, the engine faces back inside.
