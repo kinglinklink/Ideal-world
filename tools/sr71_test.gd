@@ -392,6 +392,7 @@ func _process(delta: float) -> bool:
 	elif mode == "gear":
 		script = GEAR
 	if not is_instance_valid(main_body):
+		_print_breaks()
 		print("SR71: the main body is gone")
 		return true
 	if step == -1 or clock >= float(script[step][0]):
@@ -449,19 +450,25 @@ func _process(delta: float) -> bool:
 			_stress_report()
 		print("SR71: %4.1fs %s" % [clock, _attitude()])
 		print("SR71:        %s" % _systems())
-		var log_node = FailureLog.instance
-		if log_node != null:
-			var entries: Array = log_node._entries
-			while seen_breaks < entries.size():
-				var text: String = entries[seen_breaks]["text"]
-				var found := RegEx.create_from_string("\\(part (\\d+)\\)").search(text)
-				if found != null:
-					var record: Dictionary = grid.get_part(int(found.get_string(1)))
-					if not record.is_empty():
-						text += "  [%s @ %s]" % [record["type"], str(Vector3(record["pos"]) / 200.0)]
-				print("SR71:   BREAK ", text)
-				seen_breaks += 1
+	_print_breaks()
 	return false
+
+
+## Prints what the failure log noted since last time (every frame, so a
+## break just before the jet is lost still shows).
+func _print_breaks() -> void:
+	var log_node = FailureLog.instance
+	if log_node != null:
+		var entries: Array = log_node._entries
+		while seen_breaks < entries.size():
+			var text: String = entries[seen_breaks]["text"]
+			var found := RegEx.create_from_string("\\(part (\\d+)\\)").search(text)
+			if found != null:
+				var record: Dictionary = grid.get_part(int(found.get_string(1)))
+				if not record.is_empty():
+					text += "  [%s @ %s]" % [record["type"], str(Vector3(record["pos"]) / 200.0)]
+			print("SR71:   BREAK ", text)
+			seen_breaks += 1
 
 
 ## Prints the bodies that moved fastest in the first moments after spawn.
