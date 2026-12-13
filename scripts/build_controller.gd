@@ -38,6 +38,9 @@ const SEAT_REACH := 2.5        # metres from the character to a seat it can sit 
 const SEAT_EVERY_TICKS := 16   # the search for a seat within reach runs at 15 Hz
 const EJECT_CLEAR := 20.0      # metres an ejection seat throws the pilot clear of the machine
 const FailureLog = preload("res://scripts/failure_log.gd")
+const MirrorTools = preload("res://scripts/mirror_tools.gd")
+const MIRROR_PLANE := Color(0.75, 0.35, 1.0, 0.12)
+const BOX_PENDING := Color(1.0, 0.8, 0.2, 0.25)
 
 const PREVIEW_OK := Color(0.35, 0.75, 1.0, 0.45)
 const PREVIEW_BLOCKED := Color(1.0, 0.25, 0.2, 0.45)
@@ -99,6 +102,13 @@ var _link_mesh: ImmediateMesh
 var _handles: Array = []       # Scale tool: six handles, [-X, +X, -Y, +Y, -Z, +Z]
 var _handle_label: Label3D
 var _drag: Dictionary = {}     # Scale tool: the handle being pulled; see _begin_scale_drag
+var symmetry := false          # X: Place, Delete and Paint act on the mirror twin too
+var mirror_plane: int = BuildGrid.SIZE.x / 2 * Units.UNITS_PER_CELL   # units: grid x of the mirror plane
+var _box_corner := Vector3i.ZERO   # Transform: the first corner of a box selection (Alt+click)
+var _box_pending := false
+var _mirror_preview: MeshInstance3D
+var _plane_marker: MeshInstance3D
+var _box_marker: MeshInstance3D
 var _grabbed: Array = []       # G: records lifted to be carried somewhere, to put back if cancelled
 var _grab_listeners: Array = []   # [listener uid, input id, grabbed uid, output id] for links into the grabbed parts
 
@@ -113,6 +123,19 @@ func setup(p_grid: Node3D, p_player: CharacterBody3D, p_spawner: Node3D) -> void
 func _ready() -> void:
 	_preview = _new_marker("Preview")
 	_hover = _new_marker("Hover")
+	_mirror_preview = _new_marker("MirrorPreview")
+	# The mirror plane: a thin see-through sheet through the grid, shown
+	# while symmetry is on.
+	_plane_marker = _new_marker("MirrorPlane")
+	var sheet := BoxMesh.new()
+	sheet.size = Vector3(0.02, grid_height_m(), BuildGrid.SIZE.z * Units.CELL)
+	_plane_marker.mesh = sheet
+	_plane_marker.material_override = PartLibrary.overlay_material(MIRROR_PLANE)
+	_box_marker = _new_marker("BoxSelect")
+	var box_mesh := BoxMesh.new()
+	box_mesh.size = Vector3.ONE
+	_box_marker.mesh = box_mesh
+	_box_marker.material_override = PartLibrary.overlay_material(BOX_PENDING)
 
 	# Three thin bars for the ghost's axes: red X, green Y, blue Z.
 	for axis in 3:
@@ -219,6 +242,7 @@ func set_tool(new_tool: int) -> void:
 		return
 	if not _grabbed.is_empty():
 		_drop_grab_back()
+	_box_pending = false
 	current_tool = new_tool
 	eyedropper = ""
 	paste_armed = false
@@ -396,10 +420,20 @@ func _on_key(key: InputEventKey) -> void:
 		toggle_tool(Tool.SCALE)
 	elif code == KEY_7:
 		assemblies_requested.emit()
+	elif code == KEY_X:
+		if key.shift_pressed:
+			set_mirror_plane_here()
+		else:
+			toggle_symmetry()
+	elif code == KEY_N and current_tool == Tool.TRANSFORM:
+		mirror_selection()
 	elif code == KEY_G:
 		grab_selection()
 	elif code == KEY_ESCAPE and not _grabbed.is_empty():
 		_drop_grab_back()
+	elif code == KEY_ESCAPE and _box_pending:
+		_box_pending = false
+		_box_marker.visible = false
 	elif code == KEY_R:
 		_on_rotate_key(Vector3(1.0, 0.0, 0.0))
 	elif code == KEY_T:
@@ -501,7 +535,11 @@ func _use_tool() -> void:
 		_use_place()
 	elif current_tool == Tool.DELETE:
 		if _hit_uid != 0:
-			grid.remove_part(_hit_uid)
+			var twin: int = MirrorTools.twin_of(grid, _hit_uid, mirror_plane) if symmetry else 0
+			if twin != 0:
+				grid.remove_parts([_hit_uid, twin])   # one step for Undo
+			else:
+				grid.remove_part(_hit_uid)
 			_hit_uid = 0
 	elif current_tool == Tool.SCALE:
 		if _begin_scale_drag():
@@ -510,6 +548,9 @@ func _use_tool() -> void:
 	elif current_tool == Tool.TRANSFORM:
 		if paste_armed:
 			paste()
+			return
+		if Input.is_physical_key_pressed(KEY_ALT):
+			_box_click()
 			return
 		if _hit_uid == 0:
 			selection = []
@@ -807,10 +848,21 @@ func _use_place() -> void:
 		return
 	var record := _placement_record()
 	var problem: String = grid.check(record)
-	if problem == "":
-		grid.add_part(record)
-	else:
+	if problem != "":
 		_say(problem)
+		return
+	var twin := _mirror_twin_record(record)
+	if twin.is_empty():
+		grid.add_part(record)
+		return
+	grid.begin_batch()   # the part and its twin are one step for Undo
+	var uid: int = grid.add_part(record)
+	var twin_problem: String = grid.check(twin)
+	if twin_problem == "":
+		grid.add_part(twin)
+	grid.end_batch()
+	if twin_problem != "" and uid != 0:
+		_say("Placed, but its mirror twin doesn't fit: " + twin_problem)
 
 
 func _use_paint() -> void:
@@ -826,7 +878,14 @@ func _use_paint() -> void:
 		eyedropper = ""
 		brush_changed.emit()
 	else:
-		grid.paint(_hit_uid, brush_material, brush_color)
+		var twin: int = MirrorTools.twin_of(grid, _hit_uid, mirror_plane) if symmetry else 0
+		if twin != 0:
+			grid.begin_batch()
+			grid.paint(_hit_uid, brush_material, brush_color)
+			grid.paint(twin, brush_material, brush_color)
+			grid.end_batch()
+		else:
+			grid.paint(_hit_uid, brush_material, brush_color)
 
 
 ## The part the Place tool would add right now: the armed part, in the brush's
@@ -1092,6 +1151,162 @@ func place_module(module_name: String) -> String:
 	return ""
 
 
+# --- Symmetry, mirror copies and box selection (Build 52) ----------------------
+
+func grid_height_m() -> float:
+	return BuildGrid.SIZE.y * Units.CELL
+
+
+## X: symmetry on or off. While on, Place, Delete and Paint also act on the
+## part's twin across the mirror plane (a sheet shows where it is).
+func toggle_symmetry() -> void:
+	symmetry = not symmetry
+	_update_mirror_markers()
+	if symmetry:
+		_say("Symmetry on: Place, Delete and Paint act on both sides of the mirror plane. Shift+X moves the plane to the part you point at; X turns symmetry off.")
+	else:
+		_say("Symmetry off.")
+	selection_changed.emit()
+
+
+## Shift+X: the mirror plane goes through the middle of the part pointed at
+## (or of the empty cell in front of the cursor).
+func set_mirror_plane_here() -> void:
+	if _hit_uid != 0:
+		mirror_plane = int((grid.get_part(_hit_uid)["pos"] as Vector3i).x)
+	elif _has_target:
+		mirror_plane = grid.cell_center_units(_target_cell).x
+	else:
+		_say("Point at a part to put the mirror plane through it.")
+		return
+	_update_mirror_markers()
+	_say("Mirror plane moved to %.2f m across the grid." % (mirror_plane * Units.UNIT))
+
+
+## The twin of a record about to be placed, or {} when symmetry is off or
+## the part sits across the plane.
+func _mirror_twin_record(record: Dictionary) -> Dictionary:
+	if not symmetry:
+		return {}
+	var half: Vector3 = BuildGrid.half_extent_units(record)
+	if MirrorTools.on_plane(record, mirror_plane, half.x):
+		return {}
+	return MirrorTools.mirrored(record, mirror_plane)
+
+
+func _update_mirror_markers() -> void:
+	if _plane_marker == null or grid == null:
+		return
+	_plane_marker.visible = symmetry and not spawned and current_tool != Tool.NONE
+	if _plane_marker.visible:
+		var middle := Vector3(mirror_plane * Units.UNIT, grid_height_m() * 0.5, BuildGrid.SIZE.z * Units.CELL * 0.5)
+		_plane_marker.global_transform = grid.global_transform * Transform3D(Basis.IDENTITY, middle)
+	if _box_pending and _has_target and current_tool == Tool.TRANSFORM:
+		var low_cell := _box_corner.min(_box_cell())
+		var high_cell := _box_corner.max(_box_cell()) + Vector3i.ONE
+		var low := Vector3(low_cell) * Units.CELL
+		var size := Vector3(high_cell - low_cell) * Units.CELL
+		_box_marker.global_transform = grid.global_transform * Transform3D(Basis.from_scale(size), low + size * 0.5)
+		_box_marker.visible = true
+	elif not _box_pending:
+		_box_marker.visible = false
+
+
+## The cell a box corner goes in: the middle of the part pointed at, or the
+## empty cell in front of the cursor.
+func _box_cell() -> Vector3i:
+	if _hit_uid != 0:
+		var pos: Vector3i = grid.get_part(_hit_uid)["pos"]
+		return Vector3i(floori(pos.x / float(Units.UNITS_PER_CELL)), floori(pos.y / float(Units.UNITS_PER_CELL)),
+				floori(pos.z / float(Units.UNITS_PER_CELL)))
+	return _target_cell
+
+
+## Alt+click in the Transform tool: the first click sets one corner of a box,
+## the second selects every part whose middle is inside it (with Shift too,
+## adds them to the selection).
+func _box_click() -> void:
+	if not _has_target and _hit_uid == 0:
+		return
+	if not _box_pending:
+		_box_corner = _box_cell()
+		_box_pending = true
+		_say("Box select: Alt+click the opposite corner (Esc to cancel).")
+		return
+	select_box(_box_corner, _box_cell(), Input.is_physical_key_pressed(KEY_SHIFT))
+
+
+## Selects the parts whose middles lie in the box of cells from a to b.
+func select_box(a: Vector3i, b: Vector3i, adding: bool) -> void:
+	_box_pending = false
+	_box_marker.visible = false
+	var found: Array = MirrorTools.parts_in_box(grid, a, b, Units.UNITS_PER_CELL)
+	if not adding:
+		selection = []
+	for uid in found:
+		if not selection.has(uid):
+			selection.append(uid)
+	selection_changed.emit()
+	_refresh_markers()
+	_say("Box select: %d part(s) selected. Ctrl+C copies them, G moves them, N mirrors them." % selection.size())
+
+
+## N in the Transform tool: puts a mirror copy of the selected parts on the
+## other side of the mirror plane, facing the mirror way. Links between the
+## selected parts are linked between their copies; links from outside the
+## selection stay on the same outside part. Parts across the plane are left
+## out (they are their own twins). The copies become the selection.
+func mirror_selection() -> void:
+	if selection.is_empty():
+		_say("Select the parts to mirror first.")
+		return
+	var copies: Array = []
+	var copy_of: Dictionary = {}   # original uid -> its copy's record
+	for item in selection:
+		var uid: int = item
+		var record: Dictionary = grid.get_part(uid)
+		if record.is_empty():
+			continue
+		var half: Vector3 = BuildGrid.half_extent_units(record)
+		if MirrorTools.on_plane(record, mirror_plane, half.x):
+			continue
+		var copy: Dictionary = MirrorTools.mirrored(record, mirror_plane)
+		copy_of[uid] = copy
+		copies.append(uid)
+	if copies.is_empty():
+		_say("Every selected part sits across the mirror plane: nothing to mirror.")
+		return
+	for uid in copies:
+		var problem: String = grid.check(copy_of[uid], [])
+		if problem != "":
+			_say("Cannot mirror here: " + problem)
+			return
+	grid.begin_batch()   # one step for Undo
+	var new_uid_of: Dictionary = {}
+	for uid in copies:
+		var record: Dictionary = copy_of[uid]
+		var links: Dictionary = record["links"]
+		record["links"] = {}
+		new_uid_of[uid] = grid.add_part(record)
+		record["links"] = links
+	for uid in copies:
+		var links: Dictionary = (copy_of[uid] as Dictionary)["links"]
+		var fixed: Dictionary = {}
+		for input_id in links:
+			var link: Dictionary = (links[input_id] as Dictionary).duplicate()
+			var source: int = int(link.get("uid", 0))
+			if new_uid_of.has(source):
+				link["uid"] = new_uid_of[source]
+			fixed[input_id] = link
+		if not fixed.is_empty():
+			grid.set_links(int(new_uid_of[uid]), fixed)
+	grid.end_batch()
+	selection = new_uid_of.values()
+	selection_changed.emit()
+	_refresh_markers()
+	_say("Mirrored %d part(s) across the plane." % copies.size())
+
+
 ## Used by the Paste button: the next click in the world pastes there.
 func arm_paste() -> void:
 	if _clipboard.is_empty():
@@ -1342,6 +1557,9 @@ func toggle_spawn() -> void:
 		_say(note)
 	_preview.visible = false
 	_hover.visible = false
+	_mirror_preview.visible = false
+	_box_pending = false
+	_update_mirror_markers()
 	_hide_axes()
 	_update_paste_preview()
 	_refresh_markers()
@@ -1751,6 +1969,8 @@ func _update_target() -> void:
 
 ## The placement preview and the highlight on the part under the cursor.
 func _update_cursor_markers() -> void:
+	_mirror_preview.visible = false
+	_update_mirror_markers()
 	_preview.visible = false
 	_hover.visible = false
 	_hide_axes()
@@ -1761,6 +1981,10 @@ func _update_cursor_markers() -> void:
 			var preview_color: Color = PREVIEW_OK if problem == "" else PREVIEW_BLOCKED
 			_fit_marker(_preview, record, preview_color, 1.0)
 			_fit_axes(record)
+			var twin := _mirror_twin_record(record)
+			if not twin.is_empty():
+				var twin_color: Color = PREVIEW_OK if grid.check(twin) == "" else PREVIEW_BLOCKED
+				_fit_marker(_mirror_preview, twin, Color(twin_color, 0.25), 1.0)
 		return
 	if current_tool == Tool.CONFIG and not selection.is_empty() and grid.has_part(selection[0]):
 		# Show the selected part's own X, Y and Z, to match the three size boxes.

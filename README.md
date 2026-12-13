@@ -6,6 +6,26 @@ Ideal World is a single-player 3D physics sandbox built in Godot 4. Build machin
 
 Early development. **Milestone 1: Build mode** is mostly in place, and **Milestone 2: Spawn** has its first basic version.
 
+### New in Build 52
+
+Building, faster. Search parts, Undo / Redo, copy / cut / paste with links, G to grab and move a group, and Sub-assemblies (7, saved in saves/modules for every build) were already there. This build adds:
+
+- **Symmetry (X, or the purple Symmetry button by Rotation).** While it's on, Place, Delete and Paint act on both sides of the mirror plane: put down a wing on the left and its twin appears on the right, turned the mirror way, with the twin shown in the placement ghost. A part sitting across the plane is placed once. The plane starts on the grid's centre line (where the F-35, F-14 and J-27 are built) and shows as a thin purple sheet; **Shift+X** moves it through the middle of the part you point at. Each part and its twin are one step for Undo.
+- **Mirror copy (N, or the Mirror copy button in Transform).** Puts a mirror copy of the selection on the other side of the plane. Links between the selected parts are linked between their copies (a copied gate drives the copied solenoid); links from parts outside the selection stay on that outside part. The copies become the selection, so you can move them at once.
+- **Box select (Transform: Alt+click two corners).** Selects every part whose middle is inside the box, shown in yellow while you pick the second corner. With Shift it adds to the selection. Esc cancels. Then copy, cut, grab, mirror or delete the group.
+- Undo and Redo now have a test for every tool: Place, Delete, Config, Transform (move and turn), Paint, Scale and links.
+
+#### Known limits
+
+- A mirrored part keeps its settings as they are: a propeller's or motor's spin direction, or a part whose two sides differ (a triangle panel), isn't flipped. Check those after mirroring.
+- The mirror plane only runs front to back (left to right symmetry).
+- No full Mechanica-style restyle of the menus: this build adds the Symmetry button, the Mirror copy button and the new key hints only. I'd want your eye on what that look should be before changing the whole interface.
+
+#### Tested
+
+- New tools/build_qol_test.gd: twins are placed, painted, deleted and undone together; a wedge's twin is the exact mirror shape; a part on the plane is placed once; Mirror copy re-links inside the selection and keeps outside links; box select picks 4 of 16 blocks, adds with Shift and works through two Alt+clicks; the group pastes; every tool's change is undone by one Ctrl+Z and redone by Ctrl+Y.
+- build_tools_test, plus the usual suite (load_all, smoke_test, viper_test launch, traffic_test models, armed_test tank_drive and viper_weapons, wanted_test ground).
+
 ### New in Build 51
 
 - **Service pads.** A blue pad with a SERVICE sign at every airport's apron, by the road just outside the military base's south gate (inside the fence you are always wanted) and beside four highway gas stations spread across the map. Bring your build to a stop on one (under 1 m/s) while nobody is after you, and after an 8 s countdown on the sign it is serviced where it stands: every destroyed part is rebuilt, every fuel tank filled, every reload gate loaded and every ammo generator full. It's free.
