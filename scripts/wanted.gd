@@ -43,6 +43,7 @@ extends Node
 
 const Origin = preload("res://scripts/origin.gd")
 const Sound = preload("res://scripts/sound.gd")
+const Units = preload("res://scripts/units.gd")
 
 static var enabled := true
 ## Above 0 while the player's own weapons or crashes do damage (combat.gd
@@ -110,7 +111,19 @@ const SENSORS := {
 	"naval": {"air": 8000.0, "surface": 5000.0, "foot": 600.0, "radar": true},
 	"patrol": {"air": 4000.0, "surface": 3000.0, "foot": 500.0, "radar": true},
 	"police": {"air": 1500.0, "surface": 600.0, "foot": 300.0, "radar": false},
+	"heli": {"air": 4000.0, "surface": 2500.0, "foot": 1500.0, "radar": false},
 }
+## Cover: buildings block a look (a ray against the world), and so does
+## thick forest the line runs through low: COVER_DENSE trees or more in a
+## 128 m square counts as thick, and COVER_LENGTH m of it under the crowns
+## (COVER_CANOPY m over the ground) hides you. Under the very thickest
+## (COVER_OVERHEAD trees a square) you are hidden from above too.
+const COVER_DENSE := 24
+const COVER_OVERHEAD := 45
+const COVER_CANOPY := 14.0
+const COVER_LENGTH := 48.0
+const COVER_STEP := 16.0
+const COVER_REACH := 480.0
 const JAM_SHARE := 0.7          # radars see a jamming target out to this share
 const LOOK_TIME := 0.5          # s between one unit's looks
 const SEEN_FOR := 1.2           # s a look stays good for
@@ -146,6 +159,8 @@ var fire: Node = null            # enemy_fire.gd: target() and clear_line()
 var terrain: Node = null
 var managers: Array = []         # nodes with wanted_units() and maybe dispatch()
 var base: Node = null            # military_base.gd, once it is there
+var forest: Node = null          # forest.gd: trees_in_tile(), for cover
+var cover := true                # buildings and thick forest block looks
 
 signal level_changed(level: int, old_level: int, why: String)
 signal notice(text: String, subtitle: String, color: Color)
@@ -537,7 +552,58 @@ func _sees(unit: Dictionary) -> bool:
 	var you: Vector3 = _aim["position"]
 	if eye.distance_to(you) > reach:
 		return false
-	return fire == null or fire.clear_line(eye, you)
+	if fire != null and not fire.clear_line(eye, you):
+		return false
+	return not (cover and covered(eye, you))
+
+
+## True if a building or thick forest stands between `eye` and `you` (world).
+func covered(eye: Vector3, you: Vector3) -> bool:
+	return behind_building(eye, you) or in_forest(eye, you)
+
+
+## A ray from the eye to 3 m short of you against the world (buildings,
+## bridges, walls): it hits, you are hidden.
+func behind_building(eye: Vector3, you: Vector3) -> bool:
+	if not is_inside_tree():
+		return false
+	var length := eye.distance_to(you)
+	if length < 4.0:
+		return false
+	var space := get_viewport().get_world_3d().direct_space_state
+	var query := PhysicsRayQueryParameters3D.create(eye, eye + (you - eye) * ((length - 3.0) / length), Units.LAYER_WORLD)
+	return not space.intersect_ray(query).is_empty()
+
+
+## Walks the line out from you toward the eye: metres of it low through
+## thick forest, enough of them and you are hidden.
+func in_forest(eye: Vector3, you: Vector3) -> bool:
+	if forest == null or terrain == null:
+		return false
+	var from := Origin.to_map(you)
+	var to := Origin.to_map(eye)
+	var flat := Vector2(to.x - from.x, to.z - from.z)
+	var across := flat.length()
+	var here := int(forest.trees_in_tile(from.x, from.z))
+	if here >= COVER_OVERHEAD and to.y > from.y + 30.0 and _mode != "air":
+		return true
+	if across < 1.0:
+		return false
+	var dense := 0.0
+	var walked := COVER_STEP * 0.5
+	while walked < minf(across, COVER_REACH):
+		var share := walked / across
+		var x := from.x + flat.x * share
+		var z := from.z + flat.y * share
+		var y := lerpf(from.y, to.y, share)
+		if y - float(terrain.height_at(x, z)) < COVER_CANOPY and int(forest.trees_in_tile(x, z)) >= COVER_DENSE:
+			dense += COVER_STEP
+			if dense >= COVER_LENGTH:
+				return true
+		elif y - float(terrain.height_at(x, z)) > COVER_CANOPY * 3.0:
+			break
+		walked += COVER_STEP
+	return false
 
 
 ## Asks the managers for reinforcements of each class the level calls for.

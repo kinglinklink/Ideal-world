@@ -81,6 +81,13 @@ func setup(world: Dictionary) -> void:
 	_make_meshes()
 
 
+## How many trees stand in the 128 m collision square holding map point
+## (x, z): the wanted system counts thick forest as cover (wanted.gd).
+func trees_in_tile(x: float, z: float) -> int:
+	var run: Vector2i = _tiles.get(Vector2i(floori(x / MapInfo.TILE), floori(z / MapInfo.TILE)), Vector2i.ZERO)
+	return run.y
+
+
 ## The season on the trees: gold larches in autumn, snow above the snow line.
 func set_season(autumn: float, snow_line_y: float, cold: float) -> void:
 	if _look == null:

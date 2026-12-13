@@ -146,6 +146,38 @@ func _free_square(square: Vector2i) -> void:
 
 ## Streets of the far towns (far_land.json, Build 46): polylines in map
 ## metres, cut into runs per square like roads.bin's.
+## Road centre lines within `radius` m of map point `centre`, for the
+## police (police_plus.gd routes along them): each a PackedVector2Array of
+## map x and z, every run in the 1 km squares that reach the circle. Kinds
+## above `max_kind` (the narrowest tracks and paths) are left out.
+func road_lines_near(centre: Vector2, radius: float, max_kind: int = 5) -> Array:
+	var out: Array = []
+	var low := Vector2i(floori((centre.x - radius) / MapInfo.CELL), floori((centre.y - radius) / MapInfo.CELL))
+	var high := Vector2i(floori((centre.x + radius) / MapInfo.CELL), floori((centre.y + radius) / MapInfo.CELL))
+	for sx in range(low.x, high.x + 1):
+		for sz in range(low.y, high.y + 1):
+			var square := Vector2i(sx, sz)
+			if not _runs.has(square):
+				continue
+			var mx := (sx + 0.5) * MapInfo.CELL
+			var mz := (sz + 0.5) * MapInfo.CELL
+			for item in _runs[square]:
+				var run: Array = item
+				if int(run[2]) % 8 > max_kind:
+					continue
+				var first: int = run[0]
+				var count: int = run[1]
+				if count < 2 or (first + count) * 3 > _samples.size():
+					continue
+				var line := PackedVector2Array()
+				line.resize(count)
+				for index in count:
+					var at := (first + index) * 3
+					line[index] = Vector2(_samples[at] + mx, _samples[at + 2] + mz)
+				out.append(line)
+	return out
+
+
 func _add_far_roads(roads: Array) -> void:
 	if roads.is_empty():
 		return

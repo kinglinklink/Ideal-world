@@ -6,6 +6,19 @@ Ideal World is a single-player 3D physics sandbox built in Godot 4. Build machin
 
 Early development. **Milestone 1: Build mode** is mostly in place, and **Milestone 2: Spawn** has its first basic version.
 
+### New in Build 53
+
+Smarter police (on top of the wanted system from Build 44):
+
+- **Road chases.** Police cars coming after you from more than about 160 m away drive along the roads (the town and country roads from the map) instead of straight across fields and through houses. Each car plans its route along the road network, follows it point by point, and plans again every few seconds or when you have moved on. Close in, they come straight at you as before.
+- **Roadblocks from wanted level 2.** While you drive, two police cars park across a road 450 to 1300 m ahead of where you are heading, with red and white barriers at the road's edges. The barriers are solid, so ramming through means going between the cars or round them. Up to two at a time, a new one every 20 s or so; they go when you are 3 km past them or nobody is after you.
+- **Police helicopter from wanted level 3.** It comes in from about 3 km off, circles over you at about 110 m and watches (it sees much farther than a car: 2.5 km to a vehicle, 4 km to a plane). At night a spotlight follows you, with a faint beam. It leaves when the level drops below 3. You can shoot it down, which is a crime against the police; another comes if you are still wanted at level 3.
+- **Cover.** Buildings now block the police's and the military's view of you, as hills always did, and so does thick forest: about 50 m of dense woods between you and them, low under the crowns, hides you. Under the very thickest forest you are hidden from above too, even from the helicopter.
+
+Tested: `tools/wanted_test.gd` has four new scenarios, `roads`, `roadblock`, `heli` and `sight`, and all ten older ones still pass.
+
+Known limits: road chases use the town and country roads, not the highways (police coming from far off drive straight until they reach a road). Roadblocks don't turn back into a chase; the cars stay put and shoot when you come near. Only one helicopter at a time. In town, buildings hide you from police cars in the streets round you more often than before, so ducking down a side street can shake them.
+
 ### New in Build 52
 
 Building, faster. Search parts, Undo / Redo, copy / cut / paste with links, G to grab and move a group, and Sub-assemblies (7, saved in saves/modules for every build) were already there. This build adds:

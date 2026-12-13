@@ -100,6 +100,7 @@ const Flowers = preload("res://scripts/flowers.gd")
 const DamageFx = preload("res://scripts/damage_fx.gd")
 const CarrierOps = preload("res://scripts/carrier_ops.gd")
 const ServicePads = preload("res://scripts/service_pads.gd")
+const PolicePlus = preload("res://scripts/police_plus.gd")
 const FailureLog = preload("res://scripts/failure_log.gd")
 const Inspector = preload("res://scripts/inspector.gd")
 const PerfOverlay = preload("res://scripts/perf_overlay.gd")
@@ -403,6 +404,20 @@ func _ready() -> void:
 	base.setup()
 	combat.structures.append(base)
 	wanted.managers = [ground_targets, enemy_jets, base]
+	wanted.forest = terrain.forest
+	# Smarter police: road chases, roadblocks and the helicopter.
+	var police: Node3D = PolicePlus.new()
+	police.name = "PolicePlus"
+	add_child(police)
+	police.terrain = terrain
+	police.sites = ground_targets
+	police.wanted = wanted
+	police.fire = enemy_fire
+	police.daylight = _daylight
+	police.setup()
+	ground_targets.road_router = police
+	wanted.managers.append(police)
+	combat.structures.append(police)
 	wanted.notice.connect(func(text: String, subtitle: String, color: Color) -> void:
 		_game_hud.announce(text, subtitle, 3.0, color))
 	var wanted_hud: CanvasLayer = WantedHud.new()
