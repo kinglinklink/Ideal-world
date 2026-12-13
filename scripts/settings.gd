@@ -18,6 +18,8 @@ extends RefCounted
 ##   shadow_distance  how far out shadows reach, in metres
 ##   ssao           ambient occlusion (the soft shading in corners)
 ##   glow           the glow round bright lights
+##   atmosphere     "low" (the haze alone), "medium" (and the sky's scattering)
+##                  or "high" (and volumetric haze with sun shafts); daylight.gd
 ##   texture_quality  "low", "medium" (the ground as before Build 56) or "high"
 ##                  (close-up ground detail, bumps, rock layers; sharper at an angle)
 ##   view_distance  how far buildings, towns, roads, lakes and signs are drawn,
@@ -67,6 +69,7 @@ const DEFAULTS := {
 	"ssao": true,
 	"glow": true,
 	"texture_quality": "high",
+	"atmosphere": "medium",
 	"view_distance": 100,
 	"auto_quality": false,
 	"target_fps": 60,
@@ -94,22 +97,23 @@ const EVENT_DISTANCES := [5, 15, 30, 50]
 const MSAA := ["off", "fxaa", "2x", "4x", "8x", "taa"]
 const UPSCALERS := ["bilinear", "fsr1", "fsr2"]
 const TEXTURES := ["low", "medium", "high"]
+const ATMOSPHERES := ["low", "medium", "high"]
 const TARGETS := [30, 40, 50, 60, 75, 90, 120, 144, 165]
 ## Quality presets (Settings > Display). Low is for a laptop on integrated
 ## graphics (aim: 40 fps or better), High is the old defaults, Ultra is for a
 ## strong graphics card. None of them touches the physics or handling.
 const PRESETS := {
 	"low": {"render_scale": 70, "upscaler": "fsr1", "msaa": "fxaa", "shadows": false, "shadow_distance": 150.0,
-			"ssao": false, "glow": false, "texture_quality": "low", "view_distance": 75, "tree_distance": 1200.0,
+			"ssao": false, "glow": false, "texture_quality": "low", "atmosphere": "low", "view_distance": 75, "tree_distance": 1200.0,
 			"event_distance": 5, "real_cars": 2, "birds": 60},
 	"medium": {"render_scale": 85, "upscaler": "fsr1", "msaa": "2x", "shadows": true, "shadow_distance": 150.0,
-			"ssao": false, "glow": true, "texture_quality": "medium", "view_distance": 100, "tree_distance": 2000.0,
+			"ssao": false, "glow": true, "texture_quality": "medium", "atmosphere": "medium", "view_distance": 100, "tree_distance": 2000.0,
 			"event_distance": 15, "real_cars": 4, "birds": 110},
 	"high": {"render_scale": 100, "upscaler": "bilinear", "msaa": "2x", "shadows": true, "shadow_distance": 250.0,
-			"ssao": true, "glow": true, "texture_quality": "high", "view_distance": 100, "tree_distance": 2600.0,
+			"ssao": true, "glow": true, "texture_quality": "high", "atmosphere": "medium", "view_distance": 100, "tree_distance": 2600.0,
 			"event_distance": 15, "real_cars": 8, "birds": 170},
 	"ultra": {"render_scale": 100, "upscaler": "bilinear", "msaa": "4x", "shadows": true, "shadow_distance": 500.0,
-			"ssao": true, "glow": true, "texture_quality": "high", "view_distance": 150, "tree_distance": 4000.0,
+			"ssao": true, "glow": true, "texture_quality": "high", "atmosphere": "medium", "view_distance": 150, "tree_distance": 4000.0,
 			"event_distance": 30, "real_cars": 8, "birds": 170},
 }
 
@@ -156,6 +160,8 @@ static func load_settings() -> Dictionary:
 		values["upscaler"] = "bilinear"
 	if not TEXTURES.has(str(values["texture_quality"])):
 		values["texture_quality"] = "high"
+	if not ATMOSPHERES.has(str(values["atmosphere"])):
+		values["atmosphere"] = "medium"
 	values["view_distance"] = clampi(int(values["view_distance"]), 50, 150)
 	values["target_fps"] = clampi(int(values["target_fps"]), 20, 240)
 	values["auto_quality"] = bool(values["auto_quality"])

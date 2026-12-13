@@ -6,6 +6,23 @@ Ideal World is a single-player 3D physics sandbox built in Godot 4. Build machin
 
 Early development. **Milestone 1: Build mode** is mostly in place, and **Milestone 2: Spawn** has its first basic version.
 
+### New in Build 57
+
+Clearer air and a new look for the player.
+
+- **The haze (scripts/daylight.gd).** Distance now fades into the colour of the sky behind it, the way real air does, but only far off: the near and middle ground stay crisp and keep their colour, where Build 56 washed everything in a flat milky fog. The haze builds later the higher you climb, so at 12 km you see the valleys and lakes below instead of a pale sheet. It is always complete by the edge of the world, so the wall and the end of the land never show. Fog, rain, snow, volcanic ash and caves still close it in, and fog now starts close by like real fog. Morning mist over the lake is unchanged.
+- **The sky (shaders/sky.gdshader).** A bright halo round the sun, a glowing band along the horizon, and as you climb the horizon drops and the sky above deepens toward dark blue. The sky's blue is a little richer at noon.
+- **Settings > Display > Atmosphere**, taking effect at once:
+  - **Low:** the haze alone (the Low preset picks this, for the HP laptop).
+  - **Medium:** adds the sky's scattering (Medium, High and Ultra presets). Costs about nothing: it is the same sky shader and the same fog, with different numbers.
+  - **High:** adds thin volumetric haze within 1.5 km that the sun shines through in shafts. This is the only level that costs the graphics card more, so no preset picks it; turn it on yourself. Auto quality drops it to Medium as its fourth step ("no volumetric haze", after resolution 80%) and never saves that.
+- **The player character (scripts/player_look.gd)**, modelled on you: 5 ft 11 in, dirty-blonde hair swept up at the front, green eyes, a black T-shirt under an open tan canvas work jacket (short and boxy, dark brown corduroy collar, chest pocket, ribbed cuffs), blue jeans stacked over tan work boots with thick dark lug soles. No brand logos. Cartoon shading in hard bands with a rim of light (shaders/toon.gdshader) and an ink outline that keeps its width as you zoom out (shaders/toon_outline.gdshader). The joints are where the old figure's were, so walking, running, swimming, climbing ladders, sitting in seats, ejecting and the parachute all use the same poses, and the replay's ghost is the new figure too. It is still drawn at the game's body scale (0.85), so builds' seats and doors still fit and nothing about the physics or the collider changed.
+- **tools/atmosphere_test.gd**: each Atmosphere level takes effect at once, saves and loads back; the presets pick it; auto mode drops High to Medium without saving; the haze reaches farther from 12 km up than from the ground, is complete by the world's edge, and is much nearer in fog and rain; physics stays at 240 steps.
+- **tools/player_look_test.gd**: the figure is 1.8 m as built, feet on the ground, the joints where the poses expect them, the clothes and eyes the right colours, green eyes facing forward, 10 meshes, and the collider unchanged.
+- **tools/shots/atmosphere.gd** (the same five views at each level; set ATMO_LEVELS) and **tools/shots/character.gd** (front, three-quarter, side, back, face, mid-stride and seated; set CHARACTER_VIEWS to take only some).
+
+**Not measured:** the cloud computer has no graphics card, so how much High costs in fps on your PC and the laptop is still to be found. This time the screenshots were drawn with the game's own Vulkan renderer (on the processor, through Mesa's lavapipe), so they should match your screen more closely than Build 56's.
+
 ### New in Build 56
 
 Graphics settings you can tune yourself, an auto mode that holds a frame rate, and sharper ground. Every setting takes effect at once, mid-flight included, and is saved for next time. None of them touches the physics, which still runs 240 steps a second.

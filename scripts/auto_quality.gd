@@ -25,6 +25,7 @@ const STEPS := [
 	{"name": "resolution 90%", "render_scale": 90},
 	{"name": "no ambient occlusion", "ssao": false},
 	{"name": "resolution 80%", "render_scale": 80},
+	{"name": "no volumetric haze", "atmosphere": "medium"},
 	{"name": "shadows to 150 m", "shadow_distance": 150.0},
 	{"name": "edge smoothing 2×", "msaa": "2x"},
 	{"name": "resolution 70%", "render_scale": 70},
@@ -41,6 +42,7 @@ const STEPS := [
 ## Cheapest first, for the settings that are picked from a list.
 const AA_ORDER := ["off", "fxaa", "2x", "taa", "4x", "8x"]
 const TEXTURE_ORDER := ["low", "medium", "high"]
+const ATMOSPHERE_ORDER := ["low", "medium", "high"]
 
 const WINDOW := 1.0          # seconds a measurement covers
 const SLOW_WINDOWS := 2      # slow windows in a row before a step down
@@ -104,6 +106,8 @@ static func _lower(key: String, have: Variant, cap: Variant) -> Variant:
 		return cap if AA_ORDER.find(str(cap)) < AA_ORDER.find(str(have)) else have
 	if key == "texture_quality":
 		return cap if TEXTURE_ORDER.find(str(cap)) < TEXTURE_ORDER.find(str(have)) else have
+	if key == "atmosphere":
+		return cap if ATMOSPHERE_ORDER.find(str(cap)) < ATMOSPHERE_ORDER.find(str(have)) else have
 	if cap is bool:
 		return bool(have) and bool(cap)
 	if cap is int:

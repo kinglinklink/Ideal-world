@@ -74,6 +74,7 @@ var _target: OptionButton
 var _auto_label: Label
 var _upscaler: OptionButton
 var _textures: OptionButton
+var _atmosphere: OptionButton
 var _shadow_reach: HSlider
 var _shadow_label: Label
 var _view: HSlider
@@ -231,6 +232,16 @@ func _build() -> void:
 	var light_row := _row(display, "Lighting")
 	_check(light_row, "ssao", "Ambient occlusion")
 	_check(light_row, "glow", "Glow")
+
+	var atmosphere_row := _row(display, "Atmosphere")
+	_atmosphere = OptionButton.new()
+	_atmosphere.focus_mode = Control.FOCUS_NONE
+	for option in ["Low (haze only)", "Medium (sky scattering)", "High (volumetric haze, costs more)"]:
+		_atmosphere.add_item(option)
+	_atmosphere.item_selected.connect(func(index: int) -> void:
+		values["atmosphere"] = Settings.ATMOSPHERES[clampi(index, 0, 2)]
+		_commit())
+	atmosphere_row.add_child(_atmosphere)
 
 	var tree_row := _row(display, "Tree distance")
 	_trees = _slider(500, 5000, 100)
@@ -423,6 +434,7 @@ func _show_values() -> void:
 	_msaa.select(Settings.MSAA.find(str(values["msaa"])))
 	_upscaler.select(Settings.UPSCALERS.find(str(values["upscaler"])))
 	_textures.select(Settings.TEXTURES.find(str(values["texture_quality"])))
+	_atmosphere.select(Settings.ATMOSPHERES.find(str(values["atmosphere"])))
 	_auto.set_pressed_no_signal(bool(values["auto_quality"]))
 	var target := Settings.TARGETS.find(int(values["target_fps"]))
 	if target < 0:
