@@ -82,7 +82,9 @@ func _process(_delta: float) -> bool:
 # --- The baked road -------------------------------------------------------------------
 
 func _data_checks() -> void:
-	_check(highways.roads.size() == 2, "two highways: %d" % highways.roads.size())
+	# The lake loop, the Wild Horse link and (Build 46) US 93 north to Whitefish.
+	_check(highways.roads.size() == 3 and str((highways.roads[2] as Dictionary)["name"]) == "US 93 north",
+			"three highways: %d" % highways.roads.size())
 	var loop: Dictionary = highways.roads[0]
 	var link: Dictionary = highways.roads[1]
 	_check(bool(loop["closed"]) and Highways.length_of(loop) > 125000.0 and Highways.length_of(loop) < 150000.0,
