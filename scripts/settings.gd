@@ -11,6 +11,12 @@ extends RefCounted
 ##   render_scale   the share of full resolution the 3D view is drawn at, 50 to 100 (%)
 ##   msaa           edge smoothing: "off", "2x" or "4x"
 ##   shadows        whether the sun casts shadows
+##   shadow_distance  how far out shadows reach, in metres
+##   ssao           ambient occlusion (with shadows on)
+##   glow           the glow round bright lights
+##   real_cars      highway cars near you that may be real builds at once, 0 to 8
+##   birds          the most birds about at once
+##   quality        the last quality preset picked ("low" ... "ultra"), or "custom"
 ##   volume_*       master, effects, machines, ambience and interface volumes, 0 to 100
 ##   crash_damage   whether hard knocks damage spawned parts
 ##   structural_failure  whether overloaded parts break (stress.gd)
@@ -28,6 +34,8 @@ const Blimps = preload("res://scripts/blimps.gd")
 const GroundTargets = preload("res://scripts/ground_targets.gd")
 const EnemyJets = preload("res://scripts/enemy_jets.gd")
 const EnemyFire = preload("res://scripts/enemy_fire.gd")
+const Birds = preload("res://scripts/birds.gd")
+const Quality = preload("res://scripts/quality.gd")
 
 const PATH := "user://settings.cfg"
 const SKIES := ["cycle", "day", "night"]
@@ -41,6 +49,12 @@ const DEFAULTS := {
 	"render_scale": 100,
 	"msaa": "2x",
 	"shadows": true,
+	"shadow_distance": 250.0,
+	"ssao": true,
+	"glow": true,
+	"real_cars": 8,
+	"birds": 170,
+	"quality": "high",
 	"volume_master": 80,
 	"volume_effects": 80,
 	"volume_machines": 80,
@@ -60,6 +74,43 @@ const DEFAULTS := {
 }
 const EVENT_DISTANCES := [5, 15, 30, 50]
 const MSAA := ["off", "2x", "4x"]
+## Quality presets (Settings > Display). Low is for a laptop on integrated
+## graphics (aim: 40 fps or better), High is the old defaults, Ultra is for a
+## strong graphics card. None of them touches the physics or handling.
+const PRESETS := {
+	"low": {"render_scale": 70, "msaa": "off", "shadows": false, "shadow_distance": 150.0, "ssao": false,
+			"glow": false, "tree_distance": 1200.0, "event_distance": 5, "real_cars": 2, "birds": 60},
+	"medium": {"render_scale": 85, "msaa": "2x", "shadows": true, "shadow_distance": 150.0, "ssao": false,
+			"glow": true, "tree_distance": 2000.0, "event_distance": 15, "real_cars": 4, "birds": 110},
+	"high": {"render_scale": 100, "msaa": "2x", "shadows": true, "shadow_distance": 250.0, "ssao": true,
+			"glow": true, "tree_distance": 2600.0, "event_distance": 15, "real_cars": 8, "birds": 170},
+	"ultra": {"render_scale": 100, "msaa": "4x", "shadows": true, "shadow_distance": 500.0, "ssao": true,
+			"glow": true, "tree_distance": 4000.0, "event_distance": 30, "real_cars": 8, "birds": 170},
+}
+
+
+## Sets the display settings of a quality preset into `values`.
+static func use_preset(values: Dictionary, name: String) -> void:
+	if not PRESETS.has(name):
+		return
+	var preset: Dictionary = PRESETS[name]
+	for key in preset:
+		values[key] = preset[key]
+	values["quality"] = name
+
+
+## The preset `values` match, or "custom" once any of its settings has been changed by hand.
+static func preset_of(values: Dictionary) -> String:
+	for name in PRESETS:
+		var preset: Dictionary = PRESETS[name]
+		var same := true
+		for key in preset:
+			if str(values.get(key)) != str(preset[key]):
+				same = false
+				break
+		if same:
+			return name
+	return "custom"
 
 
 static func load_settings() -> Dictionary:
@@ -77,6 +128,11 @@ static func load_settings() -> Dictionary:
 	if not MSAA.has(str(values["msaa"])):
 		values["msaa"] = "2x"
 	values["render_scale"] = clampi(int(values["render_scale"]), 50, 100)
+	values["shadow_distance"] = clampf(float(values["shadow_distance"]), 50.0, 1000.0)
+	values["real_cars"] = clampi(int(values["real_cars"]), 0, 8)
+	values["birds"] = clampi(int(values["birds"]), 0, Birds.MAX_BIRDS)
+	if not PRESETS.has(str(values["quality"])):
+		values["quality"] = "custom"
 	if not EVENT_DISTANCES.has(int(values["event_distance"])):
 		values["event_distance"] = 15
 	for key in ["volume_master", "volume_effects", "volume_machines", "volume_ambience", "volume_interface"]:
@@ -119,6 +175,8 @@ static func apply(values: Dictionary, forest: Node) -> void:
 	Player.damage_enabled = bool(values["player_damage"])
 	Disasters.random_events = bool(values["random_disasters"])
 	Traffic.enabled = bool(values["traffic"])
+	Quality.real_cars = int(values["real_cars"])
+	Birds.max_birds = int(values["birds"])
 	Traffic.busy = bool(values["high_traffic"])
 	Blimps.enabled = bool(values["blimps"])
 	GroundTargets.enabled = bool(values["ground_targets"])

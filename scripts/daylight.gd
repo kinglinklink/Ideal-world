@@ -123,7 +123,35 @@ func _ready() -> void:
 
 func set_shadows(on: bool) -> void:
 	_sun.shadow_enabled = on
-	environment.ssao_enabled = on
+	environment.ssao_enabled = on and _ssao
+
+
+var _ssao := true
+
+
+## Ambient occlusion (the soft shading in corners), on top of shadows.
+func set_ssao(on: bool) -> void:
+	_ssao = on
+	environment.ssao_enabled = on and _sun.shadow_enabled
+
+
+## How far out the sun's shadows reach, in metres (250 by default). Past
+## 300 m it uses four cascades so the near ones stay sharp.
+func set_shadow_distance(metres: float) -> void:
+	_sun.directional_shadow_max_distance = clampf(metres, 50.0, 1000.0)
+	if metres > 300.0:
+		_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+		_sun.directional_shadow_split_1 = 0.06
+		_sun.directional_shadow_split_2 = 0.18
+		_sun.directional_shadow_split_3 = 0.45
+	else:
+		_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+		_sun.directional_shadow_split_1 = 0.2
+
+
+## The bright glow round the sun, lights and flames.
+func set_glow(on: bool) -> void:
+	environment.glow_enabled = on
 
 
 func set_mode(new_mode: String) -> void:
