@@ -249,8 +249,13 @@ func _add_part(uid: int, record: Dictionary) -> void:
 		# Metres the propeller would screw forward per radian it turns, at
 		# three-quarters of its radius.
 		var advance := 0.75 * radius * tan(pitch)
+		# With its Blade pitch input linked, the pitch follows that instead
+		# (a helicopter's collective, a variable-pitch propeller), read each
+		# tick: -89 to 89 degrees, negative pushing the other way.
+		var links: Dictionary = record.get("links", {})
 		_props.append({"uid": uid, "radius": radius, "advance": advance,
-				"factor": PROP_BLADE_FACTOR * blades})
+				"factor": PROP_BLADE_FACTOR * blades,
+				"pitch_link": links["pitch"] if links.has("pitch") else {}})
 	elif type == "graph_display":
 		_graphs.append(_new_graph(uid, props, size_m))
 	elif type == "instrument":
@@ -946,6 +951,10 @@ func _run_propellers() -> void:
 			continue
 		var advance: float = prop["advance"]
 		var radius: float = prop["radius"]
+		var pitch_link: Dictionary = prop["pitch_link"]
+		if not pitch_link.is_empty():
+			var degrees: float = spawner.read_output(int(pitch_link.get("uid", 0)), str(pitch_link.get("output", "")), 0.0)
+			advance = 0.75 * radius * tan(deg_to_rad(clampf(degrees, -89.0, 89.0)))
 		var pitch_speed := spin * advance
 		var inflow := (_velocity_at(body, frame.origin) - Weather.wind_at(frame.origin)).dot(axis)
 		var density := Aero.air_density(Origin.to_map(frame.origin).y)
@@ -1014,7 +1023,11 @@ func _new_seeker(uid: int, props: Dictionary) -> Dictionary:
 			"turn_g": maxf(float(props.get("turn_g", 20.0)), 0.0),
 			"delay": maxf(float(props.get("delay", 0.5)), 0.0),
 			"fuse": maxf(float(props.get("fuse", 0.0)), 0.0),
-			"spread": bool(props.get("spread", true))}
+			"spread": bool(props.get("spread", true)),
+			# "Your aim": it looks along the way from it to where you aim
+			# (the crosshair) instead of along its nose, and let go with
+			# nothing locked it flies to that point.
+			"aim": str(props.get("guide", "Its own nose")) == "Your aim (the crosshair)"}
 
 
 ## Every air target (or every ground target) this tick, gathered once for
@@ -1071,6 +1084,8 @@ func _run_seekers(delta: float) -> void:
 			var claim := _claim_key(bool(seeker["ground"]), int(seeker["target"]))
 			claims[claim] = int(claims.get(claim, 0)) + 1
 	var gone := false
+	var aim_point := Vector3.INF   # where you aim, for the seekers that follow it; read once a tick
+	var aim_read := false
 	for item in _seekers:
 		var seeker: Dictionary = item
 		var uid: int = seeker["uid"]
@@ -1098,6 +1113,16 @@ func _run_seekers(delta: float) -> void:
 			continue
 		var from := frame.origin
 		var nose := -frame.basis.z.normalized()
+		var guided: bool = seeker["aim"]
+		var look := nose   # the way it looks for a target
+		if guided:
+			if not aim_read:
+				aim_read = true
+				var aim := _build_aim()
+				if not aim.is_empty():
+					aim_point = aim["point"]
+			if aim_point != Vector3.INF and from.distance_to(aim_point) > 1.0:
+				look = (aim_point - from).normalized()
 		var reach: float = seeker["range"]
 		var cone: float = seeker["cone"]
 		var all_round: float = seeker["all_round"]
@@ -1110,8 +1135,9 @@ func _run_seekers(delta: float) -> void:
 		if not current.is_empty():
 			var how_far := _surface_distance(current, from)
 			keep = how_far <= all_round * 1.1 or (how_far <= reach * 1.1 \
-					and _off_nose(nose, from, current) <= (maxf(cone * 1.25, deg_to_rad(75.0)) if steering else cone * 1.25))
-		if bool(seeker["fallback"]) and keep and ground and _any_in_sight(lists[false], nose, from, seeker):
+					and _off_nose(nose if steering else look, from, current) \
+					<= (maxf(cone * 1.25, deg_to_rad(75.0)) if steering else cone * 1.25))
+		if bool(seeker["fallback"]) and keep and ground and _any_in_sight(lists[false], look, from, seeker):
 			keep = false   # chasing a ground target, and an air target has come into sight
 		if dropped and not was_dropped:
 			keep = false   # just let go: choose again, splitting from the others
@@ -1121,11 +1147,11 @@ func _run_seekers(delta: float) -> void:
 			var best := -1
 			var kinds: Array = [false, true] if bool(seeker["fallback"]) else [ground]
 			for kind in kinds:
-				best = _choose_target(lists[kind], nose, from, seeker, claims, kind, dropped)
+				best = _choose_target(lists[kind], look, from, seeker, claims, kind, dropped)
 				ground = kind
 				if best >= 0:
 					break
-			if best < 0 and defence != null:
+			if best < 0 and defence != null and not guided:
 				# Nothing in its own sight: the build's radar can cue it
 				# onto a contact anywhere within its range.
 				for kind in kinds:
@@ -1141,6 +1167,13 @@ func _run_seekers(delta: float) -> void:
 		if current.is_empty():
 			for key in out:
 				out[key] = 0.0
+			# Nothing locked: one guided by your aim flies to where you aim.
+			if guided and steering and dropped and aim_point != Vector3.INF \
+					and float(seeker["since"]) >= float(seeker["delay"]):
+				var velocity_now := _velocity_at(body, from)
+				var line := (aim_point - from).normalized()
+				_steer(body, from, nose, velocity_now, {"position": aim_point, "velocity": Vector3.ZERO},
+						velocity_now.dot(line), float(seeker["turn_g"]), true)
 			continue
 		var target_at: Vector3 = current["position"]
 		var target_velocity: Vector3 = current["velocity"]
@@ -1162,10 +1195,21 @@ func _run_seekers(delta: float) -> void:
 		var armed: bool = dropped or seeker["steer"] != 0
 		out["near"] = 1.0 if armed and float(seeker["fuse"]) > 0.0 and surface <= float(seeker["fuse"]) else 0.0
 		if steering and (not dropped or float(seeker["since"]) >= float(seeker["delay"])):
-			_steer(body, from, nose, own_velocity, current, closing, float(seeker["turn_g"]))
+			_steer(body, from, nose, own_velocity, current, closing, float(seeker["turn_g"]), guided)
 	if gone and Engine.get_physics_frames() % 60 == 0:
 		_seekers = _seekers.filter(func(entry: Dictionary) -> bool:
 			return not spawner.record_of(int(entry["uid"])).is_empty())
+
+
+## Where you aim, in the build you sit in: {"point", "hit"} from combat.gd,
+## or empty with nobody in its seat.
+func _build_aim() -> Dictionary:
+	if not spawner.has_meta("combat"):
+		return {}
+	var combat: Node = spawner.get_meta("combat")
+	if combat == null or not is_instance_valid(combat):
+		return {}
+	return combat.seat_aim()
 
 
 ## A radar contact for a seeker with nothing in its own sight: the nearest
@@ -1229,7 +1273,7 @@ func _any_in_sight(targets: Array, nose: Vector3, from: Vector3, seeker: Diction
 ## up to `turn_g`, and the body turned so the seeker points along its
 ## velocity, lining its motor and fins up with the way it is going.
 func _steer(body: RigidBody3D, from: Vector3, nose: Vector3, velocity: Vector3, target: Dictionary,
-		closing: float, turn_g: float) -> void:
+		closing: float, turn_g: float, lead_nose := false) -> void:
 	var target_at: Vector3 = target["position"]
 	var time_to_go := clampf((target_at - from).length() / maxf(closing, 50.0), 0.0, 10.0)
 	var want := (target_at + (target["velocity"] as Vector3) * time_to_go - from).normalized()
@@ -1241,8 +1285,16 @@ func _steer(body: RigidBody3D, from: Vector3, nose: Vector3, velocity: Vector3, 
 		var down := Vector3(0.0, -GRAVITY, 0.0)
 		push -= down - heading * down.dot(heading)
 		body.apply_central_force(push.limit_length(turn_g * GRAVITY) * body.mass)
-	# Point along the velocity, or at the aim point while still slow.
+	# Point along the velocity, or at the aim point while still slow. With
+	# lead_nose (a seeker guided by your aim), point past the aim line by as
+	# much as the flight is off it, so a burning rocket pushes the flight
+	# round onto it too: a missile fired steeply down at something close
+	# turns in time instead of flying on past it.
 	var facing := want if speed < 20.0 else velocity / speed
+	if lead_nose and speed >= 20.0:
+		var past := want * 2.0 - velocity / speed
+		if past.length_squared() > 0.0001:
+			facing = past.normalized()
 	var axis := nose.cross(facing)
 	var angle := atan2(axis.length(), nose.dot(facing))
 	var spin := Vector3.ZERO
