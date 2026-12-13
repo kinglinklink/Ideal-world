@@ -352,7 +352,8 @@ for s in SIDES:
                 ptype="aero_panel_triangle_dragless")
     # Glove strake (redesign): the glove's edge carries on forward over
     # the intake to the cockpit's side, like the real Tomcat's.
-    b.flat_tri(side_box(s, FF_X, NAC_OUT, 15.5, 16.0, 154.75, 164.0), (s, 0, 0), (0, 0, 1), BLACK)
+    # A full cell thick: half a cell thick, its root wore in hard pulls.
+    b.flat_tri(side_box(s, FF_X, NAC_OUT, 15.0, 16.0, 154.75, 164.0), (s, 0, 0), (0, 0, 1), BLACK)
     # Pivot fairing.
     b.along("cylinder", side_box(s, 19.5, 22.5, GLOVE_Y0, GLOVE_Y1, PIVOT_Z - 1.5, PIVOT_Z + 1.5), (0, 1, 0), BLACK)
     # The sweep servo hangs under the glove; the wing hangs from its output.

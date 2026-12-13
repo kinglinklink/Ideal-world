@@ -113,6 +113,10 @@ class Arsenal:
         # fast climb (56 MPa, past plastic's 40 MPa).
         self.missile_core = "plastic"
         self.missile_motor = "carbon_fiber"
+        # A bomb's warhead is steel, like a real bomb's case. All alloy, a
+        # bomb weighed about 70 kg: its fins and body slowed it from 240 to
+        # about 45 m/s and it glided past the end of a 50 s test run.
+        self.bomb_core = "steel"
 
     # --- the payload ------------------------------------------------------------
     def _add(self, store, ptype, box, axes, color, **kw):
@@ -192,14 +196,18 @@ class Arsenal:
         store = []
         r = d / 2
         k = length / 12.0
-        self._round(store, "cone", cx, yc, r, z, z + 1.5 * k, AFT, color)
-        self._round(store, "cylinder", cx, yc, r, z + 1.5 * k, z + 6.5 * k, FWD, color)
-        seek_i, fuse = self._guts(store, cx, yc, d * 0.6, z + 6.5 * k, seek)
-        self._round(store, "cylinder", cx, yc, r, z + 6.5 * k, z + 7.5 * k, FWD, band)
-        exp = self._add(store, "explosive_block", (cx - r, cx + r, yc - r, yc + r, z + 7.5 * k, z + 10.5 * k),
-                        IDENT, color, settings={"blast_radius": blast})
-        self._round(store, "cone", cx, yc, r, z + 10.5 * k, z + 12.0 * k, FWD, nose_color or color)
-        self._fins(store, cx, yc, r, z + 0.2 * k, 2.0 * k, 0.35 * d, [(1, 0), (-1, 0), (0, -1), (0, 1)], color)
+        # Section ends on a 0.01-cell grid: unrounded (a 10-cell bomb has
+        # k = 0.833...) the saved file's rounding made the steel warhead
+        # overlap the alloy body by a hair, and the game left it out on load.
+        zk = lambda f: round((z + f * k) * 100.0) / 100.0   # noqa: E731
+        self._round(store, "cone", cx, yc, r, zk(0), zk(1.5), AFT, color)
+        self._round(store, "cylinder", cx, yc, r, zk(1.5), zk(6.5), FWD, color)
+        seek_i, fuse = self._guts(store, cx, yc, d * 0.6, zk(6.5), seek)
+        self._round(store, "cylinder", cx, yc, r, zk(6.5), zk(7.5), FWD, band)
+        exp = self._add(store, "explosive_block", (cx - r, cx + r, yc - r, yc + r, zk(7.5), zk(10.5)),
+                        IDENT, color, settings={"blast_radius": blast}, material=self.bomb_core)
+        self._round(store, "cone", cx, yc, r, zk(10.5), zk(12.0), FWD, nose_color or color)
+        self._fins(store, cx, yc, r, zk(0.2), zk(2.2) - zk(0.2), 0.35 * d, [(1, 0), (-1, 0), (0, -1), (0, 1)], color)
         rack = self._add(store, "reload_gate", (cx - 0.25, cx + 0.25, yc + r, rail_top, z + 3.0 * k, z + 9.0 * k),
                          ([1, 0, 0], [0, -1, 0], [0, 0, -1]), self.metal,
                          settings={"reload_time": reload, "reloads": 0.0, "safe_time": safe, "push_speed": push})
