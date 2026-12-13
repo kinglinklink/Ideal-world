@@ -39,7 +39,8 @@ const SEAT_EVERY_TICKS := 16   # the search for a seat within reach runs at 15 H
 const EJECT_CLEAR := 20.0      # metres an ejection seat throws the pilot clear of the machine
 const FailureLog = preload("res://scripts/failure_log.gd")
 const MirrorTools = preload("res://scripts/mirror_tools.gd")
-const MIRROR_PLANE := Color(0.75, 0.35, 1.0, 0.12)
+const MIRROR_PLANE := Color(0.75, 0.35, 1.0, 0.16)
+const MIRROR_SHEET := Vector2(24.0, 10.0)   # m: the plane marker, along the grid and up, round the cursor
 const BOX_PENDING := Color(1.0, 0.8, 0.2, 0.25)
 
 const PREVIEW_OK := Color(0.35, 0.75, 1.0, 0.45)
@@ -128,7 +129,7 @@ func _ready() -> void:
 	# while symmetry is on.
 	_plane_marker = _new_marker("MirrorPlane")
 	var sheet := BoxMesh.new()
-	sheet.size = Vector3(0.02, grid_height_m(), BuildGrid.SIZE.z * Units.CELL)
+	sheet.size = Vector3(0.02, MIRROR_SHEET.y, MIRROR_SHEET.x)
 	_plane_marker.mesh = sheet
 	_plane_marker.material_override = PartLibrary.overlay_material(MIRROR_PLANE)
 	_box_marker = _new_marker("BoxSelect")
@@ -1199,7 +1200,10 @@ func _update_mirror_markers() -> void:
 		return
 	_plane_marker.visible = symmetry and not spawned and current_tool != Tool.NONE
 	if _plane_marker.visible:
-		var middle := Vector3(mirror_plane * Units.UNIT, grid_height_m() * 0.5, BuildGrid.SIZE.z * Units.CELL * 0.5)
+		# A sheet of the plane round the cursor, not the whole grid (which
+		# would wash half the view purple).
+		var cursor := (Vector3(_target_cell) + Vector3(0.5, 0.5, 0.5)) * Units.CELL
+		var middle := Vector3(mirror_plane * Units.UNIT, maxf(cursor.y, MIRROR_SHEET.y * 0.5), cursor.z)
 		_plane_marker.global_transform = grid.global_transform * Transform3D(Basis.IDENTITY, middle)
 	if _box_pending and _has_target and current_tool == Tool.TRANSFORM:
 		var low_cell := _box_corner.min(_box_cell())

@@ -492,6 +492,16 @@ func _build_interface() -> void:
 	history.size_flags_horizontal = Control.SIZE_SHRINK_END
 	history.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	readouts.add_child(history)
+	_symmetry_button = _button("Symmetry", 130.0)
+	_symmetry_button.toggle_mode = true
+	_symmetry_button.custom_minimum_size = Vector2(130, 0)
+	_symmetry_button.tooltip_text = "Mirror symmetry (X): Place, Delete and Paint act on both sides of the mirror plane.\nShift+X puts the plane through the part you point at."
+	_tint_button(_symmetry_button, Color(0.75, 0.55, 1.0))
+	_symmetry_button.toggled.connect(func(on: bool) -> void:
+		_part_search.release_focus()
+		if on != bool(controller.symmetry):
+			controller.toggle_symmetry())
+	history.add_child(_symmetry_button)
 	var undo_button := _button("Undo", 80.0)
 	undo_button.tooltip_text = "Ctrl+Z"
 	undo_button.pressed.connect(_on_undo_button)
@@ -668,16 +678,6 @@ func _build_bottom_bar() -> Control:
 	turn_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	turn_box.add_child(turn_caption)
 
-	_symmetry_button = _button("Symmetry", 100.0)
-	_symmetry_button.toggle_mode = true
-	_symmetry_button.custom_minimum_size = Vector2(100, 56)
-	_symmetry_button.tooltip_text = "Mirror symmetry (X): Place, Delete and Paint act on both sides of the mirror plane.\nShift+X puts the plane through the part you point at."
-	_tint_button(_symmetry_button, Color(0.75, 0.55, 1.0))
-	_symmetry_button.toggled.connect(func(on: bool) -> void:
-		_part_search.release_focus()
-		if on != bool(controller.symmetry):
-			controller.toggle_symmetry())
-	_build_bar.add_child(_symmetry_button)
 	return bar
 
 
