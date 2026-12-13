@@ -2974,7 +2974,9 @@ func read_output(source_uid: int, output_id: String, unlinked: float) -> float:
 		var pad_state: Dictionary = _pads.get(source_uid, {})
 		return float(pad_state.get(output_id, 0.0))
 	if type == "seat":
-		return 1.0 if occupied_seat == source_uid else 0.0
+		# Occupied; the Aim outputs (combat.gd) only while someone sits here.
+		if output_id == "occupied" or occupied_seat != source_uid:
+			return 1.0 if occupied_seat == source_uid and output_id == "occupied" else 0.0
 	if _outputs.has(source_uid):
 		var reported: Dictionary = _outputs[source_uid]
 		return float(reported.get(output_id, 0.0))

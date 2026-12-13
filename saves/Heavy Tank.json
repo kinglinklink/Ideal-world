@@ -1,0 +1,9797 @@
+{
+ "block_size_m": 0.25,
+ "format": "ideal-world-build",
+ "name": "Heavy Tank",
+ "parts": [
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#4b5326",
+   "pos": [
+    453.24,
+    1.9,
+    80.0
+   ],
+   "size": [
+    28.72,
+    0.2,
+    7.36
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#4b5326",
+   "pos": [
+    453.24,
+    3.04,
+    76.48
+   ],
+   "size": [
+    28.72,
+    2.08,
+    0.32
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#4b5326",
+   "pos": [
+    453.24,
+    3.96,
+    74.5
+   ],
+   "size": [
+    28.72,
+    0.24,
+    3.64
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#4b5326",
+   "pos": [
+    453.24,
+    3.04,
+    83.52
+   ],
+   "size": [
+    28.72,
+    2.08,
+    0.32
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#4b5326",
+   "pos": [
+    453.24,
+    3.96,
+    85.5
+   ],
+   "size": [
+    28.72,
+    0.24,
+    3.64
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#4b5326",
+   "pos": [
+    451.0,
+    5.7,
+    80.0
+   ],
+   "size": [
+    25.2,
+    0.2,
+    14.64
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#4b5326",
+   "pos": [
+    438.64,
+    3.8,
+    80.0
+   ],
+   "size": [
+    0.48,
+    3.6,
+    14.64
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "wedge",
+   "material": "cobalt_titanium",
+   "color": "#4b5326",
+   "pos": [
+    468.8,
+    2.3,
+    80.0
+   ],
+   "size": [
+    1.0,
+    2.4,
+    7.36
+   ],
+   "x_axis": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "y_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#4b5326",
+   "pos": [
+    468.8,
+    3.32,
+    80.0
+   ],
+   "size": [
+    2.4,
+    1.04,
+    7.36
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "wedge",
+   "material": "cobalt_titanium",
+   "color": "#4b5326",
+   "pos": [
+    466.8,
+    4.82,
+    80.0
+   ],
+   "size": [
+    1.96,
+    6.4,
+    14.64
+   ],
+   "x_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "y_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    -1.0
+   ]
+  },
+  {
+   "type": "light_panel",
+   "material": "plastic",
+   "color": "#f4f1e6",
+   "pos": [
+    470.02,
+    3.36,
+    77.3
+   ],
+   "size": [
+    1.0,
+    0.04,
+    0.48
+   ],
+   "x_axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "y_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "settings": {
+    "color": "#fff6e0",
+    "brightness": 1.5
+   }
+  },
+  {
+   "type": "light_panel",
+   "material": "plastic",
+   "color": "#f4f1e6",
+   "pos": [
+    470.02,
+    3.36,
+    82.7
+   ],
+   "size": [
+    1.0,
+    0.04,
+    0.48
+   ],
+   "x_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "y_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "settings": {
+    "color": "#fff6e0",
+    "brightness": 1.5
+   }
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#394019",
+   "pos": [
+    445.36,
+    5.84,
+    80.0
+   ],
+   "size": [
+    0.88,
+    0.08,
+    6.8
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#394019",
+   "pos": [
+    444.08,
+    5.84,
+    80.0
+   ],
+   "size": [
+    0.88,
+    0.08,
+    6.8
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#394019",
+   "pos": [
+    442.8,
+    5.84,
+    80.0
+   ],
+   "size": [
+    0.88,
+    0.08,
+    6.8
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#394019",
+   "pos": [
+    441.52,
+    5.84,
+    80.0
+   ],
+   "size": [
+    0.88,
+    0.08,
+    6.8
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#394019",
+   "pos": [
+    440.24,
+    5.84,
+    80.0
+   ],
+   "size": [
+    0.88,
+    0.08,
+    6.8
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#16171a",
+   "pos": [
+    438.32,
+    4.4,
+    77.8
+   ],
+   "size": [
+    0.16,
+    1.2,
+    2.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#16171a",
+   "pos": [
+    438.32,
+    4.4,
+    82.2
+   ],
+   "size": [
+    0.16,
+    1.2,
+    2.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "steel",
+   "color": "#5a5f63",
+   "pos": [
+    464.9,
+    2.6,
+    80.0
+   ],
+   "size": [
+    4.6,
+    1.2,
+    6.72
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "steel",
+   "color": "#5a5f63",
+   "pos": [
+    460.3,
+    2.6,
+    80.0
+   ],
+   "size": [
+    4.6,
+    1.2,
+    6.72
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "steel",
+   "color": "#5a5f63",
+   "pos": [
+    455.7,
+    2.6,
+    80.0
+   ],
+   "size": [
+    4.6,
+    1.2,
+    6.72
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "steel",
+   "color": "#5a5f63",
+   "pos": [
+    451.1,
+    2.6,
+    80.0
+   ],
+   "size": [
+    4.6,
+    1.2,
+    6.72
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "steel",
+   "color": "#5a5f63",
+   "pos": [
+    446.5,
+    2.6,
+    80.0
+   ],
+   "size": [
+    4.6,
+    1.2,
+    6.72
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "steel",
+   "color": "#5a5f63",
+   "pos": [
+    441.9,
+    2.6,
+    80.0
+   ],
+   "size": [
+    4.6,
+    1.2,
+    6.72
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "attitude_sensor",
+   "material": "plastic",
+   "color": "#16171a",
+   "pos": [
+    453.86,
+    3.34,
+    80.0
+   ],
+   "size": [
+    0.28,
+    0.28,
+    0.28
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "wheel",
+   "material": "steel",
+   "color": "#2b2d2e",
+   "pos": [
+    465.0,
+    1.28,
+    74.04
+   ],
+   "size": [
+    2.32,
+    2.56,
+    2.56
+   ],
+   "x_axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "settings": {
+    "free_spinning": false
+   }
+  },
+  {
+   "type": "motor",
+   "material": "steel",
+   "color": "#5a5f63",
+   "pos": [
+    465.0,
+    1.28,
+    75.5
+   ],
+   "size": [
+    0.96,
+    0.6,
+    0.96
+   ],
+   "x_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "z_axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "settings": {
+    "max_torque": 15000.0,
+    "max_speed": 537,
+    "acceleration": 150.0,
+    "when_idle": "Hold still",
+    "speed_input": "Target speed"
+   },
+   "links": {
+    "speed": {
+     "part": 201,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "block",
+   "material": "tungsten",
+   "color": "#5a5f63",
+   "pos": [
+    465.0,
+    2.08,
+    75.96
+   ],
+   "size": [
+    0.8,
+    2.56,
+    0.32
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "tungsten",
+   "color": "#5a5f63",
+   "pos": [
+    465.0,
+    3.2,
+    74.74
+   ],
+   "size": [
+    0.8,
+    0.32,
+    2.76
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "spring",
+   "material": "steel",
+   "color": "#5a5f63",
+   "pos": [
+    465.0,
+    3.6,
+    74.0
+   ],
+   "size": [
+    0.64,
+    0.48,
+    0.8
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "rest_length": 0.681,
+    "stiffness": 600000.0,
+    "damping": 45000.0
+   }
+  },
+  {
+   "type": "wheel",
+   "material": "steel",
+   "color": "#2b2d2e",
+   "pos": [
+    461.32,
+    1.28,
+    74.04
+   ],
+   "size": [
+    2.32,
+    2.56,
+    2.56
+   ],
+   "x_axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "settings": {
+    "free_spinning": false
+   }
+  },
+  {
+   "type": "motor",
+   "material": "steel",
+   "color": "#5a5f63",
+   "pos": [
+    461.32,
+    1.28,
+    75.5
+   ],
+   "size": [
+    0.96,
+    0.6,
+    0.96
+   ],
+   "x_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "z_axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "settings": {
+    "max_torque": 15000.0,
+    "max_speed": 537,
+    "acceleration": 150.0,
+    "when_idle": "Hold still",
+    "speed_input": "Target speed"
+   },
+   "links": {
+    "speed": {
+     "part": 201,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "block",
+   "material": "tungsten",
+   "color": "#5a5f63",
+   "pos": [
+    461.32,
+    2.08,
+    75.96
+   ],
+   "size": [
+    0.8,
+    2.56,
+    0.32
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "tungsten",
+   "color": "#5a5f63",
+   "pos": [
+    461.32,
+    3.2,
+    74.74
+   ],
+   "size": [
+    0.8,
+    0.32,
+    2.76
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "spring",
+   "material": "steel",
+   "color": "#5a5f63",
+   "pos": [
+    461.32,
+    3.6,
+    74.0
+   ],
+   "size": [
+    0.64,
+    0.48,
+    0.8
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "rest_length": 0.681,
+    "stiffness": 600000.0,
+    "damping": 45000.0
+   }
+  },
+  {
+   "type": "wheel",
+   "material": "steel",
+   "color": "#2b2d2e",
+   "pos": [
+    457.64,
+    1.28,
+    74.04
+   ],
+   "size": [
+    2.32,
+    2.56,
+    2.56
+   ],
+   "x_axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "settings": {
+    "free_spinning": false
+   }
+  },
+  {
+   "type": "motor",
+   "material": "steel",
+   "color": "#5a5f63",
+   "pos": [
+    457.64,
+    1.28,
+    75.5
+   ],
+   "size": [
+    0.96,
+    0.6,
+    0.96
+   ],
+   "x_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "z_axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "settings": {
+    "max_torque": 15000.0,
+    "max_speed": 537,
+    "acceleration": 150.0,
+    "when_idle": "Hold still",
+    "speed_input": "Target speed"
+   },
+   "links": {
+    "speed": {
+     "part": 201,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "block",
+   "material": "tungsten",
+   "color": "#5a5f63",
+   "pos": [
+    457.64,
+    2.08,
+    75.96
+   ],
+   "size": [
+    0.8,
+    2.56,
+    0.32
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "tungsten",
+   "color": "#5a5f63",
+   "pos": [
+    457.64,
+    3.2,
+    74.74
+   ],
+   "size": [
+    0.8,
+    0.32,
+    2.76
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "spring",
+   "material": "steel",
+   "color": "#5a5f63",
+   "pos": [
+    457.64,
+    3.6,
+    74.0
+   ],
+   "size": [
+    0.64,
+    0.48,
+    0.8
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "rest_length": 0.681,
+    "stiffness": 600000.0,
+    "damping": 45000.0
+   }
+  },
+  {
+   "type": "wheel",
+   "material": "steel",
+   "color": "#2b2d2e",
+   "pos": [
+    453.96,
+    1.28,
+    74.04
+   ],
+   "size": [
+    2.32,
+    2.56,
+    2.56
+   ],
+   "x_axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "settings": {
+    "free_spinning": false
+   }
+  },
+  {
+   "type": "motor",
+   "material": "steel",
+   "color": "#5a5f63",
+   "pos": [
+    453.96,
+    1.28,
+    75.5
+   ],
+   "size": [
+    0.96,
+    0.6,
+    0.96
+   ],
+   "x_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "z_axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "settings": {
+    "max_torque": 15000.0,
+    "max_speed": 537,
+    "acceleration": 150.0,
+    "when_idle": "Hold still",
+    "speed_input": "Target speed"
+   },
+   "links": {
+    "speed": {
+     "part": 201,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "block",
+   "material": "tungsten",
+   "color": "#5a5f63",
+   "pos": [
+    453.96,
+    2.08,
+    75.96
+   ],
+   "size": [
+    0.8,
+    2.56,
+    0.32
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "tungsten",
+   "color": "#5a5f63",
+   "pos": [
+    453.96,
+    3.2,
+    74.74
+   ],
+   "size": [
+    0.8,
+    0.32,
+    2.76
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "spring",
+   "material": "steel",
+   "color": "#5a5f63",
+   "pos": [
+    453.96,
+    3.6,
+    74.0
+   ],
+   "size": [
+    0.64,
+    0.48,
+    0.8
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "rest_length": 0.681,
+    "stiffness": 600000.0,
+    "damping": 45000.0
+   }
+  },
+  {
+   "type": "wheel",
+   "material": "steel",
+   "color": "#2b2d2e",
+   "pos": [
+    450.28,
+    1.28,
+    74.04
+   ],
+   "size": [
+    2.32,
+    2.56,
+    2.56
+   ],
+   "x_axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "settings": {
+    "free_spinning": false
+   }
+  },
+  {
+   "type": "motor",
+   "material": "steel",
+   "color": "#5a5f63",
+   "pos": [
+    450.28,
+    1.28,
+    75.5
+   ],
+   "size": [
+    0.96,
+    0.6,
+    0.96
+   ],
+   "x_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "z_axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "settings": {
+    "max_torque": 15000.0,
+    "max_speed": 537,
+    "acceleration": 150.0,
+    "when_idle": "Hold still",
+    "speed_input": "Target speed"
+   },
+   "links": {
+    "speed": {
+     "part": 201,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "block",
+   "material": "tungsten",
+   "color": "#5a5f63",
+   "pos": [
+    450.28,
+    2.08,
+    75.96
+   ],
+   "size": [
+    0.8,
+    2.56,
+    0.32
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "tungsten",
+   "color": "#5a5f63",
+   "pos": [
+    450.28,
+    3.2,
+    74.74
+   ],
+   "size": [
+    0.8,
+    0.32,
+    2.76
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "spring",
+   "material": "steel",
+   "color": "#5a5f63",
+   "pos": [
+    450.28,
+    3.6,
+    74.0
+   ],
+   "size": [
+    0.64,
+    0.48,
+    0.8
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "rest_length": 0.681,
+    "stiffness": 600000.0,
+    "damping": 45000.0
+   }
+  },
+  {
+   "type": "wheel",
+   "material": "steel",
+   "color": "#2b2d2e",
+   "pos": [
+    446.6,
+    1.28,
+    74.04
+   ],
+   "size": [
+    2.32,
+    2.56,
+    2.56
+   ],
+   "x_axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "settings": {
+    "free_spinning": false
+   }
+  },
+  {
+   "type": "motor",
+   "material": "steel",
+   "color": "#5a5f63",
+   "pos": [
+    446.6,
+    1.28,
+    75.5
+   ],
+   "size": [
+    0.96,
+    0.6,
+    0.96
+   ],
+   "x_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "z_axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "settings": {
+    "max_torque": 15000.0,
+    "max_speed": 537,
+    "acceleration": 150.0,
+    "when_idle": "Hold still",
+    "speed_input": "Target speed"
+   },
+   "links": {
+    "speed": {
+     "part": 201,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "block",
+   "material": "tungsten",
+   "color": "#5a5f63",
+   "pos": [
+    446.6,
+    2.08,
+    75.96
+   ],
+   "size": [
+    0.8,
+    2.56,
+    0.32
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "tungsten",
+   "color": "#5a5f63",
+   "pos": [
+    446.6,
+    3.2,
+    74.74
+   ],
+   "size": [
+    0.8,
+    0.32,
+    2.76
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "spring",
+   "material": "steel",
+   "color": "#5a5f63",
+   "pos": [
+    446.6,
+    3.6,
+    74.0
+   ],
+   "size": [
+    0.64,
+    0.48,
+    0.8
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "rest_length": 0.681,
+    "stiffness": 600000.0,
+    "damping": 45000.0
+   }
+  },
+  {
+   "type": "wheel",
+   "material": "steel",
+   "color": "#2b2d2e",
+   "pos": [
+    442.92,
+    1.28,
+    74.04
+   ],
+   "size": [
+    2.32,
+    2.56,
+    2.56
+   ],
+   "x_axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "settings": {
+    "free_spinning": false
+   }
+  },
+  {
+   "type": "motor",
+   "material": "steel",
+   "color": "#5a5f63",
+   "pos": [
+    442.92,
+    1.28,
+    75.5
+   ],
+   "size": [
+    0.96,
+    0.6,
+    0.96
+   ],
+   "x_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "z_axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "settings": {
+    "max_torque": 15000.0,
+    "max_speed": 537,
+    "acceleration": 150.0,
+    "when_idle": "Hold still",
+    "speed_input": "Target speed"
+   },
+   "links": {
+    "speed": {
+     "part": 201,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "block",
+   "material": "tungsten",
+   "color": "#5a5f63",
+   "pos": [
+    442.92,
+    2.08,
+    75.96
+   ],
+   "size": [
+    0.8,
+    2.56,
+    0.32
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "tungsten",
+   "color": "#5a5f63",
+   "pos": [
+    442.92,
+    3.2,
+    74.74
+   ],
+   "size": [
+    0.8,
+    0.32,
+    2.76
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "spring",
+   "material": "steel",
+   "color": "#5a5f63",
+   "pos": [
+    442.92,
+    3.6,
+    74.0
+   ],
+   "size": [
+    0.64,
+    0.48,
+    0.8
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "rest_length": 0.681,
+    "stiffness": 600000.0,
+    "damping": 45000.0
+   }
+  },
+  {
+   "type": "wheel",
+   "material": "steel",
+   "color": "#2b2d2e",
+   "pos": [
+    465.0,
+    1.28,
+    85.96
+   ],
+   "size": [
+    2.32,
+    2.56,
+    2.56
+   ],
+   "x_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "settings": {
+    "free_spinning": false
+   }
+  },
+  {
+   "type": "motor",
+   "material": "steel",
+   "color": "#5a5f63",
+   "pos": [
+    465.0,
+    1.28,
+    84.5
+   ],
+   "size": [
+    0.96,
+    0.6,
+    0.96
+   ],
+   "x_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "z_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "settings": {
+    "max_torque": 15000.0,
+    "max_speed": 537,
+    "acceleration": 150.0,
+    "when_idle": "Hold still",
+    "speed_input": "Target speed"
+   },
+   "links": {
+    "speed": {
+     "part": 205,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "block",
+   "material": "tungsten",
+   "color": "#5a5f63",
+   "pos": [
+    465.0,
+    2.08,
+    84.04
+   ],
+   "size": [
+    0.8,
+    2.56,
+    0.32
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "tungsten",
+   "color": "#5a5f63",
+   "pos": [
+    465.0,
+    3.2,
+    85.26
+   ],
+   "size": [
+    0.8,
+    0.32,
+    2.76
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "spring",
+   "material": "steel",
+   "color": "#5a5f63",
+   "pos": [
+    465.0,
+    3.6,
+    86.0
+   ],
+   "size": [
+    0.64,
+    0.48,
+    0.8
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "rest_length": 0.681,
+    "stiffness": 600000.0,
+    "damping": 45000.0
+   }
+  },
+  {
+   "type": "wheel",
+   "material": "steel",
+   "color": "#2b2d2e",
+   "pos": [
+    461.32,
+    1.28,
+    85.96
+   ],
+   "size": [
+    2.32,
+    2.56,
+    2.56
+   ],
+   "x_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "settings": {
+    "free_spinning": false
+   }
+  },
+  {
+   "type": "motor",
+   "material": "steel",
+   "color": "#5a5f63",
+   "pos": [
+    461.32,
+    1.28,
+    84.5
+   ],
+   "size": [
+    0.96,
+    0.6,
+    0.96
+   ],
+   "x_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "z_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "settings": {
+    "max_torque": 15000.0,
+    "max_speed": 537,
+    "acceleration": 150.0,
+    "when_idle": "Hold still",
+    "speed_input": "Target speed"
+   },
+   "links": {
+    "speed": {
+     "part": 205,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "block",
+   "material": "tungsten",
+   "color": "#5a5f63",
+   "pos": [
+    461.32,
+    2.08,
+    84.04
+   ],
+   "size": [
+    0.8,
+    2.56,
+    0.32
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "tungsten",
+   "color": "#5a5f63",
+   "pos": [
+    461.32,
+    3.2,
+    85.26
+   ],
+   "size": [
+    0.8,
+    0.32,
+    2.76
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "spring",
+   "material": "steel",
+   "color": "#5a5f63",
+   "pos": [
+    461.32,
+    3.6,
+    86.0
+   ],
+   "size": [
+    0.64,
+    0.48,
+    0.8
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "rest_length": 0.681,
+    "stiffness": 600000.0,
+    "damping": 45000.0
+   }
+  },
+  {
+   "type": "wheel",
+   "material": "steel",
+   "color": "#2b2d2e",
+   "pos": [
+    457.64,
+    1.28,
+    85.96
+   ],
+   "size": [
+    2.32,
+    2.56,
+    2.56
+   ],
+   "x_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "settings": {
+    "free_spinning": false
+   }
+  },
+  {
+   "type": "motor",
+   "material": "steel",
+   "color": "#5a5f63",
+   "pos": [
+    457.64,
+    1.28,
+    84.5
+   ],
+   "size": [
+    0.96,
+    0.6,
+    0.96
+   ],
+   "x_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "z_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "settings": {
+    "max_torque": 15000.0,
+    "max_speed": 537,
+    "acceleration": 150.0,
+    "when_idle": "Hold still",
+    "speed_input": "Target speed"
+   },
+   "links": {
+    "speed": {
+     "part": 205,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "block",
+   "material": "tungsten",
+   "color": "#5a5f63",
+   "pos": [
+    457.64,
+    2.08,
+    84.04
+   ],
+   "size": [
+    0.8,
+    2.56,
+    0.32
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "tungsten",
+   "color": "#5a5f63",
+   "pos": [
+    457.64,
+    3.2,
+    85.26
+   ],
+   "size": [
+    0.8,
+    0.32,
+    2.76
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "spring",
+   "material": "steel",
+   "color": "#5a5f63",
+   "pos": [
+    457.64,
+    3.6,
+    86.0
+   ],
+   "size": [
+    0.64,
+    0.48,
+    0.8
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "rest_length": 0.681,
+    "stiffness": 600000.0,
+    "damping": 45000.0
+   }
+  },
+  {
+   "type": "wheel",
+   "material": "steel",
+   "color": "#2b2d2e",
+   "pos": [
+    453.96,
+    1.28,
+    85.96
+   ],
+   "size": [
+    2.32,
+    2.56,
+    2.56
+   ],
+   "x_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "settings": {
+    "free_spinning": false
+   }
+  },
+  {
+   "type": "motor",
+   "material": "steel",
+   "color": "#5a5f63",
+   "pos": [
+    453.96,
+    1.28,
+    84.5
+   ],
+   "size": [
+    0.96,
+    0.6,
+    0.96
+   ],
+   "x_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "z_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "settings": {
+    "max_torque": 15000.0,
+    "max_speed": 537,
+    "acceleration": 150.0,
+    "when_idle": "Hold still",
+    "speed_input": "Target speed"
+   },
+   "links": {
+    "speed": {
+     "part": 205,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "block",
+   "material": "tungsten",
+   "color": "#5a5f63",
+   "pos": [
+    453.96,
+    2.08,
+    84.04
+   ],
+   "size": [
+    0.8,
+    2.56,
+    0.32
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "tungsten",
+   "color": "#5a5f63",
+   "pos": [
+    453.96,
+    3.2,
+    85.26
+   ],
+   "size": [
+    0.8,
+    0.32,
+    2.76
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "spring",
+   "material": "steel",
+   "color": "#5a5f63",
+   "pos": [
+    453.96,
+    3.6,
+    86.0
+   ],
+   "size": [
+    0.64,
+    0.48,
+    0.8
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "rest_length": 0.681,
+    "stiffness": 600000.0,
+    "damping": 45000.0
+   }
+  },
+  {
+   "type": "wheel",
+   "material": "steel",
+   "color": "#2b2d2e",
+   "pos": [
+    450.28,
+    1.28,
+    85.96
+   ],
+   "size": [
+    2.32,
+    2.56,
+    2.56
+   ],
+   "x_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "settings": {
+    "free_spinning": false
+   }
+  },
+  {
+   "type": "motor",
+   "material": "steel",
+   "color": "#5a5f63",
+   "pos": [
+    450.28,
+    1.28,
+    84.5
+   ],
+   "size": [
+    0.96,
+    0.6,
+    0.96
+   ],
+   "x_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "z_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "settings": {
+    "max_torque": 15000.0,
+    "max_speed": 537,
+    "acceleration": 150.0,
+    "when_idle": "Hold still",
+    "speed_input": "Target speed"
+   },
+   "links": {
+    "speed": {
+     "part": 205,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "block",
+   "material": "tungsten",
+   "color": "#5a5f63",
+   "pos": [
+    450.28,
+    2.08,
+    84.04
+   ],
+   "size": [
+    0.8,
+    2.56,
+    0.32
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "tungsten",
+   "color": "#5a5f63",
+   "pos": [
+    450.28,
+    3.2,
+    85.26
+   ],
+   "size": [
+    0.8,
+    0.32,
+    2.76
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "spring",
+   "material": "steel",
+   "color": "#5a5f63",
+   "pos": [
+    450.28,
+    3.6,
+    86.0
+   ],
+   "size": [
+    0.64,
+    0.48,
+    0.8
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "rest_length": 0.681,
+    "stiffness": 600000.0,
+    "damping": 45000.0
+   }
+  },
+  {
+   "type": "wheel",
+   "material": "steel",
+   "color": "#2b2d2e",
+   "pos": [
+    446.6,
+    1.28,
+    85.96
+   ],
+   "size": [
+    2.32,
+    2.56,
+    2.56
+   ],
+   "x_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "settings": {
+    "free_spinning": false
+   }
+  },
+  {
+   "type": "motor",
+   "material": "steel",
+   "color": "#5a5f63",
+   "pos": [
+    446.6,
+    1.28,
+    84.5
+   ],
+   "size": [
+    0.96,
+    0.6,
+    0.96
+   ],
+   "x_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "z_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "settings": {
+    "max_torque": 15000.0,
+    "max_speed": 537,
+    "acceleration": 150.0,
+    "when_idle": "Hold still",
+    "speed_input": "Target speed"
+   },
+   "links": {
+    "speed": {
+     "part": 205,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "block",
+   "material": "tungsten",
+   "color": "#5a5f63",
+   "pos": [
+    446.6,
+    2.08,
+    84.04
+   ],
+   "size": [
+    0.8,
+    2.56,
+    0.32
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "tungsten",
+   "color": "#5a5f63",
+   "pos": [
+    446.6,
+    3.2,
+    85.26
+   ],
+   "size": [
+    0.8,
+    0.32,
+    2.76
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "spring",
+   "material": "steel",
+   "color": "#5a5f63",
+   "pos": [
+    446.6,
+    3.6,
+    86.0
+   ],
+   "size": [
+    0.64,
+    0.48,
+    0.8
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "rest_length": 0.681,
+    "stiffness": 600000.0,
+    "damping": 45000.0
+   }
+  },
+  {
+   "type": "wheel",
+   "material": "steel",
+   "color": "#2b2d2e",
+   "pos": [
+    442.92,
+    1.28,
+    85.96
+   ],
+   "size": [
+    2.32,
+    2.56,
+    2.56
+   ],
+   "x_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "settings": {
+    "free_spinning": false
+   }
+  },
+  {
+   "type": "motor",
+   "material": "steel",
+   "color": "#5a5f63",
+   "pos": [
+    442.92,
+    1.28,
+    84.5
+   ],
+   "size": [
+    0.96,
+    0.6,
+    0.96
+   ],
+   "x_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "z_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "settings": {
+    "max_torque": 15000.0,
+    "max_speed": 537,
+    "acceleration": 150.0,
+    "when_idle": "Hold still",
+    "speed_input": "Target speed"
+   },
+   "links": {
+    "speed": {
+     "part": 205,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "block",
+   "material": "tungsten",
+   "color": "#5a5f63",
+   "pos": [
+    442.92,
+    2.08,
+    84.04
+   ],
+   "size": [
+    0.8,
+    2.56,
+    0.32
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "tungsten",
+   "color": "#5a5f63",
+   "pos": [
+    442.92,
+    3.2,
+    85.26
+   ],
+   "size": [
+    0.8,
+    0.32,
+    2.76
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "spring",
+   "material": "steel",
+   "color": "#5a5f63",
+   "pos": [
+    442.92,
+    3.6,
+    86.0
+   ],
+   "size": [
+    0.64,
+    0.48,
+    0.8
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "rest_length": 0.681,
+    "stiffness": 600000.0,
+    "damping": 45000.0
+   }
+  },
+  {
+   "type": "cylinder",
+   "material": "aluminum",
+   "color": "#2b2d2e",
+   "pos": [
+    467.44,
+    2.64,
+    74.0
+   ],
+   "size": [
+    1.92,
+    1.6,
+    1.92
+   ],
+   "x_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "z_axis": [
+    -1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "type": "cylinder",
+   "material": "aluminum",
+   "color": "#2b2d2e",
+   "pos": [
+    440.0,
+    2.76,
+    74.0
+   ],
+   "size": [
+    2.0,
+    1.6,
+    2.0
+   ],
+   "x_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "z_axis": [
+    -1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "aluminum",
+   "color": "#5a5f63",
+   "pos": [
+    467.44,
+    2.64,
+    75.56
+   ],
+   "size": [
+    0.64,
+    0.64,
+    1.52
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "aluminum",
+   "color": "#5a5f63",
+   "pos": [
+    440.0,
+    3.08,
+    75.56
+   ],
+   "size": [
+    0.64,
+    1.2,
+    1.52
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "cylinder",
+   "material": "aluminum",
+   "color": "#2b2d2e",
+   "pos": [
+    467.44,
+    2.64,
+    86.0
+   ],
+   "size": [
+    1.92,
+    1.6,
+    1.92
+   ],
+   "x_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "z_axis": [
+    1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "type": "cylinder",
+   "material": "aluminum",
+   "color": "#2b2d2e",
+   "pos": [
+    440.0,
+    2.76,
+    86.0
+   ],
+   "size": [
+    2.0,
+    1.6,
+    2.0
+   ],
+   "x_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "z_axis": [
+    1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "aluminum",
+   "color": "#5a5f63",
+   "pos": [
+    467.44,
+    2.64,
+    84.44
+   ],
+   "size": [
+    0.64,
+    0.64,
+    1.52
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "aluminum",
+   "color": "#5a5f63",
+   "pos": [
+    440.0,
+    3.08,
+    84.44
+   ],
+   "size": [
+    0.64,
+    1.2,
+    1.52
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#4b5326",
+   "pos": [
+    454.0,
+    4.0,
+    72.58
+   ],
+   "size": [
+    28.8,
+    3.6,
+    0.2
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "wedge",
+   "material": "cobalt_titanium",
+   "color": "#4b5326",
+   "pos": [
+    469.0,
+    4.8,
+    72.58
+   ],
+   "size": [
+    2.0,
+    1.2,
+    0.2
+   ],
+   "x_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "y_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    -1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#4b5326",
+   "pos": [
+    454.0,
+    4.0,
+    87.42
+   ],
+   "size": [
+    28.8,
+    3.6,
+    0.2
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "wedge",
+   "material": "cobalt_titanium",
+   "color": "#4b5326",
+   "pos": [
+    469.0,
+    4.8,
+    87.42
+   ],
+   "size": [
+    2.0,
+    1.2,
+    0.2
+   ],
+   "x_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "y_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    -1.0
+   ]
+  },
+  {
+   "type": "motor",
+   "material": "steel",
+   "color": "#5a5f63",
+   "pos": [
+    454.0,
+    6.1,
+    80.0
+   ],
+   "size": [
+    2.4,
+    0.6,
+    2.4
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "max_torque": 400000.0,
+    "max_speed": 9.0,
+    "acceleration": 80.0,
+    "when_idle": "Hold still",
+    "speed_input": "Target speed"
+   },
+   "links": {
+    "speed": {
+     "part": 208,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#4b5326",
+   "pos": [
+    461.8,
+    6.52,
+    80.0
+   ],
+   "size": [
+    1.2,
+    0.24,
+    12.4
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#4b5326",
+   "pos": [
+    450.9,
+    6.52,
+    80.0
+   ],
+   "size": [
+    10.6,
+    0.24,
+    12.4
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#4b5326",
+   "pos": [
+    458.7,
+    6.52,
+    76.24
+   ],
+   "size": [
+    5.0,
+    0.24,
+    4.88
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#4b5326",
+   "pos": [
+    458.7,
+    6.52,
+    83.76
+   ],
+   "size": [
+    5.0,
+    0.24,
+    4.88
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#4b5326",
+   "pos": [
+    454.0,
+    10.08,
+    80.0
+   ],
+   "size": [
+    16.8,
+    0.24,
+    12.4
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#4b5326",
+   "pos": [
+    461.8,
+    8.3,
+    76.26
+   ],
+   "size": [
+    1.2,
+    3.32,
+    4.92
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#4b5326",
+   "pos": [
+    453.4,
+    8.3,
+    74.04
+   ],
+   "size": [
+    15.6,
+    3.32,
+    0.48
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#4b5326",
+   "pos": [
+    461.8,
+    8.3,
+    83.74
+   ],
+   "size": [
+    1.2,
+    3.32,
+    4.92
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#4b5326",
+   "pos": [
+    453.4,
+    8.3,
+    85.96
+   ],
+   "size": [
+    15.6,
+    3.32,
+    0.48
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#4b5326",
+   "pos": [
+    445.84,
+    8.3,
+    80.0
+   ],
+   "size": [
+    0.48,
+    3.32,
+    11.44
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "wedge",
+   "material": "cobalt_titanium",
+   "color": "#4b5326",
+   "pos": [
+    462.9,
+    9.58,
+    83.74
+   ],
+   "size": [
+    1.24,
+    1.0,
+    4.92
+   ],
+   "x_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "y_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    -1.0
+   ]
+  },
+  {
+   "type": "wedge",
+   "material": "cobalt_titanium",
+   "color": "#4b5326",
+   "pos": [
+    462.9,
+    9.58,
+    76.26
+   ],
+   "size": [
+    1.24,
+    1.0,
+    4.92
+   ],
+   "x_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "y_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    -1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "steel",
+   "color": "#5a5f63",
+   "pos": [
+    454.2,
+    7.04,
+    80.0
+   ],
+   "size": [
+    3.6,
+    0.8,
+    10.4
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#394019",
+   "pos": [
+    445.5,
+    8.4,
+    77.2
+   ],
+   "size": [
+    0.2,
+    1.6,
+    4.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#394019",
+   "pos": [
+    445.5,
+    8.4,
+    82.8
+   ],
+   "size": [
+    0.2,
+    1.6,
+    4.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#394019",
+   "pos": [
+    444.6,
+    7.7,
+    80.0
+   ],
+   "size": [
+    1.6,
+    0.2,
+    9.6
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#394019",
+   "pos": [
+    443.9,
+    8.5,
+    80.0
+   ],
+   "size": [
+    0.2,
+    1.4,
+    9.6
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "large_cannon",
+   "material": "steel",
+   "color": "#4b5326",
+   "pos": [
+    469.64,
+    8.2,
+    80.0
+   ],
+   "size": [
+    2.0,
+    2.0,
+    26.0
+   ],
+   "x_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "settings": {
+    "projectile_material": "Steel",
+    "unlimited_ammo": true,
+    "shell_blast": 8.0
+   },
+   "links": {
+    "fire": {
+     "part": 220,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "servo",
+   "material": "steel",
+   "color": "#5a5f63",
+   "pos": [
+    460.64,
+    8.2,
+    78.6
+   ],
+   "size": [
+    0.96,
+    0.8,
+    0.96
+   ],
+   "x_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "z_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "settings": {
+    "default_angle": 0.0,
+    "positive_angle": 15.0,
+    "negative_angle": -3.0,
+    "speed": 20.0,
+    "easing": 80.0,
+    "max_torque": 600000.0,
+    "when_idle": "Hold position"
+   },
+   "links": {
+    "angle": {
+     "part": 215,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "block",
+   "material": "steel",
+   "color": "#5a5f63",
+   "pos": [
+    460.64,
+    7.72,
+    77.86
+   ],
+   "size": [
+    0.96,
+    2.16,
+    0.68
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "steel",
+   "color": "#4b5326",
+   "pos": [
+    465.1,
+    9.6,
+    80.0
+   ],
+   "size": [
+    3.0,
+    0.8,
+    3.6
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "steel",
+   "color": "#4b5326",
+   "pos": [
+    465.1,
+    6.8,
+    80.0
+   ],
+   "size": [
+    3.0,
+    0.8,
+    3.6
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "steel",
+   "color": "#4b5326",
+   "pos": [
+    465.1,
+    8.2,
+    78.6
+   ],
+   "size": [
+    3.0,
+    2.0,
+    0.8
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "steel",
+   "color": "#4b5326",
+   "pos": [
+    465.1,
+    8.2,
+    81.4
+   ],
+   "size": [
+    3.0,
+    2.0,
+    0.8
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "machine_gun",
+   "material": "steel",
+   "color": "#16171a",
+   "pos": [
+    467.6,
+    8.64,
+    81.48
+   ],
+   "size": [
+    0.48,
+    0.48,
+    2.0
+   ],
+   "x_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "settings": {
+    "fire_rate": 12.0,
+    "range": 1200.0,
+    "unlimited_ammo": true
+   },
+   "links": {
+    "fire": {
+     "part": 223,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "seat",
+   "material": "foam",
+   "color": "#16171a",
+   "pos": [
+    450.9,
+    11.7,
+    80.0
+   ],
+   "size": [
+    3.0,
+    3.0,
+    3.0
+   ],
+   "x_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "settings": {
+    "g_proof": true
+   }
+  },
+  {
+   "type": "block",
+   "material": "steel",
+   "color": "#5a5f63",
+   "pos": [
+    454.6,
+    10.6,
+    80.0
+   ],
+   "size": [
+    0.4,
+    0.8,
+    0.4
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "hitscan_gun",
+   "material": "steel",
+   "color": "#16171a",
+   "pos": [
+    454.8,
+    11.24,
+    80.0
+   ],
+   "size": [
+    0.48,
+    0.48,
+    2.0
+   ],
+   "x_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "settings": {
+    "fire_rate": 15.0,
+    "range": 1000.0,
+    "unlimited_ammo": true,
+    "cone": 220.0,
+    "trigger": "Fire input only"
+   },
+   "links": {
+    "fire": {
+     "part": 223,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "seeker",
+   "material": "plastic",
+   "color": "#16171a",
+   "pos": [
+    461.76,
+    10.36,
+    80.0
+   ],
+   "size": [
+    0.48,
+    0.32,
+    0.48
+   ],
+   "x_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "settings": {
+    "looks_for": "Ground targets",
+    "range": 4000.0,
+    "cone": 15.0,
+    "all_round": 0.0,
+    "steer": "Never",
+    "turn_g": 0.0,
+    "delay": 0.0,
+    "fuse": 0.0,
+    "spread": false
+   }
+  },
+  {
+   "type": "countermeasures",
+   "material": "steel",
+   "color": "#394019",
+   "pos": [
+    447.2,
+    9.3,
+    73.4
+   ],
+   "size": [
+    1.2,
+    1.0,
+    0.8
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "kind": "Flares",
+    "salvo": 6.0,
+    "gap": 0.08,
+    "load": 48.0
+   },
+   "links": {
+    "fire": {
+     "part": 259,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "countermeasures",
+   "material": "steel",
+   "color": "#394019",
+   "pos": [
+    447.2,
+    9.3,
+    86.6
+   ],
+   "size": [
+    1.2,
+    1.0,
+    0.8
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "kind": "Flares",
+    "salvo": 6.0,
+    "gap": 0.08,
+    "load": 48.0
+   },
+   "links": {
+    "fire": {
+     "part": 259,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "block",
+   "material": "aluminum",
+   "color": "#4b5326",
+   "pos": [
+    457.4,
+    7.34,
+    72.76
+   ],
+   "size": [
+    6.0,
+    0.28,
+    2.08
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "aluminum",
+   "color": "#4b5326",
+   "pos": [
+    457.4,
+    9.46,
+    72.76
+   ],
+   "size": [
+    6.0,
+    0.28,
+    2.08
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "aluminum",
+   "color": "#4b5326",
+   "pos": [
+    457.9,
+    8.4,
+    72.76
+   ],
+   "size": [
+    5.0,
+    0.48,
+    2.08
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "aluminum",
+   "color": "#4b5326",
+   "pos": [
+    457.9,
+    7.82,
+    73.73
+   ],
+   "size": [
+    5.0,
+    0.68,
+    0.14
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "aluminum",
+   "color": "#4b5326",
+   "pos": [
+    457.9,
+    8.98,
+    73.73
+   ],
+   "size": [
+    5.0,
+    0.68,
+    0.14
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "aluminum",
+   "color": "#4b5326",
+   "pos": [
+    457.9,
+    7.82,
+    72.8
+   ],
+   "size": [
+    5.0,
+    0.68,
+    0.36
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "aluminum",
+   "color": "#4b5326",
+   "pos": [
+    457.9,
+    8.98,
+    72.8
+   ],
+   "size": [
+    5.0,
+    0.68,
+    0.36
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "aluminum",
+   "color": "#4b5326",
+   "pos": [
+    457.9,
+    7.82,
+    71.83
+   ],
+   "size": [
+    5.0,
+    0.68,
+    0.22
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "aluminum",
+   "color": "#4b5326",
+   "pos": [
+    457.9,
+    8.98,
+    71.83
+   ],
+   "size": [
+    5.0,
+    0.68,
+    0.22
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "material": "aluminum",
+   "color": "#4b5326",
+   "pos": [
+    454.9,
+    8.4,
+    72.76
+   ],
+   "size": [
+    1.0,
+    1.84,
+    2.08
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "cone",
+   "material": "aluminum",
+   "color": "#394019",
+   "pos": [
+    460.06,
+    7.82,
+    73.32
+   ],
+   "size": [
+    0.6,
+    0.6,
+    0.6
+   ],
+   "x_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "y_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    -1.0
+   ]
+  },
+  {
+   "type": "aero_panel_dragless",
+   "material": "aluminum",
+   "color": "#394019",
+   "pos": [
+    457.66,
+    8.06,
+    73.32
+   ],
+   "size": [
+    4.2,
+    0.12,
+    0.6
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "explosive_block",
+   "material": "aluminum",
+   "color": "#394019",
+   "pos": [
+    459.36,
+    7.76,
+    73.32
+   ],
+   "size": [
+    0.8,
+    0.48,
+    0.6
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "blast_radius": 15.0
+   },
+   "links": {
+    "detonate": {
+     "part": 155,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "seeker",
+   "material": "aluminum",
+   "color": "#16171a",
+   "pos": [
+    458.82,
+    7.76,
+    73.32
+   ],
+   "size": [
+    0.6,
+    0.48,
+    0.28
+   ],
+   "x_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "settings": {
+    "looks_for": "Ground targets",
+    "range": 4000.0,
+    "cone": 20.0,
+    "all_round": 0.0,
+    "steer": "When let go",
+    "turn_g": 25.0,
+    "delay": 0.4,
+    "fuse": 6.0,
+    "spread": true
+   }
+  },
+  {
+   "type": "impact_detector",
+   "material": "aluminum",
+   "color": "#394019",
+   "pos": [
+    458.54,
+    7.76,
+    73.32
+   ],
+   "size": [
+    0.28,
+    0.48,
+    0.6
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "threshold": 150.0,
+    "pulse": 0.2
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "aluminum",
+   "color": "#394019",
+   "pos": [
+    458.3,
+    7.76,
+    73.32
+   ],
+   "size": [
+    0.2,
+    0.48,
+    0.6
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "OR",
+    "seconds": 1.0,
+    "visible_after_spawn": true
+   },
+   "links": {
+    "a": {
+     "part": 154,
+     "output": "triggered"
+    },
+    "b": {
+     "part": 153,
+     "output": "near"
+    }
+   }
+  },
+  {
+   "type": "solid_rocket",
+   "material": "aluminum",
+   "color": "#394019",
+   "pos": [
+    456.88,
+    7.76,
+    73.32
+   ],
+   "size": [
+    0.6,
+    0.48,
+    2.64
+   ],
+   "x_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "settings": {
+    "thrust": 14730.0,
+    "burn_time": 3.0,
+    "ideal": false
+   },
+   "links": {
+    "ignite": {
+     "part": 244,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "reload_gate",
+   "material": "steel",
+   "color": "#e8c020",
+   "pos": [
+    455.48,
+    7.76,
+    73.32
+   ],
+   "size": [
+    0.6,
+    0.16,
+    0.48
+   ],
+   "x_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "y_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "settings": {
+    "reload_time": 8.0,
+    "reloads": 0.0,
+    "safe_time": 0.5,
+    "push_speed": 25.0
+   },
+   "links": {
+    "release": {
+     "part": 227,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "cone",
+   "material": "aluminum",
+   "color": "#394019",
+   "pos": [
+    460.06,
+    8.98,
+    73.32
+   ],
+   "size": [
+    0.6,
+    0.6,
+    0.6
+   ],
+   "x_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "y_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    -1.0
+   ]
+  },
+  {
+   "type": "aero_panel_dragless",
+   "material": "aluminum",
+   "color": "#394019",
+   "pos": [
+    457.66,
+    9.22,
+    73.32
+   ],
+   "size": [
+    4.2,
+    0.12,
+    0.6
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "explosive_block",
+   "material": "aluminum",
+   "color": "#394019",
+   "pos": [
+    459.36,
+    8.92,
+    73.32
+   ],
+   "size": [
+    0.8,
+    0.48,
+    0.6
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "blast_radius": 15.0
+   },
+   "links": {
+    "detonate": {
+     "part": 163,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "seeker",
+   "material": "aluminum",
+   "color": "#16171a",
+   "pos": [
+    458.82,
+    8.92,
+    73.32
+   ],
+   "size": [
+    0.6,
+    0.48,
+    0.28
+   ],
+   "x_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "settings": {
+    "looks_for": "Ground targets",
+    "range": 4000.0,
+    "cone": 20.0,
+    "all_round": 0.0,
+    "steer": "When let go",
+    "turn_g": 25.0,
+    "delay": 0.4,
+    "fuse": 6.0,
+    "spread": true
+   }
+  },
+  {
+   "type": "impact_detector",
+   "material": "aluminum",
+   "color": "#394019",
+   "pos": [
+    458.54,
+    8.92,
+    73.32
+   ],
+   "size": [
+    0.28,
+    0.48,
+    0.6
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "threshold": 150.0,
+    "pulse": 0.2
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "aluminum",
+   "color": "#394019",
+   "pos": [
+    458.3,
+    8.92,
+    73.32
+   ],
+   "size": [
+    0.2,
+    0.48,
+    0.6
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "OR",
+    "seconds": 1.0,
+    "visible_after_spawn": true
+   },
+   "links": {
+    "a": {
+     "part": 162,
+     "output": "triggered"
+    },
+    "b": {
+     "part": 161,
+     "output": "near"
+    }
+   }
+  },
+  {
+   "type": "solid_rocket",
+   "material": "aluminum",
+   "color": "#394019",
+   "pos": [
+    456.88,
+    8.92,
+    73.32
+   ],
+   "size": [
+    0.6,
+    0.48,
+    2.64
+   ],
+   "x_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "settings": {
+    "thrust": 14730.0,
+    "burn_time": 3.0,
+    "ideal": false
+   },
+   "links": {
+    "ignite": {
+     "part": 248,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "reload_gate",
+   "material": "steel",
+   "color": "#e8c020",
+   "pos": [
+    455.48,
+    8.92,
+    73.32
+   ],
+   "size": [
+    0.6,
+    0.16,
+    0.48
+   ],
+   "x_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "y_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "settings": {
+    "reload_time": 8.0,
+    "reloads": 0.0,
+    "safe_time": 0.5,
+    "push_speed": 25.0
+   },
+   "links": {
+    "release": {
+     "part": 230,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "cone",
+   "material": "aluminum",
+   "color": "#394019",
+   "pos": [
+    460.06,
+    7.82,
+    72.28
+   ],
+   "size": [
+    0.6,
+    0.6,
+    0.6
+   ],
+   "x_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "y_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    -1.0
+   ]
+  },
+  {
+   "type": "aero_panel_dragless",
+   "material": "aluminum",
+   "color": "#394019",
+   "pos": [
+    457.66,
+    8.06,
+    72.28
+   ],
+   "size": [
+    4.2,
+    0.12,
+    0.6
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "explosive_block",
+   "material": "aluminum",
+   "color": "#394019",
+   "pos": [
+    459.36,
+    7.76,
+    72.28
+   ],
+   "size": [
+    0.8,
+    0.48,
+    0.6
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "blast_radius": 15.0
+   },
+   "links": {
+    "detonate": {
+     "part": 171,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "seeker",
+   "material": "aluminum",
+   "color": "#16171a",
+   "pos": [
+    458.82,
+    7.76,
+    72.28
+   ],
+   "size": [
+    0.6,
+    0.48,
+    0.28
+   ],
+   "x_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "settings": {
+    "looks_for": "Ground targets",
+    "range": 4000.0,
+    "cone": 20.0,
+    "all_round": 0.0,
+    "steer": "When let go",
+    "turn_g": 25.0,
+    "delay": 0.4,
+    "fuse": 6.0,
+    "spread": true
+   }
+  },
+  {
+   "type": "impact_detector",
+   "material": "aluminum",
+   "color": "#394019",
+   "pos": [
+    458.54,
+    7.76,
+    72.28
+   ],
+   "size": [
+    0.28,
+    0.48,
+    0.6
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "threshold": 150.0,
+    "pulse": 0.2
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "aluminum",
+   "color": "#394019",
+   "pos": [
+    458.3,
+    7.76,
+    72.28
+   ],
+   "size": [
+    0.2,
+    0.48,
+    0.6
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "OR",
+    "seconds": 1.0,
+    "visible_after_spawn": true
+   },
+   "links": {
+    "a": {
+     "part": 170,
+     "output": "triggered"
+    },
+    "b": {
+     "part": 169,
+     "output": "near"
+    }
+   }
+  },
+  {
+   "type": "solid_rocket",
+   "material": "aluminum",
+   "color": "#394019",
+   "pos": [
+    456.88,
+    7.76,
+    72.28
+   ],
+   "size": [
+    0.6,
+    0.48,
+    2.64
+   ],
+   "x_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "settings": {
+    "thrust": 14730.0,
+    "burn_time": 3.0,
+    "ideal": false
+   },
+   "links": {
+    "ignite": {
+     "part": 252,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "reload_gate",
+   "material": "steel",
+   "color": "#e8c020",
+   "pos": [
+    455.48,
+    7.76,
+    72.28
+   ],
+   "size": [
+    0.6,
+    0.16,
+    0.48
+   ],
+   "x_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "y_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "settings": {
+    "reload_time": 8.0,
+    "reloads": 0.0,
+    "safe_time": 0.5,
+    "push_speed": 25.0
+   },
+   "links": {
+    "release": {
+     "part": 234,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "cone",
+   "material": "aluminum",
+   "color": "#394019",
+   "pos": [
+    460.06,
+    8.98,
+    72.28
+   ],
+   "size": [
+    0.6,
+    0.6,
+    0.6
+   ],
+   "x_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "y_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    -1.0
+   ]
+  },
+  {
+   "type": "aero_panel_dragless",
+   "material": "aluminum",
+   "color": "#394019",
+   "pos": [
+    457.66,
+    9.22,
+    72.28
+   ],
+   "size": [
+    4.2,
+    0.12,
+    0.6
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "type": "explosive_block",
+   "material": "aluminum",
+   "color": "#394019",
+   "pos": [
+    459.36,
+    8.92,
+    72.28
+   ],
+   "size": [
+    0.8,
+    0.48,
+    0.6
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "blast_radius": 15.0
+   },
+   "links": {
+    "detonate": {
+     "part": 179,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "seeker",
+   "material": "aluminum",
+   "color": "#16171a",
+   "pos": [
+    458.82,
+    8.92,
+    72.28
+   ],
+   "size": [
+    0.6,
+    0.48,
+    0.28
+   ],
+   "x_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "settings": {
+    "looks_for": "Ground targets",
+    "range": 4000.0,
+    "cone": 20.0,
+    "all_round": 0.0,
+    "steer": "When let go",
+    "turn_g": 25.0,
+    "delay": 0.4,
+    "fuse": 6.0,
+    "spread": true
+   }
+  },
+  {
+   "type": "impact_detector",
+   "material": "aluminum",
+   "color": "#394019",
+   "pos": [
+    458.54,
+    8.92,
+    72.28
+   ],
+   "size": [
+    0.28,
+    0.48,
+    0.6
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "threshold": 150.0,
+    "pulse": 0.2
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "aluminum",
+   "color": "#394019",
+   "pos": [
+    458.3,
+    8.92,
+    72.28
+   ],
+   "size": [
+    0.2,
+    0.48,
+    0.6
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "OR",
+    "seconds": 1.0,
+    "visible_after_spawn": true
+   },
+   "links": {
+    "a": {
+     "part": 178,
+     "output": "triggered"
+    },
+    "b": {
+     "part": 177,
+     "output": "near"
+    }
+   }
+  },
+  {
+   "type": "solid_rocket",
+   "material": "aluminum",
+   "color": "#394019",
+   "pos": [
+    456.88,
+    8.92,
+    72.28
+   ],
+   "size": [
+    0.6,
+    0.48,
+    2.64
+   ],
+   "x_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "settings": {
+    "thrust": 14730.0,
+    "burn_time": 3.0,
+    "ideal": false
+   },
+   "links": {
+    "ignite": {
+     "part": 256,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "reload_gate",
+   "material": "steel",
+   "color": "#e8c020",
+   "pos": [
+    455.48,
+    8.92,
+    72.28
+   ],
+   "size": [
+    0.6,
+    0.16,
+    0.48
+   ],
+   "x_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "y_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "settings": {
+    "reload_time": 8.0,
+    "reloads": 0.0,
+    "safe_time": 0.5,
+    "push_speed": 25.0
+   },
+   "links": {
+    "release": {
+     "part": 238,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "gamepad_input",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    4.5,
+    0.25,
+    30.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "control": "Left stick Y (up +)",
+    "mode": "Hold",
+    "curve": 1.0,
+    "deadzone": 0.12,
+    "scale": 1.0,
+    "output": "One control"
+   }
+  },
+  {
+   "type": "input_block",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    6.0,
+    0.25,
+    30.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "key": "W",
+    "mode": "Hold",
+    "output": "Number from two keys",
+    "second_key": "S"
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    7.5,
+    0.25,
+    30.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Add",
+    "value": 0.0
+   },
+   "links": {
+    "a": {
+     "part": 182,
+     "output": "value"
+    },
+    "b": {
+     "part": 183,
+     "output": "value"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    9.0,
+    0.25,
+    30.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Min",
+    "value": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 184,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    10.5,
+    0.25,
+    30.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Max",
+    "value": -0.55
+   },
+   "links": {
+    "a": {
+     "part": 185,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "gamepad_input",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    12.0,
+    0.25,
+    30.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "control": "Left stick X (right +)",
+    "mode": "Hold",
+    "curve": 1.0,
+    "deadzone": 0.12,
+    "scale": 1.0,
+    "output": "One control"
+   }
+  },
+  {
+   "type": "input_block",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    13.5,
+    0.25,
+    30.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "key": "D",
+    "mode": "Hold",
+    "output": "Number from two keys",
+    "second_key": "A"
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    15.0,
+    0.25,
+    30.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Add",
+    "value": 0.0
+   },
+   "links": {
+    "a": {
+     "part": 187,
+     "output": "value"
+    },
+    "b": {
+     "part": 188,
+     "output": "value"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    16.5,
+    0.25,
+    30.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Min",
+    "value": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 189,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    18.0,
+    0.25,
+    30.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Max",
+    "value": -1.0
+   },
+   "links": {
+    "a": {
+     "part": 190,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    19.5,
+    0.25,
+    30.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Constant",
+    "value": -0.05
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    21.0,
+    0.25,
+    30.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Constant",
+    "value": 0.05
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    22.5,
+    0.25,
+    30.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Between",
+    "value": 0.0
+   },
+   "links": {
+    "a": {
+     "part": 191,
+     "output": "result"
+    },
+    "b": {
+     "part": 192,
+     "output": "result"
+    },
+    "c": {
+     "part": 193,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    24.0,
+    0.25,
+    30.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Multiply",
+    "value": -0.05
+   },
+   "links": {
+    "a": {
+     "part": 25,
+     "output": "yaw_rate"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    4.5,
+    0.25,
+    32.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Select",
+    "value": 0.0
+   },
+   "links": {
+    "a": {
+     "part": 194,
+     "output": "result"
+    },
+    "b": {
+     "part": 195,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    6.0,
+    0.25,
+    32.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Multiply",
+    "value": 0.16
+   },
+   "links": {
+    "a": {
+     "part": 191,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    7.5,
+    0.25,
+    32.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Add",
+    "value": 0.0
+   },
+   "links": {
+    "a": {
+     "part": 197,
+     "output": "result"
+    },
+    "b": {
+     "part": 196,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    9.0,
+    0.25,
+    32.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Add",
+    "value": 0.0
+   },
+   "links": {
+    "a": {
+     "part": 186,
+     "output": "result"
+    },
+    "b": {
+     "part": 198,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    10.5,
+    0.25,
+    32.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Min",
+    "value": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 199,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    12.0,
+    0.25,
+    32.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Max",
+    "value": -1.0
+   },
+   "links": {
+    "a": {
+     "part": 200,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    13.5,
+    0.25,
+    32.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Subtract",
+    "value": 0.0
+   },
+   "links": {
+    "a": {
+     "part": 186,
+     "output": "result"
+    },
+    "b": {
+     "part": 198,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    15.0,
+    0.25,
+    32.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Min",
+    "value": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 202,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    16.5,
+    0.25,
+    32.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Max",
+    "value": -1.0
+   },
+   "links": {
+    "a": {
+     "part": 203,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    18.0,
+    0.25,
+    32.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Multiply",
+    "value": -1.0
+   },
+   "links": {
+    "a": {
+     "part": 204,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    19.5,
+    0.25,
+    32.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Multiply",
+    "value": -0.2
+   },
+   "links": {
+    "a": {
+     "part": 134,
+     "output": "aim_right"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    21.0,
+    0.25,
+    32.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Min",
+    "value": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 206,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    22.5,
+    0.25,
+    32.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Max",
+    "value": -1.0
+   },
+   "links": {
+    "a": {
+     "part": 207,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    24.0,
+    0.25,
+    32.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Max",
+    "value": 5.0
+   },
+   "links": {
+    "a": {
+     "part": 134,
+     "output": "aim_distance"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    4.5,
+    0.25,
+    33.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Constant",
+    "value": 40.10999999999999
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    6.0,
+    0.25,
+    33.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Divide",
+    "value": 0.0
+   },
+   "links": {
+    "a": {
+     "part": 210,
+     "output": "result"
+    },
+    "b": {
+     "part": 209,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    7.5,
+    0.25,
+    33.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Add",
+    "value": 0.0
+   },
+   "links": {
+    "a": {
+     "part": 134,
+     "output": "aim_up"
+    },
+    "b": {
+     "part": 211,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    9.0,
+    0.25,
+    33.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Multiply",
+    "value": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 212,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    10.5,
+    0.25,
+    33.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Min",
+    "value": 15.0
+   },
+   "links": {
+    "a": {
+     "part": 213,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    12.0,
+    0.25,
+    33.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Max",
+    "value": -3.0
+   },
+   "links": {
+    "a": {
+     "part": 214,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "gamepad_input",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    13.5,
+    0.25,
+    33.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "control": "RT / R2 trigger",
+    "mode": "Hold",
+    "curve": 1.0,
+    "deadzone": 0.3,
+    "scale": 1.0,
+    "output": "One control"
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    15.0,
+    0.25,
+    33.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Compare",
+    "value": 0.5
+   },
+   "links": {
+    "a": {
+     "part": 216,
+     "output": "value"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    16.5,
+    0.25,
+    33.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Timer",
+    "seconds": 0.02
+   },
+   "links": {
+    "a": {
+     "part": 217,
+     "output": "is_true"
+    }
+   }
+  },
+  {
+   "type": "mouse_click",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    18.0,
+    0.25,
+    33.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "button": "Left",
+    "mode": "Pulse"
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    19.5,
+    0.25,
+    33.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "OR",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 218,
+     "output": "result"
+    },
+    "b": {
+     "part": 219,
+     "output": "pressed"
+    }
+   }
+  },
+  {
+   "type": "gamepad_input",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    21.0,
+    0.25,
+    33.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "control": "LT / L2 trigger",
+    "mode": "Hold",
+    "curve": 1.0,
+    "deadzone": 0.3,
+    "scale": 1.0,
+    "output": "One control"
+   }
+  },
+  {
+   "type": "mouse_click",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    22.5,
+    0.25,
+    33.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "button": "Right",
+    "mode": "Hold"
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    24.0,
+    0.25,
+    33.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "OR",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 221,
+     "output": "pressed"
+    },
+    "b": {
+     "part": 222,
+     "output": "pressed"
+    }
+   }
+  },
+  {
+   "type": "gamepad_input",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    4.5,
+    0.25,
+    35.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "control": "RB / R1",
+    "mode": "Pulse",
+    "curve": 1.0,
+    "deadzone": 0.12,
+    "scale": 1.0,
+    "output": "One control"
+   }
+  },
+  {
+   "type": "input_block",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    6.0,
+    0.25,
+    35.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "key": "R",
+    "mode": "Pulse",
+    "output": "Boolean",
+    "second_key": ""
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    7.5,
+    0.25,
+    35.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "OR",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 224,
+     "output": "pressed"
+    },
+    "b": {
+     "part": 225,
+     "output": "pressed"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    9.0,
+    0.25,
+    35.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "AND",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 226,
+     "output": "result"
+    },
+    "b": {
+     "part": 157,
+     "output": "loaded"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    10.5,
+    0.25,
+    35.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "NOT",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 157,
+     "output": "loaded"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    12.0,
+    0.25,
+    35.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "AND",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 226,
+     "output": "result"
+    },
+    "b": {
+     "part": 165,
+     "output": "loaded"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    13.5,
+    0.25,
+    35.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "AND",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 229,
+     "output": "result"
+    },
+    "b": {
+     "part": 228,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    15.0,
+    0.25,
+    35.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "NOT",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 165,
+     "output": "loaded"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    16.5,
+    0.25,
+    35.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "AND",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 228,
+     "output": "result"
+    },
+    "b": {
+     "part": 231,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    18.0,
+    0.25,
+    35.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "AND",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 226,
+     "output": "result"
+    },
+    "b": {
+     "part": 173,
+     "output": "loaded"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    19.5,
+    0.25,
+    35.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "AND",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 233,
+     "output": "result"
+    },
+    "b": {
+     "part": 232,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    21.0,
+    0.25,
+    35.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "NOT",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 173,
+     "output": "loaded"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    22.5,
+    0.25,
+    35.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "AND",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 232,
+     "output": "result"
+    },
+    "b": {
+     "part": 235,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    24.0,
+    0.25,
+    35.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "AND",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 226,
+     "output": "result"
+    },
+    "b": {
+     "part": 181,
+     "output": "loaded"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    4.5,
+    0.25,
+    36.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "AND",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 237,
+     "output": "result"
+    },
+    "b": {
+     "part": 236,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    6.0,
+    0.25,
+    36.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "NOT",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 181,
+     "output": "loaded"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    7.5,
+    0.25,
+    36.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "AND",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 236,
+     "output": "result"
+    },
+    "b": {
+     "part": 239,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    9.0,
+    0.25,
+    36.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Timer",
+    "seconds": 0.15000000000000002
+   },
+   "links": {
+    "a": {
+     "part": 227,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    10.5,
+    0.25,
+    36.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Timer",
+    "seconds": 0.1
+   },
+   "links": {
+    "a": {
+     "part": 227,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    12.0,
+    0.25,
+    36.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "NOT",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 242,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    13.5,
+    0.25,
+    36.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "AND",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 241,
+     "output": "result"
+    },
+    "b": {
+     "part": 243,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    15.0,
+    0.25,
+    36.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Timer",
+    "seconds": 0.15000000000000002
+   },
+   "links": {
+    "a": {
+     "part": 230,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    16.5,
+    0.25,
+    36.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Timer",
+    "seconds": 0.1
+   },
+   "links": {
+    "a": {
+     "part": 230,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    18.0,
+    0.25,
+    36.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "NOT",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 246,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    19.5,
+    0.25,
+    36.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "AND",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 245,
+     "output": "result"
+    },
+    "b": {
+     "part": 247,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    21.0,
+    0.25,
+    36.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Timer",
+    "seconds": 0.15000000000000002
+   },
+   "links": {
+    "a": {
+     "part": 234,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    22.5,
+    0.25,
+    36.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Timer",
+    "seconds": 0.1
+   },
+   "links": {
+    "a": {
+     "part": 234,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    24.0,
+    0.25,
+    36.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "NOT",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 250,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    4.5,
+    0.25,
+    38.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "AND",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 249,
+     "output": "result"
+    },
+    "b": {
+     "part": 251,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    6.0,
+    0.25,
+    38.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Timer",
+    "seconds": 0.15000000000000002
+   },
+   "links": {
+    "a": {
+     "part": 238,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    7.5,
+    0.25,
+    38.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Timer",
+    "seconds": 0.1
+   },
+   "links": {
+    "a": {
+     "part": 238,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    9.0,
+    0.25,
+    38.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "NOT",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 254,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    10.5,
+    0.25,
+    38.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "AND",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 253,
+     "output": "result"
+    },
+    "b": {
+     "part": 255,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "gamepad_input",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    12.0,
+    0.25,
+    38.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "control": "LB / L1",
+    "mode": "Pulse",
+    "curve": 1.0,
+    "deadzone": 0.12,
+    "scale": 1.0,
+    "output": "One control"
+   }
+  },
+  {
+   "type": "input_block",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    13.5,
+    0.25,
+    38.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "key": "Y",
+    "mode": "Pulse",
+    "output": "Boolean",
+    "second_key": ""
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    15.0,
+    0.25,
+    38.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "OR",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 257,
+     "output": "pressed"
+    },
+    "b": {
+     "part": 258,
+     "output": "pressed"
+    }
+   }
+  },
+  {
+   "type": "hud_indicator",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    451.7,
+    6.89,
+    80.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "label": "GUN READY",
+    "color": "#8cff9a",
+    "show_value": false
+   },
+   "links": {
+    "on": {
+     "part": 126,
+     "output": "ready"
+    }
+   }
+  },
+  {
+   "type": "hud_indicator",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    450.5,
+    6.89,
+    80.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "label": "RELOADING s",
+    "color": "#ffb030",
+    "show_value": true
+   },
+   "links": {
+    "on": {
+     "part": 262,
+     "output": "result"
+    },
+    "value": {
+     "part": 126,
+     "output": "reload_left"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    16.5,
+    0.25,
+    38.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "NOT",
+    "seconds": 1.0
+   },
+   "links": {
+    "a": {
+     "part": 126,
+     "output": "ready"
+    }
+   }
+  },
+  {
+   "type": "hud_indicator",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    449.3,
+    6.89,
+    80.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "label": "RANGE m",
+    "color": "#ffffff",
+    "show_value": true
+   },
+   "links": {
+    "value": {
+     "part": 134,
+     "output": "aim_distance"
+    }
+   }
+  },
+  {
+   "type": "hud_indicator",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    448.1,
+    6.89,
+    80.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "label": "MSL",
+    "color": "#8cff9a",
+    "show_value": true
+   },
+   "links": {
+    "value": {
+     "part": 267,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    18.0,
+    0.25,
+    38.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Add",
+    "value": 0.0
+   },
+   "links": {
+    "a": {
+     "part": 157,
+     "output": "loaded"
+    },
+    "b": {
+     "part": 165,
+     "output": "loaded"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    19.5,
+    0.25,
+    38.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Add",
+    "value": 0.0
+   },
+   "links": {
+    "a": {
+     "part": 265,
+     "output": "result"
+    },
+    "b": {
+     "part": 173,
+     "output": "loaded"
+    }
+   }
+  },
+  {
+   "type": "number_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    21.0,
+    0.25,
+    38.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Add",
+    "value": 0.0
+   },
+   "links": {
+    "a": {
+     "part": 266,
+     "output": "result"
+    },
+    "b": {
+     "part": 181,
+     "output": "loaded"
+    }
+   }
+  },
+  {
+   "type": "hud_indicator",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    451.7,
+    7.49,
+    80.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "label": "LOCK",
+    "color": "#ff3030",
+    "show_value": false
+   },
+   "links": {
+    "on": {
+     "part": 137,
+     "output": "locked"
+    }
+   }
+  },
+  {
+   "type": "hud_indicator",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    450.5,
+    7.49,
+    80.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "label": "MISSILE AWAY",
+    "color": "#ffd040",
+    "show_value": false
+   },
+   "links": {
+    "on": {
+     "part": 270,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "boolean_gate",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    22.5,
+    0.25,
+    38.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "operation": "Timer",
+    "seconds": 1.5
+   },
+   "links": {
+    "a": {
+     "part": 226,
+     "output": "result"
+    }
+   }
+  },
+  {
+   "type": "hud_indicator",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    449.3,
+    7.49,
+    80.0
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "label": "SMOKE",
+    "color": "#d0d0d0",
+    "show_value": true
+   },
+   "links": {
+    "value": {
+     "part": 138,
+     "output": "left"
+    }
+   }
+  }
+ ],
+ "version": 1,
+ "pad_width_blocks": 512
+}
