@@ -6,6 +6,28 @@ Ideal World is a single-player 3D physics sandbox built in Godot 4. Build machin
 
 Early development. **Milestone 1: Build mode** is mostly in place, and **Milestone 2: Spawn** has its first basic version.
 
+### New in Build 47
+
+- **Flight HUD.** Sit in anything that flies (thrusters, jets, propellers or wings) and a green fighter-style head-up display comes up. **H** hides or shows it (unless your build uses H).
+  - A pitch ladder every 5°, labelled every 10°, that turns with the bank (dashed below the horizon), round a boresight cross for the nose.
+  - A flight path marker where you're actually going, set off from the nose by the angle of attack and the sideslip.
+  - A heading tape across the top, a speed tape on the left (m/s, with Mach under it) and an altitude tape on the right (metres above sea level, with the vertical speed under it).
+  - G, angle of attack (α), throttle, gear (DOWN, UP or TRANSIT) and flaps at the bottom left. G turns amber past 7.5 g and α past 20°.
+  - When the seeker locks something, a small box on the HUD toward it and its range.
+  - Throttle is the highest throttle among the thrusters that are switched on (or the jets' fuel rate). Gear is read from the wheels: DOWN while they're where they were when you sat down, UP once they've drawn up into the plane. Flaps show from a HUD indicator part labelled FLAPS, if the build has one.
+- **ILS.** Within 15 km of a runway you're heading down, a localizer bar (left and right of the centreline) and a glideslope bar (above and below a 3° slope) cross the HUD, with the runway's name and number and the distance to its threshold. Fly toward the bars to centre them. Every runway has one, the far land's included.
+- **Airport lights.** Every paved runway now has approach lights at both ends (a bar of lights every 30 m out to 900 m along the centreline, and a crossbar at 300 m), lit at night with the edge lights, and a **PAPI** on the left of each end, lit day and night: four lights that show two white and two red on the 3° glide path, more white when you're high and more red when you're low.
+
+#### Known limits
+
+- None of the current planes has a flaps control, so FLAPS doesn't show on them yet. Add a HUD indicator labelled FLAPS to show it.
+- The HUD is drawn on the screen, centred, not projected into the world: the ladder and the flight path marker line up with the real horizon when you look straight ahead from the cockpit, not in the chase view.
+- Bush strips have no PAPI or approach lights, as at real gravel strips.
+
+#### Tested in Godot
+
+`tools/flight_hud_test.gd` (F-35): off on foot, on when seated; on the runway it reads the runway's heading within 1°, level, gear DOWN; at full throttle the throttle reads 100 % and the speed climbs; H hides and shows it. The ILS checks on Glacier Park International: both bars centred on the 3° slope 5 km out, the localizer bar to the left 300 m right of the centreline, the glideslope bar low when high and high when low, none at 16 km or flying away, and an ILS at every one of the 29 runways. Every one of the 19 paved runways has a PAPI and approach lights.
+
 ### New in Build 46
 
 - **The far land is filled in.** Build 45 brought the land out to the 128 km wall as bare height map. Now it has water, woods, towns, airports and a highway, all at their real places and heights:
