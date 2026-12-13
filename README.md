@@ -26,10 +26,11 @@ Graphics settings you can tune yourself, an auto mode that holds a frame rate, a
   | | Low | Medium | High |
   |---|---|---|---|
   | Ground | plainer: no fine mottling or spring flowers | the ground as before Build 56 | close-up tufts and grit, bumps that catch the light, worn earth in patches, layered rock on cliffs, speckled tarmac and gravel, greener and straw-coloured stretches across the far country |
+  | Runways, aprons and highways | plain | plain, as before | asphalt grain (scripts/surface_detail.gd) |
   | Anisotropic filtering | 2x | 4x | 16x |
   | Mipmap bias | +0.5 (softer, less memory traffic) | 0 | -0.25 (sharper) |
 
-  The level reaches the shader through a global shader uniform, `texture_detail` (project.godot [shader_globals]).
+  The level reaches the shader through a global shader uniform, `texture_detail` (project.godot [shader_globals]). Runways, aprons and highways are their own meshes, so they get their grain from a small noise picture laid over them from above, switched on and off with the setting.
 - **Presets** now also set upscaling, textures and view distance: Low is FSR 1, FXAA, low textures, 75% view; Medium is FSR 1, medium textures; High and Ultra are high textures, with Ultra at 150% view. So High looks sharper on the ground than Build 55's High; pick Medium textures for the old ground.
 - **tools/graphics_test.gd**: every setting changed through the settings window takes effect at once, saves and loads back; view distance scales ranges set before and after it; auto mode steps down, back up, skips steps that change nothing, waits after a failed step, holds when VSync caps it, never goes above your settings and never saves; physics stays at 240 steps.
 - **tools/shots/textures.gd**: the ground at Low, Medium and High from the same three spots (grass, the Wild Horse Island runway, the steepest cliff near the Swan Range).
