@@ -20,7 +20,7 @@ Real traffic in the towns, with traffic lights, stop signs and police sirens.
 - **tools/town_traffic_test.gd**: `streets polson|bigfork|rollins` drives a town for a few minutes and checks turns of every kind, no red lights or stop signs run, no crashes, brake lights and signals working and no town car on a highway; `siren` checks cars pull over and drive on; `night` checks headlights and road beams; `off` checks switching it off brings the old roads back.
 - **tools/shots/town_traffic.gd**: a set of lights by day and night, and a stop sign.
 
-**Not measured on your PC:** on the cloud computer (no graphics card) town traffic costs about 0.5 to 0.6 ms a physics step on average and 0.8 ms at the 95th percentile, with an occasional single step of up to about 14 ms when a real car is built near you. The busy-road highway test still fails now and then (1 of 5 runs here, 2 of 5 on Build 57): two highway cars side by side clip each other while cruising, inside traffic_driver.gd, which I left alone as you asked.
+**Not measured on your PC:** on the cloud computer (no graphics card) town traffic costs about 0.5 to 0.6 ms a physics step on average and 0.8 ms at the 95th percentile, with an occasional single step of up to about 14 ms when a real car is built near you. The busy-road highway test still fails now and then (1 of 5 runs here, 2 of 5 on Build 57): two highway cars side by side clip each other while cruising, inside traffic_driver.gd, which I left alone as you asked. The highway test's "never two in the same place" check where the Wild Horse link joins the loop also fails now and then, on main without town traffic too (1 of 3 runs there, 2 of 5 here); that is the highway stand-ins in traffic.gd, also left alone.
 
 ### New in Build 57
 
