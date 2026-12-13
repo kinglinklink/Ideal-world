@@ -6,6 +6,49 @@ Ideal World is a single-player 3D physics sandbox built in Godot 4. Build machin
 
 Early development. **Milestone 1: Build mode** is mostly in place, and **Milestone 2: Spawn** has its first basic version.
 
+### New in Build 55
+
+A performance pass, and Low / Medium / High / Ultra quality presets.
+
+- **Quality presets.** Settings > Display has Low, Medium, High and Ultra buttons in place of the old Laptop and Desktop quick-set buttons, with a "now:" label that shows which preset the settings match (or Custom once you change one by hand). High is the old defaults, so nothing changes until you pick another.
+
+  | | Low | Medium | High | Ultra |
+  |---|---|---|---|---|
+  | Render scale | 70% | 85% | 100% | 100% |
+  | Edge smoothing | off | 2x | 2x | 4x |
+  | Shadows | off | 150 m | 250 m | 500 m, 4 cascades |
+  | Ambient occlusion | off | off | on | on |
+  | Glow | off | on | on | on |
+  | Trees drawn to | 1.2 km | 2 km | 2.6 km | 4 km |
+  | Events within | 5 km | 15 km | 15 km | 30 km |
+  | Real highway cars near you | 2 | 4 | 8 | 8 |
+  | Birds about | 60 | 110 | 170 | 170 |
+
+- **The biggest cost found: real highway cars.** Within 190 m of you, traffic.gd swaps highway cars for real builds (up to 8), each with 6 turning joints, 4 sliding joints, about 80 parts and its own stress check. On the cloud computer each costs about 0.2 ms of drivetrain script every physics tick, before Jolt's share, and the pad sits next to US 93, so after about 20 s standing on the pad the frame time climbed from 6.9 ms to about 20 ms. The new scripts/quality.gd keeps traffic.gd's own limit at or under the preset's (traffic.gd still lowers it by itself when the frame rate drops). traffic.gd itself is untouched.
+- **Fewer birds on Low and Medium** (birds.gd `max_birds`). Birds cost 0.15 to 0.26 ms a tick on the pad.
+- **Shadows, ambient occlusion and glow** now each have their own setting (daylight.gd `set_shadow_distance`, `set_ssao`, `set_glow`). Ambient occlusion used to come and go with shadows.
+- **tools/benchmark.gd**: `godot --headless --path . -s tools/benchmark.gd -- <scene> [seconds] [preset]`, scenes `pad`, `f35_lake`, `viper_traffic`, `far_mountains`. It prints the frame time every 600 frames with the biggest costs and how many highway cars are real, then a JSON line (mean, 95th and 99th percentile, fps, physics ticks a frame). Run it on your PC and the HP laptop without `--headless` for numbers that include drawing.
+
+**Before and after (cloud computer, 4-core CPU, headless, so scripts and physics only, nothing drawn).** Mean ms a frame (fps):
+
+| Scene | Before (Build 54) | Low | Medium | High |
+|---|---|---|---|---|
+| Pad, 60 s | 11.2 (90) | **7.2 (140)** | 9.4 (106) | 14.5 (69) |
+| F-35 low over the lake, 15 s | 55.7 (18) | 78.5 (13) | 67.6 (15) | 61.9 (16) |
+| Viper in busy traffic, 30 s | 26.2 (38) | 18.5 (54) | 18.9 (53) | 18.9 (53) |
+| Far mountains, 20 s | 6.9 (145) | 6.9 (145) | 6.9 (145) | 6.9 (145) |
+
+How to read it: 6.9 ms is the fastest a frame ever shows headless here, so the far mountains are "as fast as it measures". High has the same settings as before, so Before against High shows the run-to-run noise: about 3 ms on the pad and up to 10 ms with the Viper (an earlier High run of the Viper scene gave 29.6 ms). The pad on Low is the one clear win, 11.2 to 7.2 ms. The F-35 can't keep up with real time on this CPU in any preset (8 physics ticks a frame, the most Godot runs), so its numbers only say "too slow here" and wander by 20 ms between runs.
+
+**Not measured:** your 3700X with the 3070 Ti and the HP laptop with Iris graphics. The cloud computer has no GPU, so nothing here times drawing, and the 40 fps (laptop, Low) and 120 fps (PC, High) targets are untested. The render settings in the presets (resolution, smoothing, shadows, ambient occlusion, glow, tree distance) only save GPU time, so their effect will only show on your machines.
+
+**What didn't help, or wasn't tried:**
+- **The F-35's tick is mostly its logic gates**: 2.3 to 3.4 ms a tick for 524 number gates, 128 switches and 21 PIDs (logic.gd), against 0.7 ms for aero and 0.75 for stress. logic.gd was already compiled into flat arrays in Build 39. Running gates less often than every tick would change how it flies, so it stays as it is. The next real step is moving logic.gd and the turning-joint loop into a C++ GDExtension; that's a project of its own.
+- **Inside the real cars**, the time goes on six turning joints: reading two bodies' transforms and spins, the motor maths and setting the joint's motor each tick, about 15 to 20 µs a joint in GDScript here. I looked for a free win (only waking a body when it's asleep) but it changes when bodies fall asleep, so I left it.
+- **Tick rate, solver steps, physics on its own thread, physics interpolation**: not tried. Each changes how things move, and your earlier rule puts those behind a switch for you to test first.
+- **GPU offload**: Jolt has no GPU solver, and no Godot plugin moves rigid-body physics onto the graphics card. The GPU can take drawing work off the CPU (the presets do that), and some fire and smoke effects (fire_fx.gd, blimps, disasters) already run on it as GPU particles. CPU work can only move to other cores (WorkerThreadPool) or into C++.
+- **Plugins**: none added. The ones worth a look later are a C++ GDExtension of our own for the hot loops, and Godot's built-in FSR 2.2 upscaler for High (a settings change, but it needs your screen to judge).
+
 ### New in Build 54
 
 Sound that tells you what's happening.

@@ -1,0 +1,307 @@
+extends SceneTree
+## Frame-time benchmark over four fixed scenes, for before/after numbers:
+##     godot --headless --path . -s tools/benchmark.gd -- <scene> [seconds] [preset] [nodes]
+##     xvfb-run -a godot --path . --rendering-driver opengl3 -s tools/benchmark.gd -- <scene> [seconds] [preset]
+## scene: pad (standing on the build pad, next to the highway), f35_lake
+## (the F-35 at 60 m over Flathead Lake at 150 m/s, 60% throttle, held level
+## on a rail so every run times the same thing), viper_traffic (the Viper on the lake loop in
+## busy traffic) or far_mountains (standing on a summit looking out over the
+## far land). preset: low, medium, high or ultra (settings.gd PRESETS); none
+## leaves the settings as the test runs start them.
+## Runs as fast as it can (no frame cap), so each frame carries the physics
+## ticks that real time asks for: the frame time is what the game would cost
+## on this computer. Headless, nothing is drawn, so it measures the CPU side:
+## scripts, physics and scene upkeep. Under xvfb it also draws, in software
+## (no GPU), which is only good for comparing settings with each other.
+## Prints BENCH: lines: every 600 frames the frame time, the four biggest
+## Profiler costs and how many highway cars are real; the last line a JSON
+## summary. Headless on the cloud computer, about 6.9 ms (145 fps) is the
+## fastest a frame ever shows, so a scene at that number is "as fast as it
+## measures". With "nodes" last, it then switches each of the game's
+## top-level nodes off in turn for a few seconds and prints how much frame
+## time that saved: rough, as it can't pin a cost that builds up over time.
+
+const SaveManager = preload("res://scripts/save_manager.gd")
+const Origin = preload("res://scripts/origin.gd")
+const Profiler = preload("res://scripts/profiler.gd")
+const Gamepad = preload("res://scripts/gamepad.gd")
+const Traffic = preload("res://scripts/traffic.gd")
+const Highways = preload("res://scripts/highways.gd")
+const MapInfo = preload("res://scripts/map_info.gd")
+const Settings = preload("res://scripts/settings.gd")
+
+const WARM := 4.0   # s before timing starts
+
+var main: Node
+var all_parts := {}   # Profiler totals of the windows already printed
+var spawner: Node
+var scene := "pad"
+var seconds := 10.0
+var preset := "none"
+var frame := 0
+var clock := 0.0
+var times: PackedFloat32Array = []
+var last_usec := 0
+var started_ticks := 0
+var started_usec := 0
+var phys_usec := 0
+var proc_usec := 0
+var chassis: RigidBody3D = null
+var by_node := false
+var node_list: Array = []
+var node_index := -1
+var node_times: Dictionary = {}
+var node_clock := 0.0
+var node_sum := 0.0
+var node_frames := 0
+
+
+func _initialize() -> void:
+	var args := OS.get_cmdline_user_args()
+	if args.size() > 0:
+		scene = args[0]
+	if args.size() > 1:
+		seconds = float(args[1])
+	if args.size() > 2:
+		preset = args[2]
+	by_node = args.has("nodes")
+	main = load("res://scenes/main.tscn").instantiate()
+	root.add_child(main)
+
+
+func _process(delta: float) -> bool:
+	frame += 1
+	if frame == 5:
+		main.get_node("Menus").start_game()
+		spawner = main.get_node("Spawner")
+		if preset != "none":
+			var values := Settings.load_settings()
+			Settings.use_preset(values, preset)
+			values["frame_mode"] = "unlimited"
+			Settings.apply(values, main.get_node("Terrain").forest)
+			var hud: Node = main.get_node("Hud")
+			if hud.has_method("_on_settings_changed"):
+				hud.call("_on_settings_changed", values)
+		Engine.max_fps = 0
+		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	if frame == 8:
+		_set_up()
+	if frame < 10:
+		return false
+	clock += delta
+	_drive()
+	var now := Time.get_ticks_usec()
+	if clock < WARM:
+		last_usec = now
+		started_ticks = Engine.get_physics_frames()
+		started_usec = now
+		Profiler.on = true
+		Profiler.take()
+		return false
+	times.append(float(now - last_usec) / 1000.0)
+	if times.size() % 600 == 0:
+		var window := 0.0
+		for index in range(times.size() - 600, times.size()):
+			window += times[index]
+		var parts := Profiler.take()
+		for key in parts:
+			all_parts[key] = int(all_parts.get(key, 0)) + int(parts[key])
+		var keys := parts.keys()
+		keys.sort_custom(func(a, b) -> bool: return int(parts[a]) > int(parts[b]))
+		var top: Array = []
+		for key in keys.slice(0, 4):
+			top.append("%s %.1f" % [key, float(parts[key]) / 1000.0 / 600.0])
+		print("BENCH:   at %.0f s: %.2f ms a frame over the last 600 frames; ms a frame: %s; %d nodes; %s" % [clock, window / 600.0,
+				", ".join(top), Performance.get_monitor(Performance.OBJECT_NODE_COUNT), _traffic_line()])
+	last_usec = now
+	phys_usec += int(Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1e6)
+	proc_usec += int(Performance.get_monitor(Performance.TIME_PROCESS) * 1e6)
+	if clock < WARM + seconds:
+		return false
+	if node_index == -1:
+		_report()
+		if not by_node:
+			return true
+		for child in main.get_children():
+			if child is Node and child.name != "Player" and child.name != "Spawner" and child.name != "BuildGrid":
+				node_list.append(child)
+		var total := 0.0
+		for t in times:
+			total += t
+		node_times["(all on)"] = total / maxf(times.size(), 1)
+		node_index = 0
+		node_clock = 0.0
+		node_sum = 0.0
+		node_frames = 0
+		return false
+	var now_ms := float(times[times.size() - 1])
+	return _node_step(delta, now_ms)
+
+
+## Each node off for 3 s (the first second not counted), then back on.
+func _node_step(delta: float, frame_ms: float) -> bool:
+	if node_index >= node_list.size():
+		var base := float(node_times.get("(all on)", 0.0))
+		var names := node_times.keys()
+		names.sort_custom(func(a, b) -> bool: return float(node_times[a]) < float(node_times[b]))
+		var lines: Array = []
+		for key in names:
+			lines.append("%s %+.2f" % [key, base - float(node_times[key])])
+		print("BENCH: ms a frame saved with each node off (all on: %.2f): %s" % [base, ", ".join(lines)])
+		return true
+	var node: Node = node_list[node_index]
+	if node_clock == 0.0:
+		node.process_mode = Node.PROCESS_MODE_DISABLED
+	node_clock += delta
+	if node_clock > 1.0:
+		node_sum += frame_ms
+		node_frames += 1
+	if node_clock >= 3.0:
+		node_times[str(node.name)] = node_sum / maxf(node_frames, 1)
+		node.process_mode = Node.PROCESS_MODE_INHERIT
+		node_index += 1
+		node_clock = 0.0
+		node_sum = 0.0
+		node_frames = 0
+	return false
+
+
+func _set_up() -> void:
+	var player: Node3D = main.get_node("Player")
+	var terrain: Node = main.get_node("Terrain")
+	match scene:
+		"pad":
+			pass
+		"f35_lake":
+			_load("res://saves/F-35 Lightning II.json")
+			var spot := _lake_spot(terrain)
+			var along := Vector3(1, 0, 0)
+			_move_build(Origin.to_world(Vector3(spot.x, MapInfo.LAKE_Y + 60.0, spot.z)), along, 150.0)
+		"viper_traffic":
+			Traffic.enabled = true
+			Traffic.busy = true
+			_load("res://saves/Dodge Viper.json")
+			var highways: Node = terrain.highways
+			var road: Dictionary = highways.roads[0]
+			highways.build_near(Highways.sample(road, 2000.0)[0], 1500.0)
+			var picked: Array = Highways.sample(road, 2000.0)
+			var spot: Vector3 = (picked[0] as Vector3) + (picked[2] as Vector3) * highways.lane_offset(1)
+			_move_build(Origin.to_world(spot + Vector3(0, 1.0, 0)), picked[1], 25.0)
+		"far_mountains":
+			var best := Vector3.ZERO
+			for gx in range(-20, 21):
+				for gz in range(-20, 21):
+					var x := gx * 250.0
+					var z := gz * 250.0
+					var h: float = terrain.height_at(x, z)
+					if h > best.y:
+						best = Vector3(x, h, z)
+			player.global_position = Origin.to_world(best + Vector3(0, 2, 0))
+			print("BENCH: standing on %s" % str(best))
+	print("BENCH: scene %s, preset %s, %s" % [scene, preset, "drawn (software)" if DisplayServer.get_name() != "headless" else "headless (CPU only)"])
+
+
+func _drive() -> void:
+	match scene:
+		"f35_lake":
+			Gamepad.fake = {"RT / R2 trigger": 0.6}
+			# Held on a level rail over the water, so every run times the
+			# same thing (a free jet may climb, dive or hit the lake).
+			if chassis != null and is_instance_valid(chassis):
+				var high := Origin.to_world(Vector3(0, MapInfo.LAKE_Y + 60.0, 0)).y
+				for body in spawner.all_bodies():
+					var rb := body as RigidBody3D
+					rb.angular_velocity = Vector3.ZERO
+					rb.linear_velocity = Vector3(rb.linear_velocity.x, (high - chassis.global_position.y) * 2.0, rb.linear_velocity.z)
+		"viper_traffic":
+			if chassis != null and is_instance_valid(chassis):
+				Gamepad.fake = {"RT / R2 trigger": 0.25 if chassis.linear_velocity.length() < 25.0 else 0.0}
+
+
+func _load(file: String) -> void:
+	var save_name := "_bench"
+	DirAccess.copy_absolute(ProjectSettings.globalize_path(file), SaveManager.path_for(save_name))
+	SaveManager.load_build(main.get_node("BuildGrid"), save_name)
+	DirAccess.remove_absolute(SaveManager.path_for(save_name))
+	main.get_node("BuildController").toggle_spawn()
+	main.get_node("BuildController").sit_in(spawner)
+	main.get_node("Player").damage_enabled = false
+	chassis = spawner.heaviest_body()
+
+
+## The build's nose (+X here, as the Viper and the jets are built) along
+## `along`, its heaviest body at `where`, moving at `speed`.
+func _move_build(where: Vector3, along: Vector3, speed: float) -> void:
+	along = Vector3(along.x, 0, along.z).normalized()
+	var basis := Basis(along, Vector3.UP, along.cross(Vector3.UP).normalized())
+	var now := Transform3D(chassis.global_transform.basis, chassis.global_position)
+	spawner.teleport(Transform3D(basis, where) * now.affine_inverse())
+	for body in spawner.all_bodies():
+		var rb := body as RigidBody3D
+		rb.linear_velocity = chassis.global_transform.basis.x.normalized() * speed if speed > 0.0 else Vector3.ZERO
+		rb.angular_velocity = Vector3.ZERO
+	main.get_node("Player").global_position = chassis.global_position
+
+
+func _lake_spot(terrain: Node) -> Vector3:
+	var best := Vector3.ZERO
+	var best_d := INF
+	for gx in range(-40, 41):
+		for gz in range(-40, 41):
+			var x := gx * 200.0
+			var z := gz * 200.0
+			# Deep enough on all sides to be open water.
+			if terrain.height_at(x, z) < MapInfo.LAKE_Y - 3.0 and terrain.height_at(x + 600, z) < MapInfo.LAKE_Y - 1.0 \
+					and terrain.height_at(x + 1200, z) < MapInfo.LAKE_Y - 1.0 \
+					and terrain.height_at(x + 1800, z) < MapInfo.LAKE_Y - 1.0 and terrain.height_at(x + 2400, z) < MapInfo.LAKE_Y - 1.0:
+				var d := Vector2(x, z).length()
+				if d < best_d:
+					best_d = d
+					best = Vector3(x, 0, z)
+	print("BENCH: over the lake at %s" % str(best))
+	return best
+
+
+func _report() -> void:
+	var sorted := times.duplicate()
+	sorted.sort()
+	var n := sorted.size()
+	var total := 0.0
+	for t in sorted:
+		total += t
+	var mean := total / maxf(n, 1)
+	var p95: float = sorted[int(n * 0.95)] if n > 0 else 0.0
+	var p99: float = sorted[int(n * 0.99)] if n > 0 else 0.0
+	var ticks := Engine.get_physics_frames() - started_ticks
+	var totals := Profiler.take()
+	for key in all_parts:
+		totals[key] = int(totals.get(key, 0)) + int(all_parts[key])
+	var keys := totals.keys()
+	keys.sort_custom(func(a, b) -> bool: return int(totals[a]) > int(totals[b]))
+	var lines: Array = []
+	for key in keys.slice(0, 8):
+		lines.append("%s %.3f" % [key, float(totals[key]) / 1000.0 / maxf(ticks, 1)])
+	var result := {"scene": scene, "preset": preset, "frames": n, "mean_ms": snappedf(mean, 0.01), "p95_ms": snappedf(p95, 0.01),
+			"p99_ms": snappedf(p99, 0.01), "fps": snappedf(1000.0 / maxf(mean, 0.001), 0.1),
+			"physics_ticks_per_frame": snappedf(float(ticks) / maxf(n, 1), 0.01),
+			"process_ms": snappedf(float(proc_usec) / 1000.0 / maxf(n, 1), 0.01),
+			"physics_ms": snappedf(float(phys_usec) / 1000.0 / maxf(n, 1), 0.01)}
+	print("BENCH: profiled ms per tick: ", ", ".join(lines))
+	print("BENCH: RESULT ", JSON.stringify(result))
+
+
+## How many highway cars are real, and how many wrecks lie about (for the window lines).
+func _traffic_line() -> String:
+	var traffic: Node = main.get_node_or_null("Traffic")
+	var fleet: Node = main.get_node_or_null("Fleet")
+	if traffic == null or fleet == null:
+		return "no traffic"
+	var moving := 0
+	for item in fleet.traffic:
+		var spawner: Node = item["spawner"]
+		for body in spawner.all_bodies():
+			if not (body as RigidBody3D).sleeping:
+				moving += 1
+				break
+	return "%d real (cap %d), %d wrecks, %d real builds awake" % [int(traffic.get("_real_count")), int(traffic.get("max_real")),
+			(traffic.get("_wrecks") as Array).size(), moving]

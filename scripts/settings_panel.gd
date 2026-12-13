@@ -63,6 +63,7 @@ var _scale: HSlider
 var _scale_label: Label
 var _msaa: OptionButton
 var _shadows: CheckBox
+var _quality_label: Label
 var _trees: HSlider
 var _trees_label: Label
 var _fps: CheckBox
@@ -163,15 +164,18 @@ func _build() -> void:
 
 	var presets := HBoxContainer.new()
 	display.add_child(presets)
-	presets.add_child(_caption("Quick set"))
-	var low := _small_button("Laptop (fast)")
-	low.pressed.connect(func() -> void: _preset(60, 70, "off", false, 1200.0))
-	presets.add_child(low)
-	var high := _small_button("Desktop (best)")
-	high.pressed.connect(func() -> void: _preset(0, 100, "4x", true, 3600.0))
-	presets.add_child(high)
+	presets.add_child(_caption("Quality"))
+	for pair in [["low", "Low"], ["medium", "Medium"], ["high", "High"], ["ultra", "Ultra"]]:
+		var key: String = pair[0]
+		var button := _small_button(str(pair[1]))
+		button.pressed.connect(func() -> void:
+			Settings.use_preset(values, key)
+			_commit())
+		presets.add_child(button)
+	_quality_label = Label.new()
+	presets.add_child(_quality_label)
 
-	display.add_child(_note("Lower the resolution, smoothing, shadows or tree distance to speed up a slow\ncomputer or keep a laptop cool. Physics always runs 240 steps a second."))
+	display.add_child(_note("Low suits a laptop on built-in graphics, High is the usual, Ultra a strong graphics\ncard. They set resolution, smoothing, shadows, trees, glow, how many nearby cars are\nreal builds and how many birds are about. Physics always runs 240 steps a second."))
 
 	# --- Sound ---
 	var sound := _page(tabs, "Sound")
@@ -313,20 +317,6 @@ func _caption(text: String) -> Label:
 	return label
 
 
-func _preset(cap: int, resolution: int, msaa: String, shadows: bool, trees: float) -> void:
-	if cap > 0:
-		values["frame_mode"] = "cap"
-		values["frame_cap"] = cap
-	else:
-		values["frame_mode"] = "vsync"
-	values["render_scale"] = resolution
-	values["msaa"] = msaa
-	values["shadows"] = shadows
-	values["tree_distance"] = trees
-	values["event_distance"] = 5 if resolution < 100 else 30
-	_commit()
-
-
 func _show_values() -> void:
 	_mode.select(MODES.find(str(values["frame_mode"])))
 	_cap.set_value_no_signal(int(values["frame_cap"]))
@@ -338,6 +328,8 @@ func _show_values() -> void:
 	_trees.set_value_no_signal(float(values["tree_distance"]))
 	_trees_label.text = "%.1f km" % (float(values["tree_distance"]) / 1000.0)
 	_fps.set_pressed_no_signal(bool(values["show_fps"]))
+	var preset := Settings.preset_of(values)
+	_quality_label.text = "  now: %s" % preset.capitalize()
 	_sky.select(Settings.SKIES.find(str(values["sky"])))
 	_crash.set_pressed_no_signal(bool(values["crash_damage"]))
 	_events.select(Settings.EVENT_DISTANCES.find(int(values["event_distance"])))

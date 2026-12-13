@@ -35,6 +35,7 @@ const Weather = preload("res://scripts/weather.gd")
 const Disasters = preload("res://scripts/disasters.gd")
 const WeatherPanel = preload("res://scripts/weather_panel.gd")
 const Traffic = preload("res://scripts/traffic.gd")
+const Quality = preload("res://scripts/quality.gd")
 const Races = preload("res://scripts/races.gd")
 
 # The hangar sits behind the start point, with its door facing the build pad.
@@ -289,6 +290,10 @@ func _ready() -> void:
 	traffic.name = "Traffic"
 	add_child(traffic)
 	traffic.setup(terrain, player)
+	var quality: Node = Quality.new()
+	quality.name = "Quality"
+	quality.traffic = traffic
+	add_child(quality)
 	var races: Node = Races.new()
 	races.name = "Races"
 	add_child(races)

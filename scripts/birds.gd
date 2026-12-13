@@ -40,6 +40,7 @@ const FAR := 2600.0              # m, groups further than this are cleared
 const REROLL := 180.0            # s before a cleared square can roll again
 const MAX_GROUPS := 40
 const MAX_BIRDS := 170
+static var max_birds := MAX_BIRDS   # fewer on a low quality preset (settings.gd)
 const NEST_NEAR := 1400.0
 const NEAR_EVERY_FRAME := 300.0  # m: groups nearer than this move every frame
 const WINGS_SEEN := 450.0        # m: past this the wings are not worth flapping
@@ -257,7 +258,7 @@ func _roll(area: Vector2i, season: String) -> void:
 			chance *= float(species.get("winter_extra", 1.0))
 		if _random.randf() >= chance:
 			continue
-		if _groups.size() >= MAX_GROUPS or _bird_count() >= MAX_BIRDS:
+		if _groups.size() >= MAX_GROUPS or _bird_count() >= max_birds:
 			return
 		for attempt in 16:
 			var x := (float(area.x) + _random.randf()) * AREA
