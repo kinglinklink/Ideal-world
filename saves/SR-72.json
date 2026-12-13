@@ -11273,7 +11273,7 @@
   },
   {
    "type": "explosive_block",
-   "material": "cobalt_titanium",
+   "material": "steel",
    "color": "#d9dcdf",
    "pos": [
     132.8,
@@ -11714,7 +11714,7 @@
   },
   {
    "type": "explosive_block",
-   "material": "cobalt_titanium",
+   "material": "steel",
    "color": "#d9dcdf",
    "pos": [
     123.2,

@@ -1239,6 +1239,13 @@ func _watch_weapons(delta: float) -> void:
 			if rec.get("type", "") == "impact_detector" and det == "":
 				var o: Dictionary = spawner.outputs_of(spawner._uid_of(piece))
 				det = " det %.0fg%s" % [float(o.get("acceleration", 0.0)), "!" if float(o.get("triggered", 0.0)) > 0.0 else ""]
+		if not info.has("described"):
+			info["described"] = true
+			var areas := []
+			for pair in spawner._drag.get(body, {}).get("axes", []):
+				areas.append(snappedf(float(pair[0]), 0.01))
+			print("F35:   #%d flies as %d parts, %.0f kg, outline m2 %s" % [int(info["n"]) + 1,
+					spawner._body_pieces.get(body, []).size(), body.mass, str(areas)])
 		var nose: Vector3 = -(fb[0] as Transform3D).basis.z.normalized()
 		det += " nose-v %.0f° near %d w %.1f" % [rad_to_deg(nose.angle_to(v)), int(float(seeker["out"].get("near", 0.0))),
 				body.angular_velocity.length()]

@@ -13381,7 +13381,7 @@
   },
   {
    "type": "explosive_block",
-   "material": "cobalt_titanium",
+   "material": "steel",
    "color": "#e9e9e6",
    "pos": [
     130.5,
@@ -13822,7 +13822,7 @@
   },
   {
    "type": "explosive_block",
-   "material": "cobalt_titanium",
+   "material": "steel",
    "color": "#e9e9e6",
    "pos": [
     125.5,
@@ -14263,7 +14263,7 @@
   },
   {
    "type": "explosive_block",
-   "material": "cobalt_titanium",
+   "material": "steel",
    "color": "#e9e9e6",
    "pos": [
     133.5,
@@ -14704,7 +14704,7 @@
   },
   {
    "type": "explosive_block",
-   "material": "cobalt_titanium",
+   "material": "steel",
    "color": "#e9e9e6",
    "pos": [
     122.5,
@@ -23352,7 +23352,7 @@
    ],
    "settings": {
     "operation": "Multiply",
-    "value": 0.969585489244699
+    "value": 0.967019193244699
    },
    "links": {
     "a": {
