@@ -1354,6 +1354,16 @@ func seat_spin() -> float:
 	return _seat_owner.seat_spin(seat_uid)
 
 
+## The build the character sits in (the main spawner or a fleet vehicle), or
+## null on foot.
+func seat_owner() -> Node:
+	if seat_uid == 0:
+		return null
+	if _seat_owner != null and is_instance_valid(_seat_owner):
+		return _seat_owner
+	return spawner
+
+
 ## The line the interface shows about sitting, or "" for nothing to say.
 func seat_prompt() -> String:
 	if seat_uid != 0:

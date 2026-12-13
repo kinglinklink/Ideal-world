@@ -19,6 +19,7 @@ extends Node3D
 const MapInfo = preload("res://scripts/map_info.gd")
 const Units = preload("res://scripts/units.gd")
 const Kit = preload("res://scripts/mesh_kit.gd")
+const PAPI_SHADER = preload("res://shaders/papi.gdshader")
 
 const ASPHALT := Color(0.19, 0.19, 0.21)
 const PAINT := Color(0.93, 0.93, 0.90)
@@ -115,6 +116,9 @@ func _runway_lights(runway: Dictionary) -> void:
 		while across <= width * 0.5 + 0.1:
 			spots.append([Vector3(across, 0.5, float(end) * (half + 3.0)), Color(0.3, 1.0, 0.45)])
 			across += 4.0
+	if runway.has("height_mid"):
+		spots.append_array(_approach_spots(runway, place, half))
+		_papi(runway, place, half, width)
 	var bulb := BoxMesh.new()
 	bulb.size = Vector3(1.0, 1.0, 1.0)
 	var look := StandardMaterial3D.new()
@@ -144,6 +148,66 @@ func _runway_lights(runway: Dictionary) -> void:
 	lights.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	lights.visible = false
 	lights.add_to_group("night_lights")
+	add_child(lights)
+
+
+## Approach lights at both ends of a paved runway (Build 47): a bar of five
+## white lights every 30 m out to 900 m along the centreline, and a crossbar
+## at 300 m, on the ground (on posts where it falls away).
+func _approach_spots(runway: Dictionary, place: Transform3D, half: float) -> Array:
+	var spots: Array = []
+	var terrain: Node = get_parent()
+	var back := place.affine_inverse()
+	for end in [-1.0, 1.0]:
+		var out := 60.0
+		while out <= 900.0:
+			var across_list: Array = [-2.0, -1.0, 0.0, 1.0, 2.0]
+			if is_equal_approx(out, 300.0):
+				across_list = []
+				for k in range(-10, 11):
+					across_list.append(k * 1.5)
+			for across in across_list:
+				var local := Vector3(float(across), 0.0, float(end) * (half + out))
+				var at := place * local
+				if terrain != null and terrain.has_method("height_at"):
+					var ground: float = terrain.height_at(at.x, at.z)
+					local = back * Vector3(at.x, maxf(ground, at.y - 40.0) + 0.8, at.z)
+				spots.append([local, Color(1.0, 0.97, 0.85)])
+			out += 30.0
+	return spots
+
+
+## A PAPI on the left of each end of a paved runway, 300 m in from the
+## threshold: four units set at 3.5°, 3.17°, 2.83° and 2.5° (nearest the
+## runway first); two white and two red is on the 3° glide path. Lit day
+## and night.
+func _papi(runway: Dictionary, place: Transform3D, half: float, width: float) -> void:
+	var unit := BoxMesh.new()
+	unit.size = Vector3(1.4, 0.7, 0.4)
+	var look := ShaderMaterial.new()
+	look.shader = PAPI_SHADER
+	unit.material = look
+	var batch := MultiMesh.new()
+	batch.transform_format = MultiMesh.TRANSFORM_3D
+	batch.use_custom_data = true
+	batch.mesh = unit
+	batch.instance_count = 8
+	var angles := [3.5, 3.1667, 2.8333, 2.5]
+	var index := 0
+	for end in [1.0, -1.0]:
+		# Landing toward -Z the threshold is at +half and the left is -X.
+		for k in 4:
+			var at := Vector3(-float(end) * (width * 0.5 + 15.0 + k * 9.0), 0.6, float(end) * (half - 300.0))
+			batch.set_instance_transform(index, Transform3D(Basis.IDENTITY, at))
+			batch.set_instance_custom_data(index, Color(angles[k], 0.0, 0.0, 0.0))
+			index += 1
+	var lights := MultiMeshInstance3D.new()
+	lights.name = str(runway.get("name", "Runway")).replace(" ", "") + "Papi"
+	lights.multimesh = batch
+	lights.transform = place
+	lights.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	lights.visibility_range_end = 20000.0
+	lights.add_to_group("papi")
 	add_child(lights)
 
 

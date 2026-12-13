@@ -88,6 +88,7 @@ const Boats = preload("res://scripts/boats.gd")
 const Blimps = preload("res://scripts/blimps.gd")
 const GroundTargets = preload("res://scripts/ground_targets.gd")
 const TargetingHud = preload("res://scripts/targeting_hud.gd")
+const FlightHud = preload("res://scripts/flight_hud.gd")
 const EnemyFire = preload("res://scripts/enemy_fire.gd")
 const EnemyJets = preload("res://scripts/enemy_jets.gd")
 const Wanted = preload("res://scripts/wanted.gd")
@@ -444,6 +445,13 @@ func _ready() -> void:
 	add_child(targeting)
 	camera_tool.screens.append(targeting)
 	_replay.screens.append(targeting)
+	var flight: CanvasLayer = FlightHud.new()
+	flight.name = "FlightHud"
+	flight.controller = _controller
+	flight.player = player
+	add_child(flight)
+	camera_tool.screens.append(flight)
+	_replay.screens.append(flight)
 	var threats: CanvasLayer = ThreatHud.new()
 	threats.name = "ThreatHud"
 	threats.fire = _enemy_fire

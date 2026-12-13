@@ -1,0 +1,451 @@
+extends CanvasLayer
+## The flight HUD (Build 47): a fighter-style head-up display, drawn in
+## green while you sit in a build that flies (one with thrusters, jets,
+## propellers or wings). H shows or hides it, unless the build uses H.
+##
+## In the middle, fixed to the screen's centre as the aircraft's nose (the
+## boresight cross):
+##   - the pitch ladder, a line every 5° (labelled every 10°), turned with
+##     the bank; solid above the horizon, dashed below;
+##   - the flight path marker, a circle with wings where the aircraft is
+##     actually going (offset from the nose by the angle of attack and the
+##     sideslip);
+##   - a small box on the HUD toward what the seeker has locked, and its
+##     range.
+## Round it: the heading tape across the top, the speed tape on the left
+## (m/s, with Mach under it), the altitude tape on the right (metres above
+## sea level, with the vertical speed under it), and the G, angle of attack,
+## throttle, gear and flaps at the bottom left.
+##
+## ILS: within ILS_RANGE of the threshold of a runway the aircraft is heading
+## down (within 35° of its heading, in front), a localizer bar (left and
+## right of the centreline, full scale 2.5°) and a glideslope bar (above and
+## below a 3° slope to the touchdown point 300 m in, full scale 0.7°) cross
+## the flight path marker's box, with the runway's name and the distance to
+## its threshold. Built from the map's runway list, so every runway has one.
+
+const Origin = preload("res://scripts/origin.gd")
+const MapInfo = preload("res://scripts/map_info.gd")
+
+const GREEN := Color(0.35, 1.0, 0.45, 0.92)
+const DIM := Color(0.35, 1.0, 0.45, 0.55)
+const WARN := Color(1.0, 0.75, 0.2, 0.95)
+const ILS_RANGE := 15000.0
+const GLIDE := 3.0             # degrees
+const LOC_FULL := 2.5          # degrees either side for a full bar
+const GS_FULL := 0.7
+const TOUCHDOWN := 300.0       # metres in from the threshold
+const FLYING_TYPES := ["thruster", "nozzle", "propeller", "aero_panel", "aero_panel_skin", "aero_panel_triangle",
+		"aero_panel_triangle_skin", "rotor"]
+
+static var shown := true       # H toggles it; kept for the session
+
+var controller: Node = null    # build_controller.gd
+var player: Node = null
+
+var _canvas: Control
+var _active := false
+var _owner_checked: Node = null
+var _flies := false
+var _wheel_rest: Dictionary = {}   # wheel uid -> its height in the seat's frame when first seen
+var _read := {}                    # this frame's numbers, for _draw and the test
+var _last_velocity := Vector3.ZERO
+var _vertical_speed := 0.0
+
+
+func _ready() -> void:
+	layer = 1
+	_canvas = Control.new()
+	_canvas.name = "FlightHud"
+	_canvas.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_canvas.draw.connect(_draw_hud)
+	add_child(_canvas)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	if key != null and key.pressed and not key.echo and key.physical_keycode == KEY_H \
+			and get_viewport().gui_get_focus_owner() == null and _active:
+		shown = not shown
+		_canvas.queue_redraw()
+
+
+## True while the HUD is up (seated in something that flies, and not hidden).
+func is_showing() -> bool:
+	return _active and shown and visible
+
+
+## This frame's readings: speed, altitude, heading, pitch, roll, aoa, g,
+## throttle, gear, ils ... (for tools/flight_hud_test.gd).
+func reading() -> Dictionary:
+	return _read
+
+
+func _process(delta: float) -> void:
+	var was := _active
+	_active = false
+	if controller == null or int(controller.seat_uid) == 0:
+		if was:
+			_canvas.queue_redraw()
+		_owner_checked = null
+		return
+	var vehicle: Node = controller.seat_owner()
+	if vehicle == null:
+		return
+	if vehicle != _owner_checked:
+		_owner_checked = vehicle
+		_flies = _build_flies(vehicle)
+		_wheel_rest.clear()
+	if not _flies:
+		if was:
+			_canvas.queue_redraw()
+		return
+	var uid: int = controller.seat_uid
+	var frame: Array = vehicle.seat_frame(uid)
+	if frame.is_empty():
+		return
+	_active = true
+	var seat: Transform3D = frame[0]
+	var basis := seat.basis.orthonormalized()
+	var velocity: Vector3 = vehicle.seat_velocity(uid)
+	_read = measure(basis, velocity, seat.origin, delta)
+	_read["throttle"] = _throttle(vehicle)
+	_read["gear"] = _gear(vehicle, seat)
+	_read["flaps"] = _flaps(vehicle)
+	_read["g"] = float(player.get("g_force")) if player != null else 1.0
+	_read["lock"] = _lock(basis, seat.origin)
+	var terrain: Node = get_tree().get_first_node_in_group("terrain")
+	var runways: Array = terrain.world.get("runways", []) if terrain != null else []
+	_read["ils"] = ils(Origin.to_map(seat.origin), runways, terrain, float(_read["heading"]))
+	if shown:
+		_canvas.queue_redraw()
+
+
+## The attitude and air data from the seat's axes and velocity.
+func measure(basis: Basis, velocity: Vector3, at: Vector3, delta: float) -> Dictionary:
+	var forward := -basis.z
+	var up := basis.y
+	var right := basis.x
+	var pitch := rad_to_deg(asin(clampf(forward.y, -1.0, 1.0)))
+	# Bank: the wings' tilt about the nose.
+	var roll := rad_to_deg(atan2(-right.y, up.y))   # + banked right
+	var heading := fposmod(rad_to_deg(atan2(forward.x, -forward.z)), 360.0)
+	var speed := velocity.length()
+	var aoa := 0.0
+	var slip := 0.0
+	if speed > 3.0:
+		var local := basis.inverse() * velocity
+		aoa = rad_to_deg(atan2(-local.y, -local.z))
+		slip = rad_to_deg(atan2(local.x, -local.z))
+	_vertical_speed = lerpf(_vertical_speed, velocity.y, clampf(delta * 4.0, 0.0, 1.0))
+	var map := Origin.to_map(at)
+	var altitude := map.y + MapInfo.BASE_ELEVATION
+	# The standard atmosphere's speed of sound at this height.
+	var sound := 20.05 * sqrt(maxf(288.15 - 0.0065 * altitude, 216.65))
+	return {"pitch": pitch, "roll": roll, "heading": heading, "speed": speed, "mach": speed / maxf(sound, 1.0),
+			"aoa": aoa, "slip": slip, "altitude": altitude, "vertical_speed": _vertical_speed}
+
+
+static func _build_flies(vehicle: Node) -> bool:
+	var records: Dictionary = vehicle.all_records()
+	for key in records:
+		var type := str((records[key] as Dictionary)["type"])
+		if FLYING_TYPES.has(type) or type.begins_with("aero_panel"):
+			return true
+	return false
+
+
+## The throttle: the highest Throttle input (0 to 1) among the thrusters
+## that are switched on (so lift fans or spare engines that are off don't
+## pull it down), or the combustors' fuel rate for jets; -1 with neither.
+func _throttle(vehicle: Node) -> float:
+	var records: Dictionary = vehicle.all_records()
+	var best := -1.0
+	for key in records:
+		var record: Dictionary = records[key]
+		var type := str(record["type"])
+		if (type != "thruster" and type != "combustor") or vehicle.is_dead(int(key)):
+			continue
+		var links: Dictionary = record.get("links", {})
+		var value := 0.0
+		if type == "thruster":
+			if vehicle.input_value(links, "on", 1.0) != 0.0:
+				value = clampf(vehicle.input_value(links, "throttle", 1.0), 0.0, 1.0)
+		else:
+			value = clampf(vehicle.input_value(links, "fuel_rate", 1.0), 0.0, 1.0)
+		best = maxf(best, value)
+	return best
+
+
+## The gear: "DOWN" while the wheels sit where they were when you sat down
+## (builds spawn on their gear), "UP" once they've been drawn up more than
+## 0.4 m toward the seat, "" with no wheels.
+func _gear(vehicle: Node, seat: Transform3D) -> String:
+	var records: Dictionary = vehicle.all_records()
+	var up_count := 0
+	var count := 0
+	var into := seat.affine_inverse()
+	for key in records:
+		if str((records[key] as Dictionary)["type"]) != "wheel" or vehicle.is_dead(int(key)):
+			continue
+		var frame: Array = vehicle.part_frame(int(key))
+		if frame.is_empty():
+			continue
+		var height := (into * (frame[0] as Transform3D).origin).y
+		if not _wheel_rest.has(key):
+			_wheel_rest[key] = height
+		count += 1
+		if height - float(_wheel_rest[key]) > 0.4:
+			up_count += 1
+	if count == 0:
+		return ""
+	if up_count == 0:
+		return "DOWN"
+	return "UP" if up_count == count else "TRANSIT"
+
+
+## Flaps, from a HUD indicator whose text starts FLAP: its value if it shows
+## one, else on or off. "" when the build has none.
+func _flaps(vehicle: Node) -> String:
+	var brain: Node = null
+	for node in get_tree().get_nodes_in_group("logic"):
+		if node.get("spawner") == vehicle:
+			brain = node
+	if brain == null:
+		return ""
+	var panel: Dictionary = brain.defence_view()
+	for item in panel.get("indicators", []):
+		var text := str((item as Array)[0])
+		if text.begins_with("FLAP"):
+			return text.trim_prefix("FLAPS").trim_prefix("FLAP").strip_edges()
+	return ""
+
+
+## The seeker's lock: [direction in the seat's frame, distance, name], or [].
+func _lock(basis: Basis, at: Vector3) -> Array:
+	for node in get_tree().get_nodes_in_group("logic"):
+		var views: Array = node.seeker_views()
+		for item in views:
+			var view: Dictionary = item
+			var locked: Dictionary = view["locked"]
+			if locked.is_empty():
+				continue
+			var to: Vector3 = (locked["position"] as Vector3) - at
+			return [basis.inverse() * to.normalized(), to.length(), str(locked.get("name", ""))]
+	return []
+
+
+## The ILS reading for a map position: {} with no runway in reach, else
+## {"name", "distance" (m to the threshold), "localizer" and "glideslope"
+## (-1 to 1, + meaning the runway's centreline is to the right / the slope
+## is above you), "heading" (the runway's)}.
+static func ils(map: Vector3, runways: Array, terrain: Node = null, aircraft_heading: float = NAN) -> Dictionary:
+	var best := {}
+	var best_distance := ILS_RANGE
+	for item in runways:
+		var runway: Dictionary = item
+		var centre: Array = runway["centre"]
+		var middle := Vector2(float(centre[0]), float(centre[1]))
+		var half := float(runway["length"]) * 0.5
+		for reverse in [false, true]:
+			var heading := fposmod(float(runway["heading"]) + (180.0 if reverse else 0.0), 360.0)
+			var along := Vector2(sin(deg_to_rad(heading)), -cos(deg_to_rad(heading)))
+			var threshold := middle - along * half
+			var from_threshold := Vector2(map.x, map.z) - threshold
+			var before := -from_threshold.dot(along)     # metres short of the threshold
+			if before < -half or before > ILS_RANGE:
+				continue
+			var distance := from_threshold.length()
+			if distance > best_distance:
+				continue
+			# In the approach cone: within 35° of the centreline, out front.
+			var off_line := from_threshold.dot(Vector2(along.y, -along.x))   # + left of the centreline, landing
+			var bearing := rad_to_deg(atan2(absf(off_line), maxf(before, 1.0)))
+			if before > 200.0 and bearing > 35.0:
+				continue
+			if not is_nan(aircraft_heading) and absf(angle_difference(deg_to_rad(aircraft_heading), deg_to_rad(heading))) > deg_to_rad(60.0):
+				continue
+			var height_at_threshold := _runway_height(runway, threshold, terrain)
+			# The localizer sits 300 m past the far end; the glideslope at the touchdown point.
+			var to_localizer := before + half * 2.0 + 300.0
+			var loc_angle := rad_to_deg(atan2(off_line, to_localizer))
+			var to_touchdown := maxf(before + TOUCHDOWN, 1.0)
+			var gs_angle := rad_to_deg(atan2(map.y - height_at_threshold, to_touchdown))
+			best_distance = distance
+			best = {"name": "%s %02d" % [str(runway.get("name", "Runway")), int(round(heading / 10.0)) % 36 if int(round(heading / 10.0)) % 36 != 0 else 36],
+					"distance": maxf(before, 0.0), "heading": heading,
+					"localizer": clampf(loc_angle / LOC_FULL, -1.0, 1.0),
+					"glideslope": clampf((GLIDE - gs_angle) / GS_FULL, -1.0, 1.0),
+					"height": map.y - height_at_threshold}
+	return best
+
+
+static func _runway_height(runway: Dictionary, at: Vector2, terrain: Node) -> float:
+	if runway.has("height_mid"):
+		var centre: Array = runway["centre"]
+		var heading := deg_to_rad(float(runway["heading"]))
+		var along := Vector2(sin(heading), -cos(heading))
+		return float(runway["height_mid"]) + float(runway.get("slope", 0.0)) * (at - Vector2(float(centre[0]), float(centre[1]))).dot(along)
+	if terrain != null:
+		return float(terrain.height_at(at.x, at.y))
+	return 0.0
+
+
+# --- Drawing -----------------------------------------------------------------
+
+func _draw_hud() -> void:
+	if not (_active and shown) or _read.is_empty():
+		return
+	var screen := _canvas.size
+	var middle := screen * 0.5
+	var camera := get_viewport().get_camera_3d()
+	var fov := camera.fov if camera != null else 70.0
+	var per_degree := screen.y / fov
+	var font := ThemeDB.fallback_font
+	_draw_ladder(middle, per_degree, font)
+	# Boresight: the nose.
+	_canvas.draw_line(middle + Vector2(-14, 0), middle + Vector2(-5, 0), GREEN, 2.0)
+	_canvas.draw_line(middle + Vector2(5, 0), middle + Vector2(14, 0), GREEN, 2.0)
+	_canvas.draw_line(middle + Vector2(0, -5), middle + Vector2(0, -12), GREEN, 2.0)
+	# Flight path marker.
+	var fpm := middle + Vector2(float(_read["slip"]), float(_read["aoa"])) * per_degree
+	if float(_read["speed"]) > 3.0:
+		fpm = fpm.clamp(middle - screen * 0.35, middle + screen * 0.35)
+		_canvas.draw_arc(fpm, 8.0, 0.0, TAU, 20, GREEN, 2.0)
+		_canvas.draw_line(fpm + Vector2(-22, 0), fpm + Vector2(-8, 0), GREEN, 2.0)
+		_canvas.draw_line(fpm + Vector2(8, 0), fpm + Vector2(22, 0), GREEN, 2.0)
+		_canvas.draw_line(fpm + Vector2(0, -8), fpm + Vector2(0, -16), GREEN, 2.0)
+	_draw_heading(Vector2(middle.x, 70.0), font)
+	_draw_tape(Vector2(middle.x - screen.y * 0.42, middle.y), float(_read["speed"]), 10.0, 4.0, "%d", font, true)
+	_canvas.draw_string(font, Vector2(middle.x - screen.y * 0.42 - 60.0, middle.y + 150.0), "M %.2f" % float(_read["mach"]),
+			HORIZONTAL_ALIGNMENT_LEFT, -1, 16, GREEN)
+	_draw_tape(Vector2(middle.x + screen.y * 0.42, middle.y), float(_read["altitude"]), 100.0, 0.4, "%d", font, false)
+	_canvas.draw_string(font, Vector2(middle.x + screen.y * 0.42 - 10.0, middle.y + 150.0),
+			"VS %+d" % int(round(float(_read["vertical_speed"]))), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, GREEN)
+	_draw_status(Vector2(middle.x - screen.y * 0.42 - 60.0, middle.y + 185.0), font)
+	_draw_lock(middle, per_degree, font)
+	_draw_ils(fpm, middle, font)
+
+
+func _draw_ladder(middle: Vector2, per_degree: float, font: Font) -> void:
+	var pitch := float(_read["pitch"])
+	var roll := deg_to_rad(float(_read["roll"]))
+	var turn := Transform2D(-roll, middle)
+	var lowest := int(floor((pitch - 25.0) / 5.0)) * 5
+	for step in range(lowest, lowest + 55, 5):
+		if step < -90 or step > 90:
+			continue
+		var y := (pitch - step) * per_degree
+		if absf(y) > 260.0:
+			continue
+		var half := 90.0 if step != 0 else 220.0
+		var gap := 28.0
+		var left_end := turn * Vector2(-half, y)
+		var left_gap := turn * Vector2(-gap, y)
+		var right_gap := turn * Vector2(gap, y)
+		var right_end := turn * Vector2(half, y)
+		if step >= 0:
+			_canvas.draw_line(left_end, left_gap, GREEN, 2.0)
+			_canvas.draw_line(right_gap, right_end, GREEN, 2.0)
+		else:
+			_canvas.draw_dashed_line(left_end, left_gap, GREEN, 2.0, 8.0)
+			_canvas.draw_dashed_line(right_gap, right_end, GREEN, 2.0, 8.0)
+		if step != 0:
+			var tick := 10.0 if step > 0 else -10.0
+			_canvas.draw_line(left_end, turn * Vector2(-half, y + tick), GREEN, 2.0)
+			_canvas.draw_line(right_end, turn * Vector2(half, y + tick), GREEN, 2.0)
+			if step % 10 == 0:
+				_canvas.draw_string(font, turn * Vector2(half + 6.0, y + 6.0), str(absi(step)), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, GREEN)
+				_canvas.draw_string(font, turn * Vector2(-half - 26.0, y + 6.0), str(absi(step)), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, GREEN)
+
+
+func _draw_heading(at: Vector2, font: Font) -> void:
+	var heading := float(_read["heading"])
+	var per := 6.0   # pixels a degree
+	_canvas.draw_rect(Rect2(at + Vector2(-24, -32), Vector2(48, 22)), GREEN, false, 1.5)
+	_canvas.draw_string(font, at + Vector2(-24, -15), "%03d" % (int(round(heading)) % 360), HORIZONTAL_ALIGNMENT_CENTER, 48, 16, GREEN)
+	var first := int(floor((heading - 30.0) / 5.0)) * 5
+	for mark in range(first, first + 65, 5):
+		var x := (float(mark) - heading) * per
+		if absf(x) > 180.0:
+			continue
+		var tall := 10.0 if mark % 10 == 0 else 5.0
+		_canvas.draw_line(at + Vector2(x, 0), at + Vector2(x, tall), GREEN, 1.5)
+		if mark % 10 == 0 and absf(x) > 26.0:
+			_canvas.draw_string(font, at + Vector2(x - 15, 26), "%02d" % (posmod(mark, 360) / 10), HORIZONTAL_ALIGNMENT_CENTER, 30, 13, GREEN)
+
+
+## A vertical tape: the value boxed at `at`, ticks every `step` above and
+## below (`per_unit` pixels a unit), labels on every other tick.
+func _draw_tape(at: Vector2, value: float, step: float, per_unit: float, format: String, font: Font, left: bool) -> void:
+	var side := -1.0 if left else 1.0
+	var reach := 140.0
+	_canvas.draw_line(Vector2(at.x, at.y - reach), Vector2(at.x, at.y + reach), DIM, 1.0)
+	var mark := floorf((value - reach / per_unit) / step) * step
+	while mark <= value + reach / per_unit:
+		var y := at.y + (value - mark) * per_unit
+		if absf(y - at.y) > 14.0 and absf(y - at.y) < reach:
+			_canvas.draw_line(Vector2(at.x, y), Vector2(at.x - side * 10.0, y), DIM, 1.5)
+			if posmod(int(round(mark / step)), 2) == 0:
+				var text_x := at.x - side * 14.0 - (48.0 if not left else 0.0)
+				_canvas.draw_string(font, Vector2(text_x, y + 5.0), format % int(round(mark)),
+						HORIZONTAL_ALIGNMENT_LEFT if left else HORIZONTAL_ALIGNMENT_RIGHT, 48, 12, DIM)
+		mark += step
+	var box := Rect2(Vector2(at.x + (0.0 if left else -64.0), at.y - 12.0), Vector2(64, 24))
+	_canvas.draw_rect(box, GREEN, false, 1.5)
+	_canvas.draw_string(font, box.position + Vector2(0, 18), format % int(round(value)), HORIZONTAL_ALIGNMENT_CENTER, box.size.x, 16, GREEN)
+
+
+func _draw_status(at: Vector2, font: Font) -> void:
+	var lines: Array = []
+	var g := float(_read["g"])
+	lines.append(["G %.1f" % g, WARN if g > 7.5 or g < -2.0 else GREEN])
+	lines.append(["α %.1f°" % float(_read["aoa"]), WARN if absf(float(_read["aoa"])) > 20.0 else GREEN])
+	var throttle := float(_read["throttle"])
+	if throttle >= 0.0:
+		lines.append(["THR %d%%" % int(round(throttle * 100.0)), GREEN])
+	var gear := str(_read["gear"])
+	if gear != "":
+		lines.append(["GEAR " + gear, WARN if gear == "TRANSIT" else GREEN])
+	var flaps := str(_read["flaps"])
+	if flaps != "":
+		lines.append(["FLAPS " + flaps, GREEN])
+	for index in lines.size():
+		var line: Array = lines[index]
+		_canvas.draw_string(font, at + Vector2(0, index * 20.0), str(line[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, line[1])
+
+
+func _draw_lock(middle: Vector2, per_degree: float, font: Font) -> void:
+	var lock: Array = _read["lock"]
+	if lock.is_empty():
+		return
+	var direction: Vector3 = lock[0]
+	if direction.z >= 0.0:
+		_canvas.draw_string(font, middle + Vector2(-60, 120), "LOCK BEHIND", HORIZONTAL_ALIGNMENT_CENTER, 120, 15, WARN)
+	else:
+		var off := Vector2(rad_to_deg(atan2(direction.x, -direction.z)), rad_to_deg(atan2(-direction.y, -direction.z))) * per_degree
+		var box := (middle + off).clamp(middle - Vector2(250, 220), middle + Vector2(250, 220))
+		_canvas.draw_rect(Rect2(box - Vector2(12, 12), Vector2(24, 24)), GREEN, false, 2.0)
+	var distance := float(lock[1])
+	var range_text := "RNG %.1f km" % (distance / 1000.0) if distance >= 1000.0 else "RNG %d m" % int(distance)
+	_canvas.draw_string(font, middle + Vector2(_canvas.size.y * 0.42 - 10.0, 185.0), range_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, GREEN)
+
+
+func _draw_ils(fpm: Vector2, middle: Vector2, font: Font) -> void:
+	var ils_view: Dictionary = _read.get("ils", {})
+	if ils_view.is_empty():
+		return
+	var scale := 60.0
+	# Localizer: a vertical bar, right of the marker when the centreline is to the right.
+	var x := middle.x + float(ils_view["localizer"]) * scale
+	_canvas.draw_line(Vector2(x, middle.y - scale), Vector2(x, middle.y + scale), WARN, 2.5)
+	# Glideslope: a horizontal bar, above when the slope is above.
+	var y := middle.y - float(ils_view["glideslope"]) * scale
+	_canvas.draw_line(Vector2(middle.x - scale, y), Vector2(middle.x + scale, y), WARN, 2.5)
+	for k in [-2, -1, 1, 2]:
+		_canvas.draw_circle(Vector2(middle.x + k * scale * 0.5, middle.y + scale + 10.0), 2.5, DIM)
+		_canvas.draw_circle(Vector2(middle.x - scale - 10.0, middle.y + k * scale * 0.5), 2.5, DIM)
+	var distance := float(ils_view["distance"])
+	_canvas.draw_string(font, Vector2(middle.x - 150.0, middle.y + scale + 36.0),
+			"ILS %s   %.1f km" % [str(ils_view["name"]), distance / 1000.0], HORIZONTAL_ALIGNMENT_CENTER, 300, 15, WARN)
