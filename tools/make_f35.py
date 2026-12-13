@@ -42,6 +42,7 @@ DENSITY_ALLOY = material_density(MAT)
 
 # Colours: a deep blue body, a darker blue for the panels that break it up,
 # white trim, a gold-tinted canopy.
+# Colour scheme (kept): "Lightning blue", royal blue panels on navy.
 BLUE = "#1d4f9c"
 NAVY = "#163b78"
 LIGHT = "#2d66bd"
@@ -899,6 +900,12 @@ for s_ in SIDES:
                                settings={"kind": k_, "salvo": 4.0, "gap": 0.12, "load": 30.0}))
 ECM = part("ecm_pod", cbox(0.12, 1.2, 1.44, 10.75, 11.35), IDENT, DARK, settings={"burst": 8.0, "cooldown": 20.0})
 STEALTH = part("stealth_system", cbox(0.12, 1.2, 1.44, 11.42, 11.66), IDENT, DARK, settings={"share": 0.35})
+# A targeting pod: a ground seeker that only looks, ahead and down. Seated,
+# it draws the lock box round the ground target the bombs will go for,
+# before they drop.
+POD = part("seeker", cbox(0.12, 1.2, 1.44, 11.66, 11.9), ([-1, 0, 0], [0, 1, 0], [0, 0, -1]), DARK,
+           settings={"looks_for": "Ground targets", "range": 6500.0, "cone": 60.0, "all_round": 0.0,
+                     "steer": "Never", "turn_g": 0.0, "delay": 0.0, "fuse": 0.0, "spread": False})
 
 # ---------------------------------------------------------------------------
 # The engine's core inside the back of the body: its weight, where a real
@@ -1760,7 +1767,9 @@ v_left = gate("Subtract", (SPEED, "speed"), value=40.0)
 v_left_neg = gate("Multiply", R(v_left), value=-1.0 / 25.0)
 steer_share = gate("Clamp", R(v_left_neg), value=1.0)
 steer_scaled = gate("Multiply", R(steer_in), R(steer_share))
-steer = gate("Multiply", R(steer_scaled), value=-30.0)
+# (+30: the folding nose leg's steering servo turns the other way to the old
+# leg's; at -30 the stick and rudder turned the nose wheel the wrong way.)
+steer = gate("Multiply", R(steer_scaled), value=30.0)
 b.link(NOSE_STEER, "angle", steer, "result")
 
 # The glow: orange with the throttle, white-blue at the core with the
@@ -1921,6 +1930,7 @@ names["g_missile_shot"] = missile_shot
 names["g_bomb_shot"] = bomb_shot
 names["g_doors"] = doors_open
 names["radar"] = RADAR
+names["pod"] = POD
 names["ecm"] = ECM
 names["stealth"] = STEALTH
 names["pivot_L"] = PIVOTS[1]

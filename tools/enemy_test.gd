@@ -94,7 +94,7 @@ func _fly_one(kind: String, missile_at: Vector3, missile_velocity: Vector3, targ
 			{"kind": "test", "position": target_at, "velocity": target_velocity})
 	var missile := {"kind": kind, "at": missile_at, "velocity": missile_velocity, "accel": Vector3.ZERO, "age": 0.0,
 			"lost": false, "done": false, "over": 0.0, "notched": 0.0, "why": "", "closest": INF, "closing": 0.0,
-			"distance": INF}
+			"distance": INF, "decoy": {}, "seen_decoys": {}}
 	var dt := 1.0 / 240.0
 	var t_at := target_at
 	var t_velocity := target_velocity

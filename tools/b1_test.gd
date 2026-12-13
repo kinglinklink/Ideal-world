@@ -46,6 +46,9 @@ var top_speed := 0.0
 var site_centre := Vector2.ZERO
 var tick_ms: Array = []
 var _last_violent := -100000
+var runway_start := Vector2.ZERO   # map x, z where the takeoff starts
+var runway_along := Vector2.ZERO   # the runway's direction, map x, z
+var last_off := 999.0             # the nose's angle off the runway last frame
 
 # Each phase: [seconds, controls held, label, test pilot holds height, height above the ground]
 const GROUND := [
@@ -407,6 +410,27 @@ func _process(delta: float) -> bool:
 			held["Left stick Y (up +)"] = clampf((want_climb - climb) * firm, -0.6, 0.6)
 		if not held.has("Left stick X (right +)"):
 			held["Left stick X (right +)"] = clampf(-roll * 0.02, -0.6, 0.6)
+	# On the takeoff roll the test pilot keeps the jet on the centre line with
+	# the nose wheel (the roll stick steers it on the ground), as a pilot
+	# would: left alone, the heading wanders a few degrees over the roll, and
+	# 20 m off the centre line a wing tip reaches the ground beside the runway.
+	if mode == "takeoff" and runway_along != Vector2.ZERO and _agl() < 6.0 and not held.has("Left stick X (right +)"):
+		var here: Vector3 = Origin.to_map(main_body.global_position)
+		var rel := Vector2(here.x, here.z) - runway_start
+		var side := rel.x * runway_along.y - rel.y * runway_along.x
+		var z := main_body.global_transform.basis.z
+		var nose := Vector2(z.x, z.z).normalized()
+		var off := rad_to_deg(atan2(runway_along.x * nose.y - runway_along.y * nose.x, runway_along.dot(nose)))
+		# Aim back at the centre line, steadied by how fast the nose is swinging.
+		var swing := (off - last_off) / maxf(delta, 0.001) if last_off < 900.0 else 0.0
+		last_off = off
+		var want := clampf(side * 0.5, -5.0, 5.0) - off - 1.5 * swing   # > 0: steer right
+		held["Left stick X (right +)"] = clampf(want * 0.1, -0.4, 0.4)
+		# Past 40 m/s only the rudder pedals (D-pad) steer the nose wheel.
+		if absf(want) > 0.4:
+			held["D-pad right" if want > 0.0 else "D-pad left"] = 1.0
+		if fmod(clock, 0.5) < delta:
+			print("B1:   centre line: %.1f m off, nose %.1f deg off" % [side, off])
 	Gamepad.fake = held
 	clock += delta
 	top_speed = maxf(top_speed, main_body.linear_velocity.length())
@@ -474,6 +498,8 @@ func _to_runway() -> void:
 	var heading := deg_to_rad(float(runway["heading"]))
 	var along := Vector2(sin(heading), -cos(heading))
 	var start := Vector2(float(centre[0]), float(centre[1])) - along * (float(runway["length"]) * 0.5 - 80.0)
+	runway_start = start
+	runway_along = along
 	var ground := float(terrain.height_at(start.x, start.y))
 	var low := INF
 	for body in spawner.all_bodies():

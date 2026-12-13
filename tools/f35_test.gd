@@ -585,11 +585,26 @@ func _pilot(held: Dictionary, hold: bool, height: float) -> void:
 		return
 	var roll := rad_to_deg(atan2(b.x.y, b.y.y))
 	var pitch := rad_to_deg(asin(clampf(b.z.y, -1, 1)))
-	var alt: float = Origin.to_map(main_body.global_position).y
+	var map_at := Origin.to_map(main_body.global_position)
+	var alt: float = map_at.y
+	# F35_AGL: hold the height over the ground below, not over the pad, so a
+	# low run (under a bomb floor) follows the hills instead of flying into one.
+	var follow := OS.get_environment("F35_AGL") != ""
+	if follow:
+		# The highest ground below and up to 4 s ahead, so it climbs over a
+		# hill before it gets there.
+		var terrain_node: Node = main.get_node("Terrain")
+		var ahead := main_body.linear_velocity
+		ahead.y = 0.0
+		var ground := -INF
+		for i in 9:
+			var at := map_at + ahead * (0.5 * i)
+			ground = maxf(ground, float(terrain_node.height_at(at.x, at.z)))
+		alt = map_at.y - ground + _pad_y
 	# Flies the attitude: a climb angle from the height error, the nose a
 	# few degrees above it, wings level first when far over.
 	var v := maxf(main_body.linear_velocity.length(), 40.0)
-	var want_climb := clampf((height - alt) * 0.1, -15.0, 15.0)
+	var want_climb := clampf((height - alt) * (0.3 if follow else 0.1), -40.0 if follow else -15.0, 40.0 if follow else 15.0)
 	var gamma := rad_to_deg(asin(clampf(want_climb / v, -0.5, 0.5)))
 	var path := rad_to_deg(asin(clampf(main_body.linear_velocity.y / v, -1.0, 1.0)))
 	var want_pitch := clampf(gamma + (pitch - path), -25.0, 25.0)
@@ -1004,6 +1019,7 @@ func _jolts() -> void:
 
 var _jets_node: Node
 var _sites_node: Node
+var _boxes: Dictionary = {}         # uid of a looking-only seeker -> what its lock box is round
 var _released := {}          # seeker uid -> {"t", "kind", "logged"}
 var _wclock := 0.0
 var _blasts: Array = []      # [radius, from the jet, nearest target, dud]
@@ -1171,6 +1187,18 @@ func _watch_weapons(delta: float) -> void:
 	for item in logic._seekers:
 		var seeker: Dictionary = item
 		var uid := int(seeker["uid"])
+		# A seeker on the jet that only looks (a targeting pod or a lock-box
+		# radar): what its box on the screen is round, when that changes.
+		if not bool(seeker["dropped"]) and not spawner.record_of(uid).is_empty() \
+				and int(seeker.get("steer", 0)) == 2:
+			var box := "%s%d" % ["g" if bool(seeker["ground"]) else "a", int(seeker["target"])] \
+					if float(seeker["out"].get("locked", 0.0)) > 0.0 else "-"
+			if _boxes.get(uid, "") != box:
+				_boxes[uid] = box
+				print("F35: %.2fs LOCK BOX (%s seeker) %s%s" % [_wclock,
+						str(spawner.record_of(uid).get("props", {}).get("looks_for", "")),
+						"on %s target %d, %.0f m" % ["ground" if bool(seeker["ground"]) else "air",
+						int(seeker["target"]), float(seeker["out"].get("distance", 0.0))] if box != "-" else "off", ""])
 		if not bool(seeker["dropped"]) or spawner.record_of(uid).is_empty():
 			continue
 		if not _released.has(uid):
@@ -1211,6 +1239,13 @@ func _watch_weapons(delta: float) -> void:
 			if rec.get("type", "") == "impact_detector" and det == "":
 				var o: Dictionary = spawner.outputs_of(spawner._uid_of(piece))
 				det = " det %.0fg%s" % [float(o.get("acceleration", 0.0)), "!" if float(o.get("triggered", 0.0)) > 0.0 else ""]
+		if not info.has("described"):
+			info["described"] = true
+			var areas := []
+			for pair in spawner._drag.get(body, {}).get("axes", []):
+				areas.append(snappedf(float(pair[0]), 0.01))
+			print("F35:   #%d flies as %d parts, %.0f kg, outline m2 %s" % [int(info["n"]) + 1,
+					spawner._body_pieces.get(body, []).size(), body.mass, str(areas)])
 		var nose: Vector3 = -(fb[0] as Transform3D).basis.z.normalized()
 		det += " nose-v %.0f° near %d w %.1f" % [rad_to_deg(nose.angle_to(v)), int(float(seeker["out"].get("near", 0.0))),
 				body.angular_velocity.length()]

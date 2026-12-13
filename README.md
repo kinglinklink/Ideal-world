@@ -6,6 +6,154 @@ Ideal World is a single-player 3D physics sandbox built in Godot 4. Build machin
 
 Early development. **Milestone 1: Build mode** is mostly in place, and **Milestone 2: Spawn** has its first basic version.
 
+### New in Build 43
+
+- **Five new planes** in the saves folder: the **J-27 Mark 2**, **F-14 Tomcat Mark 3**, **B-1B Lancer Mark 2**, **B-2 Spirit Mark 2** and the **SR-72**. All are cobalt-titanium alloy, and all share:
+  - every weapon rack reloading in 0.8 s (measured 0.79 to 0.82 s);
+  - an all-round radar that puts targets on the screen and the map;
+  - seeker missiles set to **Air, then ground**, and guided bombs;
+  - flares, chaff and a jammer on one button;
+  - a HUD that shows the weapon modes and what is loaded;
+  - the F-35's weapon buttons.
+
+  None of them has VTOL.
+  - **J-27 Mark 2**: the J-27 in midnight blue with a gold canopy, about 63 t. It carries four seeker missiles under the wings, four guided bombs (300 m blast) in the bay and the two machine guns. It has stealth at 0.4, living skin on the wings, canards and fins, and a g-proof seat; hyper mode stays. In the test it reached 1,223 m/s and got from a standing start to 600 m/s in 5.7 s. At speed it turned 54° in 4 s (78° in hyper mode) and rolled at 116°/s. A SAM site locked it from 2.4 km.
+  - **F-14 Tomcat Mark 3**: built on the Mark 2, in the same black and red, about 59 t. It has a 9 km radar and ten seeker missiles: long-range ones under the gloves, and short-range ones under the nacelles that also see all round them close in. It also carries two guided bombs under the tunnel, the nose guns and cannons, living skin on the swing wings and the tail, and a g-proof seat. It has no stealth: a SAM locked it from about 6 km. In the test it pulled 6.4 g.
+  - **B-1B Lancer Mark 2**: the B-1B in night charcoal, about 134 t. It carries four guided bombs (500 m blast) that also see all round them close in, and four missiles that look for jets, then for ground targets. Its radar cues the seekers, and it has a strong jammer but no stealth (SAM lock at about 6 km). The wings still swing on LB.
+  - **B-2 Spirit Mark 2**: the B-2 in obsidian black, about 134 t. Every bomb is guided by a ground seeker: the 43 small ones and the 500 m one. It also has four seeker missiles, a targeting pod and stealth at 0.2, which switches off while bombs fall from the open bays. In the test no SAM site ever locked it. **Triangle** (2) drops the 500 m bomb, and holding **LB** (1) drops every small bay. Its gear goes up and down by itself (up above 50 m, down below 35 m).
+  - **SR-72**: a hypersonic successor to the SR-71 at the same 1.5x scale, about 112 t. It is gunmetal with a heat-tinted ceramic tip and inlet lips. The pencil nose has the pilot hidden inside, flying from a nose camera, and the fins sit on the body. Turbines with afterburners push it to about 1,000 m/s, and then scramjets take over. 10 to 11 km up, it went from 500 to 1,350 m/s in about 24 s and was still speeding up at about 1,800 m/s (Mach 6) when it reached the wall at the edge of the map. The game's limit is 2,000 m/s. Low down (400 m), the thick air holds it to about 860 m/s. It carries four seeker missiles and two guided bombs in the bays, with stealth at 0.6 (SAM lock at 3.6 km).
+- **Nose gear that folds back** into the nose on every plane, behind doors that close over it.
+- **Nose-wheel steering the right way round**: with the folding nose leg, steering was backwards on the F-35, J-27, SR-71 and B-2 (stick right turned left). Every plane now turns right on right stick and right rudder.
+- **Bombers that stay on the runway**: past 40 m/s the B-1B's and B-2's nose wheels used to stop steering. The heading wandered and a wingtip caught the ground beside the 45 m runway. Now they keep up to 6° of steering at speed: from the rudder on the B-1B, and from the stick on the B-2, which has no rudder on the controller. The B-2 Mark 2's main wheels stand a little further forward so its nose lifts in time.
+- **Lock boxes for bombs** on every bomber: the ground target shows in a box 0.5 to 1 s before each guided bomb goes. Each of the new planes, the B-2 and the F-35 knocked out 5 of 5 vehicles at a site in the test.
+- **A looks pass and redesign**, from reference models:
+  - B-2: tapered outer wing, a domed body over the bays, a rounded cockpit with a pointed nose, and lower intake humps with dark mouths and exhaust hoods. Its engines are 305 kN each to carry the extra weight.
+  - F-14: rounded shoulders, raked intakes, a longer radome with a red tip and pitot, and glove strakes.
+  - B-1B: a longer pointed nose, raked intakes and rounded nacelle edges.
+  - SR-71: rounded wingtips.
+- **HUD indicators** are hidden controls now, like the logic parts. They used to fall off a plane as loose blocks and take their HUD line with them.
+- **A missile's proximity fuse** only arms once its rack lets it go, so an enemy jet passing close can't set off what is still on the rail.
+- Guided bombs have a steel warhead. All alloy, they were so light that their fins slowed them to 45 m/s, and they glided past their targets.
+
+#### J-27 Mark 2 controls
+
+| Controller | Keyboard / mouse | |
+| --- | --- | --- |
+| Left stick | W S A D | Pitch and roll (and nose-wheel steering on the ground) |
+| D-pad left / right | Z X | Yaw |
+| RT | K (full), M (cruise) | Throttle |
+| LT | Shift | Afterburners, once the right trigger is fully in. Both all the way in: hyper mode |
+| LB | H | Hyper mode on or off |
+| B / Circle | R | One seeker missile |
+| X / Square | T | One guided bomb |
+| Y / Triangle | Left mouse button | Both machine guns |
+| A / Cross | Y | Flares, chaff and the jammer |
+| D-pad down | Q | Air brake |
+| D-pad up | G | Gear up or down |
+| RB | N | Reverse thrust, on the ground |
+
+#### F-14 Tomcat Mark 3 controls
+
+| Controller | Keyboard / mouse | |
+| --- | --- | --- |
+| Left stick | W S A D | Pitch and roll (and nose-wheel steering on the ground) |
+| D-pad left / right | Z X | Yaw |
+| RT | K (full), M (cruise) | Throttle |
+| LT | Shift | Afterburners |
+| LB | V | Wings back or forward |
+| B / Circle | R | One seeker missile |
+| X / Square | T | One guided bomb |
+| Y / Triangle | Left mouse button | Nose guns and cannons (F: the cannons alone) |
+| A / Cross | Y | Flares, chaff and the jammer |
+| D-pad down | Q | Air brake |
+| D-pad up | G | Gear up or down |
+| RB | N | Reverse thrust, on the ground |
+
+#### B-1B Lancer Mark 2 controls
+
+| Controller | Keyboard | |
+| --- | --- | --- |
+| Left stick | W S A D | Pitch and roll (and nose-wheel steering on the ground) |
+| D-pad left / right | Z X | Yaw (and up to 6° of nose-wheel steering on the takeoff roll) |
+| RT | K (full), M (cruise) | Throttle |
+| LT | Shift | Afterburners, once the right trigger is all the way in |
+| LB | V | Wings back or forward (they stay back past 320 m/s) |
+| B / Circle | R | One missile |
+| X / Square | T | One guided bomb (800 m or more above the ground) |
+| A / Cross | Y | Flares, chaff and the strong jammer |
+| D-pad down | Q | Air brake |
+| D-pad up | G | Gear up or down by hand (it also goes by itself) |
+| RB | N | Reverse thrust, on the ground |
+
+#### B-2 Spirit Mark 2 controls
+
+| Controller | Keyboard | |
+| --- | --- | --- |
+| Left stick | W S A D | Pitch and roll (and nose-wheel steering on the ground) |
+| | Z X | Yaw |
+| RT | K (full), M (cruise) | Throttle |
+| | Q | Air brake |
+| B / Circle | R | One seeker missile |
+| X / Square | T | One guided bomb (160 m or more above the ground) |
+| Y / Triangle | 2 | The 500 m bomb (800 m or more above the ground) |
+| LB (hold) | 1 | Every small bay: the carpet |
+| A / Cross | Y | Flares, chaff and the jammer |
+
+The gear goes up by itself above 50 m and comes down below 35 m.
+
+#### SR-72 controls
+
+| Controller | Keyboard | |
+| --- | --- | --- |
+| Left stick | W S A D | Pitch and roll (and nose-wheel steering on the ground) |
+| D-pad left / right | Z X | Yaw |
+| RT | K (full), M (cruise) | Throttle |
+| LT | Shift | Afterburners, then the scramjets past about 1,000 m/s |
+| B / Circle | R | One seeker missile |
+| X / Square | T | One guided bomb |
+| A / Cross | Y | Flares, chaff and the jammer |
+| D-pad down | Q | Air brake |
+| D-pad up | G | Gear up or down |
+| RB | N | Reverse thrust, on the ground |
+
+#### Colour schemes
+
+Each generator keeps its colours as named constants at the top, so a new scheme is a few lines.
+
+| Plane | Main colour | Trim |
+| --- | --- | --- |
+| F-35 Lightning II | Blue #1d4f9c, navy #163b78 | White #eef1f4, gold canopy #3a2f14 |
+| J-27 | Low-vis blue-grey #4f5764 | Gold canopy #3a2f14 |
+| J-27 Mark 2 | Midnight blue #1c2333 | Gold canopy #3a2f14 |
+| F-14 Tomcat, Mark 2, Mark 3 | Black #17171a | Red #a1111b, white #e9e9e6, canopy #15283f |
+| B-1B Lancer | Gunship grey #4b4e51 | Olive bombs #4b5233 |
+| B-1B Lancer Mark 2 | Night charcoal #26292e | Olive bombs #4b5233 |
+| B-2 Spirit | Spirit grey #3a3d42 | Olive bombs #4b5233 |
+| B-2 Spirit Mark 2 | Obsidian #1d1f24 | Olive bombs #4b5233 |
+| SR-71 Blackbird | Blue-black #11131a | White #e9e9e6, red #a1111b |
+| SR-72 | Gunmetal #2c3037, belly #1f2227 | Heat-tinted ceramic #6b5443, stripe #d9dcdf |
+
+#### Tested in Godot
+
+Every scripted test starts with the enemy jets off.
+
+| | J-27 Mk2 | F-14 Mk3 | B-1B Mk2 | B-2 Mk2 | SR-72 |
+| --- | --- | --- | --- | --- | --- |
+| Reload, s | 0.80 | 0.80 | 0.79 | 0.80 | 0.82 |
+| Radar contacts | 7 (6 km) | 8 (9 km) | 8 (10 km) | 7 to 8 (8 km) | 7 to 8 (8 km) |
+| SAM lock range | 2.4 km | 6.0 km | 6.0 km | never | 3.6 km |
+| Guided bomb run | 5 of 5 | 5 of 5 | 5 of 5 | 5 of 5 | 5 of 5 |
+
+For comparison, a SAM locked the F-35 at 2.1 km with its stealth on and 6.0 km with it off.
+
+- The ground, takeoff, flight, landing and gear tests ran on every plane, old and new, with no parts lost. Every taxi turn now goes the right way.
+- Flares beat every missile. Chaff and the jammer work by chance: in a straight run at the F-14 Mark 3, a missile still hit it 2 times in 3.
+- Every older test still passes, and every save in the saves folder loads.
+- New tools:
+  - tools/make_sr72.py writes the SR-72, and tools/weapons_kit.py is the shared racks, seekers, countermeasures and HUD.
+  - tools/reload_test.gd times each rack's reload.
+  - tools/gear_test.gd checks the gear on the ground, in the air and on landing.
+
 ### New in Build 42
 
 - **F-35 Lightning II** in the saves folder: a single-engine stealth fighter at 3.5 times the real size, about 55 m long and 37.5 m across, about 308 t, in blue cobalt-titanium alloy with white trim. Faceted chines, caret inlets, a gold-tinted bubble canopy, all-moving tailplanes, twin canted fins and one swivelling nozzle. It spawns on the 512-block pad.

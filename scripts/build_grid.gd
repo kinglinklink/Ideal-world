@@ -214,9 +214,11 @@ static func volume_of(record: Dictionary) -> float:
 ## think: once spawned they weigh nothing, have no shape and are not drawn,
 ## so wiring never changes how a build flies. Sensors stay solid, since
 ## they measure where they are. Their "Visible after spawn" setting keeps
-## one as an ordinary part, for checking a build.
+## one as an ordinary part, for checking a build. A HUD indicator only
+## writes on the screen, so it is one too: kept in the logic area, it no
+## longer falls off as a loose block and takes its HUD line with it.
 const CONTROL_PARTS := ["input_block", "boolean_gate", "number_gate", "pid_controller", "pwm_generator", "mouse_click",
-		"gamepad_input", "camera"]
+		"gamepad_input", "camera", "hud_indicator"]
 
 
 static func is_hidden_control(record: Dictionary) -> bool:
