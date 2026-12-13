@@ -38,6 +38,10 @@ const BUILDS_PER_FRAME := 1
 ## How far away trees are drawn, in metres. The settings menu changes it.
 var draw_distance := 2600.0
 var clearings: Array = []      # [Vector2 map x and z, radius]: no trees inside (wizard towers)
+## Trees in the far land beyond the lake map (Build 46). The settings can
+## turn them off.
+var far_trees := true
+const FAR_TREES_ACROSS := 30       # candidate spots each way in a far square (one every 34 m)
 
 var _trees := PackedFloat32Array()
 var _tiles: Dictionary = {}     # Vector2i collision square -> Vector2i(first tree, count)
@@ -99,7 +103,7 @@ func set_draw_distance(metres: float) -> void:
 func _process(delta: float) -> void:
 	_check -= delta
 	var camera := get_viewport().get_camera_3d()
-	if camera == null or _cells.is_empty():
+	if camera == null or (_cells.is_empty() and not far_trees):
 		return
 	var eye := Origin.to_map(camera.global_position)
 	var here := Vector2(eye.x, eye.z)
@@ -115,6 +119,20 @@ func _process(delta: float) -> void:
 		var distance := middle.distance_to(here)
 		if distance < near_enough and not _built.has(square):
 			wanted.append([distance, cell])
+	# The far land beyond the lake map: its trees are made when needed, from
+	# how wooded the far terrain says each spot is.
+	if terrain != null and far_trees:
+		var low := Vector2i(floori((here.x - near_enough) / MapInfo.CELL), floori((here.y - near_enough) / MapInfo.CELL))
+		var high := Vector2i(floori((here.x + near_enough) / MapInfo.CELL), floori((here.y + near_enough) / MapInfo.CELL))
+		for sx in range(low.x, high.x + 1):
+			for sz in range(low.y, high.y + 1):
+				var square := Vector2i(sx, sz)
+				if _built.has(square) or not _far_square(square):
+					continue
+				var middle := (Vector2(square) + Vector2(0.5, 0.5)) * MapInfo.CELL
+				var distance := middle.distance_to(here)
+				if distance < near_enough:
+					wanted.append([distance, [square, 0, 0, "far"]])
 	if not wanted.is_empty():
 		wanted.sort_custom(func(p: Array, q: Array) -> bool: return float(p[0]) < float(q[0]))
 		for index in mini(BUILDS_PER_FRAME, wanted.size()):
@@ -149,9 +167,17 @@ func _cleared(x: float, z: float) -> bool:
 
 func _build_cell(cell: Array) -> void:
 	var square: Vector2i = cell[0]
-	var first: int = cell[1]
-	var count: int = cell[2]
-	if count <= 0 or (first + count) * FLOATS > _trees.size():
+	if cell.size() > 3 and str(cell[3]) == "far":
+		_build_far_cell(square)
+		return
+	_build_trees(square, _trees, int(cell[1]), int(cell[2]), 0)
+
+
+## The trees of one square: `count` trees from `first` in `data` (four floats
+## each, as in the file). `id_base` is added to each tree's number for its
+## look, so generated squares don't repeat the baked ones.
+func _build_trees(square: Vector2i, data: PackedFloat32Array, first: int, count: int, id_base: int) -> void:
+	if count <= 0 or (first + count) * FLOATS > data.size():
 		_built[square] = []
 		return
 	var origin_x := (square.x + 0.5) * MapInfo.CELL
@@ -168,13 +194,13 @@ func _build_cell(cell: Array) -> void:
 	per_kind.resize(SPECIES.size())
 	for index in count:
 		var at := (first + index) * FLOATS
-		var size := _trees[at + 3]
-		var x := _trees[at] + origin_x
-		var z := _trees[at + 2] + origin_z
+		var size := data[at + 3]
+		var x := data[at] + origin_x
+		var z := data[at + 2] + origin_z
 		if not clearings.is_empty() and _cleared(x, z):
 			continue
-		var tree := first + index
-		var kind := species_of(tree, _trees[at + 1], _slope_from(ground, x, z))
+		var tree := first + index + id_base
+		var kind := species_of(tree, data[at + 1], _slope_from(ground, x, z))
 		var turn := _hash(tree) * TAU
 		# Each tree a little taller or squatter, and its own shade.
 		var tall := size * (0.85 + 0.3 * _hash(tree * 17 + 1))
@@ -182,8 +208,8 @@ func _build_cell(cell: Array) -> void:
 		var sine := sin(turn) * size
 		var shade := 0.85 + 0.3 * _hash(tree * 7 + 3)
 		var hue := 0.06 * (_hash(tree * 13 + 5) - 0.5)
-		var row := [cosine, 0.0, sine, _trees[at], 0.0, tall, 0.0, _trees[at + 1],
-				-sine, 0.0, cosine, _trees[at + 2], shade + hue, shade, shade - hue, 1.0]
+		var row := [cosine, 0.0, sine, data[at], 0.0, tall, 0.0, data[at + 1],
+				-sine, 0.0, cosine, data[at + 2], shade + hue, shade, shade - hue, 1.0]
 		for value in 16:
 			rows[index * 16 + value] = row[value]
 		kinds[index] = kind
@@ -226,6 +252,52 @@ func _build_cell(cell: Array) -> void:
 		add_child(instance)
 		pair.append(instance)
 	_built[square] = pair
+
+
+## True for a square wholly beyond the lake map (which has its own baked
+## trees) and inside the wall.
+func _far_square(square: Vector2i) -> bool:
+	var x0 := square.x * MapInfo.CELL
+	var z0 := square.y * MapInfo.CELL
+	var cx0 := MapInfo.COARSE_ORIGIN.x
+	var cz0 := MapInfo.COARSE_ORIGIN.y
+	var cx1 := cx0 + MapInfo.COARSE_SIZE.x * MapInfo.COARSE_SPACING
+	var cz1 := cz0 + MapInfo.COARSE_SIZE.y * MapInfo.COARSE_SPACING
+	if x0 + MapInfo.CELL > cx0 and x0 < cx1 and z0 + MapInfo.CELL > cz0 and z0 < cz1:
+		return false
+	var edge := MapInfo.EDGE
+	return x0 + MapInfo.CELL > edge.x and x0 < edge.z and z0 + MapInfo.CELL > edge.y and z0 < edge.w
+
+
+## Makes the trees of a far square: spots on a jittered grid, each kept as
+## often as the far terrain's woods say (none on water, roads, runways or
+## town sites), at the height of the ground.
+func _build_far_cell(square: Vector2i) -> void:
+	var data := PackedFloat32Array()
+	var middle_x := (square.x + 0.5) * MapInfo.CELL
+	var middle_z := (square.y + 0.5) * MapInfo.CELL
+	var step := MapInfo.CELL / FAR_TREES_ACROSS
+	var seed_base := (square.x * 73856093) ^ (square.y * 19349663)
+	data.resize(FAR_TREES_ACROSS * FAR_TREES_ACROSS * FLOATS)
+	var count := 0
+	for row in FAR_TREES_ACROSS:
+		for column in FAR_TREES_ACROSS:
+			var n := seed_base + row * 977 + column * 131
+			var x := square.x * MapInfo.CELL + (column + _hash(n)) * step
+			var z := square.y * MapInfo.CELL + (row + _hash(n * 3 + 1)) * step
+			var woods: float = terrain.far_woods(x, z)
+			if woods <= 0.0 or _hash(n * 7 + 2) > woods:
+				continue
+			if not clearings.is_empty() and _cleared(x, z):
+				continue
+			var at := count * FLOATS
+			data[at] = x - middle_x
+			data[at + 1] = terrain.height_at(x, z)
+			data[at + 2] = z - middle_z
+			data[at + 3] = 1.05 + 1.0 * _hash(n * 11 + 5)
+			count += 1
+	data.resize(count * FLOATS)
+	_build_trees(square, data, 0, count, absi(seed_base) % 1000000 + 2000000)
 
 
 # --- Where each kind grows ---------------------------------------------------

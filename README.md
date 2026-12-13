@@ -6,6 +6,28 @@ Ideal World is a single-player 3D physics sandbox built in Godot 4. Build machin
 
 Early development. **Milestone 1: Build mode** is mostly in place, and **Milestone 2: Spawn** has its first basic version.
 
+### New in Build 46
+
+- **The far land is filled in.** Build 45 brought the land out to the 128 km wall as bare height map. Now it has water, woods, towns, airports and a highway, all at their real places and heights:
+  - **Lakes:** Hungry Horse Reservoir (1,086 m), Whitefish Lake (914 m), Swan Lake (936 m), Tally Lake (1,023 m) and Ashley Lake (1,204 m), each a flat sheet at its real level with a lake bed shelving down to about 45 m deep, so nothing flickers at the shore.
+  - **Rivers:** the Flathead from Columbia Falls down to Flathead Lake, the Stillwater through Kalispell, and the Swan above and below Swan Lake. Each follows the lowest way down its valley in the elevation data and runs downhill all the way, in a channel cut into the ground.
+  - **Forest by elevation:** fields on the valley floors, forest up the slopes, thinning out at a tree line about 2,200 m with noise, and bare rock and scree above it, under the snow on the highest peaks. The trees out there are made as you get close, in the same species as round the lake.
+  - **Towns:** Kalispell, Whitefish and Columbia Falls in the existing town style, with a street grid, a downtown of 2 to 4 storey blocks, houses round it, and a few schools and churches. Bigfork and Lakeside were already there from real building outlines. From a distance each new town shows as a cheap block model, and its streets and buildings appear close in, as the old towns do.
+  - **Airports:** Glacier Park International (2,743 m paved runway on its real heading, apron, terminal, two hangars, edge lights at night), and three gravel mountain strips at Spotted Bear, Meadow Creek and Condon, each on the flattest line nearby with the ground levelled. They all show on the map's runway list.
+  - **US 93 north:** two lanes from the lake loop at Somers through Kalispell to Whitefish, 37.5 km, with 8 river bridges, a steepest grade of 4.9 % and curves of at least 400 m radius. It joins the loop with a junction like the Wild Horse link, and KALISPELL WHITEFISH signs on the loop.
+- `tools/bake_far_land.py` bakes it all (also run at the end of `tools/bake_far.py`). It needs `scipy`.
+
+#### Known limits
+
+- **You can't float or swim on the far lakes and rivers yet.** They are drawn, with beds under them, but boats and buoyancy still only know Flathead Lake, so a seaplane landing on Whitefish Lake sinks to the bottom.
+- The rivers follow the valley floors in the elevation data, not mapped river lines, and the new towns' streets and buildings are generated, not real outlines: the cloud computer this was built on couldn't reach OpenStreetMap.
+- Hungry Horse comes out about 110 km² (real 95), since the height data can't tell the reservoir's surface from flat ground at the same level round its arms.
+- No highway to Columbia Falls (US 2) yet.
+
+#### Tested in Godot
+
+`tools/far_land_test.gd` checks each lake has water over a real bed with no ground level with the water, every river runs downhill with the ground under its surface, the four airports lie flat on their baked lines, woods by elevation (valley 0.40, slopes 0.91, above 2,400 m 0.00), that Kalispell and Whitefish have streets and buildings and a far look, that US 93 north reaches Whitefish and joins the loop, and drops the character in downtown Kalispell and on the Glacier Park International runway, landing on solid ground both times, with far trees built round it. `tools/far_map_test.gd` still finds no step bigger than 0.22 m at the lake map's edge, and Whitefish Lake within 1 m of its real height. `tools/highway_test.gd` checks US 93 north's grades, curves and ground the same way as the loop.
+
 ### New in Build 45
 
 - **A much bigger world to fly in.** The invisible wall used to sit about 29 x 50 km round the lake. It now stands 128 x 128 km, about ten times the area, with real terrain all the way out: the Mission Mountains, the Swan Range, the Flathead Valley up past Kalispell and Whitefish, and the hills west towards Hot Springs.

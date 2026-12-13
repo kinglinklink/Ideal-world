@@ -20,8 +20,8 @@ const PAD_REF := Vector2(-477.0, -781.0)
 
 ## [name, longitude, latitude, real height above sea level in metres, how
 ## close it should be, and how it is read: "at" the point itself, "top" the
-## highest ground within 300 m (a summit), "low" the lowest within 2 km (a
-## lake's surface)].
+## highest ground within 300 m (a summit), "low" a lake's surface: the far
+## lake's water where there is one, else the lowest ground within 2 km)].
 const PLACES := [
 	["McDonald Peak, Mission Mountains", -113.9192, 47.3833, 2994.0, 40.0, "top"],
 	["Kalispell", -114.3129, 48.1958, 896.0, 25.0, "at"],
@@ -150,6 +150,11 @@ func _check_places() -> void:
 func _read(at: Vector2, how: String) -> float:
 	if how == "at":
 		return terrain.height_at(at.x, at.y)
+	if how == "low" and terrain.far_land != null:
+		# Since Build 46 the far lakes have beds: read the water itself.
+		var surface: float = terrain.far_land.lake_level(at.x, at.y)
+		if not is_nan(surface):
+			return surface
 	var reach := 300.0 if how == "top" else 2000.0
 	var best: float = terrain.height_at(at.x, at.y)
 	var step := 16.0
