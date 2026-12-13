@@ -123,16 +123,16 @@ func _ready() -> void:
 
 func set_shadows(on: bool) -> void:
 	_sun.shadow_enabled = on
-	environment.ssao_enabled = on and _ssao
 
 
 var _ssao := true
 
 
-## Ambient occlusion (the soft shading in corners), on top of shadows.
+## Ambient occlusion (the soft shading in corners). Since Build 56 it is
+## its own setting, with or without shadows.
 func set_ssao(on: bool) -> void:
 	_ssao = on
-	environment.ssao_enabled = on and _sun.shadow_enabled
+	environment.ssao_enabled = on
 
 
 ## How far out the sun's shadows reach, in metres (250 by default). Past

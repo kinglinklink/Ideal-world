@@ -36,6 +36,8 @@ const Disasters = preload("res://scripts/disasters.gd")
 const WeatherPanel = preload("res://scripts/weather_panel.gd")
 const Traffic = preload("res://scripts/traffic.gd")
 const Quality = preload("res://scripts/quality.gd")
+const AutoQuality = preload("res://scripts/auto_quality.gd")
+const ViewDistance = preload("res://scripts/view_distance.gd")
 const Races = preload("res://scripts/races.gd")
 
 # The hangar sits behind the start point, with its door facing the build pad.
@@ -237,6 +239,15 @@ func _ready() -> void:
 	menus.connect("runway_requested", send_build_to_runway)
 	menus.connect("slot_chosen", _on_slot_chosen)
 	hud.menus = menus
+	# View distance and auto quality (Build 56), before the settings first apply.
+	var view_distance: Node = ViewDistance.new()
+	view_distance.name = "ViewDistance"
+	view_distance.forest = terrain.forest
+	add_child(view_distance)
+	var auto_quality: Node = AutoQuality.new()
+	auto_quality.name = "AutoQuality"
+	auto_quality.panel = menus.settings_panel
+	add_child(auto_quality)
 	hud.setup_settings(terrain.forest, _daylight, menus.settings_panel)
 	menus.show_title()
 	sound.spawner = spawner

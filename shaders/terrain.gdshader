@@ -60,6 +60,13 @@ uniform vec4 holes[8];                // cave mouths: a line from xy to zw (map)
 uniform float hole_radius[8];
 uniform int hole_count = 0;
 
+// Texture quality (Settings > Display, set live by settings.gd):
+// 0 Low (plainer ground, fewer picture reads), 1 Medium (the ground as it
+// was before Build 56), 2 High (close-up grass and grit, bumps that catch
+// the light, worn patches, layered rock on cliffs, speckled tarmac, and
+// broad colour changes across the far country).
+global uniform float texture_detail;
+
 varying vec3 world_position;
 varying vec3 world_normal;
 
@@ -201,7 +208,9 @@ void fragment() {
 	float above_lake = world_position.y - lake_y;
 
 	// Grass, mixed from one noise picture at three sizes.
-	float fine = texture(noise_map, xz / 2.7).r;
+	bool low = texture_detail < 0.5;
+	bool high = texture_detail > 1.5;
+	float fine = low ? 0.5 : texture(noise_map, xz / 2.7).r;
 	float medium = texture(noise_map, xz / 31.0 + vec2(0.37, 0.11)).r;
 	float broad = texture(noise_map, xz / 410.0 + vec2(0.71, 0.53)).r;
 	float shade = medium * 0.65 + fine * 0.35;
@@ -212,17 +221,62 @@ void fragment() {
 	color = mix(color, grass_light * 1.08, spring_green * 0.35);
 	// Wildflowers dotted through the open grass in spring.
 	float bloom = spring_green * (1.0 - smoothstep(0.05, 0.4, wooded));
-	float dots = texture(noise_map, xz / 0.9 + vec2(0.13, 0.77)).r;
-	float pick = texture(noise_map, xz / 23.0 + vec2(0.5, 0.2)).r;
-	vec3 flower = pick < 0.42 ? vec3(0.98, 0.85, 0.15) : (pick < 0.55 ? vec3(0.45, 0.55, 0.95)
-			: (pick < 0.68 ? vec3(0.72, 0.42, 0.88) : vec3(0.97, 0.97, 0.94)));
-	color = mix(color, flower, smoothstep(0.7, 0.78, dots) * bloom * 0.8);
+	if (!low && bloom > 0.0) {
+		float dots = texture(noise_map, xz / 0.9 + vec2(0.13, 0.77)).r;
+		float pick = texture(noise_map, xz / 23.0 + vec2(0.5, 0.2)).r;
+		vec3 flower = pick < 0.42 ? vec3(0.98, 0.85, 0.15) : (pick < 0.55 ? vec3(0.45, 0.55, 0.95)
+				: (pick < 0.68 ? vec3(0.72, 0.42, 0.88) : vec3(0.97, 0.97, 0.94)));
+		color = mix(color, flower, smoothstep(0.7, 0.78, dots) * bloom * 0.8);
+	}
 	color = mix(color, vec3(0.66, 0.54, 0.26) * (0.85 + 0.3 * fine), autumn * 0.7);
 	color = mix(color, vec3(0.52, 0.49, 0.36) * (0.85 + 0.3 * fine), smoothstep(0.55, 0.85, cold) * 0.6);
 
+	// High: what you see close up and from far off.
+	float near = 0.0;
+	float grit = 0.5;
+	float micro = 0.5;
+	vec2 bump = vec2(0.0);
+	if (high) {
+		float dist = length(world_position - CAMERA_POSITION_WORLD);
+		near = 1.0 - smoothstep(40.0, 260.0, dist);
+		// Broad changes over kilometres, greener here and more straw there,
+		// so the far country isn't one even green.
+		float macro = texture(noise_map, xz / 2900.0 + vec2(0.21, 0.87)).r;
+		color *= mix(vec3(0.9, 0.97, 0.88), vec3(1.1, 1.04, 0.92), smoothstep(0.3, 0.7, macro));
+		// Worn earth showing through in patches across the open grass.
+		float patches = texture(noise_map, xz / 9.0 + vec2(0.61, 0.29)).r;
+		float worn = smoothstep(0.72, 0.82, patches * 0.7 + broad * 0.3) * (1.0 - smoothstep(0.05, 0.5, wooded));
+		color = mix(color, vec3(0.42, 0.36, 0.26) * (0.85 + 0.3 * fine), worn * 0.4);
+		if (near > 0.0) {
+			// Tufts and grit, turned so the two pictures don't line up and repeat.
+			vec2 turned = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * xz;
+			micro = texture(noise_map, turned / 0.45 + vec2(0.3, 0.9)).r;
+			float closest = 1.0 - smoothstep(6.0, 30.0, dist);
+			if (closest > 0.0) {
+				grit = texture(noise_map, xz / 0.12 + vec2(0.83, 0.41)).r;
+			}
+			color *= mix(1.0, 1.0 + 0.24 * (micro - 0.5) + 0.12 * (grit - 0.5) * closest, near);
+			color = mix(color, grass_dark * 0.8, smoothstep(0.64, 0.76, micro) * near * 0.3);
+			// Bumps that catch the light, from how fast the small pattern changes.
+			float sx = texture(noise_map, (turned + vec2(0.06, 0.0)) / 0.45 + vec2(0.3, 0.9)).r;
+			float sz = texture(noise_map, (turned + vec2(0.0, 0.06)) / 0.45 + vec2(0.3, 0.9)).r;
+			bump = vec2(sx - micro, sz - micro) * 3.0 * near;
+		}
+	}
+
 	// Under the trees, steep rock, beaches, the lake bed and high snow.
 	color = mix(color, forest_floor * (0.85 + 0.3 * fine), smoothstep(0.05, 0.6, wooded));
-	color = mix(color, rock * (0.8 + 0.4 * fine), smoothstep(0.35, 0.6, steep));
+	vec3 cliff = rock * (0.8 + 0.4 * fine);
+	float rocky_share = smoothstep(0.35, 0.6, steep);
+	if (high && rocky_share > 0.0) {
+		// Layers in the rock, wavering, with warmer and cooler beds.
+		float bed = world_position.y + base_elevation + (medium - 0.5) * 18.0 + (broad - 0.5) * 40.0;
+		float layers = 0.5 + 0.5 * sin(bed * 0.85) * sin(bed * 0.23 + 1.7);
+		cliff *= 0.78 + 0.3 * layers;
+		cliff *= mix(vec3(1.06, 1.0, 0.92), vec3(0.94, 0.97, 1.03), broad);
+		bump *= 1.0 + 1.5 * rocky_share;
+	}
+	color = mix(color, cliff, rocky_share);
 	// Bare rock and scree above the tree line (Build 46), on the high peaks.
 	float alpine = smoothstep(tree_line - 60.0, tree_line + 140.0,
 			world_position.y + base_elevation + (medium - 0.5) * 220.0 + (broad - 0.5) * 120.0);
@@ -254,13 +308,21 @@ void fragment() {
 
 	// Made ground.
 	color *= 1.0 - 0.1 * made.w;   // beyond the wall
-	color = mix(color, asphalt * (0.9 + 0.2 * fine), made.x);
-	color = mix(color, gravel * (0.85 + 0.3 * fine), made.y);
+	float speck = high ? mix(1.0, 0.8 + 0.4 * grit, near) : 1.0;
+	color = mix(color, asphalt * (0.9 + 0.2 * fine) * speck, made.x);
+	color = mix(color, gravel * (0.85 + 0.3 * fine) * mix(1.0, 0.75 + 0.5 * micro, near * float(high)), made.y);
+	bump *= 1.0 - 0.8 * made.x;
 	color = mix(color, site * (0.85 + 0.3 * fine), made.z);
 
 	ALBEDO = color;
 	EMISSION = glow;
 	ROUGHNESS = 1.0 - 0.4 * wet;
 	SPECULAR = 0.1;
-	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
+	// High: tilt the surface by the small bumps (none under snow or on water).
+	vec3 lit = n;
+	if (high) {
+		bump *= (1.0 - snowy) * step(0.0, above_lake);
+		lit = normalize(n + vec3(-bump.x, 0.0, -bump.y));
+	}
+	NORMAL = normalize((VIEW_MATRIX * vec4(lit, 0.0)).xyz);
 }
