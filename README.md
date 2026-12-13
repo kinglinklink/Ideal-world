@@ -6,6 +6,16 @@ Ideal World is a single-player 3D physics sandbox built in Godot 4. Build machin
 
 Early development. **Milestone 1: Build mode** is mostly in place, and **Milestone 2: Spawn** has its first basic version.
 
+### New in Build 48
+
+- **Crash damage where you hit.** A knock from outside (another car, a tree, a wall, the ground) now harms the parts near where it landed instead of every part in the body alike. The harm is biggest at the contact and fades with distance. It grows with the square of the g over the safe 20 g, and so does how far it reaches.
+  - Lights, nose cones, aero panels and cameras break first. Glass and plastic still break before metal, because each part's health is still its mass times its material's strength.
+  - Logic, sensors, inputs, seekers and the seat sit inside the machine and are shielded (they take 15%).
+  - A wheel yanked by its axle when the car is hit isn't counted as hitting the road: only a change of speed that the push from outside accounts for is a knock.
+  - Wheels meet the ground hard all the time, so they keep the old wear (a little each tick of a hard knock) instead of being smashed at once.
+  - Hard flying without a g-proof seat still wears the whole body as before, since nothing outside touched it.
+  - Tuned so that a 25 m/s rear-end breaks the striker's front lights and bumper and the parked car's back ones, a gentle bump does nothing, a wingtip that clips a tree loses the tip, and the Heavy Tank shrugs off a sedan at 25 m/s. `tools/crash_test.gd` checks all four.
+
 ### New in Build 47
 
 - **Flight HUD.** Sit in anything that flies (thrusters, jets, propellers or wings) and a green fighter-style head-up display comes up. **H** hides or shows it (unless your build uses H).

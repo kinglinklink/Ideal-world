@@ -55,6 +55,23 @@ const CRASH_WINDOW := 12        # ticks (50 ms) over which a body's change of sp
 const CRASH_SAFE_G := 20.0      # average g over that time that does no harm
 const CRASH_DAMAGE := 0.05      # HP per kg of part, per g over the safe level, per tick
 const CRASH_GRACE := 1.0        # seconds after spawning before knocks count, while things settle
+const KNOCK_DAMAGE := 3.0       # HP per kg of part at a knock's contact, per (g over the safe level)^2
+const KNOCK_REACH := 0.6        # metres a knock's harm reaches at the safe level...
+const KNOCK_REACH_PER_G := 0.025 # ...and how much further for each g over it
+const KNOCK_SHARE := 0.4        # share of a knock's change of speed the push from outside must account for
+const KNOCK_LOOK_G := 4.0       # a body's change of speed in one tick past this has its contacts read, to find where it was hit
+## How easily each kind of part breaks in a knock, against its material's
+## strength: lights, nose cones and thin panels go first; what sits inside
+## a machine (logic, sensors, the seat) is shielded by the rest.
+const KNOCK_FRAGILE := {
+	"light_panel": 4.0, "cone": 2.5, "half_cone": 2.5, "frustum": 2.0, "half_frustum": 2.0,
+	"aero_panel": 2.0, "aero_panel_skin": 2.0, "aero_panel_triangle": 2.0, "aero_panel_triangle_skin": 2.0,
+	"aero_panel_dragless": 2.0, "camera": 2.0,
+}
+const KNOCK_SHIELDED := ["number_gate", "boolean_gate", "pid_controller", "input_block", "gamepad_input",
+	"mouse_click", "hud_indicator", "instrument", "speed_sensor", "attitude_sensor", "seat", "seeker",
+	"impact_detector", "reload_gate"]
+const KNOCK_SHIELD := 0.15
 const BODY_DRAG := 1.0          # drag coefficient of a body's outline (a flat face square to the air is 1.2, a rounded one less)
 const FLOAT_CELL := 1.0         # metres; floats are merged into cubes this size
 const MAX_AIR_CELLS := 1500000  # bigger builds skip the sealed-air search
@@ -179,6 +196,9 @@ var _drag: Dictionary = {}         # body -> {"count": pieces it was worked out 
 var _speed_history: Dictionary = {} # body -> Array of its last CRASH_WINDOW + 1 velocities, for crash damage
 var _g_proof := false              # a seat asks for no wear from hard flying: only knocks do crash damage
 var _since_touch: Dictionary = {}  # body -> ticks since it last touched anything (with _g_proof)
+var _hits: Dictionary = {}         # body -> [point in the body, impulse weight, tick] of its latest knock from outside
+var _knock_peak: Dictionary = {}   # body -> g over the safe level already turned into damage, this knock
+var _crash_tick := 0
 var _alive_time := 0.0             # seconds since spawning
 var _parked: Dictionary = {}       # body -> [linear velocity, angular velocity] while parked far from the player
 var parked := false
@@ -378,6 +398,8 @@ func spawn(grid: Node3D) -> Dictionary:
 		if str(record["type"]) == "seat" and bool((record.get("props", {}) as Dictionary).get("g_proof", false)):
 			_g_proof = true
 	_since_touch.clear()
+	_hits.clear()
+	_knock_peak.clear()
 	_alive_time = 0.0
 	_parked.clear()
 	parked = false
@@ -3246,20 +3268,27 @@ func _process(delta: float) -> void:
 
 ## Damage from hard knocks. Each body's change of speed is measured over the
 ## last CRASH_WINDOW ticks (50 ms), which irons out the shaking of engines
-## and joints; past CRASH_SAFE_G on average, every part in the body takes
-## CRASH_DAMAGE HP per kg of its own mass, per g over, per tick. So a light,
-## strong part survives what breaks a heavy, weak one: glass shatters,
-## Kevlar holds.
+## and joints; past CRASH_SAFE_G on average it's a knock.
+## A knock from outside (another car, a tree, the ground) harms the parts
+## near where it landed: KNOCK_DAMAGE HP per kg at the contact, growing with
+## the square of the g over the safe level and fading with distance out to a
+## reach that grows with it too. So a hard rear-end smashes one car's front
+## and the other's back, a wingtip that clips a tree loses the tip, and a
+## light, strong part survives what breaks a heavy, weak one.
+## With no contact to blame (hard flying, without a g-proof seat), every part
+## in the body takes CRASH_DAMAGE HP per kg of its own mass, per g over, per
+## tick, as before.
 func _run_crash_damage(delta: float) -> void:
 	if not crash_damage:
 		_speed_history.clear()
+		_hits.clear()
 		return
+	_crash_tick += 1
 	var damage: Dictionary = {}
-	var own: Dictionary = {}   # instance ids of this machine's bodies (with _g_proof)
-	if _g_proof:
-		for item in _bodies:
-			if is_instance_valid(item):
-				own[(item as Object).get_instance_id()] = true
+	var own: Dictionary = {}   # instance ids of this machine's bodies
+	for item in _bodies:
+		if is_instance_valid(item):
+			own[(item as Object).get_instance_id()] = true
 	for item in _bodies:
 		var body: RigidBody3D = item
 		if not is_instance_valid(body) or body.freeze:
@@ -3269,6 +3298,10 @@ func _run_crash_damage(delta: float) -> void:
 		if history.size() > CRASH_WINDOW + 1:
 			history.pop_front()
 		_speed_history[body] = history
+		if history.size() >= 2:
+			var jolt: float = ((history[history.size() - 1] as Vector3) - (history[history.size() - 2] as Vector3)).length() / delta / 9.81
+			if jolt > KNOCK_LOOK_G:
+				_note_hit(body, own)
 		if _alive_time < CRASH_GRACE or history.size() <= CRASH_WINDOW:
 			continue
 		if _g_proof:
@@ -3281,6 +3314,22 @@ func _run_crash_damage(delta: float) -> void:
 		var change: Vector3 = (history[history.size() - 1] as Vector3) - (history[0] as Vector3)
 		var g: float = change.length() / (CRASH_WINDOW * delta) / 9.81
 		if g <= CRASH_SAFE_G:
+			_knock_peak.erase(body)
+			continue
+		var hit: Array = _hits.get(body, [])
+		if not hit.is_empty() and _crash_tick - int(hit[2]) <= CRASH_WINDOW * 2:
+			# Only a change of speed that the push from outside accounts for is
+			# a knock here: a wheel yanked by its axle when the car is hit,
+			# rolling on the road as ever, is not.
+			if float(hit[3]) >= KNOCK_SHARE * body.mass * change.length():
+				_knock(body, hit[0], g - CRASH_SAFE_G, damage)
+			# Wheels meet the ground hard all the time: they wear as before,
+			# a little each tick of a hard knock, and aren't smashed at once.
+			for piece in _body_pieces.get(body, []):
+				var entry: Dictionary = _pieces[piece]
+				var uid: int = entry["uid"]
+				if _records.has(uid) and str(_records[uid]["type"]) == "wheel":
+					damage[uid] = float(damage.get(uid, 0.0)) + float(entry["mass"]) * (g - CRASH_SAFE_G) * CRASH_DAMAGE
 			continue
 		for piece in _body_pieces.get(body, []):
 			var entry: Dictionary = _pieces[piece]
@@ -3304,6 +3353,68 @@ func _run_crash_damage(delta: float) -> void:
 				listed.append(str(names.get(uid, "part")))
 			FailureLog.note("Crash at %.0f g (over %.0f ms): %d part%s destroyed (%s%s)" % [worst_g, CRASH_WINDOW * delta * 1000.0,
 					smashed.size(), "s" if smashed.size() != 1 else "", ", ".join(listed), ", ..." if smashed.size() > 4 else ""])
+
+
+## Reads where a body is touching things outside its machine and keeps the
+## impulse-weighted middle of those contacts, in the body's own space, as
+## where its latest knock landed, and adds up the push from outside.
+func _note_hit(body: RigidBody3D, own: Dictionary) -> void:
+	var state := PhysicsServer3D.body_get_direct_state(body.get_rid())
+	if state == null:
+		return
+	var sum := Vector3.ZERO
+	var weight := 0.0
+	for i in state.get_contact_count():
+		if own.has(state.get_contact_collider_id(i)):
+			continue
+		var push: float = maxf(state.get_contact_impulse(i).length(), 0.001)
+		sum += state.get_contact_local_position(i) * push
+		weight += push
+	if weight <= 0.0:
+		return
+	var point: Vector3 = body.global_transform.affine_inverse() * (sum / weight)
+	var hit: Array = _hits.get(body, [])
+	if hit.is_empty() or _crash_tick - int(hit[2]) > CRASH_WINDOW:
+		_hits[body] = [point, weight, _crash_tick, weight]
+		return
+	hit[3] = float(hit[3]) + weight   # all the push from outside, this knock
+	hit[2] = _crash_tick
+	if weight > float(hit[1]):   # the hardest push says where it landed
+		hit[0] = point
+		hit[1] = weight
+
+
+## Turns a knock `over` g past the safe level, landing at `point` (in the
+## body), into damage for the parts round it. Only the rise since the last
+## tick of the same knock counts, so a knock is paid for once.
+func _knock(body: RigidBody3D, point: Vector3, over: float, damage: Dictionary) -> void:
+	var done: float = float(_knock_peak.get(body, 0.0))
+	if over <= done:
+		return
+	_knock_peak[body] = over
+	var hurt: float = KNOCK_DAMAGE * (over * over - done * done)
+	var reach: float = KNOCK_REACH + KNOCK_REACH_PER_G * over
+	for piece in _body_pieces.get(body, []):
+		var entry: Dictionary = _pieces[piece]
+		var near: float = 1.0 - ((entry["centre"] as Vector3).distance_to(point) - _piece_half(entry)) / reach
+		if near <= 0.0:
+			continue
+		var uid: int = entry["uid"]
+		var type: String = str(_records[uid]["type"]) if _records.has(uid) else ""
+		if type == "wheel":
+			continue   # worn by the tick instead (see above)
+		var fragile: float = KNOCK_SHIELD if type in KNOCK_SHIELDED else float(KNOCK_FRAGILE.get(type, 1.0))
+		damage[uid] = float(damage.get(uid, 0.0)) + float(entry["mass"]) * hurt * minf(near, 1.0) * minf(near, 1.0) * fragile
+
+
+## Roughly how far a piece reaches from its centre, so a long panel struck at
+## one end is still struck.
+func _piece_half(entry: Dictionary) -> float:
+	var uid: int = entry["uid"]
+	if not _records.has(uid):
+		return 0.0
+	var size: Vector3 = Units.to_metres(_records[uid]["size"])
+	return minf(size.length() * 0.5, 2.0) * 0.5
 
 
 ## Whether a body touches anything that isn't one of `own` (instance ids).
