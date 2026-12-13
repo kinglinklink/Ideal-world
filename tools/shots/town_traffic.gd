@@ -49,6 +49,8 @@ func step(main: Node, frame: int, tree: SceneTree) -> bool:
 		main._controller.respawn(Origin.to_world(light_at - light_way * 25.0 + Vector3(6.0, 1.0, 0.0)), 0.0)
 	if frame >= 20:
 		if eye == null:
+			for layer in main.find_children("*", "CanvasLayer", true, false):
+				(layer as CanvasLayer).visible = false
 			eye = Camera3D.new()
 			eye.far = 6000.0
 			main.add_child(eye)
@@ -57,9 +59,9 @@ func step(main: Node, frame: int, tree: SceneTree) -> bool:
 		var right := Vector3(-way.z, 0.0, way.x)
 		var ground := Origin.to_world(target)
 		if frame < 270:
-			eye.global_position = ground - way * 38.0 - right * 12.0 + Vector3(0.0, 9.0, 0.0)
+			eye.global_position = ground - way * 30.0 - right * 8.0 + Vector3(0.0, 22.0, 0.0)
 		else:
-			eye.global_position = ground - way * 14.0 + right * 6.0 + Vector3(0.0, 3.0, 0.0)
+			eye.global_position = ground - way * 18.0 + right * 5.0 + Vector3(0.0, 7.0, 0.0)
 		eye.look_at(ground + Vector3(0.0, 1.5, 0.0), Vector3.UP)
 		eye.current = true
 	if frame == 262 and found:
