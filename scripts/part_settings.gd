@@ -237,6 +237,7 @@ static func _build_table() -> void:
 		_number("delay", "Starts steering after being let go", "s", 0.5, 0.0, 30.0, 0.05),
 		_number("fuse", "Near output within (proximity fuse, 0 off)", "m", 0.0, 0.0, 1000.0, 0.5),
 		_flag("spread", "Split the targets with others let go at once", true),
+		_choice("guide", "Looks and steers by", ["Its own nose", "Your aim (the crosshair)"]),
 	]
 	_table["radar"] = [_number("range", "Range", "m", 6000.0, 100.0, 100000.0, 10.0)]
 	_table["countermeasures"] = [
@@ -302,10 +303,12 @@ static func _build_table() -> void:
 
 	# --- Combat ---
 	_table["explosive_block"] = [_number("blast_radius", "Blast radius", "m", 2.0, 0.0, 1000.0, 0.05)]
+	var round_blast := _number("round_blast", "Explosive rounds: blast radius (0 plain rounds)", "m", 0.0, 0.0, 10.0, 0.05)
 	_table["machine_gun"] = [
 		_number("fire_rate", "Fire rate", "rounds/s", 10.0, 0.0, 1000.0, 0.1),
 		_number("range", "Range", "m", 500.0, 1.0, 10000.0, 1.0),
 		_flag("unlimited_ammo", "Unlimited ammo", true),
+		round_blast,
 	]
 	_table["hitscan_gun"] = [
 		_number("fire_rate", "Fire rate", "rounds/s", 10.0, 0.0, 1000.0, 0.1),
@@ -313,6 +316,7 @@ static func _build_table() -> void:
 		_flag("unlimited_ammo", "Unlimited ammo", true),
 		_number("cone", "Aiming cone (full angle)", "°", 60.0, 1.0, 360.0, 1.0),
 		_choice("trigger", "Fires on", ["Left mouse button", "Right mouse button", "Fire input only"]),
+		round_blast,
 	]
 	var material_names: Array = []
 	for material_id in MaterialLibrary.ids():

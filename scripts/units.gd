@@ -17,6 +17,10 @@ const UNIT := CELL / 200.0        # metres per unit
 const LAYER_WORLD := 1            # the ground, the garage, trees and parts on the build grid
 const LAYER_PLAYER := 2
 const LAYER_BODIES := 4           # spawned bodies
+## Bombs and missiles a reload gate has let go: they hit everything but
+## each other, so a salvo leaving its rails side by side doesn't tangle.
+## (A body collides with another if either's mask takes the other's layer.)
+const LAYER_ORDNANCE := 8
 
 
 # Friction. Two surfaces in contact should grip by the geometric mean of

@@ -1184,6 +1184,8 @@ func _build_piece(body: RigidBody3D, piece: int, centre: Vector3) -> bool:
 		shape_key = type + str(size_units)
 		if not _shapes.has(shape_key):
 			var round_tyre: Shape3D = PartLibrary.wheel_shape(size_m) if type == "wheel" else null
+			if type == "propeller":
+				round_tyre = PartLibrary.propeller_shape(size_m)
 			_shapes[shape_key] = [round_tyre] if round_tyre != null else PartLibrary.make_shapes(type, size_m, true)
 		if type == "wheel" and PartLibrary.wheel_shape(size_m) != null:
 			shape_place = Transform3D(rot * PartLibrary.WHEEL_TURN, place.origin)
@@ -3978,17 +3980,19 @@ func _find_reload_payloads() -> void:
 			snapshot[item] = (_records[item] as Dictionary).duplicate(true)
 		# How far the payload reaches out from the rail: a let-go payload
 		# has to be that far clear before the next one can be made.
+		# The whole payload's length that way, not its longest part's: a
+		# missile of several parts must be all of its length clear, or the
+		# next one is made inside its tail.
 		var up: Vector3 = (record["rot"] as Basis).y.normalized()
-		var reach := 0.0
+		var low := INF
+		var high := -INF
 		for item in payload:
 			var box: AABB = BuildGrid.bounds_of(_records[item])
-			var low := INF
-			var high := -INF
 			for corner in 8:
 				var along: float = box.get_endpoint(corner).dot(up)
 				low = minf(low, along)
 				high = maxf(high, along)
-			reach = maxf(reach, high - low)
+		var reach := high - low if high >= low else 0.0
 		_reload_gates[uid] = {"payload": payload, "snapshot": snapshot, "current": payload.duplicate(),
 				"released": [], "waited": 0.0, "waiting": false, "used": 0, "reach": reach}
 		for item in payload:
@@ -4094,6 +4098,9 @@ func _run_gates(delta: float) -> void:
 		var links: Dictionary = record.get("links", {})
 		if loaded and _input_value(links, "release", 0.0) != 0.0:
 			_move_to_new_body(gate_body, held)
+			var let_go: RigidBody3D = _piece_body(held[0])
+			if let_go != null and let_go != gate_body:
+				let_go.collision_layer = Units.LAYER_ORDNANCE
 			_change_count += 1
 			_body_changed(gate_body)
 			gate_body.sleeping = false

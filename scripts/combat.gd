@@ -22,6 +22,9 @@ extends Node3D
 ##                   (a crosshair) points, each gun in reach and within its
 ##                   aiming cone fires at its rate, 4 HP a round, straight to
 ##                   that point (a part, a building, a crate, a car).
+##   explosive rounds a machine gun or hit-scan gun set to fire them sets off
+##                   a blast of its set radius where each round hits, as an
+##                   explosive's (a 30 mm cannon's high-explosive shells).
 ##   explosive       damage = D0 x (1 - distance / radius), D0 = 1000 HP per
 ##                   metre of blast radius, and a push of 1 N s per HP dealt.
 ##                   An explosive destroyed by anything goes off one tick later,
@@ -79,6 +82,8 @@ var _tracers: Array = []           # [node, time left]
 var _flashes: Array = []           # [node, time left, full size]
 var _aim_wanted := false           # something reads a seat's Aim outputs
 var _aim_seat := 0                 # the seat whose Aim outputs were last set
+var _aim_frame := -1               # the physics tick _aim_cached was worked out on
+var _aim_cached: Dictionary = {}
 
 var _tracer_mesh: Mesh = null
 var _shell_mesh: Mesh = null
@@ -98,6 +103,8 @@ func setup(the_spawner: Node3D) -> void:
 	add_to_group("combat")
 	spawner = the_spawner
 	spawner.connect("part_destroyed", _on_part_destroyed)
+	# Seekers guided by your aim (logic.gd) ask here where that is.
+	spawner.set_meta("combat", self)
 
 
 # --- Ballistics --------------------------------------------------------------
@@ -351,6 +358,25 @@ func _report_aim() -> void:
 ## of the screen in first person), past this build's own parts and the
 ## character. {"point", "hit"} or empty when there is no mouse to aim with.
 func _aim_point() -> Dictionary:
+	# Worked out once a tick for the guns, the seat's Aim outputs and the
+	# seekers alike: the long look along the ground is not cheap.
+	var tick := Engine.get_physics_frames()
+	if tick == _aim_frame:
+		return _aim_cached
+	_aim_frame = tick
+	_aim_cached = _find_aim_point()
+	return _aim_cached
+
+
+## Where you aim in the build you sit in, for its seekers set to follow your
+## aim: {"point", "hit"}, or empty with nobody in a seat.
+func seat_aim() -> Dictionary:
+	if spawner == null or not bool(spawner.spawned) or int(spawner.occupied_seat) == 0:
+		return {}
+	return _aim_point()
+
+
+func _find_aim_point() -> Dictionary:
 	var camera := get_viewport().get_camera_3d()
 	if camera == null:
 		return {}
@@ -444,10 +470,18 @@ func _fire_at(uid: int, record: Dictionary, aim: Vector3) -> void:
 			spawner.damage_part(part, BULLET_DAMAGE)
 		elif hit["collider"] != null:
 			_hit_other(hit["collider"], int(hit["shape"]), BULLET_DAMAGE)
+		_round_blast(record, to)
 	if body != null and not body.freeze:
 		body.apply_impulse(-direction * BULLET_MASS * BULLET_SPEED, from - body.global_position)
 	_add_tracer(from, to)
 	Sound.gun("gunshot", from, -2.0, 30.0)
+
+
+## An explosive round goes off where it hit (next tick, with the blasts).
+func _round_blast(record: Dictionary, at: Vector3) -> void:
+	var radius := float((record.get("props", {}) as Dictionary).get("round_blast", 0.0))
+	if radius > 0.0:
+		_pending_blasts.append([at, radius])
 
 
 const METALS := ["steel", "aluminum", "titanium", "cast_iron", "brass", "copper", "tungsten", "magnesium",
@@ -572,6 +606,7 @@ func _fire_bullet(uid: int, record: Dictionary) -> void:
 			spawner.damage_part(part, BULLET_DAMAGE)
 		else:
 			_hit_other(hit["collider"], int(hit["shape"]), BULLET_DAMAGE, to)
+		_round_blast(record, to)
 	if body != null and not body.freeze:
 		body.apply_impulse(-direction * BULLET_MASS * BULLET_SPEED, from - body.global_position)
 	_add_tracer(from, to)
