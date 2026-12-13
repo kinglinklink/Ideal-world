@@ -115,6 +115,7 @@ var terrain: Node = null           # terrain.gd
 var player: Node3D = null          # player.gd
 var fire: Node = null              # enemy_fire.gd: their rounds and missiles
 var wanted: Node = null            # wanted.gd: whether they are after you
+var road_router: Node = null        # police_plus.gd: road_goal() for police chases
 
 signal site_wiped(centre: Vector2)
 
@@ -217,6 +218,9 @@ func dispatch(from_wanted: Node, toward: Vector3) -> void:
 	for cls in ["ground", "police", "naval"]:
 		_send(from_wanted, toward, str(cls))
 
+
+## Police chasing from farther than this follow the roads (police_plus.gd).
+const ROAD_CHASE := 160.0
 
 const SENT := {"ground": ["tank", "carrier", "carrier", "tank"], "police": ["police"],
 		"naval": ["patrol_boat", "patrol_boat", "frigate", "patrol_boat"]}
@@ -366,6 +370,32 @@ func _tidy_convoys(here: Vector3) -> void:
 		var done := int(site["alive"]) <= 0 and now - float(site["wiped_at"]) > WRECK_TIME
 		if done or (calm and not near) or not enabled:
 			_drop_site(index)
+
+
+## A roadblock (police_plus.gd): police cars parked at `spots` (map) facing
+## `headings`, held there for as long as the site stands. Dropped like a
+## patrol once nobody is after you and you are far off, or by drop_site().
+func add_roadblock(centre: Vector2, spots: Array, headings: Array) -> int:
+	var id := _next_id
+	_next_id += 1
+	var site := {"id": id, "centre": centre, "alive": 0, "wiped_at": 0.0, "patrol": "roadblock", "roam": 40.0}
+	_sites.append(site)
+	for index in spots.size():
+		var spot: Vector2 = spots[index]
+		_add_vehicle(site, "police", spot, float(headings[index]))
+		var vehicle: Dictionary = _vehicles[_vehicles.size() - 1]
+		vehicle["blockade"] = true
+		vehicle["pause"] = 0.0
+	return id
+
+
+## Every police car's map position and whether it is chasing you (tests).
+func police_cars() -> Array:
+	var list: Array = []
+	for vehicle in _vehicles:
+		if str(vehicle["kind"]) == "police" and not bool(vehicle["dead"]):
+			list.append(vehicle)
+	return list
 
 
 ## A site of its own for the military base's garrison (military_base.gd):
@@ -760,6 +790,10 @@ func _orders(vehicle: Dictionary) -> String:
 	var home: Vector2 = vehicle["home"]
 	var level: int = int(wanted.level) if wanted != null else 0
 	var hostile := bool(stance.get("hostile", false))
+	if bool(vehicle.get("blockade", false)):
+		# A roadblock (police_plus.gd): parked across the road, whatever happens.
+		vehicle["state"] = str(stance["state"]) if hostile else "guard"
+		return "hold"
 	if hostile and stance.get("go") != null and kind != "launcher" and kind != "truck":
 		var go: Vector3 = stance["go"]
 		var target := Vector2(go.x, go.z)
@@ -774,6 +808,8 @@ func _orders(vehicle: Dictionary) -> String:
 		var stand: float = STANDOFF[kind] if str(stance["state"]) == "attack" else 25.0
 		if flat.distance_to(target) <= stand:
 			return "hold"
+		if kind == "police" and road_router != null and flat.distance_to(target) > ROAD_CHASE:
+			target = road_router.road_goal(vehicle, flat, target)
 		vehicle["goal"] = target
 		return "chase"
 	if hostile:

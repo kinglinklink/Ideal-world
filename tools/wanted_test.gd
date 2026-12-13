@@ -24,6 +24,16 @@ extends SceneTree
 ## escape: level 2, then you go far out of sight: the units search the
 ##   last-known spot, and the level drops a step at a time to 0.
 ## blimp: you flying shoot down a blimp: wanted level 2.
+## Smarter police (Build 53, police_plus.gd):
+## roads: level 2 in a town: police cars sent after you plan road routes
+##   and drive along them (most of the way within a road's reach).
+## roadblock: level 2 in a town: a roadblock of two held police cars and
+##   barriers goes up ahead; it goes when the level clears.
+## heli: level 3: the helicopter comes, circles over you, lights you at
+##   night, can be shot down (more heat), and a new one leaves once the
+##   level clears.
+## sight: a building between a police car and you hides you, as does a
+##   long run of thick forest; with cover off the same looks see you.
 ## Each prints WANTED: lines as it goes and a "WANTED: RESULT <scenario>
 ## PASS|FAIL" line with every check at the end.
 
@@ -60,6 +70,9 @@ var report_timer := 0.0
 var rounds_at := 0
 var missiles_at := 0
 var highest := 0
+var police: Node                  # police_plus.gd
+var on_road := 0                  # chase samples near a road point
+var off_road := 0
 
 
 func _initialize() -> void:
@@ -82,6 +95,7 @@ func _process(delta: float) -> bool:
 		base = main.get_node("MilitaryBase")
 		blimps = main.get_node("Blimps")
 		terrain = main.get_node("Terrain")
+		police = main.get_node("PolicePlus")
 	if frame == 5:
 		main.get_node("Menus").start_game()
 	if frame == 8:
@@ -183,6 +197,14 @@ func _set_up() -> void:
 			duration = 90.0
 			you = _ground_spot(Vector2(-3000.0, 2500.0))
 			_put_site(900.0)
+		"roads", "roadblock", "heli", "sight":
+			duration = {"roads": 80.0, "roadblock": 60.0, "heli": 106.0, "sight": 25.0}[scenario]
+			var town: Dictionary = (terrain.world.get("town_names", []) as Array)[0]
+			var at: Array = town["at"]
+			print("WANTED: in %s" % str(town.get("name", "a town")))
+			you = _ground_spot(Vector2(float(at[0]), float(at[1])))
+			if scenario == "heli":
+				main.get_node("Daylight").set_time(0.75)
 		"blimp":
 			duration = 30.0
 			you = _ground_spot(Vector2(-3000.0, 2500.0)) + Vector3(0.0, 800.0, 0.0)
@@ -360,6 +382,272 @@ func _run() -> void:
 		"airspace": _airspace()
 		"escape": _escape()
 		"blimp": _blimp()
+		"roads": _roads()
+		"roadblock": _roadblock()
+		"heli": _heli()
+		"sight": _sight()
+
+
+# --- Smarter police (Build 53) ------------------------------------------------------------
+
+func _civil(level: int) -> void:
+	wanted.raise_to(level, "civil", you, "test")
+
+
+func _roads() -> void:
+	if _at(2.0, "wanted"):
+		_civil(2)
+		var a := Vector2(you.x, you.z)
+		var started := Time.get_ticks_usec()
+		var route: PackedVector2Array = police.plan(a + Vector2(-900.0, 300.0), a)
+		var ms := (Time.get_ticks_usec() - started) / 1000.0
+		var length := 0.0
+		for index in range(1, route.size()):
+			length += route[index - 1].distance_to(route[index])
+		print("WANTED: test route %d points, %.0f m, %.1f ms (graph %d nodes, %.1f ms)" % [route.size(), length, ms,
+				int(police.stats["nodes"]), float(police.stats["graph_ms"])])
+		_check("a road route across town", route.size() >= 3 and length >= a.distance_to(a + Vector2(-900.0, 300.0)) * 0.9,
+				"%d points, %.0f m" % [route.size(), length])
+		_check("planning is quick", ms < 250.0, "%.1f ms" % ms)
+	if clock > 10.0 and frame % 30 == 0:
+		for car in sites.police_cars():
+			var path: PackedVector2Array = car.get("road_path", PackedVector2Array())
+			var at: Vector3 = car["at"]
+			var flat := Vector2(at.x, at.z)
+			if path.is_empty() or flat.distance_to(Vector2(you.x, you.z)) < 200.0 or float(car["speed"]) < 2.0:
+				continue
+			var near := INF
+			for point in path:
+				near = minf(near, flat.distance_to(point))
+			if near < 30.0:
+				on_road += 1
+			else:
+				off_road += 1
+	if clock > 4.0 and clock < 60.0 and _at(floorf(clock / 12.0) * 12.0, "keep%d" % int(clock / 12.0)):
+		_civil(2)
+	if _at(75.0, "end"):
+		_check("police cars were sent", sites.police_cars().size() > 0, "%d cars" % sites.police_cars().size())
+		_check("chasing cars planned road routes", int(police.stats["routed"]) > 0,
+				"%d plans, %d routed" % [int(police.stats["plans"]), int(police.stats["routed"])])
+		var share := float(on_road) / maxf(on_road + off_road, 1)
+		_check("chasing cars kept to the roads", on_road + off_road > 5 and share >= 0.75,
+				"%d of %d samples within 30 m of their route" % [on_road, on_road + off_road])
+
+
+func _roadblock() -> void:
+	if _at(2.0, "wanted"):
+		_civil(2)
+	if clock > 4.0 and clock < 40.0 and _at(floorf(clock / 10.0) * 10.0, "keep%d" % int(clock / 10.0)):
+		_civil(2)
+	if _at(14.0, "placed"):
+		var blocks: Array = police.roadblocks()
+		_check("a roadblock went up", blocks.size() >= 1, "%d" % blocks.size())
+		if not blocks.is_empty():
+			var block: Dictionary = blocks[0]
+			var distance := (block["at"] as Vector2).distance_to(Vector2(you.x, you.z))
+			_check("ahead, 450 to 1300 m off", distance >= 440.0 and distance <= 1310.0, "%.0f m" % distance)
+			var cars := 0
+			for car in sites.police_cars():
+				if int(car["site"]) == int(block["site"]):
+					cars += 1
+					marks["car_%s" % str(car["key"])] = car["at"]
+			_check("two police cars in it", cars == 2, "%d" % cars)
+			_check("barriers are solid", (block["node"] as Node).find_children("*", "CollisionShape3D", true, false).size() >= 2, "")
+	if _at(30.0, "held"):
+		var moved := 0.0
+		for car in sites.police_cars():
+			var key := "car_%s" % str(car["key"])
+			if marks.has(key):
+				moved = maxf(moved, (car["at"] as Vector3).distance_to(marks[key]))
+		_check("roadblock cars hold their places", moved < 1.0, "moved %.2f m" % moved)
+	if _at(42.0, "clear"):
+		wanted.clear()
+	if _at(48.0, "gone"):
+		_check("roadblocks go when the level clears", police.roadblocks().is_empty(), "%d left" % police.roadblocks().size())
+
+
+func _heli() -> void:
+	if _at(0.0, "open spot"):
+		you = _open_spot(Vector2(you.x, you.z))
+		_hold(0.0)
+	if clock < 66.0 and _at(2.0 + floorf(clock / 8.0) * 8.0, "keep%d" % int(clock / 8.0)):
+		_civil(3)
+	if _at(8.0, "sent"):
+		_check("a helicopter comes at level 3", not police.heli.is_empty(), "")
+	if _at(64.0, "over"):
+		var h: Dictionary = police.heli
+		if h.is_empty():
+			_check("helicopter over you", false, "none")
+		else:
+			var at: Vector3 = h["at"]
+			var flat := Vector2(at.x, at.z).distance_to(Vector2(you.x, you.z))
+			var high := at.y - float(terrain.height_at(at.x, at.z))
+			_check("helicopter circles over you", flat < 450.0 and high > 50.0 and high < 220.0, "%.0f m off, %.0f m up" % [flat, high])
+			_check("spotlight on at night", bool(h["lit"]) and (h["light"] as Light3D).visible, "")
+			var listed := false
+			for unit in wanted.units():
+				if str(unit["key"]) == str(h["key"]):
+					listed = true
+			_check("it is a wanted unit", listed, "")
+			var eye: Vector3 = (h["body"] as Node3D).global_position + Vector3.DOWN * 0.5
+			var aim: Vector3 = fire.target()["position"]
+			print("WANTED: heli look %.0f m, terrain %s, building %s, forest %s" % [eye.distance_to(aim),
+					str(fire.clear_line(eye, aim)), str(wanted.behind_building(eye, aim)), str(wanted.in_forest(eye, aim))])
+			var length := eye.distance_to(aim)
+			var hit: Dictionary = main.get_viewport().get_world_3d().direct_space_state.intersect_ray(
+					PhysicsRayQueryParameters3D.create(eye, eye + (aim - eye) * ((length - 3.0) / length), 1))
+			if not hit.is_empty():
+				print("WANTED: heli ray hits %s at %.0f m of %.0f, %.1f m above ground" % [str((hit["collider"] as Node).name),
+						eye.distance_to(hit["position"]), length, Origin.to_map(hit["position"]).y - terrain.height_at(Origin.to_map(hit["position"]).x, Origin.to_map(hit["position"]).z)])
+			_check("it sees you", wanted.contact(), "")
+	if _at(66.0, "shoot"):
+		marks["heat"] = float(wanted.heat)
+		if not police.heli.is_empty():
+			_hit(police, police.heli["body"], 2000.0)
+	if _at(67.0, "shot"):
+		_check("shot down, it falls", not police.heli.is_empty() and bool(police.heli["falling"]), "")
+		_check("shooting it is a crime", float(wanted.heat) > float(marks.get("heat", 0.0)) and _logged("destroy_police") > 0,
+				"heat %.1f -> %.1f" % [float(marks.get("heat", 0.0)), float(wanted.heat)])
+	if _at(96.0, "second"):
+		_check("another comes while still wanted", int(police.stats["helis"]) >= 2 and not police.heli.is_empty() \
+				and not bool(police.heli["falling"]), "%d helicopters" % int(police.stats["helis"]))
+		wanted.clear()
+	if _at(100.0, "leaving"):
+		_check("it leaves when the level clears", police.heli.is_empty() or bool(police.heli["leaving"]), "")
+
+
+## Why each police car near you does or does not see you (a print).
+func _why_unseen() -> void:
+	var aim: Vector3 = fire.target()["position"]
+	var space: PhysicsDirectSpaceState3D = main.get_viewport().get_world_3d().direct_space_state
+	for unit in wanted.units():
+		if str(unit["cls"]) != "police":
+			continue
+		var eye: Vector3 = unit["eye"]
+		var length := eye.distance_to(aim)
+		var hit: Dictionary = space.intersect_ray(PhysicsRayQueryParameters3D.create(eye, eye + (aim - eye) * ((length - 3.0) / length), 1))
+		print("WANTED: police %s %.0f m: terrain %s, hit %s, forest %s" % [str(unit["key"]), length,
+				str(fire.clear_line(eye, aim)), str((hit["collider"] as Node).name) if not hit.is_empty() else "-",
+				str(wanted.in_forest(eye, aim))])
+
+
+## Open ground near `near` (once the town round it has loaded): no
+## building between it and a helicopter's height on any side.
+func _open_spot(near: Vector2) -> Vector3:
+	for attempt in 300:
+		var angle := float(attempt) * 0.83
+		var spot := near + Vector2(cos(angle), sin(angle)) * float(attempt) * 6.0
+		if not sites._drivable(spot):
+			continue
+		var at := Vector3(spot.x, terrain.height_at(spot.x, spot.y) + 1.0, spot.y)
+		var clear := true
+		for side in 8:
+			var way := Vector2.RIGHT.rotated(side * TAU / 8.0) * 320.0
+			var eye := Origin.to_world(Vector3(spot.x + way.x, at.y + 110.0, spot.y + way.y))
+			if wanted.behind_building(eye, Origin.to_world(at)) or not fire.clear_line(eye, Origin.to_world(at)):
+				clear = false
+				break
+		if clear:
+			print("WANTED: open ground at %s" % str(spot.round()))
+			return at
+	return you
+
+
+func _sight() -> void:
+	if not _at(15.0, "look"):
+		return
+	# A building: a ray across town that hits one, eye and you 1.5 m up.
+	var space: PhysicsDirectSpaceState3D = main.get_viewport().get_world_3d().direct_space_state
+	var found := false
+	var base := Vector2(you.x, you.z)
+	for attempt in 400:
+		var angle := float(attempt) * 0.61
+		var middle := base + Vector2(cos(angle), sin(angle)) * (30.0 + float(attempt) * 1.5)
+		var across := Vector2.RIGHT.rotated(float(attempt) * 1.3)
+		var a := middle - across * 45.0
+		var b := middle + across * 45.0
+		var eye := Origin.to_world(Vector3(a.x, terrain.height_at(a.x, a.y) + 1.5, a.y))
+		var spot := Vector3(b.x, terrain.height_at(b.x, b.y) + 1.5, b.y)
+		var hit: Dictionary = space.intersect_ray(PhysicsRayQueryParameters3D.create(eye, Origin.to_world(spot), 1))
+		if hit.is_empty() or not str((hit["collider"] as Node).name).begins_with("Buildings"):
+			continue
+		if not fire.clear_line(eye, Origin.to_world(spot)):
+			continue
+		found = true
+		you = spot
+		_hold(0.0)
+		wanted.set("_aim", fire._find_target())
+		var unit := {"key": "look", "cls": "police", "sensor": "police", "at": Origin.to_map(eye), "eye": eye}
+		var hidden: bool = not wanted._sees(unit)
+		wanted.cover = false
+		var seen: bool = wanted._sees(unit)
+		wanted.cover = true
+		_check("a building hides you", hidden, "eye %s you %s" % [str(Origin.to_map(eye).round()), str(spot.round())])
+		_check("seen there with cover off", seen, "")
+		break
+	if not found:
+		_check("found a building to hide behind", false, "")
+	# Thick forest: a dense square with dense ones round it.
+	var forest: Node = terrain.forest
+	var tiles: Dictionary = forest.get("_tiles")
+	var best := Vector2i.ZERO
+	var best_count := -1
+	for key in tiles:
+		var tile: Vector2i = key
+		var total := 0
+		for dx in [-1, 0, 1]:
+			for dz in [-1, 0, 1]:
+				total += int((tiles.get(tile + Vector2i(dx, dz), Vector2i.ZERO) as Vector2i).y)
+		var lowest := 999
+		for dx in [-1, 0, 1]:
+			lowest = mini(lowest, int((tiles.get(tile + Vector2i(dx, 0), Vector2i.ZERO) as Vector2i).y))
+		if lowest >= Wanted.COVER_DENSE and total > best_count:
+			best_count = total
+			best = tile
+	if best_count < 0:
+		_check("found thick forest", false, "")
+		return
+	var centre := (Vector2(best) + Vector2(0.5, 0.5)) * MapInfo.TILE
+	var from := centre + Vector2(MapInfo.TILE * 1.4, 0.0)
+	var spot := Vector3(centre.x - MapInfo.TILE * 0.3, terrain.height_at(centre.x - MapInfo.TILE * 0.3, centre.y) + 1.5, centre.y)
+	var eye := Origin.to_world(Vector3(from.x, terrain.height_at(from.x, from.y) + 2.0, from.y))
+	you = spot
+	_hold(0.0)
+	wanted.set("_aim", fire._find_target())
+	var unit := {"key": "look2", "cls": "police", "sensor": "police", "at": Origin.to_map(eye), "eye": eye}
+	var terrain_clear: bool = fire.clear_line(eye, Origin.to_world(spot))
+	var hidden: bool = not wanted._sees(unit)
+	_check("thick forest hides you", hidden, "%d trees round, terrain clear %s" % [best_count, str(terrain_clear)])
+	wanted.cover = false
+	var bare: bool = wanted._sees(unit)
+	wanted.cover = true
+	_check("seen through it with cover off", bare or not terrain_clear, "")
+	var thin := Vector3.ZERO
+	var plain := false
+	for attempt in 300:
+		var p := base + Vector2(cos(attempt * 0.7), sin(attempt * 0.7)) * (200.0 + attempt * 6.0)
+		var q := p + Vector2(250.0, 0.0)
+		var none := true
+		for step in 12:
+			var r := p.lerp(q, step / 11.0)
+			if int(forest.trees_in_tile(r.x, r.y)) >= Wanted.COVER_DENSE:
+				none = false
+		if not none:
+			continue
+		var e := Origin.to_world(Vector3(q.x, terrain.height_at(q.x, q.y) + 2.0, q.y))
+		var y := Vector3(p.x, terrain.height_at(p.x, p.y) + 1.5, p.y)
+		if not fire.clear_line(e, Origin.to_world(y)) or wanted.behind_building(e, Origin.to_world(y)):
+			continue
+		you = y
+		_hold(0.0)
+		wanted.set("_aim", fire._find_target())
+		plain = wanted._sees({"key": "look3", "cls": "police", "sensor": "police", "at": Origin.to_map(e), "eye": e})
+		print("WANTED: open look %.0f m, mode %s, building %s, forest %s, aim %s" % [e.distance_to(Origin.to_world(y)),
+				str(wanted.mode()), str(wanted.behind_building(e, Origin.to_world(y))), str(wanted.in_forest(e, Origin.to_world(y))),
+				str(wanted.get("_aim").get("position"))])
+		thin = y
+		break
+	_check("open ground does not hide you", plain, str(thin.round()))
 
 
 func _peaceful() -> void:
@@ -459,6 +747,11 @@ func _naval() -> void:
 
 
 func _civilian() -> void:
+	# This one is about who responds, not about hiding: since Build 53 the
+	# town's buildings hide you from police cars in the streets round you
+	# (the sight scenario tests that), so cover is off here.
+	if _at(0.0, "no cover"):
+		wanted.cover = false
 	if _at(4.0, "wreck"):
 		Wanted.by_player += 1
 		wanted.report("wreck_car", "car_a", Origin.to_world(you))
