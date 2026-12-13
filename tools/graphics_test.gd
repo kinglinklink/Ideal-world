@@ -12,6 +12,7 @@ extends SceneTree
 const Settings = preload("res://scripts/settings.gd")
 const AutoQuality = preload("res://scripts/auto_quality.gd")
 const ViewDistance = preload("res://scripts/view_distance.gd")
+const SurfaceDetail = preload("res://scripts/surface_detail.gd")
 const Birds = preload("res://scripts/birds.gd")
 const Quality = preload("res://scripts/quality.gd")
 
@@ -117,12 +118,19 @@ func _live_settings() -> void:
 	_change("msaa", "2x")
 
 	var aniso := [Viewport.ANISOTROPY_2X, Viewport.ANISOTROPY_4X, Viewport.ANISOTROPY_16X]
+	var tarmac := StandardMaterial3D.new()
+	tarmac.albedo_color = Color(0.19, 0.19, 0.21)
+	SurfaceDetail.register(tarmac)
 	for level in 3:
 		_change("texture_quality", Settings.TEXTURES[level])
 		var detail := float(Settings.texture_level)
 		_check(is_equal_approx(detail, float(level)) and view.anisotropic_filtering_level == aniso[level],
 				"textures %s: ground detail %.0f, anisotropy %d, mipmap bias %.2f"
 				% [Settings.TEXTURES[level], detail, view.anisotropic_filtering_level, view.texture_mipmap_bias])
+		var grain := tarmac.albedo_texture != null
+		var plain := tarmac.albedo_color.is_equal_approx(Color(0.19, 0.19, 0.21))
+		_check(grain == (level == 2) and plain == (level != 2),
+				"textures %s: runway and road grain %s" % [Settings.TEXTURES[level], "on" if grain else "off"])
 
 	_change("shadows", false)
 	_change("ssao", true)

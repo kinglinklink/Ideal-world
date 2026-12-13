@@ -11,7 +11,7 @@ const Settings = preload("res://scripts/settings.gd")
 var SPOTS := [
 	["grass", -520.0, 900.0, 2.0, 0.0, 6.0],
 	["runway", -303.0, 781.0, 3.0, 0.0, 14.0],
-	["cliff", 30000.0, -4000.0, 0.0, 0.0, 30.0],
+	["cliff", 25000.0, 0.0, 0.0, 0.0, 30.0],
 ]
 const LEVELS := ["low", "medium", "high"]
 
@@ -58,10 +58,10 @@ func _find_cliff(terrain: Node, spot: Array) -> void:
 	var best := 0.0
 	var at := Vector2(spot[1], spot[2])
 	var centre := at
-	for i in range(-30, 31):
-		for j in range(-30, 31):
-			var x := centre.x + i * 100.0
-			var z := centre.y + j * 100.0
+	for i in range(-50, 51):
+		for j in range(-50, 51):
+			var x := centre.x + i * 400.0
+			var z := centre.y + j * 400.0
 			var drop: float = absf(terrain.height_at(x + 20.0, z) - terrain.height_at(x - 20.0, z)) \
 					+ absf(terrain.height_at(x, z + 20.0) - terrain.height_at(x, z - 20.0))
 			if drop > best:

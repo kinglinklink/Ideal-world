@@ -6,6 +6,36 @@ Ideal World is a single-player 3D physics sandbox built in Godot 4. Build machin
 
 Early development. **Milestone 1: Build mode** is mostly in place, and **Milestone 2: Spawn** has its first basic version.
 
+### New in Build 56
+
+Graphics settings you can tune yourself, an auto mode that holds a frame rate, and sharper ground. Every setting takes effect at once, mid-flight included, and is saved for next time. None of them touches the physics, which still runs 240 steps a second.
+
+- **Settings > Display, one control for each thing.** Quality presets at the top, then:
+  - **Auto quality:** tick Hold and pick a frame rate (30 to 165 fps). See below.
+  - **Resolution** 50 to 100%, and **Upscaling**: Bilinear (as before), FSR 1 (sharper, almost free) or FSR 2 (sharpest, does its own edge smoothing, costs more).
+  - **Edge smoothing:** Off, FXAA (cheap, a little soft), MSAA 2x, 4x or 8x, or TAA.
+  - **Textures:** Low, Medium or High (below).
+  - **Shadow reach** 50 to 1000 m, with the Shadows box beside it.
+  - **Lighting:** Ambient occlusion and Glow, each on its own (ambient occlusion no longer needs shadows).
+  - **Tree distance**, as before.
+  - **View distance** 50 to 150%: how far buildings, towns, roads, far lakes and rivers, signs and runway lights are drawn. The ground always reaches the horizon. It works on anything drawn with a range, whichever script made it (scripts/view_distance.gd).
+  - **Real cars** 0 to 8 and **Birds** 0 to 170, which the presets set before but you couldn't.
+- **Auto quality (scripts/auto_quality.gd).** It measures the frame rate each second. Two slow seconds in a row (under 90% of your target) lower one step; five seconds with room to spare raise one step back. The steps, in order: resolution 90%, ambient occlusion off, resolution 80%, shadows to 150 m, MSAA 2x, resolution 70%, trees to 1.5 km, view distance 75%, 4 real cars and fewer birds, FXAA, resolution 60%, shadows off, low textures and no glow, 2 real cars and trees to 1 km, resolution 50%. A step that changes nothing with your settings is skipped. Your own settings are the ceiling: it never goes above them and never saves what it lowered, so turning it off puts back exactly what you chose. When VSync or a frame limit holds the game at your target, it judges the room to spare from how long each frame's work takes. A step it raises that has to come straight back down waits 30 s, then 60 s and so on, before it is tried again. What it has lowered shows under the box in Settings and at the bottom of the F3 overlay.
+- **Texture quality.** The ground is drawn by a shader (shaders/terrain.gdshader), not from pictures, so "textures" here are how much detail that shader draws, plus how sharp all textures stay at a slant:
+
+  | | Low | Medium | High |
+  |---|---|---|---|
+  | Ground | plainer: no fine mottling or spring flowers | the ground as before Build 56 | close-up tufts and grit, bumps that catch the light, worn earth in patches, layered rock on cliffs, speckled tarmac and gravel, greener and straw-coloured stretches across the far country |
+  | Anisotropic filtering | 2x | 4x | 16x |
+  | Mipmap bias | +0.5 (softer, less memory traffic) | 0 | -0.25 (sharper) |
+
+  The level reaches the shader through a global shader uniform, `texture_detail` (project.godot [shader_globals]).
+- **Presets** now also set upscaling, textures and view distance: Low is FSR 1, FXAA, low textures, 75% view; Medium is FSR 1, medium textures; High and Ultra are high textures, with Ultra at 150% view. So High looks sharper on the ground than Build 55's High; pick Medium textures for the old ground.
+- **tools/graphics_test.gd**: every setting changed through the settings window takes effect at once, saves and loads back; view distance scales ranges set before and after it; auto mode steps down, back up, skips steps that change nothing, waits after a failed step, holds when VSync caps it, never goes above your settings and never saves; physics stays at 240 steps.
+- **tools/shots/textures.gd**: the ground at Low, Medium and High from the same three spots (grass, the Wild Horse Island runway, the steepest cliff near the Swan Range).
+
+**Not measured:** the cloud computer has no graphics card, so how many fps each setting buys you on your PC and the HP laptop is still to be found. The screenshots were drawn with the OpenGL renderer, not the Vulkan one the game uses, so High may look a little different on your screen.
+
 ### New in Build 55
 
 A performance pass, and Low / Medium / High / Ultra quality presets.

@@ -248,19 +248,22 @@ void fragment() {
 		float worn = smoothstep(0.72, 0.82, patches * 0.7 + broad * 0.3) * (1.0 - smoothstep(0.05, 0.5, wooded));
 		color = mix(color, vec3(0.42, 0.36, 0.26) * (0.85 + 0.3 * fine), worn * 0.4);
 		if (near > 0.0) {
-			// Tufts and grit, turned so the two pictures don't line up and repeat.
+			// Tufts, from two turned copies of the picture at sizes that don't
+			// divide evenly, so no repeat shows; and grit right underfoot.
 			vec2 turned = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * xz;
-			micro = texture(noise_map, turned / 0.45 + vec2(0.3, 0.9)).r;
-			float closest = 1.0 - smoothstep(6.0, 30.0, dist);
+			vec2 turned2 = mat2(vec2(0.28, -0.96), vec2(0.96, 0.28)) * xz;
+			float m1 = texture(noise_map, turned / 1.7 + vec2(0.3, 0.9)).r;
+			micro = m1 * 0.6 + texture(noise_map, turned2 / 0.73 + vec2(0.55, 0.12)).r * 0.4;
+			float closest = 1.0 - smoothstep(4.0, 20.0, dist);
 			if (closest > 0.0) {
-				grit = texture(noise_map, xz / 0.12 + vec2(0.83, 0.41)).r;
+				grit = texture(noise_map, xz / 0.21 + vec2(0.83, 0.41)).r;
 			}
-			color *= mix(1.0, 1.0 + 0.24 * (micro - 0.5) + 0.12 * (grit - 0.5) * closest, near);
-			color = mix(color, grass_dark * 0.8, smoothstep(0.64, 0.76, micro) * near * 0.3);
-			// Bumps that catch the light, from how fast the small pattern changes.
-			float sx = texture(noise_map, (turned + vec2(0.06, 0.0)) / 0.45 + vec2(0.3, 0.9)).r;
-			float sz = texture(noise_map, (turned + vec2(0.0, 0.06)) / 0.45 + vec2(0.3, 0.9)).r;
-			bump = vec2(sx - micro, sz - micro) * 3.0 * near;
+			color *= mix(1.0, 1.0 + 0.3 * (micro - 0.5) + 0.1 * (grit - 0.5) * closest, near);
+			color = mix(color, grass_dark * 0.85, smoothstep(0.6, 0.72, micro) * near * 0.25);
+			// Bumps that catch the light, from how fast the tufts change.
+			float sx = texture(noise_map, (turned + vec2(0.12, 0.0)) / 1.7 + vec2(0.3, 0.9)).r;
+			float sz = texture(noise_map, (turned + vec2(0.0, 0.12)) / 1.7 + vec2(0.3, 0.9)).r;
+			bump = vec2(sx - m1, sz - m1) * 1.6 * near;
 		}
 	}
 
@@ -308,8 +311,14 @@ void fragment() {
 
 	// Made ground.
 	color *= 1.0 - 0.1 * made.w;   // beyond the wall
-	float speck = high ? mix(1.0, 0.8 + 0.4 * grit, near) : 1.0;
-	color = mix(color, asphalt * (0.9 + 0.2 * fine) * speck, made.x);
+	vec3 tarmac = asphalt * (0.9 + 0.2 * fine);
+	if (high) {
+		// Aggregate in the surface, grit underfoot, and darker patched repairs.
+		tarmac *= mix(1.0, 0.86 + 0.28 * micro + 0.25 * (grit - 0.5), near);
+		float repairs = smoothstep(0.74, 0.78, texture(noise_map, xz / 23.0 + vec2(0.17, 0.66)).r);
+		tarmac *= 1.0 - 0.18 * repairs;
+	}
+	color = mix(color, tarmac, made.x);
 	color = mix(color, gravel * (0.85 + 0.3 * fine) * mix(1.0, 0.75 + 0.5 * micro, near * float(high)), made.y);
 	bump *= 1.0 - 0.8 * made.x;
 	color = mix(color, site * (0.85 + 0.3 * fine), made.z);

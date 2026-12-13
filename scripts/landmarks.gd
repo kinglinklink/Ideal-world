@@ -22,6 +22,7 @@ const Kit = preload("res://scripts/mesh_kit.gd")
 const PAPI_SHADER = preload("res://shaders/papi.gdshader")
 
 const ASPHALT := Color(0.19, 0.19, 0.21)
+const SurfaceDetail = preload("res://scripts/surface_detail.gd")
 const PAINT := Color(0.93, 0.93, 0.90)
 const GRAVEL := Color(0.58, 0.53, 0.44)
 const WOOD := Color(0.47, 0.33, 0.21)
@@ -789,6 +790,8 @@ class Builder:
 			var look := StandardMaterial3D.new()
 			look.albedo_color = color
 			look.roughness = 0.35 if color == SHINY else 0.9
+			if color == ASPHALT:
+				SurfaceDetail.register(look)   # grain at High textures (Build 56)
 			mesh.surface_set_material(0, look)
 			var drawn := MeshInstance3D.new()
 			drawn.mesh = mesh

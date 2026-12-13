@@ -48,6 +48,7 @@ const Birds = preload("res://scripts/birds.gd")
 const Quality = preload("res://scripts/quality.gd")
 const AutoQuality = preload("res://scripts/auto_quality.gd")
 const ViewDistance = preload("res://scripts/view_distance.gd")
+const SurfaceDetail = preload("res://scripts/surface_detail.gd")
 
 const PATH := "user://settings.cfg"
 const SKIES := ["cycle", "day", "night"]
@@ -228,6 +229,7 @@ static func apply(chosen: Dictionary, forest: Node) -> void:
 	root.texture_mipmap_bias = [0.5, 0.0, -0.25][detail]
 	RenderingServer.global_shader_parameter_set("texture_detail", float(detail))
 	texture_level = detail
+	SurfaceDetail.set_high(detail == 2)
 	ViewDistance.share = float(values.get("view_distance", 100)) / 100.0
 	Sound.apply_volumes(values)
 	Spawner.crash_damage = bool(values["crash_damage"])
