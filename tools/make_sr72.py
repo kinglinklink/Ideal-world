@@ -316,8 +316,11 @@ b.link(CAMERA, "seat", SEAT, "occupied")
 
 # Boarding ladder on the left by the cockpit, just outside the chine, on two
 # brackets under it. It folds away once the engines run or the gear is up.
-LADDER = b.add("ladder", side_box(1, 8.0, 8.25, 1.0, 15.5, 184.5, 187.5), ([0, 0, -1], [0, 1, 0], [1, 0, 0]), METAL)
-b.box(side_box(1, 4.0, 8.0, 12.0, YC, 185.5, 186.5), BLACK)
+# (The SR-72's longer nose makes its chines wider here than the SR-71's: at
+# 8 cells out the ladder was under the chine and the pilot's head hit it
+# half way up, so it stands 0.75 cells further out.)
+LADDER = b.add("ladder", side_box(1, 8.75, 9.0, 1.0, 15.5, 184.5, 187.5), ([0, 0, -1], [0, 1, 0], [1, 0, 0]), METAL)
+b.box(side_box(1, 4.0, 8.75, 12.0, YC, 185.5, 186.5), BLACK)
 
 # ---------------------------------------------------------------------------
 # Nacelles: round, from the inlet lips to the swivelling nozzles, with the
@@ -833,7 +836,9 @@ v_left = gate("Subtract", (SPEED, "speed"), value=40.0)
 v_left_neg = gate("Multiply", R(v_left), value=-1.0 / 25.0)
 steer_share = gate("Clamp", R(v_left_neg), value=1.0)
 steer_scaled = gate("Multiply", R(steer_in), R(steer_share))
-steer = gate("Multiply", R(steer_scaled), value=-30.0)
+# (+30: the folding nose leg's steering servo turns the other way to the old
+# leg's; at -30 the stick and rudder turned the nose wheel the wrong way.)
+steer = gate("Multiply", R(steer_scaled), value=30.0)
 b.link(NOSE_STEER, "angle", steer, "result")
 
 # Engines: each has its own throttle, for yaw: a turn to the right opens the

@@ -1122,13 +1122,22 @@ for s in SIDES:
     for n in NOZZLES[s]:
         b.link(n, "angle", v_side, "result")
 # Nose wheel steering from the yaw input and the roll stick, fully up to
-# 15 m/s and not at all by 40.
+# 15 m/s; by 40 m/s only the rudder pedals (the yaw input) still steer it,
+# 6 degrees at most, as on a real jet: with no steering at all past 40 m/s
+# the heading wandered a few degrees on the takeoff roll, and with wings that
+# reach almost to the edges of a 45 m runway that put a tip on the ground.
 steer_in = gate("Add", R(roll_in), R(yaw_in))
 v_left = gate("Subtract", (SPEED, "speed"), value=40.0)
 v_left_neg = gate("Multiply", R(v_left), value=-1.0 / 25.0)
 steer_share = gate("Clamp", R(v_left_neg), value=1.0)
 steer_scaled = gate("Multiply", R(steer_in), R(steer_share))
-steer = gate("Multiply", R(steer_scaled), value=30.0)
+pedal_share = gate("Add", (gate("Multiply", R(steer_share), value=-0.2), "result"), value=0.2)
+pedal = gate("Multiply", R(yaw_in), R(pedal_share))
+steer_all = gate("Add", R(steer_scaled), R(pedal))
+# (The stick and the rudder together ask for twice the angle: held to 30
+# degrees, as past that the wheel skids and the plane hardly turns.)
+steer_lim = gate("Min", (gate("Max", R(steer_all), value=-1.0), "result"), value=1.0)
+steer = gate("Multiply", R(steer_lim), value=30.0)
 b.link(NOSE_STEER, "angle", steer, "result")
 # Reverse thrust, for taxiing: RB (or N) on the ground pushes it back gently.
 pad_rb = pad("RB / R1")

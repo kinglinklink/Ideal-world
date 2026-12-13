@@ -39,6 +39,9 @@ var alive := 0.0
 var tick_start := 0
 var wall_start := 0
 var worst_frame := 0.0
+var runway_start := Vector2.ZERO   # map x, z of the runway's middle
+var runway_along := Vector2.ZERO   # the runway's direction, map x, z
+var last_off := 999.0
 
 # Each phase: [seconds, controls held, label, test pilot holds height and wings]
 const GROUND := [
@@ -264,6 +267,7 @@ func _process(delta: float) -> bool:
 		print("B2: centre of lift ", grid.center_of_lift())
 		if mode == "takeoff":
 			main.send_build_to_runway()
+			_note_runway()
 		else:
 			controller.toggle_spawn()
 		main_body = spawner.heaviest_body()
@@ -342,6 +346,27 @@ func _process(delta: float) -> bool:
 			held["Left stick Y (up +)"] = clampf((want_climb - climb) * 0.15, -0.8, 0.8)
 		if not held.has("Left stick X (right +)"):
 			held["Left stick X (right +)"] = clampf(-roll * 0.04, -0.7, 0.7)
+	# A test pilot on the takeoff roll, as on the B-1B: the wing is wider than
+	# the runway, so it holds the centre line with the stick (the nose wheel,
+	# 6 degrees at most past 40 m/s) until the wheels are off.
+	var agl: float = float(spawner.outputs_of(int(uids.get("dist", 0))).get("distance", 0.0))
+	if mode == "takeoff" and runway_along != Vector2.ZERO and agl < 6.0:
+		var here: Vector3 = Origin.to_map(main_body.global_position)
+		var rel := Vector2(here.x, here.z) - runway_start
+		var side := rel.x * runway_along.y - rel.y * runway_along.x
+		var z := main_body.global_transform.basis.z
+		var nose := Vector2(z.x, z.z).normalized()
+		var off := rad_to_deg(atan2(runway_along.x * nose.y - runway_along.y * nose.x, runway_along.dot(nose)))
+		var swing := (off - last_off) / maxf(delta, 0.001) if last_off < 900.0 else 0.0
+		last_off = off
+		var want := clampf(side * 0.5, -5.0, 5.0) - off - 1.5 * swing   # > 0: steer right
+		# (Wheels on the ground: this steers, over the wings-level hold.)
+		if agl < 3.0 or not held.has("Left stick X (right +)"):
+			held["Left stick X (right +)"] = clampf(want * 0.1, -0.4, 0.4)
+		if OS.get_environment("B2_PROBE") != "":
+			held["Left stick X (right +)"] = float(OS.get_environment("B2_PROBE"))
+		if fmod(clock, 0.5) < delta:
+			print("B2:   centre line: %.1f m off, nose %.1f deg off, stick %.2f" % [side, off, float(held["Left stick X (right +)"])])
 	Gamepad.fake = held
 	clock += delta
 	if fmod(clock, 0.1 if OS.get_environment("B2_FINE") != "" else 0.5) < delta:
@@ -472,3 +497,19 @@ func _describe(uid: int) -> String:
 		return "?"
 	var pos: Vector3 = Vector3(record["pos"]) / 200.0
 	return "%s %s@(%.2f,%.2f,%.2f)%s" % [record["type"], str(record.get("material", "")), pos.x, pos.y, pos.z, str(record.get("size", ""))]
+
+
+## The runway the build was just sent to: the one whose middle is nearest.
+func _note_runway() -> void:
+	var terrain: Node = main.get_node("Terrain")
+	var here: Vector3 = Origin.to_map(spawner.heaviest_body().global_position)
+	var best := INF
+	for item in terrain.world.get("runways", []):
+		var runway: Dictionary = item
+		var centre := Vector2(float(runway["centre"][0]), float(runway["centre"][1]))
+		var gap := centre.distance_to(Vector2(here.x, here.z))
+		if gap < best:
+			best = gap
+			var heading := deg_to_rad(float(runway["heading"]))
+			runway_start = centre
+			runway_along = Vector2(sin(heading), -cos(heading))

@@ -17989,7 +17989,7 @@
    ],
    "settings": {
     "operation": "Multiply",
-    "value": -30.0
+    "value": 30.0
    },
    "links": {
     "a": {

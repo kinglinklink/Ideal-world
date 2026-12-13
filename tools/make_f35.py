@@ -1767,7 +1767,9 @@ v_left = gate("Subtract", (SPEED, "speed"), value=40.0)
 v_left_neg = gate("Multiply", R(v_left), value=-1.0 / 25.0)
 steer_share = gate("Clamp", R(v_left_neg), value=1.0)
 steer_scaled = gate("Multiply", R(steer_in), R(steer_share))
-steer = gate("Multiply", R(steer_scaled), value=-30.0)
+# (+30: the folding nose leg's steering servo turns the other way to the old
+# leg's; at -30 the stick and rudder turned the nose wheel the wrong way.)
+steer = gate("Multiply", R(steer_scaled), value=30.0)
 b.link(NOSE_STEER, "angle", steer, "result")
 
 # The glow: orange with the throttle, white-blue at the core with the

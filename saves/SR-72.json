@@ -1550,7 +1550,7 @@
    "material": "cobalt_titanium",
    "color": "#55585f",
    "pos": [
-    136.125,
+    136.875,
     8.25,
     186.0
    ],
@@ -1586,12 +1586,12 @@
    "material": "cobalt_titanium",
    "color": "#2c3037",
    "pos": [
-    134.0,
+    134.375,
     13.0,
     186.0
    ],
    "size": [
-    4.0,
+    4.75,
     2.0,
     1.0
    ],
@@ -20001,7 +20001,7 @@
    ],
    "settings": {
     "operation": "Multiply",
-    "value": -30.0
+    "value": 30.0
    },
    "links": {
     "a": {

@@ -130,7 +130,10 @@ ROOF = SLAB + 2.0        # the root, round the wells, is twice as deep: 1 m
 HUMP_Z0, HUMP_Z1 = 110.0, 144.0
 HUMP_TOP = 16.0          # the humps' walls (redesign: lower, with a round crown)
 HUMP_CROWN = 18.5
-GEAR_Z = float(os.environ.get("B2_GEAR_Z", "122.0"))
+# (The Mark 2 is about 22 t heavier with its weight further forward: its main
+# wheels stand 1.5 cells further forward so the elevons can lift the nose; at
+# 122 it only came off the ground at the end of the runway.)
+GEAR_Z = float(os.environ.get("B2_GEAR_Z", "123.5" if MK2 else "122.0"))
 GEAR_DX = 33.25
 NOSE_GEAR_Z = 163.0
 
@@ -346,6 +349,8 @@ BALLAST = b.box((X0 - 2.0, X0 + 2.0, SLAB, SLAB + 1.0, 95.25, 98.0), DARK, mater
 if MK2:
     # The alloy wing and the sensors in the nose bring the weight forward:
     # more tungsten just behind, to keep it over the lift as before.
+    # (Wider since the bombs got steel warheads: 43 heavier bombs ahead of
+    # the centre of mass kept the nose down past the end of the rotate.)
     b.box((X0 - 1.0, X0 + 1.0, SLAB, SLAB + 1.0, 93.75, 95.25), DARK, material="tungsten")
 # (Redesign: the tapered outer wing moves the lift forward and the new
 # fairings sit ahead of the centre of mass; with this tungsten the centre of
@@ -849,13 +854,24 @@ for (s, name), dsrc in deflection.items():
     b.link(SURFACES[(s, name, "bottom")], "angle", bottom_g, "result")
 # Nose wheel: steered by the roll stick and the yaw keys.
 steer_in = gate("Add", R(roll_in), R(yaw_in))
-# Full steering up to 15 m/s, none by 40: fast on the runway, a nose wheel
-# turned would swing the plane round.
+# Full steering up to 15 m/s; past 40 m/s still 6 degrees at most, so the
+# plane can hold the centre line all the way to rotate: with no steering at
+# all past 40 m/s the heading wandered on the takeoff roll, and the wing is
+# wider than the 45 m runway. (The B-2 has no rudder pedals on the
+# controller, so the roll stick keeps this small share as well as the yaw keys.)
 v_left = gate("Subtract", (SPEED, "speed"), value=40.0)
 v_left_neg = gate("Multiply", R(v_left), value=-1.0 / 25.0)
 steer_share = gate("Clamp", R(v_left_neg), value=1.0)
 steer_scaled = gate("Multiply", R(steer_in), R(steer_share))
-steer = gate("Multiply", R(steer_scaled), value=-30.0)
+pedal_share = gate("Add", (gate("Multiply", R(steer_share), value=-0.2), "result"), value=0.2)
+pedal = gate("Multiply", R(steer_in), R(pedal_share))
+steer_all = gate("Add", R(steer_scaled), R(pedal))
+# (+30: the folding nose leg's steering servo faces the other way to the old
+# leg's, and at -30 the stick turned the nose wheel the wrong way.)
+# (The stick and the rudder together ask for twice the angle: held to 30
+# degrees, as past that the wheel skids and the plane hardly turns.)
+steer_lim = gate("Min", (gate("Max", R(steer_all), value=-1.0), "result"), value=1.0)
+steer = gate("Multiply", R(steer_lim), value=30.0)
 b.link(NOSE_STEER, "angle", steer, "result")
 # Engines: each side's pair has its own throttle, for yaw. A turn to the
 # right opens the left pair up and the right pair down, by up to half the
