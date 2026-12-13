@@ -68,6 +68,10 @@ func step(main: Node, frame: int, tree: SceneTree) -> bool:
 		Gamepad.fake = {}
 		return true
 	var t := float(Engine.get_physics_frames() - start) / 240.0
+	# Near the firing, a frame every couple of steps again: the presses and
+	# the picture land when they should.
+	if t > FIRE - 1.0:
+		Engine.max_physics_steps_per_frame = 2
 	if int(t) != int(t - 0.5) and frame % 4 == 0:
 		print("SHOT: t %.1f" % t)
 	# The picture's camera is the one the aim goes through, so the nose is
