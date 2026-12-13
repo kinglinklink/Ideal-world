@@ -6,6 +6,30 @@ Ideal World is a single-player 3D physics sandbox built in Godot 4. Build machin
 
 Early development. **Milestone 1: Build mode** is mostly in place, and **Milestone 2: Spawn** has its first basic version.
 
+### New in Build 49
+
+- **Ejection seat** (new part, Misc). It works like a seat, plus an eject key (O by default, set in its settings) and an Eject input you can link a button or logic to.
+  - On eject, the canopy over the seat blows off. That is whatever lies straight above the pilot's head, the rest of that bubble (nearby pieces of the same colour and material, unless that is the plane's main paint), and any glass or acrylic close over the seat.
+  - The rocket throws the pilot clear: up by the seat's "throws you clear by" setting (20 m by default) on top of the plane's own speed. The seat goes with the pilot.
+  - The parachute opens once the climb tops out, slows the fall to about 5 m/s and steers with WASD at a gentle glide. You land on your feet and the chute goes. The ride out is never counted as a crash.
+  - The F-14 (all three marks), F-35, J-27 (both), SR-71 and B-1B (both) now carry ejection seats, from their generators. Their g-proof setting is as before.
+- **Fire and wreckage.**
+  - A damaged engine smokes, and below 30% health it catches fire and slowly burns itself down. Thrusters count as engines.
+  - A burning fuel tank now blows up after 3 to 6 seconds if it still holds more than a tenth of its fuel, as well as the old rule (badly hurt with over half its fuel).
+  - An engine or fuel tank that is destroyed leaves the spot smouldering for about 45 seconds (at most 10 at once).
+  - Destroyed parts fling a few dark bits of debris (3 for engines and tanks, 1 for others, none for logic). They land on the ground and buildings only, so they never knock a machine, and go after 20 seconds (at most 48 at once). With nothing burning or lying about, none of this costs anything.
+
+#### Known limits
+
+- The canopy finder works by position and colour. A build whose canopy is the same paint as its whole body loses only the pieces straight above the seat.
+- No build in saves/ carries a fuel tank yet (the jets use thrusters), so the tank fuse shows only on your own builds.
+- There is no pilot model in the seat while flying, and none hangs from the chute in first person: zoom out to see the chute.
+
+#### Tested in Godot
+
+- `tools/eject_test.gd`: eject (F-35 at 300 m, 120 m/s: canopy and seat go, 24 m up, chute in 2 s, down in 57 s unhurt), steer (holding W under the chute carries you 648 m forward, against 346 m hands-off), key (O ejects), fire (a hit tank catches fire and blows up after about 4 s, the wreck smoulders, debris flies, a burning thruster burns itself down).
+- The usual suite, plus crash_test (all four), f35_test takeoff and the F-14, J-27, SR-71 and B-1B tests for the planes whose seat changed.
+
 ### New in Build 48
 
 - **Crash damage where you hit.** A knock from outside (another car, a tree, a wall, the ground) now harms the parts near where it landed instead of every part in the body alike. The harm is biggest at the contact and fades with distance. It grows with the square of the g over the safe 20 g, and so does how far it reaches.

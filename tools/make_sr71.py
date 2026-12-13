@@ -274,8 +274,8 @@ rounded((X0 - CAN_W, X0 + CAN_W, CAN_Y0, CAN_TOP, 150.0, 172.0), AFT, UP, BLACK)
 # The systems officer's two small side windows.
 for s in SIDES:
     b.box(side_box(s, 2.1, 2.16, 18.2, 19.2, 175.0, 178.0), GLASS)
-SEAT = b.add("seat", (X0 - 1.5, X0 + 1.5, 14.0, 17.0, 184.5, 187.5), ([-1, 0, 0], [0, 1, 0], [0, 0, -1]),
-             GREY, settings={})
+SEAT = b.add("ejection_seat", (X0 - 1.5, X0 + 1.5, 14.0, 17.0, 184.5, 187.5), ([-1, 0, 0], [0, 1, 0], [0, 0, -1]),
+             GREY, settings={"key": "O", "clear": 20.0, "g_proof": False})
 # The pilot's eyes: seated in first person, the view comes from here.
 CAMERA = b.add("camera", (X0 - 0.25, X0 + 0.25, 18.25, 18.75, 186.75, 187.25), ([-1, 0, 0], [0, 1, 0], [0, 0, -1]),
                DARK, material="plastic", settings={"fov": 80.0})
@@ -972,7 +972,7 @@ FILL = {"wedge": 0.5, "corner_wedge": 1 / 6, "cylinder": 0.785, "cone": 0.262, "
         "curved_wedge": 0.667, "convex_curve": 0.785, "aero_panel_triangle": 0.5,
         "aero_panel_triangle_dragless": 0.5, "servo": 0.5, "door_hinge_servo": 0.5, "piston": 0.5,
         "wheel": 0.5, "light_panel": 0.5, "impact_detector": 0.4, "explosive_block": 0.8, "reload_gate": 0.8,
-        "ladder": 0.3, "seat": 0.4, "attitude_sensor": 0.3, "speed_sensor": 0.3, "distance_sensor": 0.3}
+        "ladder": 0.3, "seat": 0.4, "ejection_seat": 0.4, "attitude_sensor": 0.3, "speed_sensor": 0.3, "distance_sensor": 0.3}
 LOGIC = {"gamepad_input", "input_block", "number_gate", "boolean_gate", "pid_controller", "pwm_generator",
          "camera"}
 mass = mz = 0.0

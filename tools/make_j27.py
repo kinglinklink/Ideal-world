@@ -320,8 +320,8 @@ rounded((X0 - CAN_W, X0 + CAN_W, CAN_Y0, CAN_TOP, 152.0, 158.0), FWD, UP, GLASS)
 half("half_cylinder", (X0 - CAN_W, X0 + CAN_W, CAN_Y0, CAN_TOP, 144.0, 152.0), FWD, UP, GLASS)
 half("half_cylinder", (X0 - CAN_W - 0.06, X0 + CAN_W + 0.06, CAN_Y0, CAN_TOP + 0.06, 151.7, 152.0), FWD, UP, DARK)
 rounded((X0 - CAN_W, X0 + CAN_W, CAN_Y0, CAN_TOP, 128.0, 144.0), AFT, UP, BODY)
-SEAT = part("seat", (X0 - 1.5, X0 + 1.5, 14.5 + LIFT, 17.5 + LIFT, 146.5, 149.5), ([-1, 0, 0], [0, 1, 0], [0, 0, -1]),
-            GREY, settings={"g_proof": True} if MK2 else {})
+SEAT = part("ejection_seat", (X0 - 1.5, X0 + 1.5, 14.5 + LIFT, 17.5 + LIFT, 146.5, 149.5), ([-1, 0, 0], [0, 1, 0], [0, 0, -1]),
+            GREY, settings={"key": "O", "clear": 20.0, "g_proof": MK2})
 # The pilot's eyes: seated in first person, the view comes from here.
 CAMERA = b.add("camera", (X0 - 0.25, X0 + 0.25, 19.25 + LIFT, 19.75 + LIFT, 148.25, 148.75), ([-1, 0, 0], [0, 1, 0], [0, 0, -1]),
                DARK, material="plastic", settings={"fov": 80.0})
@@ -759,7 +759,7 @@ FILL = {"wedge": 0.5, "corner_wedge": 1 / 6, "cylinder": 0.785, "cone": 0.262, "
         "curved_wedge": 0.667, "convex_curve": 0.785, "aero_panel_triangle": 0.5,
         "aero_panel_triangle_dragless": 0.5, "servo": 0.5, "door_hinge_servo": 0.5, "piston": 0.5,
         "wheel": 0.5, "light_panel": 0.5, "impact_detector": 0.4, "explosive_block": 0.8, "reload_gate": 0.8,
-        "ladder": 0.3, "seat": 0.4, "attitude_sensor": 0.3, "speed_sensor": 0.3, "distance_sensor": 0.3,
+        "ladder": 0.3, "seat": 0.4, "ejection_seat": 0.4, "attitude_sensor": 0.3, "speed_sensor": 0.3, "distance_sensor": 0.3,
         "seeker": 0.4, "thruster": 0.4, "solid_rocket": 0.5, "aero_panel_triangle_skin": 0.5,
         "radar": 0.45, "countermeasures": 0.6, "ecm_pod": 0.5, "stealth_system": 0.5}
 LOGIC = {"gamepad_input", "input_block", "number_gate", "boolean_gate", "pid_controller", "pwm_generator",

@@ -724,7 +724,7 @@
    ]
   },
   {
-   "type": "seat",
+   "type": "ejection_seat",
    "material": "balsa",
    "color": "#3b3d44",
    "pos": [
@@ -751,7 +751,12 @@
     0.0,
     0.0,
     -1.0
-   ]
+   ],
+   "settings": {
+    "key": "O",
+    "clear": 20.0,
+    "g_proof": false
+   }
   },
   {
    "type": "camera",

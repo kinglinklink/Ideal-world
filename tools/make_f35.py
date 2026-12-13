@@ -265,8 +265,8 @@ rounded(cbox(CAN_W, CAN_BASE, CAN_TOP, 2.95, 3.75), FWD, UP, GLASS)
 half("half_cylinder", cbox(CAN_W, CAN_BASE, CAN_TOP, 3.75, 4.95), FWD, UP, GLASS)
 half("half_cylinder", cbox(CAN_W + 0.01, CAN_BASE, CAN_TOP + 0.01, 3.73, 3.77), FWD, UP, DARK)
 rounded(cbox(CAN_W, CAN_BASE, CAN_TOP, 4.95, 6.6), AFT, UP, BLUE)
-SEAT = part("seat", cbox(0.11, TUB_FLOOR, TUB_FLOOR + 0.22, 4.1, 4.32), ([-1, 0, 0], [0, 1, 0], [0, 0, -1]), GREY,
-            settings={"g_proof": True})   # no G limit: hard flying wears nothing, knocks still do
+SEAT = part("ejection_seat", cbox(0.11, TUB_FLOOR, TUB_FLOOR + 0.22, 4.1, 4.32), ([-1, 0, 0], [0, 1, 0], [0, 0, -1]), GREY,
+            settings={"key": "O", "clear": 20.0, "g_proof": True})   # no G limit: hard flying wears nothing, knocks still do
 CAMERA = b.add("camera", cbox(0.018, 2.9, 2.936, 4.18, 4.216), ([-1, 0, 0], [0, 1, 0], [0, 0, -1]),
                DARK, material="plastic", settings={"fov": 80.0})
 b.link(CAMERA, "seat", SEAT, "occupied")
@@ -921,7 +921,7 @@ FILL = {"wedge": 0.5, "corner_wedge": 1 / 6, "cylinder": 0.785, "cone": 0.262, "
         "curved_wedge": 0.667, "convex_curve": 0.785, "aero_panel_triangle": 0.5,
         "aero_panel_triangle_dragless": 0.5, "aero_panel_triangle_skin": 0.5, "servo": 0.5, "sweep_actuator": 0.5, "door_hinge_servo": 0.5, "piston": 0.5,
         "wheel": 0.5, "light_panel": 0.5, "impact_detector": 0.4, "explosive_block": 0.8, "reload_gate": 0.8,
-        "ladder": 0.3, "seat": 0.4, "attitude_sensor": 0.3, "speed_sensor": 0.3, "distance_sensor": 0.3,
+        "ladder": 0.3, "seat": 0.4, "ejection_seat": 0.4, "attitude_sensor": 0.3, "speed_sensor": 0.3, "distance_sensor": 0.3,
         "seeker": 0.4, "thruster": 0.4, "solid_rocket": 0.5, "radar": 0.45, "countermeasures": 0.6,
         "ecm_pod": 0.5, "stealth_system": 0.5}
 LOGIC = {"gamepad_input", "input_block", "number_gate", "boolean_gate", "pid_controller", "pwm_generator",

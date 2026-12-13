@@ -379,8 +379,8 @@ rounded((X0 - HUMP_W, X0 + HUMP_W, DECK - 1.0, HUMP_TOP, 158.0, 182.0), AFT, UP,
 box_((X0 - FW + WALL, X0 + FW - WALL, 20.0, 20.5, CK_Z0, CONE_Z - WALL), DARK)    # the cockpit floor
 # The pilot sits front left, as in the real one, near the boarding ladder.
 PILOT_X = X0 + 3.0
-SEAT = part("seat", (PILOT_X - 1.5, PILOT_X + 1.5, 20.5, 23.5, 186.0, 189.0), ([-1, 0, 0], [0, 1, 0], [0, 0, -1]),
-            GREY, settings={"g_proof": True} if MK2 else {})   # Mark 2: its missiles may turn hard
+SEAT = part("ejection_seat", (PILOT_X - 1.5, PILOT_X + 1.5, 20.5, 23.5, 186.0, 189.0), ([-1, 0, 0], [0, 1, 0], [0, 0, -1]),
+            GREY, settings={"key": "O", "clear": 20.0, "g_proof": MK2})   # Mark 2: its missiles may turn hard
 CAMERA = b.add("camera", (PILOT_X - 0.25, PILOT_X + 0.25, 27.0, 27.5, 189.0, 189.5), ([-1, 0, 0], [0, 1, 0], [0, 0, -1]),
                DARK, material="plastic", settings={"fov": 80.0})
 b.link(CAMERA, "seat", SEAT, "occupied")
@@ -840,7 +840,7 @@ FILL = {"wedge": 0.5, "corner_wedge": 1 / 6, "cylinder": 0.785, "cone": 0.262, "
         "half_cone": 0.262, "half_frustum": 0.458, "rounded_wedge": 0.524, "convex_curve": 0.785,
         "aero_panel_triangle": 0.5, "aero_panel_triangle_dragless": 0.5, "servo": 0.5, "door_hinge_servo": 0.5,
         "piston": 0.5, "wheel": 0.5, "light_panel": 0.5, "impact_detector": 0.4, "explosive_block": 0.8,
-        "reload_gate": 0.8, "ladder": 0.3, "seat": 0.4, "attitude_sensor": 0.3, "speed_sensor": 0.3,
+        "reload_gate": 0.8, "ladder": 0.3, "seat": 0.4, "ejection_seat": 0.4, "attitude_sensor": 0.3, "speed_sensor": 0.3,
         "distance_sensor": 0.3, "seeker": 0.4, "thruster": 0.4, "solid_rocket": 0.5, "radar": 0.45,
         "countermeasures": 0.6, "ecm_pod": 0.5}
 LOGIC = {"gamepad_input", "input_block", "number_gate", "boolean_gate", "pid_controller", "pwm_generator",

@@ -651,7 +651,7 @@ func _build_forward(main_body: RigidBody3D) -> Vector3:
 	for key in records:
 		var uid: int = key
 		var type := str((records[uid] as Dictionary).get("type", ""))
-		if type == "seat":
+		if type == "seat" or type == "ejection_seat":
 			var frame: Array = _spawner.seat_frame(uid)
 			if not frame.is_empty():
 				return -(frame[0] as Transform3D).basis.z.normalized()

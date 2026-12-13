@@ -195,6 +195,10 @@ const PORTS := {
 		["occupied", "Occupied", "bool"], ["aim_right", "Aim: degrees right", "number"],
 		["aim_up", "Aim: degrees up", "number"], ["aim_distance", "Aim: distance (m)", "number"],
 	]},
+	"ejection_seat": {"inputs": [["eject", "Eject (fires on a press, as its key does)", "bool"]], "outputs": [
+		["occupied", "Occupied", "bool"], ["aim_right", "Aim: degrees right", "number"],
+		["aim_up", "Aim: degrees up", "number"], ["aim_distance", "Aim: distance (m)", "number"],
+	]},
 	"camera": {"inputs": [["seat", "Seat (link a seat's Occupied here)", "bool"]], "outputs": []},
 	"magnet": {"inputs": [["on", "On", "bool"]], "outputs": [["holding", "Holding", "bool"]]},
 	"winch": {

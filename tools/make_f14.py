@@ -210,8 +210,8 @@ for zf in (146.5, 151.8):    # canopy frames
 b.box((X0 - 3.0, X0 + 3.0, DECK, 16.5, 126.0, 141.0), BLACK)       # the spine under the fairing
 b.wedge((X0 - 3.0, X0 + 3.0, 16.5, 22.0, 126.0, 141.0), (0, 0, 1), (0, -1, 0), BLACK, ptype="rounded_wedge")
 # Seat, facing the nose, on the cockpit floor.
-SEAT = b.add("seat", (X0 - 1.5, X0 + 1.5, 13.0, 16.0, 150.5, 153.5), ([-1, 0, 0], [0, 1, 0], [0, 0, -1]),
-             GREY, settings={"g_proof": True} if MK3 else {})
+SEAT = b.add("ejection_seat", (X0 - 1.5, X0 + 1.5, 13.0, 16.0, 150.5, 153.5), ([-1, 0, 0], [0, 1, 0], [0, 0, -1]),
+             GREY, settings={"key": "O", "clear": 20.0, "g_proof": MK3})
 # Where the pilot's eyes are: seated in first person, the view comes from
 # here and turns with the jet. (A camera weighs nothing and can sit inside
 # the canopy.)
@@ -1211,7 +1211,7 @@ with open(OUT + ".names.json", "w") as f:
 DENSITY = {"balsa": 150.0, "aluminum": 2700.0, "steel": 7850.0, "plastic": 1050.0, "glass": 2500.0, MAT3: 220.0}
 FILL = {"wedge": 0.5, "corner_wedge": 1 / 6, "cylinder": 0.785, "cone": 0.262, "aero_panel_triangle": 0.5,
         "servo": 0.5, "door_hinge_servo": 0.5, "piston": 0.5, "wheel": 0.5, "light_panel": 0.5,
-        "impact_detector": 0.4, "explosive_block": 0.8, "reload_gate": 0.8, "ladder": 0.3, "seat": 0.4,
+        "impact_detector": 0.4, "explosive_block": 0.8, "reload_gate": 0.8, "ladder": 0.3, "seat": 0.4, "ejection_seat": 0.4,
         "aero_panel_triangle_skin": 0.5, "seeker": 0.4, "solid_rocket": 0.5, "radar": 0.45,
         "countermeasures": 0.6, "ecm_pod": 0.5}
 LOGIC = {"gamepad_input", "input_block", "number_gate", "boolean_gate", "pid_controller", "pwm_generator",

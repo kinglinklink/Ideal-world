@@ -349,7 +349,7 @@ func build_axes() -> Array:
 	var forward := -turn.z
 	for key in spawner.all_records():
 		var record: Dictionary = spawner.record_of(key)
-		if not record.is_empty() and str(record["type"]) == "seat":
+		if not record.is_empty() and str(record["type"]) in ["seat", "ejection_seat"]:
 			forward = turn * -((record["rot"] as Basis).z)
 			break
 	var up := turn.y

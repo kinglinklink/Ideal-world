@@ -416,7 +416,7 @@ func _hitscan_wants(uid: int, record: Dictionary, aim: Dictionary, signal_on: bo
 
 func _has_seat() -> bool:
 	for key in spawner.all_records():
-		if str((spawner.all_records()[key] as Dictionary)["type"]) == "seat":
+		if str((spawner.all_records()[key] as Dictionary)["type"]) in ["seat", "ejection_seat"]:
 			return true
 	return false
 

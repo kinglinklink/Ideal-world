@@ -10,6 +10,7 @@ signal snap_changed(units: int)
 signal message(text: String)
 signal spawn_changed(is_spawned: bool)
 signal assemblies_requested
+signal ejected(at: Vector3, velocity: Vector3)   # an ejection seat fired: where the pilot left and the machine's speed
 
 const Units = preload("res://scripts/units.gd")
 const PartLibrary = preload("res://scripts/part_library.gd")
@@ -35,6 +36,8 @@ const AXIS_OVERHANG := 0.2     # metres the axis lines reach past the part
 const AXIS_COLORS := [Color(0.95, 0.2, 0.2), Color(0.3, 0.85, 0.3), Color(0.25, 0.45, 1.0)]   # X, Y, Z
 const SEAT_REACH := 2.5        # metres from the character to a seat it can sit in
 const SEAT_EVERY_TICKS := 16   # the search for a seat within reach runs at 15 Hz
+const EJECT_CLEAR := 20.0      # metres an ejection seat throws the pilot clear of the machine
+const FailureLog = preload("res://scripts/failure_log.gd")
 
 const PREVIEW_OK := Color(0.35, 0.75, 1.0, 0.45)
 const PREVIEW_BLOCKED := Color(1.0, 0.25, 0.2, 0.45)
@@ -71,6 +74,7 @@ var _near_owner: Node = null   # likewise for the seat in reach
 
 var _clipboard: Array = []     # records whose "pos" is relative to an anchor cell centre
 var _tick := 0
+var _eject_was := false       # the ejection key was down last tick
 var _seat_request := false     # E was pressed to sit; acted on in the next physics tick
 var _pad_stand := false        # View (Create) was pressed on a controller to stand up
 var _clipboard_anchor := Vector3i.ZERO   # where the copy was taken from, for Paste in place
@@ -1391,6 +1395,8 @@ func _update_seat() -> void:
 		_pad_stand = false
 		if (Input.is_physical_key_pressed(KEY_SPACE) or stand) and not typing:
 			_leave_seat()
+		elif _seat_owner != null and _check_eject(typing):
+			pass   # thrown clear: no longer seated
 		elif _seat_owner != null:
 			# A spawned seat moves, so the sitter is carried along every tick.
 			var frame: Array = _seat_frame(seat_uid)
@@ -1498,7 +1504,7 @@ func sit_in(vehicle: Node) -> bool:
 		_leave_seat()
 	for key in vehicle.all_records():
 		var uid: int = key
-		if str((vehicle.all_records()[uid] as Dictionary)["type"]) != "seat":
+		if not PartLibrary.is_seat(str((vehicle.all_records()[uid] as Dictionary)["type"])):
 			continue
 		var frame: Array = vehicle.seat_frame(uid)
 		if frame.is_empty():
@@ -1522,6 +1528,127 @@ func _leave_seat() -> void:
 	_seat_owner = null
 	player.clear_seat_view()
 	player.stand_up(exit_point)
+
+
+## Ejection seat: on its key (or its Eject input) the canopy blows, the
+## seat fires the character EJECT_CLEAR metres clear of the machine and a
+## parachute opens (player.gd). Returns true once ejected.
+func _check_eject(typing: bool) -> bool:
+	var owner_node: Node = _seat_owner
+	if owner_node == null or not is_instance_valid(owner_node):
+		return false
+	var record: Dictionary = owner_node.record_of(seat_uid)
+	if str(record.get("type", "")) != "ejection_seat":
+		_eject_was = false
+		return false
+	var props: Dictionary = record.get("props", {})
+	var code := OS.find_keycode_from_string(str(props.get("key", "O")).strip_edges().to_upper())
+	var pressed := code != KEY_NONE and not typing and Input.is_key_pressed(code)
+	if owner_node.input_value(record.get("links", {}), "eject", 0.0) != 0.0:
+		pressed = true
+	var fire := pressed and not _eject_was
+	_eject_was = pressed
+	if fire:
+		eject()
+	return fire
+
+
+## Fires the ejection seat sat in now. Returns false if not in one.
+func eject() -> bool:
+	var owner_node: Node = _seat_owner
+	if seat_uid == 0 or owner_node == null or not is_instance_valid(owner_node):
+		return false
+	var uid := seat_uid
+	var record: Dictionary = owner_node.record_of(uid)
+	if str(record.get("type", "")) != "ejection_seat":
+		return false
+	var frame: Array = owner_node.seat_frame(uid)
+	if frame.is_empty():
+		return false
+	var seat: Transform3D = frame[0]
+	var size_m: Vector3 = frame[1]
+	var moving: Vector3 = owner_node.seat_velocity(uid)
+	var clear := float((record.get("props", {}) as Dictionary).get("clear", EJECT_CLEAR))
+	var canopy := _canopy_over(owner_node, uid, seat, size_m)
+
+	var up := seat.basis.y.normalized()
+	var start := seat.origin + up * (size_m.y * 0.5 + 0.4)
+	seat_uid = 0
+	_seat_owner = null
+	player.clear_seat_view()
+	player.stand_up(start)
+	# A rocket seat: fast enough up to rise `clear` metres against gravity,
+	# on top of the machine's own speed.
+	player.eject(moving + up * sqrt(2.0 * 9.81 * clear) * 1.3)
+	for other in canopy:
+		owner_node.destroy_part(other)
+	owner_node.destroy_part(uid)   # the seat goes with you
+	FailureLog.note("Ejected at %.0f m/s; the canopy blew (%d part%s)" % [moving.length(), canopy.size(),
+			"" if canopy.size() == 1 else "s"])
+	ejected.emit(start, moving)
+	return true
+
+
+## The canopy over a seat: what lies straight above the pilot's head, the
+## rest of each such piece's bubble (touching parts of the same colour and
+## material), and any glass or acrylic close over the seat.
+func _canopy_over(owner_node: Node, seat_id: int, seat: Transform3D, size_m: Vector3) -> Array:
+	var found: Dictionary = {}
+	var up := seat.basis.y.normalized()
+	var space := player.get_world_3d().direct_space_state
+	var reach := size_m.y + 4.0
+	for offset in [Vector3.ZERO, seat.basis.z * 0.3, -seat.basis.z * 0.3]:
+		var from: Vector3 = seat.origin + offset
+		var skip: Array[RID] = [player.get_rid()]
+		for i in 12:
+			var ray := PhysicsRayQueryParameters3D.create(from, seat.origin + offset + up * reach, Units.LAYER_BODIES)
+			ray.exclude = skip
+			ray.hit_from_inside = false
+			var hit := space.intersect_ray(ray)
+			if hit.is_empty():
+				break
+			var other: int = owner_node.part_of_shape(hit["collider"], int(hit["shape"]))
+			if other == 0:
+				break   # another machine above: leave it be
+			if other != seat_id and not owner_node.is_payload(other):
+				found[other] = true
+			# Step past this part and look on up.
+			from = (hit["position"] as Vector3) + up * 0.02
+			if (from - seat.origin).dot(up) > reach:
+				break
+	# The rest of each bubble: nearby pieces of the same look, unless that is
+	# the machine's main paint (then only the pieces straight overhead go).
+	var counts: Dictionary = {}
+	for key in owner_node.all_records():
+		var paint := str((owner_node.record_of(key) as Dictionary).get("color", ""))
+		counts[paint] = int(counts.get(paint, 0)) + 1
+	var main_paint := ""
+	for paint in counts:
+		if main_paint == "" or int(counts[paint]) > int(counts[main_paint]):
+			main_paint = paint
+	var looks: Dictionary = {}
+	for other in found:
+		var record: Dictionary = owner_node.record_of(other)
+		if str(record.get("color", "")) != main_paint:
+			looks["%s %s" % [str(record.get("color", "")), str(record.get("material", ""))]] = true
+	for key in owner_node.all_records():
+		var other: int = key
+		if other == seat_id or found.has(other):
+			continue
+		var record: Dictionary = owner_node.record_of(other)
+		var place: Array = owner_node.part_frame(other)
+		if place.is_empty():
+			continue
+		var rel: Vector3 = seat.basis.inverse() * ((place[0] as Transform3D).origin - seat.origin)
+		if rel.y < -0.2 or rel.y > size_m.y + 2.5:
+			continue
+		var across := Vector2(rel.x, rel.z).length()
+		var seat_reach := maxf(size_m.x, size_m.z)
+		if str(record.get("material", "")) in ["glass", "acrylic"] and across < seat_reach + 2.0:
+			found[other] = true
+		elif across < seat_reach + 4.0 and looks.has("%s %s" % [str(record.get("color", "")), str(record.get("material", ""))]):
+			found[other] = true
+	return found.keys()
 
 
 ## Sends the character back to `at` (world position), facing `heading`,
