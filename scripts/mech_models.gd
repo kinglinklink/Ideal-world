@@ -24,7 +24,7 @@ const IDS := [
 	"aero_panel", "aero_panel_triangle", "aero_panel_dragless", "aero_panel_triangle_dragless",
 	"aero_panel_skin", "aero_panel_triangle_skin",
 	"propeller", "lift_gas_tank",
-	"seat", "anchor_block", "dynamic_offsetter",
+	"seat", "ejection_seat", "anchor_block", "dynamic_offsetter",
 	"input_block", "mouse_click", "gamepad_input", "boolean_gate", "number_gate", "pid_controller", "pwm_generator",
 	"speed_sensor", "altitude_sensor", "attitude_sensor", "distance_sensor",
 	"graph_display", "instrument", "magnet", "winch", "coupler",
@@ -411,6 +411,18 @@ static func build(part_id: String, options: Dictionary = {}) -> ArrayMesh:
 			Kit.add_box(detail, Vector3(0.0, -0.425, 0.05), Vector3(0.4, 0.15, 0.4))
 			Kit.add_box(detail, Vector3(-0.44, -0.02, 0.1), Vector3(0.08, 0.08, 0.5))
 			Kit.add_box(detail, Vector3(0.44, -0.02, 0.1), Vector3(0.08, 0.08, 0.5))
+		"ejection_seat":
+			# A seat on rails with a tall head box and a yellow-and-black
+			# firing handle between the knees. Faces -Z.
+			Kit.add_box(body, Vector3(0.0, -0.25, 0.05), Vector3(0.8, 0.2, 0.7))
+			Kit.add_box(body, Vector3(0.0, 0.2, 0.375), Vector3(0.8, 0.7, 0.15))
+			Kit.add_box(body, Vector3(0.0, 0.42, 0.36), Vector3(0.6, 0.22, 0.25))
+			Kit.add_box(detail, Vector3(-0.3, 0.05, 0.47), Vector3(0.06, 0.95, 0.06))
+			Kit.add_box(detail, Vector3(0.3, 0.05, 0.47), Vector3(0.06, 0.95, 0.06))
+			Kit.add_box(detail, Vector3(0.0, -0.425, 0.05), Vector3(0.4, 0.15, 0.4))
+			Kit.add_box(detail, Vector3(-0.44, -0.02, 0.1), Vector3(0.08, 0.08, 0.5))
+			Kit.add_box(detail, Vector3(0.44, -0.02, 0.1), Vector3(0.08, 0.08, 0.5))
+			Kit.add_box(detail, Vector3(0.0, -0.1, -0.22), Vector3(0.16, 0.12, 0.05))
 		"anchor_block":
 			# A block clamped by a band, with a bolt through it top to bottom.
 			Kit.add_box(body, Vector3.ZERO, Vector3(0.9375, 0.9375, 0.9375))

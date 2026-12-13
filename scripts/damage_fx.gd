@@ -22,12 +22,24 @@ const ENGINES := ["combustion_cylinder", "turbine", "combustor", "thruster", "co
 const BURN_RATE := 0.04            # share of a tank's capacity a fire burns a second
 const FIRE_HURT := 0.06            # share of their full health a second, for parts within FIRE_REACH
 const FIRE_REACH := 1.6            # m
+const ENGINE_FIRE := 0.3           # an engine below this share of its health catches fire after smoking
+const ENGINE_BURN := 0.03          # share of its full health a burning engine loses a second
+const TANK_FUSE := Vector2(3.0, 6.0)  # seconds a fuel tank burns before it blows up, if it still holds fuel
+const TANK_FUSE_FUEL := 0.1        # ...at least this share of its capacity
+const SMOULDER_TIME := 45.0        # seconds a wreck's engine or tank smoulders where it was destroyed
+const MAX_SMOULDER := 10
+const DEBRIS_LIFE := 20.0          # seconds debris lies about before it goes
+const MAX_DEBRIS := 48
+const FireFx = preload("res://scripts/fire_fx.gd")
 
 var _timer := 0.0
 var _effects: Dictionary = {}      # "spawner id/uid" -> {"spawner", "uid", "smoke", "level", "fire", "sound", "sputter"}
 var _scorch: Array = []            # three overlay materials, light to heavy
 var _smoke_mesh: QuadMesh = null
 var _fire_mesh: QuadMesh = null
+var _watched: Dictionary = {}      # spawner instance id -> true once its part_destroyed is connected
+var _smoulders: Array = []         # [GPUParticles3D, seconds left]
+var _debris: Array = []            # [RigidBody3D, seconds left]
 
 
 func _ready() -> void:
@@ -40,6 +52,8 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if not _smoulders.is_empty() or not _debris.is_empty():
+		_age_leftovers(delta)
 	_timer -= delta
 	if _timer > 0.0:
 		return
@@ -49,6 +63,9 @@ func _process(delta: float) -> void:
 		var spawner: Node = node.spawner
 		if spawner == null or not bool(spawner.spawned):
 			continue
+		if not _watched.has(spawner.get_instance_id()):
+			_watched[spawner.get_instance_id()] = true
+			spawner.part_destroyed.connect(_on_destroyed.bind(spawner))
 		for key in spawner.live_parts():
 			var uid := int(key)
 			var full: float = spawner.full_health_of(uid)
@@ -64,6 +81,8 @@ func _process(delta: float) -> void:
 			elif share < 0.5 or (ENGINES.has(type) and share < 0.6):
 				level = 1
 			var burning := not tank.is_empty() and share < 0.9 and float(tank.get("fuel", 0.0)) > 0.5
+			if ENGINES.has(type) and share < ENGINE_FIRE:
+				burning = true   # an engine smokes, then burns
 			if level == 0 and not burning:
 				continue
 			var id := "%d/%d" % [spawner.get_instance_id(), uid]
@@ -113,7 +132,18 @@ func _update(id: String, spawner: Node, combat: Node, uid: int, type: String, le
 			Sound.play_at("sputter", at, -2.0, 60.0, randf_range(0.85, 1.15))
 	# Fire.
 	var wet := at.y < Weather.water_height(at) - 0.2
-	if burning and not wet:
+	if burning and not wet and tank.is_empty():
+		# A burning engine: flames, and it burns itself out.
+		var flames: GPUParticles3D = effect["fire"]
+		if flames == null or not is_instance_valid(flames):
+			flames = _make_fire(300.0)
+			body.add_child(flames)
+			effect["fire"] = flames
+			Sound.play_at("fire_whoosh", at, 0.0, 90.0)
+			FailureLog.note("%s (part %d) caught fire" % [PartLibrary.part_name(type), uid])
+		_attach(flames, body, at)
+		spawner.damage_parts({uid: full * ENGINE_BURN * CHECK})
+	elif burning and not wet:
 		var fire: GPUParticles3D = effect["fire"]
 		if fire == null or not is_instance_valid(fire):
 			fire = _make_fire(float(tank.get("capacity", 100.0)))
@@ -142,7 +172,10 @@ func _update(id: String, spawner: Node, combat: Node, uid: int, type: String, le
 				if not is_inf(other_full):
 					hurt[other] = other_full * FIRE_HURT * CHECK
 		var left: float = float(spawner.engines.tank_of(uid).get("fuel", 0.0))
-		if share < 0.2 and left > capacity * 0.5:
+		if not effect.has("fuse"):
+			effect["fuse"] = randf_range(TANK_FUSE.x, TANK_FUSE.y)
+		effect["fuse"] = float(effect["fuse"]) - CHECK
+		if (share < 0.2 and left > capacity * 0.5) or (float(effect["fuse"]) <= 0.0 and left > capacity * TANK_FUSE_FUEL):
 			var radius := clampf(1.5 + capacity / 200.0, 1.5, 8.0)
 			FailureLog.note("Fuel tank (part %d) exploded with %.0f L still in it (blast %.1f m)" % [uid, left, radius])
 			spawner.engines.drain_tank(uid, left)
@@ -263,3 +296,90 @@ func _make_fire(capacity: float) -> GPUParticles3D:
 	light.shadow_enabled = false
 	particles.add_child(light)
 	return particles
+
+
+## A part has gone. An engine or a fuel tank leaves its wreck smouldering
+## where it was; anything solid flings a few bits of debris.
+func _on_destroyed(uid: int, type: String, at: Vector3, _props: Dictionary, spawner: Node) -> void:
+	if not is_instance_valid(spawner) or spawner.is_payload(uid):
+		return
+	if type == "fuel_tank" or ENGINES.has(type):
+		_smoulder(at)
+	if PartLibrary.category(type) in ["Logic"]:
+		return
+	_fling(at, 3 if type == "fuel_tank" or ENGINES.has(type) else 1)
+
+
+func _smoulder(at: Vector3) -> void:
+	if _smoulders.size() >= MAX_SMOULDER:
+		var oldest: Array = _smoulders.pop_front()
+		if is_instance_valid(oldest[0]):
+			(oldest[0] as Node).queue_free()
+	var smoke := _make_smoke(2)
+	smoke.amount = 20
+	add_child(smoke)
+	smoke.global_position = at
+	_smoulders.append([smoke, SMOULDER_TIME])
+
+
+## A few dark chunks thrown out from `at`.
+func _fling(at: Vector3, count: int) -> void:
+	for i in count:
+		if _debris.size() >= MAX_DEBRIS:
+			var oldest: Array = _debris.pop_front()
+			if is_instance_valid(oldest[0]):
+				(oldest[0] as Node).queue_free()
+		var chunk := RigidBody3D.new()
+		var size := Vector3(randf_range(0.15, 0.45), randf_range(0.05, 0.2), randf_range(0.15, 0.4))
+		var shape := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = size
+		shape.shape = box
+		chunk.add_child(shape)
+		var look := MeshInstance3D.new()
+		var mesh := BoxMesh.new()
+		mesh.size = size
+		look.mesh = mesh
+		look.material_override = _debris_look()
+		look.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		chunk.add_child(look)
+		chunk.mass = size.x * size.y * size.z * 2000.0
+		chunk.collision_layer = 0
+		chunk.collision_mask = 1   # the ground and buildings only: bits don't knock builds about
+		add_child(chunk)
+		chunk.global_position = at + Vector3(randf_range(-0.3, 0.3), randf_range(0.0, 0.4), randf_range(-0.3, 0.3))
+		chunk.linear_velocity = Vector3(randf_range(-6.0, 6.0), randf_range(3.0, 9.0), randf_range(-6.0, 6.0))
+		chunk.angular_velocity = Vector3(randf_range(-8.0, 8.0), randf_range(-8.0, 8.0), randf_range(-8.0, 8.0))
+		_debris.append([chunk, DEBRIS_LIFE])
+
+
+var _debris_material: StandardMaterial3D = null
+func _debris_look() -> StandardMaterial3D:
+	if _debris_material == null:
+		_debris_material = StandardMaterial3D.new()
+		_debris_material.albedo_color = Color(0.12, 0.11, 0.1)
+		_debris_material.roughness = 0.9
+	return _debris_material
+
+
+func _age_leftovers(delta: float) -> void:
+	for list in [_smoulders, _debris]:
+		var kept: Array = []
+		for item in list:
+			var entry: Array = item
+			entry[1] = float(entry[1]) - delta
+			if not is_instance_valid(entry[0]):
+				continue
+			if float(entry[1]) <= 0.0:
+				(entry[0] as Node).queue_free()
+				continue
+			if list == _smoulders and float(entry[1]) < 6.0:
+				(entry[0] as GPUParticles3D).emitting = false   # dies down before it goes
+			kept.append(entry)
+		list.clear()
+		list.append_array(kept)
+
+
+## Smouldering spots and debris lying about now (for tests).
+func leftovers() -> Dictionary:
+	return {"smoulders": _smoulders.size(), "debris": _debris.size()}

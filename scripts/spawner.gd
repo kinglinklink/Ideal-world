@@ -69,7 +69,7 @@ const KNOCK_FRAGILE := {
 	"aero_panel_dragless": 2.0, "camera": 2.0,
 }
 const KNOCK_SHIELDED := ["number_gate", "boolean_gate", "pid_controller", "input_block", "gamepad_input",
-	"mouse_click", "hud_indicator", "instrument", "speed_sensor", "attitude_sensor", "seat", "seeker",
+	"mouse_click", "hud_indicator", "instrument", "speed_sensor", "attitude_sensor", "seat", "ejection_seat", "seeker",
 	"impact_detector", "reload_gate"]
 const KNOCK_SHIELD := 0.15
 const BODY_DRAG := 1.0          # drag coefficient of a body's outline (a flat face square to the air is 1.2, a rounded one less)
@@ -395,7 +395,7 @@ func spawn(grid: Node3D) -> Dictionary:
 	_g_proof = false
 	for uid in _records:
 		var record: Dictionary = _records[uid]
-		if str(record["type"]) == "seat" and bool((record.get("props", {}) as Dictionary).get("g_proof", false)):
+		if PartLibrary.is_seat(str(record["type"])) and bool((record.get("props", {}) as Dictionary).get("g_proof", false)):
 			_g_proof = true
 	_since_touch.clear()
 	_hits.clear()
@@ -1171,7 +1171,7 @@ func _build_piece(body: RigidBody3D, piece: int, centre: Vector3) -> bool:
 		"place": place,                                    # the whole part's own axes and middle, inside the body
 	}
 	_pieces[piece] = entry
-	if type == "seat":
+	if PartLibrary.is_seat(type):
 		_seats[uid] = [piece, place, size_m]
 	if type == "dynamic_offsetter":
 		return false   # it only welds; it has no look and no collision once spawned
@@ -2995,7 +2995,7 @@ func read_output(source_uid: int, output_id: String, unlinked: float) -> float:
 	if type == "gamepad_input":
 		var pad_state: Dictionary = _pads.get(source_uid, {})
 		return float(pad_state.get(output_id, 0.0))
-	if type == "seat":
+	if PartLibrary.is_seat(type):
 		# Occupied; the Aim outputs (combat.gd) only while someone sits here.
 		if output_id == "occupied" or occupied_seat != source_uid:
 			return 1.0 if occupied_seat == source_uid and output_id == "occupied" else 0.0

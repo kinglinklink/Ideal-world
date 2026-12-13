@@ -137,7 +137,7 @@ func nearest_of_type(type: String, local_point: Vector3, reach: float) -> int:
 	var best_distance := reach
 	for uid in _parts:
 		var record: Dictionary = _parts[uid]
-		if record["type"] != type:
+		if record["type"] != type and not (type == "seat" and PartLibrary.is_seat(str(record["type"]))):
 			continue
 		var distance := bounds_of(record).get_center().distance_to(local_point)
 		if distance < best_distance:
@@ -276,7 +276,7 @@ func center_of_lift() -> Array:
 	var up := Vector3(0.0, 1.0, 0.0)
 	for uid in _parts:
 		var seat: Dictionary = _parts[uid]
-		if seat["type"] == "seat":
+		if PartLibrary.is_seat(str(seat["type"])):
 			var seat_rot: Basis = seat["rot"]
 			forward = seat_rot * Vector3(0.0, 0.0, -1.0)
 			up = seat_rot * Vector3(0.0, 1.0, 0.0)

@@ -38,6 +38,11 @@ const BODY_HEIGHT := 1.8 * BODY_SCALE
 const HIP_HEIGHT := 0.75 * BODY_SCALE    # from the feet up to the hip joint
 const THIGH_HALF := 0.11 * BODY_SCALE    # half the thickness of a leg
 const MAX_HP := 100.0
+const CHUTE_OPEN_AFTER := 1.2  # seconds after an ejection the parachute opens
+const CHUTE_SINK := 5.0        # m/s down under the open canopy
+const CHUTE_GLIDE := 7.0       # m/s across the ground the canopy can be steered to with WASD
+const CHUTE_DECEL := 9.0 * 9.81  # m/s^2 at most the canopy slows the fall: a firm tug, never an injury
+const EJECT_GRACE := 2.5       # seconds after an ejection when the seat's kick and the wind blast don't injure
 const HURT_WINDOW := 12       # ticks (50 ms) over which a change of speed is measured for injury
 const SAFE_G := 20.0          # average g over that window that does no harm
 const HURT_RATE := 40.0       # HP per second per g over the safe level
@@ -85,6 +90,10 @@ var _settle_ticks := 0
 var _g_skip := true                   # skip one measurement after sitting down or standing up
 var hp := MAX_HP                      # health: at 0 the character dies (see main.gd)
 var dead := false
+var parachute := false                # hanging under an open parachute after an ejection
+var _chute_timer := -1000.0             # seconds until the parachute opens, after an ejection
+var _hurt_grace := 0.0                # seconds left when knocks don't injure (an ejection)
+var _chute: Node3D = null             # the canopy model
 var _since_hurt := 100.0              # seconds since the character was last hurt
 var _hurt_history: Array = []         # the last HURT_WINDOW + 1 velocities, for injuries
 var last_hurt_cause := ""
@@ -200,6 +209,70 @@ func stand_up(exit_point: Vector3) -> void:
 	_jump_locked = true   # the Space press that stood us up is not also a jump
 
 
+## Thrown out by an ejection seat: off at `moving`, the parachute opening
+## CHUTE_OPEN_AFTER seconds later. Call stand_up() first.
+func eject(moving: Vector3) -> void:
+	velocity = moving
+	_chute_timer = CHUTE_OPEN_AFTER
+	_hurt_grace = EJECT_GRACE
+	_g_skip = true
+	_hurt_history.clear()
+	_settle_ticks = 0
+	platform_on_leave = CharacterBody3D.PLATFORM_ON_LEAVE_DO_NOTHING
+
+
+func _open_chute(on: bool) -> void:
+	parachute = on
+	if on and _chute == null:
+		_chute = _build_chute()
+		add_child(_chute)
+	if _chute != null:
+		_chute.visible = on
+	if not on:
+		platform_on_leave = CharacterBody3D.PLATFORM_ON_LEAVE_ADD_VELOCITY
+
+
+## A round orange canopy, 7 m across, on four lines.
+func _build_chute() -> Node3D:
+	var root := Node3D.new()
+	root.name = "Parachute"
+	var canopy := MeshInstance3D.new()
+	var dome := SphereMesh.new()
+	dome.radius = 3.5
+	dome.height = 3.5
+	dome.is_hemisphere = true
+	dome.radial_segments = 16
+	dome.rings = 4
+	canopy.mesh = dome
+	var look := StandardMaterial3D.new()
+	look.albedo_color = Color(1.0, 0.45, 0.1)
+	look.cull_mode = BaseMaterial3D.CULL_DISABLED
+	canopy.material_override = look
+	canopy.scale = Vector3(1.0, 0.45, 1.0)
+	canopy.position = Vector3(0.0, 6.5, 0.0)
+	root.add_child(canopy)
+	var cord_look := StandardMaterial3D.new()
+	cord_look.albedo_color = Color(0.9, 0.9, 0.85)
+	var shoulder := Vector3(0.0, 1.3, 0.0)
+	for i in 4:
+		var angle := TAU * (float(i) + 0.5) / 4.0
+		var rim := Vector3(cos(angle) * 3.3, 6.5, sin(angle) * 3.3)
+		var line := MeshInstance3D.new()
+		var cord := CylinderMesh.new()
+		cord.top_radius = 0.02
+		cord.bottom_radius = 0.02
+		cord.height = rim.distance_to(shoulder)
+		cord.radial_segments = 4
+		line.mesh = cord
+		line.material_override = cord_look
+		# A cylinder runs along Y: turn Y onto the line from shoulder to rim.
+		var along := (rim - shoulder).normalized()
+		var side := along.cross(Vector3.FORWARD).normalized()
+		line.transform = Transform3D(Basis(side, along, side.cross(along)), (rim + shoulder) * 0.5)
+		root.add_child(line)
+	return root
+
+
 ## Puts the character down at `at` (its feet, in world space), at rest,
 ## facing `heading`.
 ## The next g reading starts afresh: the seat was just moved and stopped
@@ -209,6 +282,9 @@ func forget_motion() -> void:
 
 
 func teleport(at: Vector3, heading: float) -> void:
+	_chute_timer = -1000.0
+	if parachute:
+		_open_chute(false)
 	global_position = at
 	velocity = Vector3.ZERO
 	_ladder = Vector3.ZERO
@@ -300,6 +376,17 @@ func _physics_process(delta: float) -> void:
 		_measure_g(ride_velocity, delta)
 		return
 	ride_velocity = Vector3.ZERO
+	_hurt_grace = maxf(_hurt_grace - delta, 0.0)
+	if _chute_timer > -100.0:
+		# The chute opens once the seat's climb tops out (or 2 s after that
+		# should have been, whatever happens), never on the ground.
+		_chute_timer -= delta
+		# (The first moments don't count: the seat may still be under the feet.)
+		if (is_on_floor() or swimming) and _chute_timer < CHUTE_OPEN_AFTER - 0.3:
+			_chute_timer = -1000.0
+		elif _chute_timer <= 0.0 and (velocity.y <= 2.0 or _chute_timer <= -2.0):
+			_chute_timer = -1000.0
+			_open_chute(true)
 	if _jump_locked and not _jump_held():
 		_jump_locked = false
 
@@ -333,6 +420,8 @@ func _physics_process(delta: float) -> void:
 	if Input.is_physical_key_pressed(KEY_SHIFT) or _pad_sprint:
 		speed = RUN_SPEED
 	swimming = _in_deep_water()
+	if parachute and (swimming or is_on_floor()):
+		_open_chute(false)   # down on foot, or in the water
 	if swimming:
 		_ladder = Vector3.ZERO
 		_swim(direction, typing, delta)
@@ -361,6 +450,15 @@ func _physics_process(delta: float) -> void:
 		if _jump_held() and not typing and not _jump_locked:
 			velocity.y = JUMP_SPEED
 			grounded = false
+	elif parachute:
+		# Under the canopy: the fall slows to CHUTE_SINK and WASD steers the
+		# glide, the canopy's drag pulling the speed round to it.
+		var drift := Weather.wind_at(global_position + Vector3(0.0, 6.0, 0.0))
+		var glide := Vector3(direction.x, 0.0, direction.z) * CHUTE_GLIDE + Vector3(drift.x, 0.0, drift.z)
+		var target := Vector3(glide.x, -CHUTE_SINK, glide.z)
+		var rate := CHUTE_DECEL if (velocity - target).length() > 15.0 else 4.0
+		velocity = velocity.move_toward(target, rate * delta)
+		wanted = Vector3(velocity.x, 0.0, velocity.z)
 	else:
 		# In the air the character keeps the speed it left the ground with.
 		# Holding a direction only nudges it, so a standing jump stays in place.
@@ -376,7 +474,7 @@ func _physics_process(delta: float) -> void:
 	# The wind pushes on the body: nothing on a calm day, a stagger in a gale,
 	# and a tornado picks you up.
 	var air := Weather.wind_at(global_position + Vector3(0.0, 1.0, 0.0)) - velocity
-	if air.length() > 12.0:
+	if air.length() > 12.0 and not parachute and _chute_timer < -100.0:   # not on the seat's rocket or under the chute
 		velocity += air * air.length() * WIND_PUSH * delta
 	var pushing := Vector3.ZERO   # the total force put on bodies this tick
 	# Where the character stood before moving, for undoing a stale platform's
@@ -575,7 +673,7 @@ func _check_injury(moving: Vector3, delta: float) -> void:
 	var change: Vector3 = (_hurt_history[_hurt_history.size() - 1] as Vector3) - (_hurt_history[0] as Vector3)
 	# What is felt: the change of speed less what gravity alone would do.
 	var felt: float = (change / span + Vector3(0.0, GRAVITY, 0.0)).length() / GRAVITY
-	if felt > SAFE_G:
+	if felt > SAFE_G and _hurt_grace <= 0.0:
 		hurt((felt - SAFE_G) * HURT_RATE * delta, "a crash" if felt > SAFE_G * 2.0 else "too many g")
 
 

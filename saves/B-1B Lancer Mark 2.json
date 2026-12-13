@@ -664,7 +664,7 @@
    ]
   },
   {
-   "type": "seat",
+   "type": "ejection_seat",
    "material": "cobalt_titanium",
    "color": "#3a3e46",
    "pos": [
@@ -693,6 +693,8 @@
     -1.0
    ],
    "settings": {
+    "key": "O",
+    "clear": 20.0,
     "g_proof": true
    }
   },
