@@ -11,6 +11,7 @@ const Units = preload("res://scripts/units.gd")
 const MapInfo = preload("res://scripts/map_info.gd")
 const Weather = preload("res://scripts/weather.gd")
 const Gamepad = preload("res://scripts/gamepad.gd")
+const PlayerLook = preload("res://scripts/player_look.gd")
 
 const WALK_SPEED := 4.0       # m/s
 const RUN_SPEED := 7.5        # m/s
@@ -951,125 +952,19 @@ func _process(delta: float) -> void:
 		Input.mouse_mode = wanted_mode
 
 
-## An original low-poly figure, 1.8 m tall, feet at the origin, facing -Z:
-## jointed at the hips, knees, shoulders and elbows, with a simple face.
-## Everything hangs from the hips, so leaning or lying flat to swim turns
-## the whole body.
+## The character's figure (player_look.gd): a stylized look modelled on
+## Daniel, 1.8 m tall as built, feet at the origin, facing -Z, jointed at the
+## hips, knees, shoulders and elbows. Everything hangs from the hips, so
+## leaning or lying flat to swim turns the whole body.
 func _build_model() -> Node3D:
-	var model := Node3D.new()
-	model.name = "Model"
-	var jacket := Color(0.95, 0.55, 0.22)
-	var trousers := Color(0.20, 0.22, 0.27)
-	var skin := Color(0.87, 0.71, 0.58)
-	var hair := Color(0.30, 0.21, 0.14)
-	var dark := Color(0.08, 0.08, 0.1)
-	var boots := Color(0.16, 0.13, 0.11)
-
-	_hips = Node3D.new()
-	_hips.name = "Hips"
-	_hips.position = Vector3(0.0, 0.95, 0.0)
-	model.add_child(_hips)
-	_hips.add_child(_box(Vector3(0.34, 0.16, 0.22), Vector3(0.0, 0.0, 0.0), trousers))
-	_hips.add_child(_box(Vector3(0.36, 0.05, 0.24), Vector3(0.0, 0.07, 0.0), dark))   # belt
-
-	# Torso: a tapered eight-sided chest, flattened front to back.
-	var chest := _part(_tapered(0.2, 0.16, 0.5), Vector3(0.0, 0.33, 0.0), jacket)
-	chest.scale = Vector3(1.0, 1.0, 0.62)
-	_hips.add_child(chest)
-	_hips.add_child(_box(Vector3(0.03, 0.4, 0.02), Vector3(0.0, 0.33, -0.125), jacket.darkened(0.3)))   # zip
-	_hips.add_child(_part(_capsule(0.05, 0.12), Vector3(0.0, 0.62, 0.0), skin))   # neck
-
-	# Head, with hair and a face on the front (-Z).
-	var head := Node3D.new()
-	head.name = "Head"
-	head.position = Vector3(0.0, 0.66, 0.0)
-	_hips.add_child(head)
-	var skull := _part(_ball(0.13), Vector3(0.0, 0.13, 0.0), skin)
-	skull.scale = Vector3(1.0, 1.12, 1.04)
-	head.add_child(skull)
-	var top := _part(_ball(0.138), Vector3(0.0, 0.165, 0.018), hair)
-	top.scale = Vector3(1.02, 0.95, 1.05)
-	head.add_child(top)
-	for side in [-1.0, 1.0]:
-		head.add_child(_part(_ball(0.018), Vector3(0.046 * side, 0.14, -0.125), dark))             # eyes
-		head.add_child(_box(Vector3(0.05, 0.012, 0.01), Vector3(0.048 * side, 0.172, -0.128), hair))  # brows
-		head.add_child(_part(_ball(0.03), Vector3(0.132 * side, 0.12, 0.0), skin))                # ears
-	head.add_child(_box(Vector3(0.028, 0.045, 0.03), Vector3(0.0, 0.11, -0.14), skin.darkened(0.08)))   # nose
-	head.add_child(_box(Vector3(0.06, 0.01, 0.01), Vector3(0.0, 0.065, -0.128), Color(0.45, 0.2, 0.18)))   # mouth
-
-	# Legs: thigh from the hip, shin from the knee, boot.
-	_leg_left = _joint(_hips, Vector3(-0.1, -0.04, 0.0))
-	_leg_right = _joint(_hips, Vector3(0.1, -0.04, 0.0))
-	for leg in [_leg_left, _leg_right]:
-		(leg as Node3D).add_child(_part(_capsule(0.08, 0.46), Vector3(0.0, -0.21, 0.0), trousers))
-	_knee_left = _joint(_leg_left, Vector3(0.0, -0.43, 0.0))
-	_knee_right = _joint(_leg_right, Vector3(0.0, -0.43, 0.0))
-	for knee in [_knee_left, _knee_right]:
-		(knee as Node3D).add_child(_part(_capsule(0.065, 0.46), Vector3(0.0, -0.21, 0.0), trousers))
-		(knee as Node3D).add_child(_box(Vector3(0.11, 0.08, 0.24), Vector3(0.0, -0.44, -0.04), boots))
-
-	# Arms: upper arm from the shoulder, forearm from the elbow, hand.
-	_arm_left = _joint(_hips, Vector3(-0.235, 0.53, 0.0))
-	_arm_right = _joint(_hips, Vector3(0.235, 0.53, 0.0))
-	for arm in [_arm_left, _arm_right]:
-		(arm as Node3D).add_child(_part(_ball(0.07), Vector3(0.0, 0.0, 0.0), jacket))   # shoulder
-		(arm as Node3D).add_child(_part(_capsule(0.058, 0.34), Vector3(0.0, -0.15, 0.0), jacket))
-	_elbow_left = _joint(_arm_left, Vector3(0.0, -0.3, 0.0))
-	_elbow_right = _joint(_arm_right, Vector3(0.0, -0.3, 0.0))
-	for elbow in [_elbow_left, _elbow_right]:
-		(elbow as Node3D).add_child(_part(_capsule(0.05, 0.3), Vector3(0.0, -0.13, 0.0), jacket))
-		(elbow as Node3D).add_child(_part(_ball(0.045), Vector3(0.0, -0.3, 0.0), skin))   # hand
-	return model
-
-
-## A joint: a pivot the limb below it turns about.
-func _joint(parent: Node3D, at: Vector3) -> Node3D:
-	var pivot := Node3D.new()
-	pivot.position = at
-	parent.add_child(pivot)
-	return pivot
-
-
-func _capsule(radius: float, height: float) -> Mesh:
-	var mesh := CapsuleMesh.new()
-	mesh.radius = radius
-	mesh.height = height
-	mesh.radial_segments = 8
-	mesh.rings = 2
-	return mesh
-
-
-func _ball(radius: float) -> Mesh:
-	var mesh := SphereMesh.new()
-	mesh.radius = radius
-	mesh.height = radius * 2.0
-	mesh.radial_segments = 10
-	mesh.rings = 6
-	return mesh
-
-
-func _tapered(top: float, bottom: float, height: float) -> Mesh:
-	var mesh := CylinderMesh.new()
-	mesh.top_radius = top
-	mesh.bottom_radius = bottom
-	mesh.height = height
-	mesh.radial_segments = 8
-	mesh.rings = 1
-	return mesh
-
-
-func _part(mesh: Mesh, at: Vector3, color: Color) -> MeshInstance3D:
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	material.roughness = 0.8
-	var instance := MeshInstance3D.new()
-	instance.mesh = mesh
-	instance.material_override = material
-	instance.position = at
-	return instance
-
-
-func _box(size: Vector3, at: Vector3, color: Color) -> MeshInstance3D:
-	var mesh := BoxMesh.new()
-	mesh.size = size
-	return _part(mesh, at, color)
+	var joints: Dictionary = PlayerLook.build()
+	_hips = joints["hips"]
+	_leg_left = joints["leg_left"]
+	_leg_right = joints["leg_right"]
+	_knee_left = joints["knee_left"]
+	_knee_right = joints["knee_right"]
+	_arm_left = joints["arm_left"]
+	_arm_right = joints["arm_right"]
+	_elbow_left = joints["elbow_left"]
+	_elbow_right = joints["elbow_right"]
+	return joints["model"]

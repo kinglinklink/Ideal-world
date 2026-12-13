@@ -20,6 +20,8 @@ uniform float flash = 0.0;                           // lightning
 uniform vec3 ash = vec3(0.0);                        // direction toward an eruption's ash cloud, and its strength in its length
 uniform float moon_phase = 0.5;                      // 0 new, 0.25 first quarter, 0.5 full, 0.75 last quarter
 uniform float moon_size = 0.042;                     // radians, the moon's radius in the sky (drawn large)
+uniform float detail = 1.0;                          // Atmosphere: 0 on Low, 1 on Medium and High (daylight.gd)
+uniform float altitude = 0.0;                        // metres the camera is above the valley
 
 float hash(vec3 p) {
 	p = fract(p * 0.3183099 + 0.1);
@@ -89,14 +91,32 @@ float clouds(vec2 p) {
 void sky() {
 	vec3 d = normalize(EYEDIR);
 	float up = d.y;
-	vec3 color = mix(horizon_color, top_color, smoothstep(0.0, 0.55, up));
+	// Medium and up: the horizon drops as you climb (the earth curves away),
+	// and the air above you thins, so the sky overhead deepens to dark blue.
+	float high = detail * smoothstep(0.0, 14000.0, altitude);
+	up += detail * sqrt(2.0 * max(altitude, 0.0) / 6371000.0);
+	vec3 top = mix(top_color, top_color * vec3(0.32, 0.42, 0.72), high * (1.0 - night));
+	// High up, the pale part of the sky shrinks to a thin band.
+	vec3 color = mix(horizon_color, top, smoothstep(0.0, mix(0.55, 0.12, high), up));
+	// A thin pale band right at the horizon, where you look through the
+	// most air.
+	color = mix(color, horizon_color * 1.06 + vec3(0.02), detail * exp(-abs(up) * mix(35.0, 110.0, high)) * 0.35 * (1.0 - night));
 	if (up < 0.0) {
-		color = mix(horizon_color, ground_color, smoothstep(0.0, 0.25, -up));
+		// Below the horizon: haze over far land, then the land's colour.
+		// High up you look down on the haze, which takes on the land's
+		// green-blue rather than staying white.
+		vec3 far_land = mix(horizon_color, ground_color, mix(1.0, 0.35 + 0.3 * high, detail));
+		color = mix(horizon_color, far_land, smoothstep(0.0, mix(0.25, 0.05, high), -up));
+		color = mix(color, ground_color, detail * smoothstep(0.15, 0.6, -up));
 	}
 	// The sun's glow, warm near the horizon, and its disc.
 	float toward_sun = max(dot(d, sun_direction), 0.0);
 	float low_sun = 1.0 - smoothstep(0.0, 0.5, sun_direction.y);
 	color += glow_color * (pow(toward_sun, 6.0) * (0.25 + 0.6 * low_sun)) * (1.0 - night);
+	// Medium and up: the bright halo of light the air scatters just round
+	// the sun, whiter and tighter than the glow.
+	color += vec3(1.0, 0.96, 0.88) * (pow(toward_sun, 60.0) * 0.35 + pow(toward_sun, 900.0) * 0.9)
+			* detail * (1.0 - night) * (1.0 - overcast * 0.8);
 	if (sun_direction.y > -0.05) {
 		color += vec3(1.0, 0.95, 0.85) * smoothstep(sun_size, sun_size + 0.0001, toward_sun) * 6.0;
 	}

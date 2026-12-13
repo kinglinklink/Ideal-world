@@ -9,6 +9,18 @@ extends Node3D
 ## everything in the "night_lights" group (runway lights) after dusk.
 ##
 ## Settings can hold it at day or at night, and jump to a time.
+##
+## The haze (Build 57). Far things fade into the colour of the sky behind
+## them, the way air does, but only in the distance: near and middle ground
+## stays clear, and the higher you climb the clearer the air below you looks.
+## The fade is always complete by the edge of the world and by the camera's
+## far plane, so the wall and the end of the land never show against the sky. Weather, ash and caves still
+## close it in. Settings > Display > Atmosphere picks how much more is drawn:
+## Low the haze alone, Medium adds the sky's scattering (a bright halo round
+## the sun, the horizon dropping and the sky deepening to dark blue as you
+## climb), High adds volumetric haze near the ground that the sun shines
+## through in shafts (the only one of the three that costs the graphics card
+## anything more).
 
 const SKY_SHADER = preload("res://shaders/sky.gdshader")
 const Weather = preload("res://scripts/weather.gd")
@@ -25,8 +37,8 @@ const FIXED_NIGHT := 0.75        # the time held by "Always night": midnight
 const SKY_EVERY := 0.5           # seconds between updates of the sky's colours
 const MOON_MONTH := 8.0          # game days from one full moon to the next
 
-const DAY_TOP := Color(0.22, 0.47, 0.88)
-const DAY_HORIZON := Color(0.68, 0.82, 0.95)
+const DAY_TOP := Color(0.17, 0.42, 0.87)
+const DAY_HORIZON := Color(0.64, 0.79, 0.94)
 const DAY_GROUND := Color(0.30, 0.42, 0.30)
 const DUSK_TOP := Color(0.24, 0.32, 0.62)
 const DUSK_HORIZON := Color(0.96, 0.62, 0.38)
@@ -38,6 +50,17 @@ const NIGHT_AMBIENT := Color(0.10, 0.12, 0.21)
 const DAY_FOG := Color(0.70, 0.80, 0.90)
 const DUSK_FOG := Color(0.85, 0.62, 0.48)
 const NIGHT_FOG := Color(0.03, 0.04, 0.08)
+const ATMOSPHERES := ["low", "medium", "high"]
+## How far you can see in clear air, in metres, at the ground and high up:
+## by this distance the land has faded fully into the sky.
+const CLEAR_REACH := 70000.0
+const CLEAR_REACH_HIGH := 140000.0
+const HIGH_AIR := 9000.0         # metres above the valley where the air is at its clearest
+## The shape of the fade: above 1 the near and middle distance stay clear
+## and the haze builds late; the air is clearer still high up.
+const HAZE_CURVE := 1.5
+const HAZE_CURVE_HIGH := 2.4
+const VOLUMETRIC_REACH := 1500.0 # metres of volumetric haze drawn round you on High
 
 var mode := "cycle"              # "cycle", "day" or "night"
 var day_fraction := START        # 0 sunrise, 0.25 noon, 0.5 sunset, 0.75 midnight
@@ -56,6 +79,11 @@ var ash_direction := Vector3.ZERO
 var ash_amount := 0.0
 ## Set by caves.gd: 1 deep in a cave, where no daylight reaches.
 var underground := 0.0
+var atmosphere := "medium"       # Settings > Display > Atmosphere: "low", "medium" or "high"
+var _reach := CLEAR_REACH         # metres; where the haze is complete now
+var _volume: FogVolume = null     # the ground haze on High
+var _volume_material: FogMaterial = null
+var _sky_height := 0.0            # the camera's height the sky was last drawn for
 
 
 func _ready() -> void:
@@ -80,12 +108,29 @@ func _ready() -> void:
 	environment.tonemap_white = 6.0
 	# Haze, so the far mountains fade into the sky, glowing toward the sun;
 	# and mist that lies low over the lake on cool mornings (_apply_mist).
+	# Depth haze: none near, complete at _reach (see _apply_haze), in the
+	# colour of the sky behind each thing.
 	environment.fog_enabled = true
-	environment.fog_density = 0.00005
+	environment.fog_mode = Environment.FOG_MODE_DEPTH
+	environment.fog_density = 1.0
+	environment.fog_depth_begin = 0.0
+	environment.fog_depth_end = CLEAR_REACH
+	environment.fog_depth_curve = HAZE_CURVE
 	environment.fog_sky_affect = 0.0
-	environment.fog_aerial_perspective = 0.4
-	environment.fog_sun_scatter = 0.25
+	environment.fog_aerial_perspective = 0.85
+	environment.fog_sun_scatter = 0.3
 	environment.fog_height_density = 0.0
+	# Volumetric haze, for High: thin, lit by the sun and lamps, so light
+	# comes through gaps in shafts. Only as deep as VOLUMETRIC_REACH.
+	environment.volumetric_fog_enabled = false
+	environment.volumetric_fog_density = 0.0
+	environment.volumetric_fog_albedo = Color(0.9, 0.93, 1.0)
+	environment.volumetric_fog_anisotropy = 0.4
+	environment.volumetric_fog_length = VOLUMETRIC_REACH
+	environment.volumetric_fog_detail_spread = 2.0
+	environment.volumetric_fog_ambient_inject = 0.3
+	environment.volumetric_fog_sky_affect = 0.0
+	environment.volumetric_fog_temporal_reprojection_enabled = true
 	# Soft contact shadows where things meet (with the Shadows setting), and
 	# a little glow round the sun, lamps and lava.
 	environment.ssao_enabled = true
@@ -118,6 +163,33 @@ func _ready() -> void:
 	_moon.light_color = Color(0.62, 0.72, 1.0)
 	_moon.shadow_enabled = false
 	add_child(_moon)
+	_apply(true)
+
+
+## Settings > Display > Atmosphere: "low", "medium" or "high" (see the top
+## of this file). Takes effect at once.
+func set_atmosphere(level: String) -> void:
+	atmosphere = level if ATMOSPHERES.has(level) else "medium"
+	var volumetric := atmosphere == "high"
+	environment.volumetric_fog_enabled = volumetric
+	_sun.light_volumetric_fog_energy = 0.6
+	if volumetric and _volume == null:
+		# A box of thin haze that travels with you, thickest low down and
+		# thinning out a few hundred metres up (FogMaterial.height_falloff).
+		_volume_material = FogMaterial.new()
+		_volume_material.density = 0.0
+		_volume_material.albedo = Color(0.92, 0.94, 1.0)
+		_volume_material.height_falloff = 0.004
+		_volume_material.edge_fade = 0.3
+		_volume = FogVolume.new()
+		_volume.name = "GroundHaze"
+		_volume.shape = RenderingServer.FOG_VOLUME_SHAPE_BOX
+		_volume.size = Vector3(VOLUMETRIC_REACH * 2.0, 800.0, VOLUMETRIC_REACH * 2.0)
+		_volume.material = _volume_material
+		add_child(_volume)
+	if _volume != null:
+		_volume.visible = volumetric
+	_sky_material.set_shader_parameter("detail", 0.0 if atmosphere == "low" else 1.0)
 	_apply(true)
 
 
@@ -196,6 +268,58 @@ func _process(delta: float) -> void:
 			_sky_material.set_shader_parameter("flash", _last_flash)
 	_sky_timer -= delta
 	_apply(_sky_timer <= 0.0)
+	_apply_haze()
+
+
+## Where the haze is complete, and how late it builds, from where the camera
+## is: farther and later high up, where you look down through thin air;
+## always by the edge of the world; much nearer in fog, rain, snow and ash.
+## Changes each frame, since a jet climbs fast. Costs nothing to draw: it
+## only moves the fog's numbers.
+func _apply_haze() -> void:
+	var camera := get_viewport().get_camera_3d() if is_inside_tree() else null
+	var eye := Origin.to_map(camera.global_position) if camera != null else Vector3.ZERO
+	var height := maxf(eye.y - MapInfo.LAKE_Y, 0.0)
+	var high := smoothstep(0.0, HIGH_AIR, height)
+	var reach := lerpf(CLEAR_REACH, CLEAR_REACH_HIGH, high)
+	# The nearest edge of the world, across the ground and down to it.
+	var edge := MapInfo.EDGE
+	var across := maxf(minf(minf(eye.x - edge.x, edge.z - eye.x), minf(eye.z - edge.y, edge.w - eye.z)), 0.0)
+	reach = minf(reach, maxf(sqrt(across * across + height * height), 6000.0))
+	# And by the camera's far plane, so the land never ends in a line short
+	# of the sky.
+	if camera != null:
+		reach = minf(reach, camera.far * 0.97)
+	var weather: Node = Weather.instance
+	var haze := 0.0
+	var rain := 0.0
+	if weather != null:
+		haze = float(weather.haze)
+		rain = float(weather.precipitation)
+	var thick := 1.0 + 80.0 * haze * haze + 3.0 * rain + 40.0 * ash_amount + 30.0 * underground
+	_reach = reach / thick
+	environment.fog_depth_end = _reach
+	# In weather the haze starts close by, like real fog, not late.
+	var closing := clampf(haze * 1.5 + rain + ash_amount * 2.0 + underground, 0.0, 1.0)
+	environment.fog_depth_curve = lerpf(lerpf(HAZE_CURVE, HAZE_CURVE_HIGH, high), 0.7, closing)
+	# Real fog is grey all round, not the blue of the sky behind it, and
+	# hides the sky overhead too.
+	environment.fog_aerial_perspective = lerpf(0.85, 0.15, closing)
+	environment.fog_sky_affect = clampf(haze * 0.8 + ash_amount, 0.0, 1.0) * (1.0 - underground)
+	if absf(height - _sky_height) > 40.0:
+		_sky_height = height
+		_sky_material.set_shader_parameter("altitude", height)
+	if _volume != null and _volume.visible and camera != null:
+		# The haze box follows you, its floor at the valley; nothing to
+		# shine through once you're far above it.
+		var floor_y := Origin.to_world(Vector3(0.0, MapInfo.LAKE_Y - 100.0, 0.0)).y
+		_volume.global_position = Vector3(camera.global_position.x, floor_y + 400.0, camera.global_position.z)
+		_volume_material.density = (0.00025 + 0.004 * haze + 0.0015 * rain) * (1.0 - underground)
+
+
+## Metres to where the haze is complete now (for tests).
+func haze_reach() -> float:
+	return _reach
 
 
 ## Toward the sun, as a direction in the world: east at sunrise, south and
@@ -246,7 +370,9 @@ func _apply(colours_too: bool) -> void:
 	_sky_material.set_shader_parameter("night", night)
 	environment.ambient_light_color = NIGHT_AMBIENT.lerp(DAY_AMBIENT, day)
 	environment.ambient_light_energy = 1.0
-	environment.fog_light_color = NIGHT_FOG.lerp(DAY_FOG, day).lerp(DUSK_FOG, dusk * 0.5)
+	# The haze takes the colour of the sky at the horizon, so far land melts
+	# into the sky with no seam.
+	environment.fog_light_color = horizon.lerp(NIGHT_FOG.lerp(DAY_FOG, day).lerp(DUSK_FOG, dusk * 0.5), 0.25)
 	_apply_weather(day)
 
 
@@ -315,7 +441,6 @@ func _apply_weather(day: float) -> void:
 	_sky_material.set_shader_parameter("cloud_shift", _cloud_shift)
 	_sky_material.set_shader_parameter("ash", ash_direction * ash_amount)
 	environment.ambient_light_energy = (1.0 - dark * 0.45) * (1.0 - ash_amount * 0.5) * (1.0 - underground * 0.85)
-	environment.fog_density = 0.00005 + haze * 0.0028 + rain * 0.0004 + ash_amount * 0.002
 	_apply_mist(day, rain)
 	var grey := Color(0.5, 0.53, 0.57).lerp(NIGHT_FOG, 1.0 - day)
 	environment.fog_light_color = environment.fog_light_color.lerp(grey, clampf(dark + haze * 0.6, 0.0, 1.0))

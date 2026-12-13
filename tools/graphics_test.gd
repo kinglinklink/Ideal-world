@@ -157,7 +157,7 @@ func _saving() -> void:
 	var loaded := Settings.load_settings()
 	var same := true
 	for key in ["render_scale", "upscaler", "msaa", "texture_quality", "view_distance", "shadow_distance", "ssao",
-			"glow", "real_cars", "birds", "auto_quality", "target_fps"]:
+			"glow", "real_cars", "birds", "auto_quality", "target_fps", "atmosphere"]:
 		if str(loaded[key]) != str(panel.values[key]):
 			same = false
 			print("GRAPHICS:   %s saved %s, chosen %s" % [key, loaded[key], panel.values[key]])
