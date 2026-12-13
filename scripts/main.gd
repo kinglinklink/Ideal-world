@@ -371,6 +371,8 @@ func _ready() -> void:
 	enemy_jets.setup()
 	combat.structures.append(enemy_jets)
 	hud.minimap().enemy_jets = enemy_jets
+	sound.terrain = terrain
+	sound.air = [enemy_jets]
 	# The old rule (a site wiped out brings the jets) only while the wanted
 	# system is off; with it on, the wanted level decides who comes.
 	ground_targets.site_wiped.connect(func(centre: Vector2) -> void:

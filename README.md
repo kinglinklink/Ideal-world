@@ -6,6 +6,30 @@ Ideal World is a single-player 3D physics sandbox built in Godot 4. Build machin
 
 Early development. **Milestone 1: Build mode** is mostly in place, and **Milestone 2: Spawn** has its first basic version.
 
+### New in Build 54
+
+Sound that tells you what's happening.
+
+- **Jets whine and roar.** Every thruster (all the jets in the hangar are built from them) and every jet engine's turbine now carries a turbine whine that climbs in pitch with the throttle. Past 85% of full thrust an afterburner roar comes in under it. Enemy jets get the roar too when their own afterburner is lit (throttle past 0.8).
+- **Sonic booms.** Anything flying faster than sound trails a shock cone. When that cone sweeps over you, you hear the double crack and the rumble. Your own build, your fleet and enemy jets all count, up to 6 km away. The build you're riding in can't boom at you.
+- **Doppler.** Engines, motors and enemy jets rise in pitch coming toward you and drop going away. When the world re-centres (origin.gd), the Doppler trackers are reset so the jump isn't heard.
+- **Hub-motor whine and tyre squeal.** Electric motors carry a high whine that rises with their speed, under the existing motor hum. Tyres squeal when they slide sideways over the ground, or when a free-spinning tyre's spin doesn't match its speed.
+- **Wind, muffled.** Seated with a canopy over your head and a windscreen in front, the wind drops to about a third, and the Effects and Ambience groups are low-passed. Wind still rises with airspeed as before.
+- **Gunfire echoes.** A gunshot or cannon is heard again off the nearest one or two hillsides that rise 45 m or more above you within 1.8 km. The echo comes later by the extra distance the sound travels, and quieter. Hillsides are looked for again once you move 120 m.
+- **Nearest sounds first.** At most 24 one-shot sounds play at once. A new sound takes the voice of the farthest one playing, or is dropped if it's farther than all of them. Machine loops are held to the 24 nearest as well.
+- **New sounds**, made in tools/make_sounds.py like the rest: jet_whine_loop, afterburner_loop, sonic_boom, tyre_squeal_loop and hub_whine_loop. They use their own random seed, so re-running the script leaves every older sound byte for byte the same.
+
+Tested: `tools/sound_test.gd -- all`, 0 failures. It covers every sound loading, voice stealing and dropping, the boom arriving the moment the Mach cone reaches you (8.20 s against 8.20 s worked out), no boom when subsonic or far away, echoes off the hills round a valley (1.06 s later, about 20 dB down), the cockpit check and the low-pass switching on and off, the F-35's whine climbing with the throttle and the afterburner only at full, the Viper's motor whine, and tyre squeal when the car is thrown sideways.
+
+#### Known limits
+
+- There's no separate afterburner part, so the roar comes in at the top of the throttle.
+- Tyre squeal along the direction of travel (wheelspin or a locked brake) only shows on free-spinning tyres, since a solid wheel on a motor reports no speed of its own.
+- Traffic cars, boats and the blimps keep their old sounds with no Doppler (traffic.gd is left alone).
+- The no-echo check on open ground found no flat enough spot on this map, so only the valley echo is tested.
+- Nothing here can be heard in the cloud build. Everything was checked by numbers, not by ear, so how loud each part sits in the mix may want a tweak after your first flight.
+- No screenshot for this build, since nothing on screen changed.
+
 ### New in Build 53
 
 Smarter police (on top of the wanted system from Build 44):

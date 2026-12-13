@@ -336,5 +336,63 @@ def main():
     chirp = sweep * envelope(t, 0.005, 0.05) * (t < 0.12) + sweep * envelope(np.maximum(t - 0.18, 0), 0.005, 0.05) * (t >= 0.18)
     write("chirp", chirp, peak=0.4)
 
+    flight_sounds()
+
+
+def flight_sounds():
+    """Build 54's sounds. They draw on a noise source of their own, so the
+    sounds above come out the same as before."""
+    own = np.random.default_rng(54)
+
+    def own_noise(length, shape):
+        count = seconds(length)
+        spectrum = np.fft.rfft(own.standard_normal(count))
+        freq = np.fft.rfftfreq(count, 1.0 / RATE)
+        spectrum *= shape(np.maximum(freq, 1.0))
+        sound = np.fft.irfft(spectrum, count)
+        return sound / (np.max(np.abs(sound)) + 1e-9)
+
+    # A turbine's whine on its own: a few close tones round 1.6 kHz with a
+    # slow beat between them, and a thin hiss. Pitched up with the throttle.
+    t = times(2.0)
+    whine = (tone(t, 1600) + 0.7 * tone(t, 1603) + 0.45 * tone(t, 3200) + 0.25 * tone(t, 2400)
+             + 0.2 * tone(t, 800) + 0.25 * own_noise(2.0, band(2500, 6000)))
+    write("jet_whine_loop", whine, loop=True, peak=0.6)
+
+    # An afterburner: a deep, ragged roar with crackle, heavier than the jet.
+    roar = own_noise(2.0, lambda f: band(25, 2500, 0.7)(f) / (f / 50.0) ** 0.45)
+    crackle = np.zeros(seconds(2.0))
+    for at in own.integers(0, len(crackle), 500):
+        length = own.integers(15, 60)
+        end = min(at + length, len(crackle))
+        crackle[at:end] += own.uniform(0.3, 1.0) * own.standard_normal(end - at) * np.exp(-np.arange(end - at) / 14.0)
+    flutter = 0.85 + 0.15 * tone(t, 9) * tone(t, 3, 1.0)
+    write("afterburner_loop", roar * flutter + 0.12 * crackle, loop=True, peak=0.85)
+
+    # A sonic boom: the N-wave's two sharp cracks a sixth of a second apart,
+    # then the rumble rolling off the ground.
+    t = times(2.2)
+    gap = 0.16
+    nwave = np.where(t < gap, 1.0 - 2.0 * t / gap, 0.0)
+    nwave = lowpass(nwave + 0.0, 2500)
+    rumble = lowpass(own.standard_normal(len(t)), 120) * envelope(t, 0.05, 0.6)
+    tail = lowpass(own.standard_normal(len(t)), 600) * envelope(np.maximum(t - gap, 0), 0.002, 0.25) * (t >= gap)
+    write("sonic_boom", 1.6 * nwave + 6.0 * rumble + 0.5 * tail, peak=0.95)
+
+    # A tyre squealing: a rough, wavering tone round 900 Hz over a hiss.
+    t = times(2.0)
+    waver = 900 + 40 * np.sin(2 * np.pi * 3 * t) + 25 * np.sin(2 * np.pi * 7 * t)
+    phase = 2 * np.pi * np.cumsum(waver) / RATE
+    phase *= round(phase[-1] / (2 * np.pi)) * 2 * np.pi / phase[-1]   # whole cycles, so it loops
+    squeal = (np.sin(phase) + 0.35 * np.sin(2 * phase) + 0.15 * np.sin(3 * phase)) * (0.8 + 0.2 * tone(t, 11))
+    write("tyre_squeal_loop", squeal + 0.5 * own_noise(2.0, band(1200, 5000)), loop=True, peak=0.55)
+
+    # An electric hub motor's whine: a clean high tone with its harmonics,
+    # pitched with the wheel's speed (the motor's own hum is motor_loop).
+    t = times(1.0)
+    hub = tone(t, 1250) + 0.4 * tone(t, 2500) + 0.2 * tone(t, 3750) + 0.12 * own_noise(1.0, band(1000, 4000))
+    write("hub_whine_loop", hub, loop=True, peak=0.5)
+
+
 if __name__ == "__main__":
     main()
