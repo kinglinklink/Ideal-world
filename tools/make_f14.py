@@ -1171,10 +1171,12 @@ if MK3:
     for p_ in b.parts:
         if p_.get("material", "balsa") == "balsa":
             p_["material"] = MAT3
+# Build 50: a tailhook and a launch bar for the carrier.
+HOOK, LAUNCH_BAR = b.fit_carrier_gear()
 b.write(OUT)
 # Names of the parts the systems test looks at, by index in the file.
 import json  # noqa: E402
-names = {"seat": SEAT, "att": ATT, "speed": SPEED, "dist": DIST,
+names = {"tailhook": HOOK, "launch_bar": LAUNCH_BAR, "seat": SEAT, "att": ATT, "speed": SPEED, "dist": DIST,
          "pivot_L": PIVOTS[1], "pivot_R": PIVOTS[-1], "nozzle_L": NOZZLES[0], "nozzle_R": NOZZLES[1],
          "rudder_L": RUDDERS[0], "rudder_R": RUDDERS[1], "steer": NOSE_STEER,
          "thrust_L": THRUSTERS[0], "thrust_R": THRUSTERS[1], "burner_L": BURNERS[0], "burner_R": BURNERS[1],

@@ -1893,9 +1893,11 @@ indicator("MISSILE AWAY", "#ffd040", on=R(bgate("Timer", R(missile_shot), second
 indicator("BOMB AWAY", "#ffd040", on=R(bgate("Timer", R(bomb_go), seconds=1.5)))
 indicator("COUNTERMEASURES", "#ffd040", on=R(bgate("Timer", R(cm_press), seconds=1.2)))
 
+# Build 50: a tailhook and a launch bar for the carrier.
+HOOK, LAUNCH_BAR = b.fit_carrier_gear(hook_reach=5.0)
 b.write(OUT)
 
-names = {"seat": SEAT, "camera": CAMERA, "att": ATT, "speed": SPEED, "dist": DIST, "alt": ALT, "accel": ACCEL,
+names = {"tailhook": HOOK, "launch_bar": LAUNCH_BAR, "seat": SEAT, "camera": CAMERA, "att": ATT, "speed": SPEED, "dist": DIST, "alt": ALT, "accel": ACCEL,
          "steer": NOSE_STEER, "nozzle": NOZZLE, "thrust": THRUST, "burner": BURNER, "vert": VERT, "yaw": YAW,
          "lift_f": LIFT_F, "lift_r": LIFT_R, "roll_L": ROLLS[1], "roll_R": ROLLS[-1],
          "stab_L": STABS[1], "stab_R": STABS[-1], "fin_L": FINS[1], "fin_R": FINS[-1],

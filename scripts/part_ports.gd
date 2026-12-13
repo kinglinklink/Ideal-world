@@ -200,6 +200,8 @@ const PORTS := {
 		["aim_up", "Aim: degrees up", "number"], ["aim_distance", "Aim: distance (m)", "number"],
 	]},
 	"camera": {"inputs": [["seat", "Seat (link a seat's Occupied here)", "bool"]], "outputs": []},
+	"tailhook": {"inputs": [["down", "Down (unlinked: always down)", "bool"]], "outputs": [["caught", "Caught a wire", "bool"]]},
+	"launch_bar": {"inputs": [["launch", "Launch (fires on a press, as its key does)", "bool"]], "outputs": [["hooked", "On a catapult", "bool"]]},
 	"magnet": {"inputs": [["on", "On", "bool"]], "outputs": [["holding", "Holding", "bool"]]},
 	"winch": {
 		"inputs": [["reel", "Reel (+1 in, -1 out)", "number"], ["grab", "Hook grabs", "bool"]],

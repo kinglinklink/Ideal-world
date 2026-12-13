@@ -47415,6 +47415,72 @@
      "output": "result"
     }
    }
+  },
+  {
+   "type": "tailhook",
+   "material": "cobalt_titanium",
+   "color": "#163b78",
+   "pos": [
+    256.0,
+    15.65,
+    77.4
+   ],
+   "size": [
+    1.0,
+    0.5,
+    2.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "reach": 5.0
+   }
+  },
+  {
+   "type": "launch_bar",
+   "material": "titanium",
+   "color": "#5a5e66",
+   "pos": [
+    256.0,
+    3.26,
+    197.16
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "y_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "settings": {
+    "key": "U"
+   }
   }
  ],
  "version": 1,

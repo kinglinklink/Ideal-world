@@ -108,6 +108,70 @@ class Build:
     def link(self, index, port, source, output):
         self.parts[index].setdefault("links", {})[port] = {"part": source, "output": output}
 
+    def fit_carrier_gear(self, hook_reach=4.0):
+        """Build 50: a tailhook under the tail and a launch bar under the nose,
+        each a small part sunk into the lowest solid fuselage part there (same
+        material, so it welds). Returns (hook index, bar index)."""
+        solid = {"block", "wedge", "corner_wedge", "rounded_wedge", "curved_wedge", "cylinder", "half_cylinder",
+                 "cone", "half_cone", "frustum", "half_frustum", "convex_curve", "pipe"}
+
+        def bounds(p):
+            half = [0.0, 0.0, 0.0]
+            for axis, size in zip((p["x_axis"], p["y_axis"], p["z_axis"]), p["size"]):
+                for i in range(3):
+                    half[i] += abs(axis[i]) * size / 2
+            return [p["pos"][i] - half[i] for i in range(3)], [p["pos"][i] + half[i] for i in range(3)]
+
+        def overlaps(a, b):
+            return all(a[0][i] < b[1][i] - 1e-4 and b[0][i] < a[1][i] - 1e-4 for i in range(3))
+
+        boxes = [bounds(p) for p in self.parts]
+        # The airframe only: logic parts sit out on the pad.
+        body = [boxes[i] for i, p in enumerate(self.parts) if p["type"] in solid]
+        xs = [b[0][0] for b in body] + [b[1][0] for b in body]
+        zs = [b[0][2] for b in body] + [b[1][2] for b in body]
+        wheels = [p for p in self.parts if p["type"] == "wheel"]
+        mid_x = sum(p["pos"][0] for p in wheels) / len(wheels) if wheels else (min(xs) + max(xs)) / 2
+        z_lo, z_hi = min(zs), max(zs)
+        # The nose is the end the lone front wheels sit nearest.
+        nose_z = max(wheels, key=lambda p: abs(p["pos"][2] - (z_lo + z_hi) / 2))["pos"][2] if wheels else z_hi
+        nose_high = nose_z > (z_lo + z_hi) / 2
+
+        def sink(ptype, centre_z, span, size, settings):
+            boxes = [bounds(p) for p in self.parts]
+            best = None
+            for i, p in enumerate(self.parts):
+                lo, hi = boxes[i]
+                # A block: a sloped part's box has empty corners, where the
+                # gear would not weld.
+                if p["type"] != "block" or p.get("material") in ("glass", "acrylic"):
+                    continue
+                if any(sorted(abs(v) for v in a) != [0.0, 0.0, 1.0] for a in (p["x_axis"], p["y_axis"], p["z_axis"])):
+                    continue   # turned: its box is not all solid either
+                if not (lo[0] - 0.5 <= mid_x <= hi[0] + 0.5) or max(lo[2] - centre_z, centre_z - hi[2], 0.0) > span:
+                    continue
+                if hi[0] - lo[0] < size[0] or hi[1] - lo[1] < size[1] or hi[2] - lo[2] < size[2]:
+                    continue
+                if best is None or lo[1] < boxes[best][0][1]:
+                    best = i
+            assert best is not None, ptype
+            host = self.parts[best]
+            lo, hi = boxes[best]
+            cz = min(max(centre_z, lo[2] + size[2] / 2), hi[2] - size[2] / 2)
+            box = (mid_x - size[0] / 2, mid_x + size[0] / 2, lo[1], lo[1] + size[1], cz - size[2] / 2, cz + size[2] / 2)
+            mine = ([box[0], box[2], box[4]], [box[1], box[3], box[5]])
+            for i, p in enumerate(self.parts):
+                if overlaps(mine, boxes[i]) and p.get("material") != host.get("material"):
+                    raise AssertionError("%s would overlap a %s part" % (ptype, p.get("material")))
+            return self.add(ptype, box, IDENT, host["color"], material=host.get("material", "balsa"), settings=settings)
+
+        length = z_hi - z_lo
+        tail_z = z_lo + length * 0.12 if nose_high else z_hi - length * 0.12
+        hook = sink("tailhook", tail_z, length * 0.1, (1.0, 0.5, 2.0), {"reach": hook_reach})
+        bar_z = nose_z - length * 0.04 if nose_high else nose_z + length * 0.04
+        bar = sink("launch_bar", bar_z, length * 0.08, (1.0, 0.5, 1.0), {"key": "U"})
+        return hook, bar
+
     def write(self, path):
         data = {"block_size_m": 0.25, "format": "ideal-world-build", "name": self.name,
                 "parts": self.parts, "version": 1}

@@ -98,6 +98,7 @@ const ThreatHud = preload("res://scripts/threat_hud.gd")
 const Ice = preload("res://scripts/ice.gd")
 const Flowers = preload("res://scripts/flowers.gd")
 const DamageFx = preload("res://scripts/damage_fx.gd")
+const CarrierOps = preload("res://scripts/carrier_ops.gd")
 const FailureLog = preload("res://scripts/failure_log.gd")
 const Inspector = preload("res://scripts/inspector.gd")
 const PerfOverlay = preload("res://scripts/perf_overlay.gd")
@@ -435,6 +436,10 @@ func _ready() -> void:
 	var effects: Node3D = DamageFx.new()
 	effects.name = "DamageFx"
 	add_child(effects)
+	var carrier: Node = CarrierOps.new()
+	carrier.name = "CarrierOps"
+	add_child(carrier)
+	carrier.setup(terrain)
 	var failures: CanvasLayer = FailureLog.new()
 	failures.name = "FailureLog"
 	add_child(failures)
