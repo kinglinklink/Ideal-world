@@ -35,6 +35,7 @@ const Sound = preload("res://scripts/sound.gd")
 const Profiler = preload("res://scripts/profiler.gd")
 const FireFx = preload("res://scripts/fire_fx.gd")
 const EnemyFire = preload("res://scripts/enemy_fire.gd")
+const Wanted = preload("res://scripts/wanted.gd")
 
 const MAX_SITES := 3
 const SITE_NEAR := 2000.0      # m from you: new sites appear between these
@@ -65,19 +66,55 @@ const TANK_REACH := 2000.0     # m
 const TANK_RELOAD := 7.0       # s
 const TANK_SPREAD := 0.0015
 const AIM_TIME := 2.0          # s from seeing you to the first shot
+## The wanted system (wanted.gd decides who is after you; this is how they go
+## about it). How far from home a vehicle will chase you, by wanted level, m.
+const LEASH := [0.0, 2500.0, 4000.0, 8000.0, 15000.0, 1.0e9]
+## How close each kind comes before it stops to shoot, m.
+const STANDOFF := {"tank": 900.0, "carrier": 600.0, "launcher": 1.0e9, "truck": 0.0, "soldier": 180.0,
+		"police": 60.0, "patrol_boat": 700.0, "frigate": 2500.0}
+const PURSUE_SPEED := 1.4      # times their own speed, chasing
+const RIFLE_REACH := 450.0     # m: soldiers' rifles at you on the ground
+const RIFLE_AIR_REACH := 350.0 # m: and at you flying no higher than this over them
+const RIFLE_GAP := 0.9         # s between a soldier's shots
+const RIFLE_SPREAD := 0.012
+const MAX_CONVOY := 4          # vehicles in one dispatched convoy
+const CONVOY_FAR := 2500.0     # m from you, at least, a convoy starts (when not from the base)
 ## kind: [name, length m, width m, height m, health HP, speed m/s]
 const KINDS := {
 	"tank": ["Tank", 7.6, 3.6, 2.6, 3000.0, 6.0],
 	"carrier": ["Armoured carrier", 6.8, 3.0, 2.4, 1800.0, 8.0],
 	"launcher": ["Missile launcher", 9.6, 3.0, 3.4, 1500.0, 7.0],
 	"truck": ["Supply truck", 8.0, 2.6, 3.1, 900.0, 9.0],
+	"soldier": ["Soldier", 0.6, 0.6, 1.8, 120.0, 2.0],
+	"police": ["Police car", 4.8, 1.9, 1.5, 700.0, 16.0],
+	"patrol_boat": ["Patrol boat", 14.0, 4.0, 3.2, 1600.0, 12.0],
+	"frigate": ["Frigate", 60.0, 9.0, 12.0, 9000.0, 8.0],
 }
+## Each kind's class for the wanted system.
+const CLASSES := {"tank": "ground", "carrier": "ground", "launcher": "aa", "truck": "ground", "soldier": "guard",
+		"police": "police", "patrol_boat": "naval", "frigate": "naval"}
+## Kinds that sail the lake instead of driving.
+const BOATS := ["patrol_boat", "frigate"]
+## Kinds that never fire unless the wanted system says they are after you
+## (the military's own kinds fire on sight when it is switched off).
+const LAWFUL := ["police", "patrol_boat", "frigate"]
+const POLICE_REACH := 300.0     # m: the officers' pistols, at you on the ground
+const POLICE_GAP := 0.7         # s between shots
+const POLICE_SPREAD := 0.02
+const FRIGATE_REACH := 4000.0   # m: its 76 mm gun, at you on the water or the ground...
+const FRIGATE_AIR_HEIGHT := 150.0   # ...or flying no higher than this (higher, it fires missiles)
+const FRIGATE_RELOAD := 1.5     # s between 76 mm shells
+const BOAT_DRAFT := 0.6         # m a boat sits below the water
+const PATROL_TOWN := 2500.0     # m from a town: police cars patrol there
+const PATROL_LAKE := 5000.0     # m from the lake's open water: warships patrol it
+const PATROL_ROAM := {"police": 700.0, "naval": 1800.0}
 
 static var enabled := true
 
 var terrain: Node = null           # terrain.gd
 var player: Node3D = null          # player.gd
 var fire: Node = null              # enemy_fire.gd: their rounds and missiles
+var wanted: Node = null            # wanted.gd: whether they are after you
 
 signal site_wiped(centre: Vector2)
 
@@ -90,6 +127,7 @@ var _next_id := 1
 var _step := 0
 var _bounds := Rect2(-1.0e9, -1.0e9, 2.0e9, 2.0e9)
 var _avoid: Array = []             # [map Vector2, metres kept clear]
+var _towns: Array = []             # map Vector2 of every town (police patrols)
 var _materials: Dictionary = {}    # shared looks, by name
 var _meshes: Dictionary = {}
 
@@ -110,6 +148,7 @@ func setup() -> void:
 	for item in world.get("town_names", []):
 		var at: Array = item["at"]
 		_avoid.append([Vector2(float(at[0]), float(at[1])), KEEP_CLEAR["town"]])
+		_towns.append(Vector2(float(at[0]), float(at[1])))
 	for item in world.get("runways", []):
 		var centre: Array = item["centre"]
 		_avoid.append([Vector2(float(centre[0]), float(centre[1])), KEEP_CLEAR["runway"] + float(item["length"]) * 0.5])
@@ -128,9 +167,250 @@ func vehicle_count() -> int:
 func site_spots() -> Array:
 	var spots: Array = []
 	for site in _sites:
-		if int(site["alive"]) > 0:
+		if int(site["alive"]) > 0 and _ordinary(site):
 			spots.append(site["centre"])
 	return spots
+
+
+## True for the enemy's own sites (not the base's garrison, a dispatched
+## convoy or a police or navy patrol).
+static func _ordinary(site: Dictionary) -> bool:
+	return not bool(site.get("base", false)) and not bool(site.get("convoy", false)) and not site.has("patrol")
+
+
+## Keeps new sites `metres` from map point `centre` (x, z): the military base.
+func avoid(centre: Vector2, metres: float) -> void:
+	_avoid.append([centre, metres])
+
+
+# --- The wanted system ---------------------------------------------------------------
+
+## For wanted.gd: every vehicle and soldier that can see, {"key", "cls",
+## "sensor", "at" (map), "eye" (world)}.
+func wanted_units() -> Array:
+	var list: Array = []
+	for vehicle in _vehicles:
+		if bool(vehicle["dead"]) or not is_instance_valid(vehicle["body"]):
+			continue
+		var kind := str(vehicle["kind"])
+		var spec: Array = KINDS[kind]
+		var body: AnimatableBody3D = vehicle["body"]
+		var cls: String = CLASSES[kind]
+		var sensor := "aa" if kind == "launcher" else ("guard" if kind == "soldier" else "ground")
+		if kind == "police":
+			sensor = "police"
+		elif kind in BOATS:
+			sensor = "naval"
+		list.append({"key": vehicle["key"], "cls": cls, "sensor": sensor, "at": vehicle["at"],
+				"eye": body.global_position + Vector3.UP * (float(spec[3]) + 0.5), "state": vehicle["state"]})
+	return list
+
+
+## For wanted.gd: sends more of each class the level calls for than are
+## already after you: a convoy of tanks and armoured carriers (from the
+## base's motor pool if the base is near enough, or else from somewhere out
+## of your sight CONVOY_FAR or more away), police cars (from out of sight a
+## kilometre or two off) and warships (on the lake, if you are near it).
+func dispatch(from_wanted: Node, toward: Vector3) -> void:
+	if not enabled or terrain == null:
+		return
+	for cls in ["ground", "police", "naval"]:
+		_send(from_wanted, toward, str(cls))
+
+
+const SENT := {"ground": ["tank", "carrier", "carrier", "tank"], "police": ["police"],
+		"naval": ["patrol_boat", "patrol_boat", "frigate", "patrol_boat"]}
+const SENT_GAP := {"ground": 18.0, "police": 14.0, "naval": 70.0}
+## How far off reinforcements start, m: [nearest, farthest].
+const SENT_FROM := {"ground": [CONVOY_FAR, CONVOY_FAR * 2.0], "police": [1000.0, 2000.0], "naval": [1500.0, 4000.0]}
+
+
+func _send(from_wanted: Node, toward: Vector3, cls: String) -> void:
+	var wanted_count: int = from_wanted.wanted_responders(cls)
+	if wanted_count <= 0:
+		return
+	var busy := 0
+	for vehicle in _vehicles:
+		if bool(vehicle["dead"]) or CLASSES[vehicle["kind"]] != cls:
+			continue
+		if bool(vehicle["convoy"]) or bool((vehicle.get("stance", {}) as Dictionary).get("hostile", false)):
+			busy += 1
+	var count := mini(wanted_count - busy, MAX_CONVOY)
+	if count <= 0:
+		return
+	var kinds: Array = SENT[cls]
+	var first := str(kinds[0])
+	var start := Vector2.INF
+	var from_base := false
+	var base: Node = from_wanted.base
+	if cls == "ground" and base != null and is_instance_valid(base) and base.has_method("motor_pool"):
+		var pool: Vector2 = base.motor_pool()
+		if pool.distance_to(Vector2(toward.x, toward.z)) < LEASH[4]:
+			start = pool
+			from_base = true
+	if start == Vector2.INF:
+		start = _out_of_sight(toward, first, float(SENT_FROM[cls][0]), float(SENT_FROM[cls][1]))
+	if start == Vector2.INF:
+		return
+	var id := _next_id
+	_next_id += 1
+	var site := {"id": id, "centre": start, "alive": 0, "wiped_at": 0.0, "convoy": true}
+	_sites.append(site)
+	var way := (Vector2(toward.x, toward.z) - start).normalized()
+	var heading := atan2(way.x, -way.y)
+	var gap: float = SENT_GAP[cls]
+	for index in count:
+		var kind := str(kinds[index % kinds.size()])
+		for attempt in 10:
+			var spot := start - way * gap * index + Vector2(_random.randf_range(-8.0, 8.0), _random.randf_range(-8.0, 8.0))
+			if _passable(kind, spot):
+				_add_vehicle(site, kind, spot, heading)
+				break
+	if int(site["alive"]) == 0:
+		_sites.erase(site)
+		return
+	for vehicle in _vehicles:
+		if int(vehicle["site"]) == id:
+			from_wanted.enlist(str(vehicle["key"]))
+	var what := {"ground": "ground convoy", "police": "police cars", "naval": "warships"}
+	from_wanted.note("%s of %d from %s" % [what[cls], int(site["alive"]), "the base" if from_base else "out of sight"])
+
+
+## A map spot a `kind` can be at, `near` to `far` from `toward`, with a hill
+## between it and you if one can be found.
+func _out_of_sight(toward: Vector3, kind := "tank", near := CONVOY_FAR, far := CONVOY_FAR * 2.0) -> Vector2:
+	var you: Vector3 = Origin.to_world(toward) + Vector3.UP * 2.0
+	if fire != null:
+		var aim: Dictionary = fire.target()
+		if str(aim.get("kind", "none")) != "none":
+			you = aim["position"]
+	var fallback := Vector2.INF
+	for attempt in 32:
+		var angle := _random.randf() * TAU
+		var spot := Vector2(toward.x, toward.z) + Vector2(cos(angle), sin(angle)) * _random.randf_range(near, far)
+		if not _passable(kind, spot):
+			continue
+		var eye := Origin.to_world(Vector3(spot.x, _surface_y(kind, spot.x, spot.y) + 3.0, spot.y))
+		if fire == null or not fire.clear_line(eye, you):
+			return spot
+		if fallback == Vector2.INF:
+			fallback = spot
+	return fallback
+
+
+## Police cars round the town you are near, and warships on the lake when
+## you are near its open water: they only watch until the wanted system
+## says they are after you.
+func _patrols(here: Vector3) -> void:
+	var flat := Vector2(here.x, here.z)
+	var police_near := false
+	var navy_near := false
+	for site in _sites:
+		if not site.has("patrol"):
+			continue
+		var distance := (site["centre"] as Vector2).distance_to(flat)
+		if str(site["patrol"]) == "police" and distance < 3000.0:
+			police_near = true
+		elif str(site["patrol"]) == "naval" and distance < 8000.0:
+			navy_near = true
+	if not police_near:
+		for town in _towns:
+			if (town as Vector2).distance_to(flat) < PATROL_TOWN:
+				_add_patrol("police", town, ["police", "police"], 300.0, 900.0)
+				break
+	if not navy_near:
+		for attempt in 10:
+			var angle := _random.randf() * TAU
+			var spot := flat + Vector2(cos(angle), sin(angle)) * _random.randf_range(500.0, PATROL_LAKE)
+			if _sailable(spot):
+				var fleet := ["patrol_boat", "patrol_boat"]
+				if _random.randf() < 0.5:
+					fleet.append("frigate")
+				_add_patrol("naval", spot, fleet, 0.0, 1200.0)
+				break
+
+
+func _add_patrol(kind_of: String, centre: Vector2, kinds: Array, near: float, far: float) -> void:
+	var id := _next_id
+	_next_id += 1
+	var site := {"id": id, "centre": centre, "alive": 0, "wiped_at": 0.0, "patrol": kind_of,
+			"roam": float(PATROL_ROAM[kind_of])}
+	_sites.append(site)
+	for kind in kinds:
+		for attempt in 16:
+			var angle := _random.randf() * TAU
+			var spot := centre + Vector2(cos(angle), sin(angle)) * _random.randf_range(near, far)
+			if _passable(str(kind), spot):
+				_add_vehicle(site, str(kind), spot, _random.randf() * TAU)
+				break
+	if int(site["alive"]) == 0:
+		_sites.erase(site)
+
+
+## Convoys drop away once nobody is after you and you are well clear of
+## them, or once they are burnt-out wrecks.
+func _tidy_convoys(here: Vector3) -> void:
+	var now := Time.get_ticks_msec() / 1000.0
+	for index in range(_sites.size() - 1, -1, -1):
+		var site: Dictionary = _sites[index]
+		if not bool(site.get("convoy", false)):
+			continue
+		var calm := wanted == null or int(wanted.level) <= 0
+		var near := false
+		for vehicle in _vehicles:
+			if int(vehicle["site"]) != int(site["id"]):
+				continue
+			var at: Vector3 = vehicle["at"]
+			if Vector2(at.x, at.z).distance_to(Vector2(here.x, here.z)) < 1500.0:
+				near = true
+		var done := int(site["alive"]) <= 0 and now - float(site["wiped_at"]) > WRECK_TIME
+		if done or (calm and not near) or not enabled:
+			_drop_site(index)
+
+
+## A site of its own for the military base's garrison (military_base.gd):
+## kept until drop_site(), never counted with the ordinary sites.
+func add_base_site(centre: Vector2) -> int:
+	var id := _next_id
+	_next_id += 1
+	_sites.append({"id": id, "centre": centre, "alive": 0, "wiped_at": 0.0, "base": true})
+	return id
+
+
+## One vehicle or soldier at base site `site_id`: `extra` may give "post"
+## (map Vector2 it stands at) or "route" (map Vector2 points it walks round).
+func add_unit(site_id: int, kind: String, spot: Vector2, heading: float, extra := {}) -> int:
+	for site in _sites:
+		if int(site["id"]) == site_id:
+			var id := _add_vehicle(site, kind, spot, heading)
+			var vehicle: Dictionary = _vehicles[_vehicles.size() - 1]
+			for key in extra:
+				vehicle[key] = extra[key]
+			return id
+	return -1
+
+
+func drop_site(site_id: int) -> void:
+	for index in range(_sites.size() - 1, -1, -1):
+		if int(_sites[index]["id"]) == site_id:
+			_drop_site(index)
+
+
+## How many of a site's vehicles and soldiers are still standing.
+func site_alive(site_id: int) -> int:
+	for site in _sites:
+		if int(site["id"]) == site_id:
+			return int(site["alive"])
+	return 0
+
+
+## Every vehicle and soldier, for the tests: {"key", "kind", "at", "state", "dead", "convoy", "base"}.
+func debug_units() -> Array:
+	var list: Array = []
+	for vehicle in _vehicles:
+		list.append({"key": vehicle["key"], "kind": vehicle["kind"], "at": vehicle["at"], "state": vehicle["state"],
+				"dead": vehicle["dead"], "convoy": vehicle["convoy"], "base": vehicle["base"], "id": vehicle["id"]})
+	return list
 
 
 # --- Targets for seekers --------------------------------------------------------------
@@ -141,7 +421,7 @@ func site_spots() -> Array:
 func ground_targets() -> Array:
 	var list: Array = []
 	for vehicle in _vehicles:
-		if not bool(vehicle["dead"]):
+		if not bool(vehicle["dead"]) and str(vehicle["kind"]) != "soldier":
 			list.append(_target_of(vehicle))
 	return list
 
@@ -193,6 +473,8 @@ func _physics_tick(delta: float) -> void:
 		_tidy(here)
 		if enabled and _waiting <= 0.0 and _live_sites() < MAX_SITES:
 			_add_site(here)
+		if enabled and wanted != null and Wanted.enabled:
+			_patrols(here)
 	var here_flat := Vector2(here.x, here.z)
 	var aim: Dictionary = fire.target() if fire != null else {}
 	for vehicle in _vehicles:
@@ -201,15 +483,20 @@ func _physics_tick(delta: float) -> void:
 		var slot := int(vehicle["id"]) % FAR_STEP
 		if far and _step % FAR_STEP != slot:
 			continue
+		if wanted != null and Wanted.enabled and not bool(vehicle["dead"]):
+			vehicle["stance"] = wanted.stance(str(vehicle["key"]), str(CLASSES[vehicle["kind"]]), at)
+		else:
+			vehicle.erase("stance")
 		_run(vehicle, delta * (FAR_STEP if far else 1))
 		if not bool(vehicle["dead"]) and not aim.is_empty():
 			_fight(vehicle, aim, delta * (FAR_STEP if far else 1))
+	_tidy_convoys(here)
 
 
 func _live_sites() -> int:
 	var count := 0
 	for site in _sites:
-		if int(site["alive"]) > 0:
+		if int(site["alive"]) > 0 and _ordinary(site):
 			count += 1
 	return count
 
@@ -223,6 +510,13 @@ func _tidy(here: Vector3) -> void:
 		var centre: Vector2 = site["centre"]
 		var far := centre.distance_to(Vector2(here.x, here.z)) > DROP
 		var done := int(site["alive"]) <= 0 and now - float(site["wiped_at"]) > WRECK_TIME
+		if bool(site.get("base", false)) or bool(site.get("convoy", false)):
+			continue   # the base garrison (military_base.gd) and convoys (_tidy_convoys) come and go by their own rules
+		if site.has("patrol"):
+			var calm := wanted == null or int(wanted.level) <= 0
+			if done or not enabled or wanted == null or not Wanted.enabled or (far and calm):
+				_drop_site(index)
+			continue
 		if far or done or not enabled:
 			_drop_site(index)
 
@@ -255,6 +549,28 @@ func _drivable(spot: Vector2) -> bool:
 	var dx: float = terrain.height_at(spot.x + 6.0, spot.y) - terrain.height_at(spot.x - 6.0, spot.y)
 	var dz: float = terrain.height_at(spot.x, spot.y + 6.0) - terrain.height_at(spot.x, spot.y - 6.0)
 	return Vector2(dx, dz).length() / 12.0 < STEEP
+
+
+## True if a map point is open lake water deep enough for a boat.
+func _sailable(spot: Vector2) -> bool:
+	if not _bounds.has_point(spot):
+		return false
+	return terrain.is_lake(spot.x, spot.y) and terrain.height_at(spot.x, spot.y) < MapInfo.LAKE_Y - 4.0
+
+
+## Whether a `kind` can be at a map point: boats on the water, the rest on land.
+func _passable(kind: String, spot: Vector2) -> bool:
+	return _sailable(spot) if kind in BOATS else _drivable(spot)
+
+
+## The height a `kind` rides at, at map point (x, z).
+func _surface_y(kind: String, x: float, z: float) -> float:
+	return MapInfo.LAKE_Y - BOAT_DRAFT if kind in BOATS else terrain.height_at(x, z)
+
+
+## How far round its site's middle a vehicle roams.
+func _roam(vehicle: Dictionary) -> float:
+	return float(_site_of(vehicle).get("roam", SITE_RADIUS))
 
 
 func _clear_of_places(spot: Vector2) -> bool:
@@ -319,13 +635,15 @@ func _add_vehicle(site: Dictionary, kind: String, spot: Vector2, heading: float)
 	body.add_child(_build_look(kind))
 	var id := _next_id
 	_next_id += 1
-	var at := Vector3(spot.x, terrain.height_at(spot.x, spot.y), spot.y)
+	var at := Vector3(spot.x, _surface_y(kind, spot.x, spot.y), spot.y)
 	var vehicle := {"id": id, "kind": kind, "site": site["id"], "body": body, "at": at, "heading": heading,
 			"speed": 0.0, "velocity": Vector3.ZERO, "goal": spot, "pause": _random.randf_range(0.0, 8.0),
 			"health": float(spec[4]), "dead": false, "dead_at": 0.0, "fire": null, "sound": null,
 			"basis": Basis.from_euler(Vector3(0.0, -heading, 0.0)), "lean_timer": 0.0,
 			"reload": _random.randf_range(1.0, 4.0), "lock": 0.0, "shots": SAM_LOAD, "aimed": 0.0, "burst": 0,
-			"gun_wait": 0.0, "seen": false, "look_timer": 0.0}
+			"gun_wait": 0.0, "seen": false, "look_timer": 0.0, "key": "gt%d" % id, "home": spot,
+			"state": "patrol", "detour": 0.0, "detour_side": 1.0, "route_at": 0,
+			"base": bool(site.get("base", false)), "convoy": bool(site.get("convoy", false))}
 	_lean(vehicle)
 	# In place before it joins the world: a moving body put in at the
 	# origin and then moved would sweep through whatever is there (the build
@@ -351,8 +669,8 @@ func _pick_goal(vehicle: Dictionary) -> void:
 	var centre: Vector2 = site["centre"]
 	for attempt in 8:
 		var angle := _random.randf() * TAU
-		var spot := centre + Vector2(cos(angle), sin(angle)) * _random.randf_range(20.0, SITE_RADIUS)
-		if _drivable(spot):
+		var spot := centre + Vector2(cos(angle), sin(angle)) * _random.randf_range(20.0, _roam(vehicle))
+		if _passable(str(vehicle["kind"]), spot):
 			vehicle["goal"] = spot
 			return
 	vehicle["goal"] = centre
@@ -367,37 +685,59 @@ func _run(vehicle: Dictionary, delta: float) -> void:
 		return
 	if bool(vehicle["dead"]):
 		_burn(vehicle)
+		if str(vehicle["kind"]) in BOATS:
+			# A sunk boat settles into the water, burning down to its deck.
+			var sunk: Vector3 = vehicle["at"]
+			var low := MapInfo.LAKE_Y - float(KINDS[vehicle["kind"]][3]) * 0.6
+			if sunk.y > low:
+				sunk.y = move_toward(sunk.y, low, 0.25 * delta)
+				vehicle["at"] = sunk
+				_place(vehicle)
 		return
 	var spec: Array = KINDS[vehicle["kind"]]
 	var at: Vector3 = vehicle["at"]
 	var heading: float = vehicle["heading"]
 	var want := 0.0
-	if float(vehicle["pause"]) > 0.0:
+	var order := _orders(vehicle)
+	if order == "hold":
+		vehicle["pause"] = 0.0
+	elif order == "wander" and float(vehicle["pause"]) > 0.0:
 		vehicle["pause"] = float(vehicle["pause"]) - delta
 	else:
 		var goal: Vector2 = vehicle["goal"]
 		var to_goal := goal - Vector2(at.x, at.z)
-		if to_goal.length() < 12.0:
+		if order == "wander" and to_goal.length() < 12.0:
 			_pick_goal(vehicle)
 			if _random.randf() < 0.5:
 				vehicle["pause"] = _random.randf_range(4.0, 20.0)
 			to_goal = (vehicle["goal"] as Vector2) - Vector2(at.x, at.z)
-		var turn := wrapf(atan2(to_goal.x, -to_goal.y) - heading, -PI, PI)
-		var rate := deg_to_rad(TURN_RATE) * delta
+		var aim_heading := atan2(to_goal.x, -to_goal.y)
+		if float(vehicle["detour"]) > 0.0:
+			# Round something in the way: off to one side for a while.
+			vehicle["detour"] = float(vehicle["detour"]) - delta
+			aim_heading += PI * 0.5 * float(vehicle["detour_side"])
+		var turn := wrapf(aim_heading - heading, -PI, PI)
+		var rate := deg_to_rad(TURN_RATE * (2.0 if str(vehicle["kind"]) == "soldier" else 1.0)) * delta
 		heading += clampf(turn, -rate, rate)
 		vehicle["heading"] = heading
 		want = float(spec[5]) * clampf(1.0 - absf(turn) / PI * 1.5, 0.2, 1.0)
+		if order == "chase":
+			want *= PURSUE_SPEED * clampf(to_goal.length() / 30.0, 0.0, 1.0)
 		# Look ahead for water and hills.
 		var forward := Vector2(sin(heading), -cos(heading))
-		if not _drivable(Vector2(at.x, at.z) + forward * (float(spec[1]) + 6.0)):
-			_pick_goal(vehicle)
+		if not _passable(str(vehicle["kind"]), Vector2(at.x, at.z) + forward * (float(spec[1]) + 6.0)):
 			want = 0.0
-			vehicle["heading"] = heading + PI * 0.5 * (1.0 if _random.randf() < 0.5 else -1.0)
+			if order == "wander":
+				_pick_goal(vehicle)
+				vehicle["heading"] = heading + PI * 0.5 * (1.0 if _random.randf() < 0.5 else -1.0)
+			elif float(vehicle["detour"]) <= 0.0:
+				vehicle["detour"] = _random.randf_range(2.0, 4.0)
+				vehicle["detour_side"] = 1.0 if _random.randf() < 0.5 else -1.0
 	vehicle["speed"] = move_toward(float(vehicle["speed"]), want, 2.0 * delta)
 	var speed: float = vehicle["speed"]
 	var step := Vector3(sin(heading), 0.0, -cos(heading)) * speed * delta
 	at += step
-	var ground: float = terrain.height_at(at.x, at.z)
+	var ground: float = _surface_y(str(vehicle["kind"]), at.x, at.z)
 	var climb := (ground - at.y) / maxf(delta, 0.0001)
 	at.y = ground
 	vehicle["at"] = at
@@ -409,9 +749,68 @@ func _run(vehicle: Dictionary, delta: float) -> void:
 	_place(vehicle)
 
 
+## What a vehicle does this tick, from the wanted system's stance: "chase"
+## (its goal set to where it is going), "hold" (stand and shoot, or stand
+## guard) or "wander" (its own patrol round its site). Sets vehicle["state"].
+func _orders(vehicle: Dictionary) -> String:
+	var kind := str(vehicle["kind"])
+	var stance: Dictionary = vehicle.get("stance", {})
+	var at: Vector3 = vehicle["at"]
+	var flat := Vector2(at.x, at.z)
+	var home: Vector2 = vehicle["home"]
+	var level: int = int(wanted.level) if wanted != null else 0
+	var hostile := bool(stance.get("hostile", false))
+	if hostile and stance.get("go") != null and kind != "launcher" and kind != "truck":
+		var go: Vector3 = stance["go"]
+		var target := Vector2(go.x, go.z)
+		var leash: float = LEASH[clampi(level, 0, 5)]
+		if bool(vehicle["convoy"]):
+			leash = 1.0e9
+		elif bool(vehicle["base"]):
+			leash = maxf(leash * 0.5, 1500.0)
+		if target.distance_to(home) > leash:
+			target = home + (target - home).normalized() * leash
+		vehicle["state"] = stance["state"]
+		var stand: float = STANDOFF[kind] if str(stance["state"]) == "attack" else 25.0
+		if flat.distance_to(target) <= stand:
+			return "hold"
+		vehicle["goal"] = target
+		return "chase"
+	if hostile:
+		vehicle["state"] = stance["state"]
+	elif not stance.is_empty():
+		vehicle["state"] = "observe" if bool(stance.get("see", false)) else "patrol"
+	# Back home after a chase (convoys go back the way they came).
+	if not hostile and flat.distance_to(home) > _roam(vehicle) * 1.5:
+		vehicle["state"] = "return"
+		vehicle["goal"] = home
+		return "chase"
+	if vehicle.has("post"):
+		var post: Vector2 = vehicle["post"]
+		if flat.distance_to(post) < 3.0:
+			if not hostile:
+				vehicle["state"] = "guard"
+			return "hold"
+		vehicle["goal"] = post
+		return "chase"
+	if vehicle.has("route"):
+		var route: Array = vehicle["route"]
+		var next: Vector2 = route[int(vehicle["route_at"]) % route.size()]
+		if flat.distance_to(next) < 6.0:
+			vehicle["route_at"] = int(vehicle["route_at"]) + 1
+			next = route[int(vehicle["route_at"]) % route.size()]
+		vehicle["goal"] = next
+		return "chase"
+	return "wander"
+
+
 ## Tilts a vehicle to the ground under it: the slope along and across.
 func _lean(vehicle: Dictionary) -> void:
 	var spec: Array = KINDS[vehicle["kind"]]
+	if str(vehicle["kind"]) in BOATS:
+		# On the water: level, rolling a little as it turns.
+		vehicle["basis"] = Basis.from_euler(Vector3(0.0, -float(vehicle["heading"]), 0.0))
+		return
 	var at: Vector3 = vehicle["at"]
 	var heading: float = vehicle["heading"]
 	var half_length: float = float(spec[1]) * 0.5
@@ -452,6 +851,13 @@ func _fight(vehicle: Dictionary, aim: Dictionary, delta: float) -> void:
 	var kind := str(vehicle["kind"])
 	if kind == "truck" or fire == null or not EnemyFire.enabled or str(aim.get("kind", "none")) == "none":
 		return
+	if kind in LAWFUL and (wanted == null or not Wanted.enabled):
+		return
+	if wanted != null and Wanted.enabled and not bool((vehicle.get("stance", {}) as Dictionary).get("hostile", false)):
+		# Not after you: guns stay as they are.
+		vehicle["lock"] = 0.0
+		vehicle["aimed"] = 0.0
+		return
 	var spec: Array = KINDS[kind]
 	var body: AnimatableBody3D = vehicle["body"]
 	var top := body.global_position + body.global_transform.basis.y * float(spec[3])
@@ -460,6 +866,7 @@ func _fight(vehicle: Dictionary, aim: Dictionary, delta: float) -> void:
 	var airborne := bool(aim["airborne"])
 	vehicle["reload"] = float(vehicle["reload"]) - delta
 	var reach := 0.0
+	var missiles := false
 	match kind:
 		"launcher":
 			reach = SAM_RANGE * fire.radar_share() if airborne and float(aim["height"]) >= 40.0 else 0.0
@@ -470,6 +877,24 @@ func _fight(vehicle: Dictionary, aim: Dictionary, delta: float) -> void:
 				reach = GUN_AIR_REACH
 		"tank":
 			reach = TANK_REACH if not airborne else 0.0
+		"soldier":
+			if not airborne:
+				reach = RIFLE_REACH
+			elif float(aim["height"]) <= RIFLE_AIR_REACH:
+				reach = RIFLE_AIR_REACH
+		"police":
+			reach = POLICE_REACH if not airborne or float(aim["height"]) <= 40.0 else 0.0
+		"patrol_boat":
+			if not airborne:
+				reach = GUN_REACH
+			elif float(aim["height"]) <= GUN_AIR_HEIGHT:
+				reach = GUN_AIR_REACH
+		"frigate":
+			if airborne and float(aim["height"]) > FRIGATE_AIR_HEIGHT:
+				missiles = true
+				reach = SAM_RANGE * 1.3 * fire.radar_share()
+			else:
+				reach = FRIGATE_REACH
 	if distance > reach:
 		vehicle["lock"] = 0.0
 		vehicle["aimed"] = 0.0
@@ -484,13 +909,13 @@ func _fight(vehicle: Dictionary, aim: Dictionary, delta: float) -> void:
 		vehicle["aimed"] = 0.0
 		return
 	_turn_top(vehicle, where)
-	if kind == "launcher":
+	if kind == "launcher" or missiles:
 		_launch_sam(vehicle, aim, top, delta)
 		return
 	vehicle["aimed"] = float(vehicle["aimed"]) + delta
 	if float(vehicle["aimed"]) < AIM_TIME or float(vehicle["reload"]) > 0.0:
 		return
-	var shell := "tank" if kind == "tank" else "30mm"
+	var shell: String = {"tank": "tank", "soldier": "rifle", "police": "pistol", "frigate": "76mm"}.get(kind, "30mm")
 	var speed: float = EnemyFire.ROUNDS[shell]["speed"]
 	var flight_time := distance / speed
 	var lead: Vector3 = where + (aim["velocity"] as Vector3) * flight_time + Vector3.UP * 0.5 * 9.81 * flight_time * flight_time
@@ -500,10 +925,22 @@ func _fight(vehicle: Dictionary, aim: Dictionary, delta: float) -> void:
 		vehicle["reload"] = TANK_RELOAD
 		_fire_one(vehicle, shell, muzzle, lead, spread, "a tank")
 		return
+	if kind == "soldier":
+		vehicle["reload"] = RIFLE_GAP * _random.randf_range(0.7, 1.4)
+		_fire_one(vehicle, shell, muzzle, lead, RIFLE_SPREAD, "a soldier")
+		return
+	if kind == "police":
+		vehicle["reload"] = POLICE_GAP * _random.randf_range(0.7, 1.5)
+		_fire_one(vehicle, shell, muzzle, lead, POLICE_SPREAD, "the police")
+		return
+	if kind == "frigate":
+		vehicle["reload"] = FRIGATE_RELOAD
+		_fire_one(vehicle, shell, muzzle + Vector3.UP * 2.0, lead, TANK_SPREAD * 2.0, "a frigate's gun")
+		return
 	vehicle["gun_wait"] = float(vehicle["gun_wait"]) - delta
 	while float(vehicle["gun_wait"]) <= 0.0:
 		vehicle["gun_wait"] = float(vehicle["gun_wait"]) + 1.0 / GUN_RATE
-		_fire_one(vehicle, shell, muzzle, lead, spread, "an armoured carrier's cannon")
+		_fire_one(vehicle, shell, muzzle, lead, spread, "a patrol boat's cannon" if kind == "patrol_boat" else "an armoured carrier's cannon")
 		vehicle["burst"] = int(vehicle["burst"]) + 1
 		if int(vehicle["burst"]) >= GUN_BURST:
 			vehicle["burst"] = 0
@@ -520,7 +957,7 @@ func _fire_one(vehicle: Dictionary, shell: String, muzzle: Vector3, lead: Vector
 
 ## The launcher's radar holds you; after LOCK_TIME a missile goes.
 func _launch_sam(vehicle: Dictionary, aim: Dictionary, top: Vector3, delta: float) -> void:
-	fire.lock("sam%d" % int(vehicle["id"]), "SAM site", top, "sam")
+	fire.lock("sam%d" % int(vehicle["id"]), "Frigate" if str(vehicle["kind"]) == "frigate" else "SAM site", top, "sam")
 	vehicle["lock"] = float(vehicle["lock"]) + delta * fire.radar_lock_rate()
 	if float(vehicle["lock"]) < LOCK_TIME or float(vehicle["reload"]) > 0.0 or not fire.can_launch():
 		return
@@ -545,6 +982,10 @@ func _turn_top(vehicle: Dictionary, where: Vector3) -> void:
 	var look: Node = body.get_node_or_null("Look")
 	if look == null:
 		return
+	if str(vehicle["kind"]) == "soldier":
+		var to := where - body.global_position
+		vehicle["heading"] = atan2(to.x, -to.z)
+		return
 	var top := look.get_node_or_null("Top") as Node3D
 	if top == null or str(vehicle["kind"]) == "truck":
 		return
@@ -566,6 +1007,7 @@ func damage_piece(collider: Object, _shape: int, amount: float) -> Array:
 	var vehicle := _vehicle_of(collider)
 	if not vehicle.is_empty():
 		_hurt(vehicle, amount)
+		_crime(vehicle)
 	return []
 
 
@@ -578,7 +1020,29 @@ func blast(centre: Vector3, radius: float, peak: float) -> Array:
 		var distance := surface_distance(_target_of(vehicle), centre)
 		if distance < radius:
 			_hurt(vehicle, peak * (1.0 - distance / radius))
+			_crime(vehicle)
 	return []
+
+
+## You hurt one (Wanted.by_player is set while your weapons do damage): an
+## attack on the military, or on the base if it is the garrison's.
+func _crime(vehicle: Dictionary) -> void:
+	if wanted == null or Wanted.by_player <= 0:
+		return
+	var dead := bool(vehicle["dead"])
+	if dead and bool(vehicle.get("reported_dead", false)):
+		return
+	if dead:
+		vehicle["reported_dead"] = true
+	var body: AnimatableBody3D = vehicle["body"]
+	var where := body.global_position if is_instance_valid(body) else Origin.to_world(vehicle["at"])
+	var cls: String = CLASSES[vehicle["kind"]]
+	var offence := "destroy_ground" if dead else "attack_ground"
+	if cls == "police":
+		offence = "destroy_police" if dead else "attack_police"
+	elif cls == "naval":
+		offence = "sink_ship" if dead else "attack_ship"
+	wanted.report(offence, str(vehicle["key"]), where, str(vehicle["key"]), bool(vehicle.get("base", false)))
 
 
 func _hurt(vehicle: Dictionary, amount: float) -> void:
@@ -599,10 +1063,18 @@ func _knock_out(vehicle: Dictionary) -> void:
 		site["alive"] = int(site["alive"]) - 1
 		if int(site["alive"]) <= 0:
 			site["wiped_at"] = Time.get_ticks_msec() / 1000.0
-			_waiting = REPLACE_AFTER
-			site_wiped.emit(site["centre"])
+			if _ordinary(site):
+				_waiting = REPLACE_AFTER
+				site_wiped.emit(site["centre"])
 	var body: AnimatableBody3D = vehicle["body"]
 	var spec: Array = KINDS[vehicle["kind"]]
+	if str(vehicle["kind"]) == "soldier":
+		var fallen: Node3D = body.get_node_or_null("Look")
+		if fallen != null:
+			fallen.rotation = Vector3(-PI * 0.5, 0.0, 0.0)
+			fallen.position = Vector3(0.0, 0.3, 0.9)
+		body.collision_layer = 0
+		return
 	var size: float = spec[2]
 	FireFx.fireball(self, body.global_position + Vector3.UP * float(spec[3]) * 0.5, size * 1.5, 8.0, 2000.0)
 	var fire := FireFx.make_fire(size * 0.8, false)
@@ -755,6 +1227,66 @@ func _build_look(kind: String) -> Node3D:
 			for column in [-0.55, 0.55]:
 				for row in [0.35, 1.05]:
 					_round(top, 0.32, 5.0, Vector3(float(column), float(row), -1.0), Vector3(side, 0.0, 0.0), tan)
+		"police":
+			# A saloon in black and white with a light bar.
+			var black := _material("police_black", Color(0.05, 0.05, 0.06), 0.4)
+			var white := _material("police_white", Color(0.92, 0.92, 0.92), 0.4)
+			for s in [-1.0, 1.0]:
+				for along in [-0.32, 0.32]:
+					_round(look, 0.33, 0.25, Vector3(s * (width * 0.5 - 0.12), 0.33, length * float(along)),
+							Vector3(0.0, 0.0, side), dark)
+			_box(look, Vector3(width, 0.6, length), Vector3(0.0, 0.62, 0.0), black)
+			_box(look, Vector3(width + 0.02, 0.35, length * 0.45), Vector3(0.0, 0.7, 0.0), white)
+			_box(look, Vector3(width - 0.2, 0.5, length * 0.5), Vector3(0.0, 1.15, 0.2), black)
+			_box(look, Vector3(width - 0.3, 0.42, 0.05), Vector3(0.0, 1.15, -length * 0.05 - 0.01), glass)
+			var red_light := _material("police_red", Color(1.0, 0.1, 0.1), 0.3)
+			red_light.emission_enabled = true
+			red_light.emission = Color(1.0, 0.1, 0.1)
+			var blue_light := _material("police_blue", Color(0.15, 0.3, 1.0), 0.3)
+			blue_light.emission_enabled = true
+			blue_light.emission = Color(0.15, 0.3, 1.0)
+			_box(look, Vector3(0.5, 0.12, 0.25), Vector3(-0.3, 1.46, 0.2), red_light)
+			_box(look, Vector3(0.5, 0.12, 0.25), Vector3(0.3, 1.46, 0.2), blue_light)
+		"patrol_boat":
+			# A grey hull, a cabin and a cannon on the foredeck.
+			var grey := _material("navy_grey", Color(0.45, 0.48, 0.5), 0.6)
+			_box(look, Vector3(width, 1.6, length * 0.8), Vector3(0.0, 0.8, length * 0.1), grey)
+			_box(look, Vector3(width * 0.6, 1.4, length * 0.2), Vector3(0.0, 0.9, -length * 0.4), grey)
+			_box(look, Vector3(width * 0.7, 1.6, length * 0.3), Vector3(0.0, 2.4, length * 0.1), grey)
+			_box(look, Vector3(width * 0.6, 0.4, 0.05), Vector3(0.0, 2.8, -length * 0.05 - 0.01), glass)
+			var top := Node3D.new()
+			top.name = "Top"
+			top.position = Vector3(0.0, 1.6, -length * 0.3)
+			look.add_child(top)
+			_box(top, Vector3(1.0, 0.6, 1.0), Vector3(0.0, 0.3, 0.0), grey)
+			_round(top, 0.07, 2.0, Vector3(0.0, 0.4, -1.2), Vector3(side, 0.0, 0.0), metal)
+		"frigate":
+			# A long grey hull, a superstructure with a mast and radar, the
+			# gun turret forward and missile cells aft.
+			var grey := _material("navy_grey", Color(0.45, 0.48, 0.5), 0.6)
+			_box(look, Vector3(width, 4.0, length * 0.85), Vector3(0.0, 2.0, length * 0.05), grey)
+			_box(look, Vector3(width * 0.5, 3.0, length * 0.12), Vector3(0.0, 1.8, -length * 0.45), grey)
+			_box(look, Vector3(width * 0.75, 4.0, length * 0.3), Vector3(0.0, 6.0, length * 0.05), grey)
+			_box(look, Vector3(width * 0.6, 0.8, 0.05), Vector3(0.0, 7.2, -length * 0.1 - 0.01), glass)
+			_box(look, Vector3(0.6, 8.0, 0.6), Vector3(0.0, 12.0, length * 0.05), metal)
+			_box(look, Vector3(3.0, 1.0, 0.3), Vector3(0.0, 14.5, length * 0.05), metal)
+			_box(look, Vector3(width * 0.6, 1.0, 6.0), Vector3(0.0, 4.5, length * 0.32), metal)
+			var top := Node3D.new()
+			top.name = "Top"
+			top.position = Vector3(0.0, 4.0, -length * 0.28)
+			look.add_child(top)
+			_box(top, Vector3(3.0, 1.6, 3.6), Vector3(0.0, 0.8, 0.0), grey)
+			_round(top, 0.18, 5.0, Vector3(0.0, 1.0, -3.8), Vector3(side, 0.0, 0.0), metal)
+		"soldier":
+			# Legs, a body in a vest, a helmeted head and a rifle held across.
+			var fatigues := _material("fatigues", Color(0.33, 0.36, 0.24), 0.95)
+			var skin := _material("skin", Color(0.72, 0.56, 0.44), 0.8)
+			for s in [-0.12, 0.12]:
+				_box(look, Vector3(0.16, 0.85, 0.2), Vector3(float(s), 0.43, 0.0), fatigues)
+			_box(look, Vector3(0.46, 0.62, 0.28), Vector3(0.0, 1.17, 0.0), olive)
+			_box(look, Vector3(0.2, 0.22, 0.22), Vector3(0.0, 1.6, 0.0), skin)
+			_box(look, Vector3(0.28, 0.12, 0.3), Vector3(0.0, 1.74, 0.0), olive)
+			_box(look, Vector3(0.06, 0.08, 0.9), Vector3(0.18, 1.2, -0.3), dark, "Rifle")
 		_:
 			# A supply truck: the cab and a canvas-covered load.
 			for s in [-1.0, 1.0]:

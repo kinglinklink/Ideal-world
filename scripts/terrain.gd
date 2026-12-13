@@ -34,6 +34,7 @@ const Towers = preload("res://scripts/towers.gd")
 const Weather = preload("res://scripts/weather.gd")
 const Caves = preload("res://scripts/caves.gd")
 const Volcano = preload("res://scripts/volcano.gd")
+const MilitaryBase = preload("res://scripts/military_base.gd")
 const TERRAIN_SHADER = preload("res://shaders/terrain.gdshader")
 const WATER_SHADER = preload("res://shaders/water.gdshader")
 
@@ -146,6 +147,8 @@ func setup(player: Node3D, spawner: Node3D, noise: NoiseTexture2D) -> void:
 	landmarks.map_points.append_array(caves.map_points)
 	landmarks.map_points.append([VOLCANO, "Volcano"])
 	forest.clearings.append([VOLCANO, 3200.0])
+	landmarks.map_points.append([MilitaryBase.CENTRE, "Military base"])
+	forest.clearings.append([MilitaryBase.CENTRE, 900.0])
 	volcano = Volcano.new()
 	volcano.name = "Volcano"
 	add_child(volcano)
@@ -164,6 +167,7 @@ func _load_heights(path: String, coarse: bool) -> ImageTexture:
 		image.convert(Image.FORMAT_RGB8)
 	if coarse:
 		_hollow_crater(image)
+		_level_base(image)
 		_coarse = image.get_data()
 	else:
 		_detail = image.get_data()
@@ -199,6 +203,40 @@ func _hollow_crater(image: Image) -> void:
 				pixel.r = float(value >> 8) / 255.0
 				pixel.g = float(value & 255) / 255.0
 				image.set_pixel(gx, gz, pixel)
+
+
+## Flattens the military base's ground (military_base.gd) to its
+## GROUND_Y, blending back into the land round it, and marks its runway,
+## aprons and road as asphalt and the rest as a levelled site, with no woods.
+## The lake's own samples are left alone.
+func _level_base(image: Image) -> void:
+	var width := image.get_width()
+	var height := image.get_height()
+	var reach := MilitaryBase.HALF + Vector2.ONE * (MilitaryBase.LEVEL_MARGIN + MilitaryBase.LEVEL_BLEND + 16.0)
+	var low := ((MilitaryBase.CENTRE - reach - MapInfo.COARSE_ORIGIN) / MapInfo.COARSE_SPACING).floor()
+	var high := ((MilitaryBase.CENTRE + reach - MapInfo.COARSE_ORIGIN) / MapInfo.COARSE_SPACING).ceil()
+	var road_end := int(ceil((MilitaryBase.ROAD_END - MapInfo.COARSE_ORIGIN.y) / MapInfo.COARSE_SPACING))
+	for gz in range(maxi(int(low.y), 0), mini(maxi(int(high.y), road_end) + 1, height)):
+		for gx in range(maxi(int(low.x), 0), mini(int(high.x) + 1, width)):
+			var x := MapInfo.COARSE_ORIGIN.x + gx * MapInfo.COARSE_SPACING
+			var z := MapInfo.COARSE_ORIGIN.y + gz * MapInfo.COARSE_SPACING
+			var pixel := image.get_pixel(gx, gz)
+			var blue := int(round(pixel.b * 255.0))
+			if blue & 7 == WATER_KIND:
+				continue
+			var share := MilitaryBase.level_share(x, z)
+			var kind := MilitaryBase.surface_kind(x, z)
+			if share <= 0.0 and kind < 0:
+				continue
+			if share > 0.0:
+				var old := _pixel_height(image, gx, gz)
+				var level := lerpf(old, MilitaryBase.GROUND_Y, share)
+				var value := clampi(int(round((level + MapInfo.COARSE_OFFSET) * MapInfo.COARSE_SCALE)), 0, 65535)
+				pixel.r = float(value >> 8) / 255.0
+				pixel.g = float(value & 255) / 255.0
+			if kind >= 0:
+				pixel.b = float(kind) / 255.0
+			image.set_pixel(gx, gz, pixel)
 
 
 static func _pixel_height(image: Image, gx: int, gz: int) -> float:

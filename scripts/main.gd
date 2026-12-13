@@ -75,6 +75,7 @@ var _panel_timer := 0.0
 var _races: Node               # races.gd: races, cargo runs and the people who offer them
 var _recent_hurt := 0.0         # health lost in the last second or so, for the crash replay
 var _enemy_fire: Node = null    # enemy_fire.gd: what the enemies shoot at you
+var _wanted: Node = null        # wanted.gd: the wanted level
 const CRASH_REPLAY_HURT := 35.0 # lose this much in a moment while riding and the replay plays
 const START_HEADING := PI
 const Profile = preload("res://scripts/profile.gd")
@@ -89,6 +90,9 @@ const GroundTargets = preload("res://scripts/ground_targets.gd")
 const TargetingHud = preload("res://scripts/targeting_hud.gd")
 const EnemyFire = preload("res://scripts/enemy_fire.gd")
 const EnemyJets = preload("res://scripts/enemy_jets.gd")
+const Wanted = preload("res://scripts/wanted.gd")
+const WantedHud = preload("res://scripts/wanted_hud.gd")
+const MilitaryBase = preload("res://scripts/military_base.gd")
 const ThreatHud = preload("res://scripts/threat_hud.gd")
 const Ice = preload("res://scripts/ice.gd")
 const Flowers = preload("res://scripts/flowers.gd")
@@ -363,9 +367,45 @@ func _ready() -> void:
 	enemy_jets.setup()
 	combat.structures.append(enemy_jets)
 	hud.minimap().enemy_jets = enemy_jets
-	ground_targets.site_wiped.connect(enemy_jets.alert)
+	# The old rule (a site wiped out brings the jets) only while the wanted
+	# system is off; with it on, the wanted level decides who comes.
+	ground_targets.site_wiped.connect(func(centre: Vector2) -> void:
+		if not Wanted.enabled:
+			enemy_jets.alert(centre))
 	enemy_jets.news.connect(func(text: String, subtitle: String) -> void:
 		_game_hud.announce(text, subtitle, 3.0, Color(1.0, 0.45, 0.3)))
+
+	# The wanted system: who notices you, who comes after you, and the
+	# military base with its fence and protected airspace.
+	var wanted: Node = Wanted.new()
+	wanted.name = "Wanted"
+	add_child(wanted)
+	wanted.fire = enemy_fire
+	wanted.terrain = terrain
+	wanted.setup()
+	_wanted = wanted
+	ground_targets.wanted = wanted
+	enemy_jets.wanted = wanted
+	traffic.wanted = wanted
+	boats.wanted = wanted
+	blimps.wanted = wanted
+	var base: Node3D = MilitaryBase.new()
+	base.name = "MilitaryBase"
+	add_child(base)
+	base.terrain = terrain
+	base.player = player
+	base.wanted = wanted
+	base.ground_targets = ground_targets
+	base.enemy_jets = enemy_jets
+	base.setup()
+	combat.structures.append(base)
+	wanted.managers = [ground_targets, enemy_jets, base]
+	wanted.notice.connect(func(text: String, subtitle: String, color: Color) -> void:
+		_game_hud.announce(text, subtitle, 3.0, color))
+	var wanted_hud: CanvasLayer = WantedHud.new()
+	wanted_hud.name = "WantedHud"
+	wanted_hud.wanted = wanted
+	add_child(wanted_hud)
 	var ice: Node3D = Ice.new()
 	ice.name = "Ice"
 	add_child(ice)
@@ -669,6 +709,8 @@ func _respawn() -> void:
 	get_tree().call_group("enemy_jets", "calm")
 	if _enemy_fire != null:
 		_enemy_fire.clear()
+	if _wanted != null:
+		_wanted.clear()
 
 
 ## Dying: whatever race was on is lost, the replay shows how it happened,

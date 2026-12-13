@@ -18,6 +18,7 @@ const Units = preload("res://scripts/units.gd")
 const Sound = preload("res://scripts/sound.gd")
 const Weather = preload("res://scripts/weather.gd")
 const Profiler = preload("res://scripts/profiler.gd")
+const Wanted = preload("res://scripts/wanted.gd")
 
 const MAX_BOATS := 10
 const NEAR := 3500.0
@@ -34,6 +35,7 @@ static var enabled := true
 var terrain: Node = null           # terrain.gd
 var weather: Node = null           # weather.gd
 var player: Node3D = null          # player.gd
+var wanted: Node = null         # wanted.gd: attacking boats is a crime
 var docks: Array = []              # {"name", "shore": map Vector3, "water": map Vector3, "heading"}
 
 var _boats: Array = []             # see _add_boat
@@ -451,7 +453,19 @@ func damage_piece(collider: Object, _shape: int, amount: float) -> Array:
 	boat["health"] = float(boat["health"]) - amount
 	if float(boat["health"]) <= 0.0:
 		_sink(boat)
+	_crime(boat)
 	return []
+
+
+## You hit a boat (Wanted.by_player is set while your weapons do damage).
+func _crime(boat: Dictionary) -> void:
+	if wanted == null or Wanted.by_player <= 0:
+		return
+	var body: Node3D = boat["body"]
+	if not is_instance_valid(body):
+		return
+	var thing := "boat%d" % body.get_instance_id()
+	wanted.report("sink_boat" if bool(boat["sinking"]) else "damage_boat", thing, body.global_position)
 
 
 func blast(centre: Vector3, radius: float, peak: float) -> Array:
@@ -464,6 +478,7 @@ func blast(centre: Vector3, radius: float, peak: float) -> Array:
 			boat["health"] = float(boat["health"]) - peak * (1.0 - clampf(distance / (radius + 4.0), 0.0, 1.0))
 			if float(boat["health"]) <= 0.0:
 				_sink(boat)
+			_crime(boat)
 	return []
 
 
