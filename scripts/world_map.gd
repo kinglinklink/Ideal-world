@@ -176,6 +176,10 @@ func _draw() -> void:
 	var font := get_theme_default_font()
 	var picture: Texture2D = minimap.picture()
 	var area: Rect2 = minimap.picture_area()
+	var far_picture: Texture2D = minimap.far_picture()
+	var far_area: Rect2 = minimap.far_area()
+	if far_picture != null:
+		draw_texture_rect(far_picture, Rect2(_to_screen(far_area.position), far_area.size / _scale), false)
 	if picture != null:
 		draw_texture_rect(picture, Rect2(_to_screen(area.position), area.size / _scale), false)
 

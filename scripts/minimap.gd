@@ -21,6 +21,8 @@ var features: Array = []    # each is [Rect2 footprint in world X and Z, colour,
 
 var _picture: Texture2D = null
 var _picture_area := Rect2()   # the world X and Z the picture covers
+var _far_picture: Texture2D = null   # the wide country round the lake, out to the world's edge
+var _far_area := MapInfo.FAR_MINIMAP_AREA
 var _islands: Array = []       # [Vector2, name]
 var _places: Array = []        # [Vector2, name]
 var _towns: Array = []         # [Vector2, name]
@@ -45,6 +47,9 @@ func set_world(world: Dictionary, named_places: Array) -> void:
 	var image := Image.load_from_file(MapInfo.MINIMAP_FILE)
 	if image != null and not image.is_empty():
 		_picture = ImageTexture.create_from_image(image)
+	var far_image := Image.load_from_file(MapInfo.FAR_MINIMAP_FILE)
+	if far_image != null and not far_image.is_empty():
+		_far_picture = ImageTexture.create_from_image(far_image)
 	var area: Dictionary = world.get("minimap", {})
 	_picture_area = Rect2(float(area.get("x0", 0.0)), float(area.get("z0", 0.0)),
 			float(area.get("width", 1.0)), float(area.get("depth", 1.0)))
@@ -68,6 +73,28 @@ func picture() -> Texture2D:
 
 func picture_area() -> Rect2:
 	return _picture_area
+
+
+func far_picture() -> Texture2D:
+	return _far_picture
+
+
+func far_area() -> Rect2:
+	return _far_area
+
+
+## Draws the part of `picture` (covering `area`, map X and Z) that falls in
+## `seen`, onto `target` scaled to fill `screen`. Nothing is drawn outside the
+## picture's own area, so its edges are not stretched.
+static func draw_picture_part(target: CanvasItem, picture: Texture2D, area: Rect2, seen: Rect2, screen: Rect2) -> void:
+	if picture == null or not seen.intersects(area):
+		return
+	var part := seen.intersection(area)
+	var texels := Vector2(picture.get_width(), picture.get_height()) / area.size
+	var source := Rect2((part.position - area.position) * texels, part.size * texels)
+	var per_metre := screen.size / seen.size
+	var dest := Rect2(screen.position + (part.position - seen.position) * per_metre, part.size * per_metre)
+	target.draw_texture_rect_region(picture, dest, source)
 
 
 func islands() -> Array:
@@ -144,12 +171,10 @@ func _draw() -> void:
 	var pixels_per_metre := extent.x * 0.5 / _range
 	var font := get_theme_default_font()
 
-	# The lake picture under everything.
-	if _picture != null:
-		var seen := Rect2(centre.x - _range, centre.z - _range, _range * 2.0, _range * 2.0)
-		var texels := Vector2(_picture.get_width(), _picture.get_height()) / _picture_area.size
-		var source := Rect2((seen.position - _picture_area.position) * texels, seen.size * texels)
-		draw_texture_rect_region(_picture, Rect2(Vector2.ZERO, extent), source)
+	# The far country, then the lake picture over it, under everything.
+	var seen := Rect2(centre.x - _range, centre.z - _range, _range * 2.0, _range * 2.0)
+	draw_picture_part(self, _far_picture, _far_area, seen, Rect2(Vector2.ZERO, extent))
+	draw_picture_part(self, _picture, _picture_area, seen, Rect2(Vector2.ZERO, extent))
 
 	for feature in features:
 		var area: Rect2 = feature[0]
