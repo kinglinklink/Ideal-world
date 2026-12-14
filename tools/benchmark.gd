@@ -7,7 +7,8 @@ extends SceneTree
 ## on a rail so every run times the same thing), viper_traffic (the Viper on the lake loop in
 ## busy traffic) or far_mountains (standing on a summit looking out over the
 ## far land). preset: low, medium, high or ultra (settings.gd PRESETS); none
-## leaves the settings as the test runs start them.
+## leaves the settings as the test runs start them. Add logic_thread to run
+## the logic gates on their own thread (Settings > Game).
 ## Runs as fast as it can (no frame cap), so each frame carries the physics
 ## ticks that real time asks for: the frame time is what the game would cost
 ## on this computer. Headless, nothing is drawn, so it measures the CPU side:
@@ -29,6 +30,7 @@ const Traffic = preload("res://scripts/traffic.gd")
 const Highways = preload("res://scripts/highways.gd")
 const MapInfo = preload("res://scripts/map_info.gd")
 const Settings = preload("res://scripts/settings.gd")
+const Logic = preload("res://scripts/logic.gd")
 
 const WARM := 4.0   # s before timing starts
 
@@ -38,6 +40,7 @@ var spawner: Node
 var scene := "pad"
 var seconds := 10.0
 var preset := "none"
+var logic_thread := false
 var frame := 0
 var clock := 0.0
 var times: PackedFloat32Array = []
@@ -65,6 +68,8 @@ func _initialize() -> void:
 	if args.size() > 2:
 		preset = args[2]
 	by_node = args.has("nodes")
+	logic_thread = args.has("logic_thread")
+
 	main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
 
@@ -85,6 +90,7 @@ func _process(delta: float) -> bool:
 		Engine.max_fps = 0
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	if frame == 8:
+		Logic.own_thread = logic_thread   # Settings > Game: logic gates on their own thread
 		_set_up()
 	if frame < 10:
 		return false
@@ -270,6 +276,7 @@ func _report() -> void:
 	for t in sorted:
 		total += t
 	var mean := total / maxf(n, 1)
+	var median: float = sorted[int(n * 0.5)] if n > 0 else 0.0
 	var p95: float = sorted[int(n * 0.95)] if n > 0 else 0.0
 	var p99: float = sorted[int(n * 0.99)] if n > 0 else 0.0
 	var ticks := Engine.get_physics_frames() - started_ticks
@@ -281,12 +288,16 @@ func _report() -> void:
 	var lines: Array = []
 	for key in keys.slice(0, 8):
 		lines.append("%s %.3f" % [key, float(totals[key]) / 1000.0 / maxf(ticks, 1)])
-	var result := {"scene": scene, "preset": preset, "frames": n, "mean_ms": snappedf(mean, 0.01), "p95_ms": snappedf(p95, 0.01),
+	var result := {"scene": scene, "preset": preset, "frames": n, "mean_ms": snappedf(mean, 0.01), "median_ms": snappedf(median, 0.01), "p95_ms": snappedf(p95, 0.01),
 			"p99_ms": snappedf(p99, 0.01), "fps": snappedf(1000.0 / maxf(mean, 0.001), 0.1),
 			"physics_ticks_per_frame": snappedf(float(ticks) / maxf(n, 1), 0.01),
 			"process_ms": snappedf(float(proc_usec) / 1000.0 / maxf(n, 1), 0.01),
 			"physics_ms": snappedf(float(phys_usec) / 1000.0 / maxf(n, 1), 0.01)}
 	print("BENCH: profiled ms per tick: ", ", ".join(lines))
+	var frame_lines: Array = []
+	for key in keys:
+		frame_lines.append("%s %.3f" % [key, float(totals[key]) / 1000.0 / maxf(n, 1)])
+	print("BENCH: profiled ms per frame (all): ", ", ".join(frame_lines))
 	print("BENCH: RESULT ", JSON.stringify(result))
 
 

@@ -42,6 +42,7 @@ const Stress = preload("res://scripts/stress.gd")
 const Player = preload("res://scripts/player.gd")
 const Disasters = preload("res://scripts/disasters.gd")
 const Traffic = preload("res://scripts/traffic.gd")
+const Logic = preload("res://scripts/logic.gd")
 const Blimps = preload("res://scripts/blimps.gd")
 const GroundTargets = preload("res://scripts/ground_targets.gd")
 const EnemyJets = preload("res://scripts/enemy_jets.gd")
@@ -68,6 +69,7 @@ const DEFAULTS := {
 	"shadow_distance": 250.0,
 	"ssao": true,
 	"glow": true,
+	"ultra_extras": false,
 	"texture_quality": "high",
 	"atmosphere": "medium",
 	"view_distance": 100,
@@ -87,6 +89,7 @@ const DEFAULTS := {
 	"random_disasters": true,
 	"traffic": true,
 	"high_traffic": false,
+	"logic_thread": false,
 	"blimps": true,
 	"ground_targets": true,
 	"enemy_jets": true,
@@ -104,16 +107,19 @@ const TARGETS := [30, 40, 50, 60, 75, 90, 120, 144, 165]
 ## strong graphics card. None of them touches the physics or handling.
 const PRESETS := {
 	"low": {"render_scale": 70, "upscaler": "fsr1", "msaa": "fxaa", "shadows": false, "shadow_distance": 150.0,
-			"ssao": false, "glow": false, "texture_quality": "low", "atmosphere": "low", "view_distance": 75, "tree_distance": 1200.0,
+			"ssao": false, "glow": false, "ultra_extras": false, "texture_quality": "low", "atmosphere": "low", "view_distance": 75, "tree_distance": 1200.0,
 			"event_distance": 5, "real_cars": 2, "birds": 60},
 	"medium": {"render_scale": 85, "upscaler": "fsr1", "msaa": "2x", "shadows": true, "shadow_distance": 150.0,
-			"ssao": false, "glow": true, "texture_quality": "medium", "atmosphere": "medium", "view_distance": 100, "tree_distance": 2000.0,
+			"ssao": false, "glow": true, "ultra_extras": false, "texture_quality": "medium", "atmosphere": "medium", "view_distance": 100, "tree_distance": 2000.0,
 			"event_distance": 15, "real_cars": 4, "birds": 110},
 	"high": {"render_scale": 100, "upscaler": "bilinear", "msaa": "2x", "shadows": true, "shadow_distance": 250.0,
-			"ssao": true, "glow": true, "texture_quality": "high", "atmosphere": "medium", "view_distance": 100, "tree_distance": 2600.0,
+			"ssao": true, "glow": true, "ultra_extras": false, "texture_quality": "high", "atmosphere": "medium", "view_distance": 100, "tree_distance": 2600.0,
 			"event_distance": 15, "real_cars": 8, "birds": 170},
-	"ultra": {"render_scale": 100, "upscaler": "bilinear", "msaa": "4x", "shadows": true, "shadow_distance": 500.0,
-			"ssao": true, "glow": true, "texture_quality": "high", "atmosphere": "medium", "view_distance": 150, "tree_distance": 4000.0,
+	# Since Build 59 Ultra uses the room a 3070 Ti has left: volumetric haze,
+	# shadows out to 800 m, trees to 5 km and the extras (daylight.gd,
+	# set_extras). Low, Medium and High are as they were.
+	"ultra": {"render_scale": 100, "upscaler": "bilinear", "msaa": "4x", "shadows": true, "shadow_distance": 800.0,
+			"ssao": true, "glow": true, "ultra_extras": true, "texture_quality": "high", "atmosphere": "high", "view_distance": 150, "tree_distance": 5000.0,
 			"event_distance": 30, "real_cars": 8, "birds": 170},
 }
 
@@ -246,6 +252,7 @@ static func apply(chosen: Dictionary, forest: Node) -> void:
 	Quality.real_cars = int(values["real_cars"])
 	Birds.max_birds = int(values["birds"])
 	Traffic.busy = bool(values["high_traffic"])
+	Logic.own_thread = bool(values["logic_thread"])
 	Blimps.enabled = bool(values["blimps"])
 	GroundTargets.enabled = bool(values["ground_targets"])
 	EnemyJets.enabled = bool(values["enemy_jets"])
