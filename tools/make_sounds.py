@@ -394,5 +394,22 @@ def flight_sounds():
     write("hub_whine_loop", hub, loop=True, peak=0.5)
 
 
+def siren():
+    """Build 58: a police siren's wail, rising and falling twice in four
+    seconds (its own sound; `python3 tools/make_sounds.py siren` makes it
+    alone, leaving the others as they are)."""
+    t = times(4.0)
+    pitch = 950 + 450 * (0.5 - 0.5 * np.cos(2 * np.pi * 0.5 * t))
+    phase = 2 * np.pi * np.cumsum(pitch) / RATE
+    phase *= round(phase[-1] / (2 * np.pi)) * 2 * np.pi / phase[-1]   # whole cycles, so it loops
+    wail = np.sin(phase) + 0.45 * np.sin(2 * phase) + 0.2 * np.sin(3 * phase)
+    write("siren_loop", lowpass(wail, 5000), loop=True, peak=0.6)
+
+
 if __name__ == "__main__":
-    main()
+    import sys
+    if sys.argv[1:] == ["siren"]:
+        siren()
+    else:
+        main()
+        siren()

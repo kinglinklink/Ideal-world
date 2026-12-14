@@ -178,6 +178,38 @@ func road_lines_near(centre: Vector2, radius: float, max_kind: int = 5) -> Array
 	return out
 
 
+## Paved streets within `radius` m of map point `centre`, for the town
+## traffic (town_traffic.gd): each [PackedVector3Array of map points with
+## their heights, kind 0 (trunk) to `max_kind`].
+func street_runs_near(centre: Vector2, radius: float, max_kind: int = 5) -> Array:
+	var out: Array = []
+	var low := Vector2i(floori((centre.x - radius) / MapInfo.CELL), floori((centre.y - radius) / MapInfo.CELL))
+	var high := Vector2i(floori((centre.x + radius) / MapInfo.CELL), floori((centre.y + radius) / MapInfo.CELL))
+	for sx in range(low.x, high.x + 1):
+		for sz in range(low.y, high.y + 1):
+			var square := Vector2i(sx, sz)
+			if not _runs.has(square):
+				continue
+			var mx := (sx + 0.5) * MapInfo.CELL
+			var mz := (sz + 0.5) * MapInfo.CELL
+			for item in _runs[square]:
+				var run: Array = item
+				var code := int(run[2])
+				if code >= 8 or code > max_kind:
+					continue
+				var first: int = run[0]
+				var count: int = run[1]
+				if count < 2 or (first + count) * 3 > _samples.size():
+					continue
+				var line := PackedVector3Array()
+				line.resize(count)
+				for index in count:
+					var at := (first + index) * 3
+					line[index] = Vector3(_samples[at] + mx, _samples[at + 1], _samples[at + 2] + mz)
+				out.append([line, code])
+	return out
+
+
 func _add_far_roads(roads: Array) -> void:
 	if roads.is_empty():
 		return

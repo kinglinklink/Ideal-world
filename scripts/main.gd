@@ -90,6 +90,7 @@ const Fuel = preload("res://scripts/fuel.gd")
 const Boats = preload("res://scripts/boats.gd")
 const Blimps = preload("res://scripts/blimps.gd")
 const GroundTargets = preload("res://scripts/ground_targets.gd")
+const TownTraffic = preload("res://scripts/town_traffic.gd")
 const TargetingHud = preload("res://scripts/targeting_hud.gd")
 const FlightHud = preload("res://scripts/flight_hud.gd")
 const EnemyFire = preload("res://scripts/enemy_fire.gd")
@@ -467,6 +468,20 @@ func _ready() -> void:
 	fuel.setup()
 	for dock in boats.docks:
 		fuel.add_dock_station(str(dock["name"]), Vector2((dock["shore"] as Vector3).x, (dock["shore"] as Vector3).z))
+	# Town traffic: real cars on the town streets, traffic lights and stop
+	# signs, sirens, and lamps on every traffic car (Build 58). It takes over
+	# the town roads from traffic.gd's old stand-ins once races and fuel
+	# stations have their road list.
+	var town_traffic: Node3D = TownTraffic.new()
+	town_traffic.name = "TownTraffic"
+	add_child(town_traffic)
+	town_traffic.terrain = terrain
+	town_traffic.player = player
+	town_traffic.traffic = traffic
+	town_traffic.sites = ground_targets
+	town_traffic.wanted = wanted
+	town_traffic.daylight = _daylight
+	town_traffic.setup()
 	var effects: Node3D = DamageFx.new()
 	effects.name = "DamageFx"
 	add_child(effects)

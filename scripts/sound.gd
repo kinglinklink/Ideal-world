@@ -47,11 +47,11 @@ const FILES := {
 	"chirp": "res://sounds/chirp.wav",
 	"jet_whine_loop": "res://sounds/jet_whine_loop.wav", "afterburner_loop": "res://sounds/afterburner_loop.wav",
 	"sonic_boom": "res://sounds/sonic_boom.wav", "tyre_squeal_loop": "res://sounds/tyre_squeal_loop.wav",
-	"hub_whine_loop": "res://sounds/hub_whine_loop.wav",
+	"hub_whine_loop": "res://sounds/hub_whine_loop.wav", "siren_loop": "res://sounds/siren_loop.wav",
 }
 const LOOPS := ["motor_loop", "jet_loop", "rocket_loop", "thruster_loop", "prop_loop", "wind_loop", "day_loop",
 		"night_loop", "rain_loop", "tornado_loop", "car_loop", "plane_loop", "fire_loop", "boat_loop",
-		"jet_whine_loop", "afterburner_loop", "tyre_squeal_loop", "hub_whine_loop"]
+		"jet_whine_loop", "afterburner_loop", "tyre_squeal_loop", "hub_whine_loop", "siren_loop"]
 const VOICES := 24            # one-shots that can sound at once; the oldest gives way
 const MAX_MACHINES := 32      # machine sounds on one build
 const GUN_GAP := 0.03         # s: shots from guns closer together than this share one sound
