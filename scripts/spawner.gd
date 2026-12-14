@@ -50,7 +50,19 @@ const PIECES := 8       # a part's pieces are numbered uid * PIECES + 0, 1, 2 ..
 const SERVO_GAIN := 0.2      # share of a position error a servo or piston sets out to close each tick
 const SOLENOID_SPEED := 5.0  # m/s; a solenoid snaps across as fast as its force allows, up to this
 const WATER_DENSITY := 1000.0   # kg/m^3
-const WATER_DRAG := 0.5         # drag coefficient of a submerged float
+const WATER_DRAG := 0.5         # drag coefficient of a submerged float (before Build 60)
+# Build 60: water drag works face by face. A float's face that leads through
+# the water with no float in front of it pushes water aside (form drag); a
+# face shielded by its neighbour only rubs (skin drag). So a long hull slides
+# forward easily but hard sideways, and a flat bottom lifts at speed.
+const WATER_FORM_FLAT := 0.12   # a leading face moving along the surface
+const WATER_FORM_UPDOWN := 0.8  # a leading face moving up or down through it
+const WATER_SKIN := 0.01        # a shielded face
+const WATER_CREEP_FLAT := 15.0  # N per m^2 per m/s: slow drift dies away
+const WATER_CREEP_UPDOWN := 250.0  # N per m^2 per m/s: bobbing settles
+const PLANING_LIFT := 0.08      # lift coefficient of a bare bottom at speed
+const PLANING_MAX := 0.8        # lift never more than this share of the float's own buoyancy
+const PLANING_DRAG := 0.12      # the drag a planing bottom pays per unit of lift
 const CRASH_WINDOW := 12        # ticks (50 ms) over which a body's change of speed is measured for crash damage
 const CRASH_SAFE_G := 20.0      # average g over that time that does no harm
 const CRASH_DAMAGE := 0.05      # HP per kg of part, per g over the safe level, per tick
@@ -74,6 +86,7 @@ const KNOCK_SHIELDED := ["number_gate", "boolean_gate", "pid_controller", "input
 const KNOCK_SHIELD := 0.15
 const BODY_DRAG := 1.0          # drag coefficient of a body's outline (a flat face square to the air is 1.2, a rounded one less)
 const FLOAT_CELL := 1.0         # metres; floats are merged into cubes this size
+const MAX_FLOAT_SPLIT := 4096   # a part spread over more cubes than this floats as one point
 const MAX_AIR_CELLS := 1500000  # bigger builds skip the sealed-air search
 
 ## The parts that come apart when spawned. Places and sizes are fractions of
@@ -192,6 +205,7 @@ var _bodies: Array = []            # every RigidBody3D
 var terrain: Node3D = null         # terrain.gd, to tell lake from dry land
 var _floats: Dictionary = {}       # body -> [PackedVector3Array points in the body, PackedFloat32Array volumes, reach]
 var _air: Dictionary = {}          # body -> [PackedVector3Array, PackedFloat32Array]: sealed air, merged into cubes
+var _wet: Dictionary = {}          # body -> water level at it, for bodies touching water this step (Build 60)
 var _drag: Dictionary = {}         # body -> {"count": pieces it was worked out for, "axes": [[area m², point in the body], x3]}
 var _speed_history: Dictionary = {} # body -> Array of its last CRASH_WINDOW + 1 velocities, for crash damage
 var _g_proof := false              # a seat asks for no wear from hard flying: only knocks do crash damage
@@ -708,6 +722,7 @@ func despawn() -> void:
 	_payload_safe.clear()
 	_floats.clear()
 	_air.clear()
+	_wet.clear()
 	_drag.clear()
 	_speed_history.clear()
 	_parked.clear()
@@ -3640,7 +3655,24 @@ func _rebuild_floats(body: RigidBody3D) -> void:
 			continue
 		var volume: float = float(entry["mass"]) / density
 		var point: Vector3 = entry["centre"]
-		_add_to_cube(cubes, point, volume)
+		# Build 60: a part longer than a float cube is spread along its box,
+		# so a long hull made of one block floats and drags along its length.
+		var place: Transform3D = entry.get("place", Transform3D())
+		var size: Vector3 = Units.to_metres(record["size"] as Vector3i)
+		var steps := Vector3i(maxi(ceili(size.x / FLOAT_CELL - 0.01), 1),
+				maxi(ceili(size.y / FLOAT_CELL - 0.01), 1), maxi(ceili(size.z / FLOAT_CELL - 0.01), 1))
+		var total := steps.x * steps.y * steps.z
+		if total <= 1 or total > MAX_FLOAT_SPLIT:
+			_add_to_cube(cubes, point, volume)
+			continue
+		# Keep the part's own centre of mass where it was.
+		var shift: Vector3 = point - place.origin
+		var share := volume / float(total)
+		for i in steps.x:
+			for j in steps.y:
+				for k in steps.z:
+					var inside := Vector3((i + 0.5) / steps.x - 0.5, (j + 0.5) / steps.y - 0.5, (k + 0.5) / steps.z - 0.5) * size
+					_add_to_cube(cubes, place * inside + shift, share)
 	if _air.has(body):
 		var air: Array = _air[body]
 		var points: PackedVector3Array = air[0]
@@ -3649,7 +3681,10 @@ func _rebuild_floats(body: RigidBody3D) -> void:
 			_add_to_cube(cubes, points[index], volumes[index])
 	var out_points := PackedVector3Array()
 	var out_volumes := PackedFloat32Array()
+	var out_open := PackedByteArray()   # bit per face (+x, -x, +y, -y, +z, -z): set when no float is next to it
 	var reach := 0.0
+	var sides := [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 1, 0),
+			Vector3i(0, -1, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]
 	for key in cubes:
 		var cube: Array = cubes[key]
 		var volume: float = cube[0]
@@ -3658,8 +3693,14 @@ func _rebuild_floats(body: RigidBody3D) -> void:
 		var point: Vector3 = cube[1] / volume
 		out_points.append(point)
 		out_volumes.append(volume)
+		var open := 0
+		for side in 6:
+			var next: Variant = cubes.get((key as Vector3i) + (sides[side] as Vector3i))
+			if next == null or float((next as Array)[0]) <= 0.0:
+				open |= 1 << side
+		out_open.append(open)
 		reach = maxf(reach, point.length())
-	_floats[body] = [out_points, out_volumes, reach + FLOAT_CELL]
+	_floats[body] = [out_points, out_volumes, reach + FLOAT_CELL, out_open]
 
 
 static func _add_to_cube(cubes: Dictionary, point: Vector3, volume: float) -> void:
@@ -3772,7 +3813,9 @@ func _find_air() -> void:
 func _run_buoyancy(delta: float) -> void:
 	if terrain == null:
 		return
-	var surface := MapInfo.LAKE_Y
+	# Build 60: every lake floats, Flathead and the far lakes alike.
+	var surface: float = terrain.highest_water() if terrain.has_method("highest_water") else MapInfo.LAKE_Y
+	_wet.clear()
 	var gone: Array = []
 	for key in _floats:
 		# A body freed by a blast is still a key here until it is dropped.
@@ -3791,34 +3834,77 @@ func _run_buoyancy(delta: float) -> void:
 		var level: float = Weather.water_height(place.origin)
 		if place.origin.y - reach > maxf(surface, level) + 0.5:
 			continue   # well clear of the water
+		# The far lakes: flat water at the lake's level, no waves.
+		var far_level := NAN
 		if not terrain.lake_at(place.origin) and not Weather.flooded(place.origin, terrain.ground_at(place.origin)):
-			continue
+			far_level = terrain.water_surface(place.origin) if terrain.has_method("water_surface") else NAN
+			if is_nan(far_level) or place.origin.y - reach > far_level + 0.5:
+				continue
 		var current: Vector3 = Weather.water_velocity(place.origin)
 		var points: PackedVector3Array = data[0]
 		var volumes: PackedFloat32Array = data[1]
+		var open_faces: PackedByteArray = data[3]
 		var centre := place * body.center_of_mass
 		var count := points.size()
 		var drag_cap := body.mass / maxf(float(count), 1.0) / delta * 0.5
+		var to_body := place.basis.inverse()
+		var up_in_body: Vector3 = to_body * Vector3.UP
+		# How much each of the body's own axes points up or down.
+		var upright := Vector3(absf(up_in_body.x), absf(up_in_body.y), absf(up_in_body.z))
+		# The face that looks down: the body axis nearest the world's down.
+		var down_axis := up_in_body.abs().max_axis_index()
+		var down_bit := 1 << (down_axis * 2 + (0 if up_in_body[down_axis] < 0.0 else 1))
+		var wet_level := NAN
 		for index in count:
 			var at: Vector3 = place * points[index]
-			var depth := Weather.water_height(at) - at.y
+			var water := Weather.water_height(at) if is_nan(far_level) else far_level
+			var depth := water - at.y
 			var volume: float = volumes[index]
 			var height := clampf(pow(volume, 1.0 / 3.0), 0.1, FLOAT_CELL)
 			var under := clampf(depth / height + 0.5, 0.0, 1.0)
 			if under <= 0.0:
 				continue
-			var force := Vector3(0.0, WATER_DENSITY * 9.81 * volume * under, 0.0)
+			wet_level = water
+			var float_force := WATER_DENSITY * 9.81 * volume
+			var force := Vector3(0.0, float_force * under, 0.0)
 			var moving: Vector3 = body.linear_velocity + body.angular_velocity.cross(at - centre) - current
 			var speed := moving.length()
 			if speed > 0.0001:
 				var area := pow(volume, 2.0 / 3.0)
-				var drag := 0.5 * WATER_DENSITY * WATER_DRAG * area * speed * under
-				drag = minf(drag, drag_cap)   # never more than stops it in one step
-				force -= moving * drag
+				var open: int = open_faces[index]
+				var local: Vector3 = to_body * moving
+				var resist := Vector3.ZERO
+				for axis in 3:
+					var along: float = local[axis]
+					if absf(along) < 0.0001:
+						continue
+					var leading := (open & (1 << (axis * 2 + (0 if along > 0.0 else 1)))) != 0
+					var tilt: float = upright[axis]
+					var cd := lerpf(WATER_FORM_FLAT, WATER_FORM_UPDOWN, tilt) if leading else WATER_SKIN
+					var creep := lerpf(WATER_CREEP_FLAT, WATER_CREEP_UPDOWN, tilt)
+					resist[axis] = -(0.5 * WATER_DENSITY * cd * absf(along) + creep) * area * along * under
+				var drag: Vector3 = place.basis * resist
+				# Never more than stops it in one step.
+				var most := drag_cap * speed
+				if drag.length_squared() > most * most:
+					drag = drag.normalized() * most
+				force += drag
+				# A bare bottom skimming along is pushed up, as a planing hull is.
+				if open & down_bit:
+					var flat := Vector3(moving.x, 0.0, moving.z)
+					var flat_speed := flat.length()
+					if flat_speed > 1.0:
+						var lift := minf(0.5 * WATER_DENSITY * PLANING_LIFT * area * flat_speed * flat_speed,
+								PLANING_MAX * float_force) * under
+						force.y += lift
+						force -= flat / flat_speed * (lift * PLANING_DRAG)
 			body.apply_force(force, at - place.origin)
+		if not is_nan(wet_level):
+			_wet[body] = wet_level
 	for key in gone:
 		_floats.erase(key)
 		_air.erase(key)
+		_wet.erase(key)
 
 
 ## A thruster pushes its body along the thruster's own -Z, at the thruster.
@@ -3927,7 +4013,13 @@ func _run_aero(delta: float) -> void:
 		var heading: Vector3 = moving / speed
 		var facing: float = heading.dot(normal)
 		var sine: float = minf(absf(facing), 1.0)
-		var pressure: float = 0.5 * float(state[5]) * speed * speed * float(panel[3])
+		var density: float = state[5]
+		# Build 60: a panel under water works as a hydrofoil (a water rudder,
+		# a boat's fin): the same shape, in water a thousand times denser.
+		var wet: Variant = _wet.get(body)
+		if wet != null and (body.global_position + arm).y < float(wet):
+			density = WATER_DENSITY
+		var pressure: float = 0.5 * density * speed * speed * float(panel[3])
 		var force := Vector3.ZERO
 		if not panel[4]:
 			force = -heading * (pressure * (0.01 + 2.0 * sine * sine))

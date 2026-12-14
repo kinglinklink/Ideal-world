@@ -27,7 +27,12 @@ const TOWN_FAR_BEGIN := 3000.0
 const TOWN_FAR_END := 22000.0
 
 var data: Dictionary = {}
-var lakes: Array = []      # [name, level (game y), centre Vector2]
+var lakes: Array = []      # [name, level (game y), centre Vector2, box Rect2]
+## Build 60: where each far lake's water lies, for floating on it: per lake
+## {"level", "box", "z0" (the first row's middle), "spacing", "rows":
+## {row: PackedFloat32Array of x0, x1 pairs}}.
+var _water: Array = []
+var highest_level := -INF   # the highest far lake's surface (game y)
 var _water_look: ShaderMaterial
 
 
@@ -69,13 +74,69 @@ func setup(far: Dictionary) -> void:
 
 
 ## The water level at a map position, or NAN where none of the far lakes is.
+## Exact to the lake's own outline (its runs of samples), so the shore and
+## the land in a lake's box are dry.
 func lake_level(x: float, z: float) -> float:
+	var at := Vector2(x, z)
+	for item in _water:
+		var lake: Dictionary = item
+		if not (lake["box"] as Rect2).has_point(at):
+			continue
+		var row := int(floor((z - float(lake["z0"])) / float(lake["spacing"]) + 0.5))
+		var spans: Variant = (lake["rows"] as Dictionary).get(row)
+		if spans == null:
+			continue
+		var pairs: PackedFloat32Array = spans
+		for k in range(0, pairs.size(), 2):
+			if x >= pairs[k] and x <= pairs[k + 1]:
+				return float(lake["level"])
+	return NAN
+
+
+## The longest straight stretch of open water on a far lake, west to east,
+## for landing on: [start Vector2, end Vector2] in map x, z, kept 60 m in
+## from the shore at each end and set on a row with water rows either side.
+## Empty if there is no such lake.
+func water_lane(lake_name_wanted: String) -> Array:
+	for index in lakes.size():
+		var lake: Array = lakes[index]
+		if str(lake[0]) != lake_name_wanted:
+			continue
+		var water: Dictionary = _water[index]
+		var rows: Dictionary = water["rows"]
+		var best := []
+		var best_length := 0.0
+		for key in rows:
+			var row: int = key
+			if not rows.has(row - 2) or not rows.has(row + 2):
+				continue   # a lane needs room either side
+			var pairs: PackedFloat32Array = rows[row]
+			for k in range(0, pairs.size(), 2):
+				var a := pairs[k] + 60.0
+				var b := pairs[k + 1] - 60.0
+				var z := float(water["z0"]) + float(row) * float(water["spacing"])
+				# Only as far as the rows beside it are wet too.
+				while a < b and (is_nan(lake_level(a, z - 64.0)) or is_nan(lake_level(a, z + 64.0))):
+					a += 32.0
+				while b > a and (is_nan(lake_level(b, z - 64.0)) or is_nan(lake_level(b, z + 64.0))):
+					b -= 32.0
+				if b - a > best_length:
+					best_length = b - a
+					best = [Vector2(a, z), Vector2(b, z)]
+		return best
+	return []
+
+
+## The name of the far lake at a map position, or "".
+func lake_name(x: float, z: float) -> String:
+	var level := lake_level(x, z)
+	if is_nan(level):
+		return ""
 	for item in lakes:
 		var lake: Array = item
-		var box: Rect2 = lake[3]
-		if box.has_point(Vector2(x, z)):
-			return float(lake[1])
-	return NAN
+		if (lake[3] as Rect2).has_point(Vector2(x, z)) and is_equal_approx(float(lake[1]), level):
+			return str(lake[0])
+	return ""
 
 
 func _lake(item: Dictionary, origin: Vector2, spacing: float) -> void:
@@ -85,12 +146,17 @@ func _lake(item: Dictionary, origin: Vector2, spacing: float) -> void:
 	surface.set_normal(Vector3.UP)
 	var low := Vector2(INF, INF)
 	var high := Vector2(-INF, -INF)
+	var rows := {}
 	for r in item["runs"]:
 		var run: Array = r
 		var z0 := origin.y + (float(run[0]) - 0.5) * spacing
 		var z1 := z0 + spacing
 		var x0 := origin.x + (float(run[1]) - 0.5) * spacing
 		var x1 := origin.x + (float(run[2]) + 0.5) * spacing
+		var spans: PackedFloat32Array = rows.get(int(run[0]), PackedFloat32Array())
+		spans.append(x0)
+		spans.append(x1)
+		rows[int(run[0])] = spans
 		var a := Vector3(x0, level, z0)
 		var b := Vector3(x1, level, z0)
 		var c := Vector3(x1, level, z1)
@@ -111,6 +177,8 @@ func _lake(item: Dictionary, origin: Vector2, spacing: float) -> void:
 	instance.visibility_range_end = LAKE_RANGE
 	add_child(instance)
 	lakes.append([str(item["name"]), level, (low + high) * 0.5, Rect2(low, high - low)])
+	_water.append({"level": level, "box": Rect2(low, high - low), "z0": origin.y, "spacing": spacing, "rows": rows})
+	highest_level = maxf(highest_level, level)
 
 
 func _river(item: Dictionary) -> void:

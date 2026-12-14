@@ -608,10 +608,10 @@ func _is_ladder(hit: KinematicCollision3D) -> bool:
 func _in_deep_water() -> bool:
 	if terrain == null:
 		return false
-	var depth := Weather.water_height(global_position) - global_position.y
-	if depth < FLOAT_DEPTH * 0.8:
+	var level: float = terrain.water_surface(global_position)
+	if is_nan(level):
 		return false
-	return terrain.lake_at(global_position)
+	return level - global_position.y >= FLOAT_DEPTH * 0.8
 
 
 ## Swimming. The body floats with its head and shoulders out (a person is
@@ -620,7 +620,8 @@ func _in_deep_water() -> bool:
 ## out of the water, for climbing onto a dock or a boat.
 func _swim(direction: Vector3, typing: bool, delta: float) -> void:
 	_floor_body = null
-	var depth := Weather.water_height(global_position) - global_position.y
+	var level: float = terrain.water_surface(global_position) if terrain != null else NAN
+	var depth := (level if not is_nan(level) else Weather.water_height(global_position)) - global_position.y
 	# Buoyancy: the deeper the body, the harder the water pushes it up,
 	# balancing gravity at FLOAT_DEPTH.
 	var lift := GRAVITY * clampf(depth / FLOAT_DEPTH, 0.0, 2.0)

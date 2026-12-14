@@ -337,6 +337,27 @@ func lake_at(world_position: Vector3) -> bool:
 	return is_lake(map.x, map.z)
 
 
+## Build 60: the surface of whatever water is under a world position, in
+## game metres: Flathead Lake with its waves, or one of the far lakes
+## (Whitefish, Swan, Hungry Horse, Tally, Ashley) at its level. NAN where
+## there is no lake. Rivers don't count: they are too shallow to float on.
+func water_surface(world_position: Vector3) -> float:
+	var map := Origin.to_map(world_position)
+	if is_lake(map.x, map.z):
+		return Weather.water_height(world_position)
+	if far_land != null:
+		return far_land.lake_level(map.x, map.z)
+	return NAN
+
+
+## The highest water surface anywhere (game y): no water is above this.
+func highest_water() -> float:
+	var top := MapInfo.LAKE_Y + 3.0
+	if far_land != null:
+		top = maxf(top, float(far_land.highest_level))
+	return top
+
+
 static func _bilinear(data: PackedByteArray, width: int, gx: float, gz: float, value_scale: float, offset: float) -> float:
 	var col := int(gx)
 	var row := int(gz)
