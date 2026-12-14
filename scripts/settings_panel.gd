@@ -232,6 +232,7 @@ func _build() -> void:
 	var light_row := _row(display, "Lighting")
 	_check(light_row, "ssao", "Ambient occlusion")
 	_check(light_row, "glow", "Glow")
+	_check(light_row, "ultra_extras", "Ultra extras (bounce light, reflections, sharpest shadows)")
 
 	var atmosphere_row := _row(display, "Atmosphere")
 	_atmosphere = OptionButton.new()
@@ -334,6 +335,7 @@ func _build() -> void:
 	_check(world, "ground_targets", "Ground targets: armoured vehicles at a few sites round you, with health to bomb")
 	_check(world, "enemy_jets", "Enemy jets: MiG-29s and Su-47s that dogfight you when you fly")
 	_check(world, "enemy_fire", "Enemies fire back: jets, SAM sites, tanks and armoured carriers shoot at you")
+	_check(world, "logic_thread", "Logic gates on their own thread (to try: a little faster on many cores, but gates react 1/240 s later)")
 	var events_row := _row(world, "Event distance")
 	_events = OptionButton.new()
 	_events.focus_mode = Control.FOCUS_NONE

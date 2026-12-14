@@ -22,7 +22,7 @@ const Settings = preload("res://scripts/settings.gd")
 ## The steps, in order. Each caps settings at a value (lower is cheaper);
 ## "names" is what the settings window shows for that step.
 const STEPS := [
-	{"name": "resolution 90%", "render_scale": 90},
+	{"name": "resolution 90%, no Ultra extras", "render_scale": 90, "ultra_extras": false},
 	{"name": "no ambient occlusion", "ssao": false},
 	{"name": "resolution 80%", "render_scale": 80},
 	{"name": "no volumetric haze", "atmosphere": "medium"},

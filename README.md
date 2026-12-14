@@ -6,6 +6,34 @@ Ideal World is a single-player 3D physics sandbox built in Godot 4. Build machin
 
 Early development. **Milestone 1: Build mode** is mostly in place, and **Milestone 2: Spawn** has its first basic version.
 
+### New in Build 59
+
+Faster logic gates, a first use of more cores, and a heavier Ultra. Built on Build 58 (town traffic, PR #68): merge that one first.
+
+- **Logic gates run from flat registers (scripts/logic.gd, `_run_gates_fast`).** When a build spawns, its gates are turned into a short program over one big list of numbers: each gate knows which slots it reads and writes, gates fed only by constants are worked out once, and outputs go back to the gates' dictionaries only when they change. The sums are exactly the ones the gates did before, in the same order, with the same passes for loops. The F-35's 674 gates went from about 1.7 ms a physics step to about 0.3 ms (the whole logic step from 2.1 ms to 1.0 ms).
+- **The old way is kept as the yardstick.** `Logic.reference_gates` runs the gates the Build 58 way. `Logic.cross_check` runs both every step, puts back what the first changed, and compares every output and every latch, timer, PID and PWM memory to the last bit.
+- **tools/logic_match_test.gd** flies the F-35, B-2 Mark 2, Apache, F-14 Mark 3, SR-72 and Dart for 6 s each with scripted stick, triggers and button presses (missiles, gear, modes), destroys a sixth of the gates halfway, and fails on any difference. All six: 1448 steps each, 0 differences. A deliberate one-in-a-trillion error in the Add gate was caught, so the test does see small differences.
+- **Logic gates on their own thread (Settings > Game, off unless you tick it).** The gates' sums go to another core while the rest of the physics step runs, and what they give is put out at the start of the next step. Everything the gates drive (fins, motors, guns) then reacts 1/240 s later than now, which changes timing a little, so it is a switch for you to try, not on by default. About 7% faster here on top of the registers.
+- **Ultra uses more of the graphics card (settings.gd, daylight.gd).** Ultra now picks High atmosphere (the volumetric haze), shadows out to 800 m, trees to 5 km, and a new **Ultra extras** box (Settings > Display > Lighting): light bouncing off the ground and walls into shade (SSIL), reflections in water and shiny metal (SSR, full size), an 8K sun shadow map with the softest filtering and soft shadow edges, full-size ambient occlusion at its best quality, and finer volumetric haze. Auto quality drops the extras with its first step (now "resolution 90%, no Ultra extras"). Low, Medium and High are unchanged, so the HP laptop on Low gets exactly what it had. If you were already on Ultra, pick it again to get the new one: your saved settings stay as you left them.
+- **tools/benchmark.gd** also prints the median frame and every profiled part per frame, and takes `logic_thread` to time the gates on their own thread.
+
+Measured on the cloud computer (4 cores, no graphics card, so the processor's side only; headless, 20 s per run, runs taken in turn with Build 58 because this computer is noisy), median frame time:
+
+| Scene | Build 58 | Build 59 | Build 59, gates on their own thread |
+|---|---|---|---|
+| F-35 over the lake (8 physics steps a frame) | 47.4, 49.0, 47.4 ms (about 21 fps) | 38.9, 38.9, 40.0 ms (about 25 fps) | 36.5, 32.0, 39.2 ms |
+| Viper in busy traffic | 9.8, 8.7 ms | 8.1, 8.2 ms | |
+| Standing on the build pad | 7.0, 7.0 ms | 7.0, 7.0 ms | |
+
+Tried and not kept (no change to the game):
+- **Physics > Run On Separate Thread with Jolt:** about 30% slower here (median 51 ms against 38 ms), so it stays off.
+- **Wing forces (spawner.gd, `_run_aero`) split across cores** with WorkerThreadPool, each panel's force worked out exactly as before and added up in the same order. It matched to the last bit on all six builds, but was slower (0.74 ms a step against 0.55 ms): 142 panels is too little work to be worth handing out, and the gathering and adding up stay on the main thread. Taken out.
+- **Timing each node on its own** (a `nodes` mode in the benchmark) gave numbers that didn't add up, so it isn't used.
+
+Where the rest of the time goes (F-35 over the lake, per physics step): the logic step 1.0 ms (missile seekers 0.3, sensors 0.1, the gates 0.3, outputs 0.15), wing forces and drag 0.6 ms, structural stress 0.4 to 0.5 ms (every 4th step), traffic 0.4 ms, drivetrain 0.4 ms; Jolt itself is about 3.5 ms a frame. Most of that is scripts touching nodes, which have to stay on the main thread.
+
+**Not measured on your PC:** real fps on the 3700X and 3070 Ti, what the new Ultra costs the graphics card (none of it can be drawn here), whether the gates' own thread feels any different to fly, and the HP laptop on Low (unchanged, but worth a look).
+
 ### New in Build 58
 
 Real traffic in the towns, with traffic lights, stop signs and police sirens.

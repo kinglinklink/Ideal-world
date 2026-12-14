@@ -221,6 +221,66 @@ func set_shadow_distance(metres: float) -> void:
 		_sun.directional_shadow_split_1 = 0.2
 
 
+## Ultra's extras (Settings > Display > Lighting > "Ultra extras"), for a
+## strong graphics card: light bouncing off the ground and walls into
+## shade (SSIL), reflections of the sky and the world in water and shiny
+## metal (SSR), the sharpest sun shadows (an 8K shadow map, softest
+## filtering), full-size ambient occlusion at its best quality, and finer
+## volumetric haze. Only the GPU's work changes; off puts every one of them
+## back to how the project starts.
+var _extras := false
+var _extras_defaults := {}
+
+
+func set_extras(on: bool) -> void:
+	if _extras_defaults.is_empty():
+		# What the project starts with (Godot's own defaults beside them, for
+		# any a Godot version doesn't list).
+		var defaults := {"rendering/environment/ssao/quality": 2, "rendering/environment/ssao/half_size": true,
+				"rendering/environment/ssao/adaptive_target": 0.5, "rendering/environment/ssao/blur_passes": 2,
+				"rendering/environment/ssao/fadeout_from": 50.0, "rendering/environment/ssao/fadeout_to": 300.0,
+				"rendering/environment/ssil/quality": 2, "rendering/environment/ssil/half_size": true,
+				"rendering/environment/ssil/adaptive_target": 0.5, "rendering/environment/ssil/blur_passes": 4,
+				"rendering/environment/ssil/fadeout_from": 50.0, "rendering/environment/ssil/fadeout_to": 300.0,
+				"rendering/environment/screen_space_reflection/roughness_quality": 1,
+				"rendering/environment/screen_space_reflection/half_size": true,
+				"rendering/lights_and_shadows/directional_shadow/size": 4096,
+				"rendering/lights_and_shadows/directional_shadow/16_bits": true,
+				"rendering/lights_and_shadows/directional_shadow/soft_shadow_filter_quality": 2,
+				"rendering/environment/volumetric_fog/volume_size": 64, "rendering/environment/volumetric_fog/volume_depth": 64}
+		for key in defaults:
+			var value: Variant = ProjectSettings.get_setting(key, defaults[key])
+			_extras_defaults[key] = value if value != null else defaults[key]
+	_extras = on
+	var d := _extras_defaults
+	var ssao_quality: int = RenderingServer.ENV_SSAO_QUALITY_ULTRA if on else int(d["rendering/environment/ssao/quality"])
+	RenderingServer.environment_set_ssao_quality(ssao_quality, false if on else bool(d["rendering/environment/ssao/half_size"]),
+			float(d["rendering/environment/ssao/adaptive_target"]), int(d["rendering/environment/ssao/blur_passes"]),
+			float(d["rendering/environment/ssao/fadeout_from"]), float(d["rendering/environment/ssao/fadeout_to"]))
+	RenderingServer.environment_set_ssil_quality(RenderingServer.ENV_SSIL_QUALITY_HIGH if on else int(d["rendering/environment/ssil/quality"]),
+			bool(d["rendering/environment/ssil/half_size"]), float(d["rendering/environment/ssil/adaptive_target"]),
+			int(d["rendering/environment/ssil/blur_passes"]), float(d["rendering/environment/ssil/fadeout_from"]),
+			float(d["rendering/environment/ssil/fadeout_to"]))
+	RenderingServer.environment_set_ssr_roughness_quality(RenderingServer.ENV_SSR_ROUGHNESS_QUALITY_HIGH if on
+			else int(d["rendering/environment/screen_space_reflection/roughness_quality"]))
+	RenderingServer.environment_set_ssr_half_size(false if on else bool(d["rendering/environment/screen_space_reflection/half_size"]))
+	RenderingServer.directional_shadow_atlas_set_size(8192 if on else int(d["rendering/lights_and_shadows/directional_shadow/size"]),
+			bool(d["rendering/lights_and_shadows/directional_shadow/16_bits"]))
+	RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_ULTRA if on
+			else int(d["rendering/lights_and_shadows/directional_shadow/soft_shadow_filter_quality"]))
+	RenderingServer.environment_set_volumetric_fog_volume_size(256 if on else int(d["rendering/environment/volumetric_fog/volume_size"]),
+			256 if on else int(d["rendering/environment/volumetric_fog/volume_depth"]))
+	environment.ssil_enabled = on
+	environment.ssil_radius = 6.0
+	environment.ssil_intensity = 0.8
+	environment.ssr_enabled = on
+	environment.ssr_max_steps = 96
+	environment.ssr_fade_in = 0.15
+	environment.ssr_fade_out = 2.0
+	environment.ssr_depth_tolerance = 0.3
+	_sun.light_angular_distance = 0.5 if on else 0.0   # soft shadow edges, like the real sun's
+
+
 ## The bright glow round the sun, lights and flames.
 func set_glow(on: bool) -> void:
 	environment.glow_enabled = on
