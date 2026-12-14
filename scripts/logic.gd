@@ -74,6 +74,13 @@ static var cross_check := false
 static var cross_ticks := 0
 static var cross_differences := 0
 static var cross_first := ""
+## Logic on its own thread (Settings > Game): the gates' sums run on another
+## core while the rest of the tick goes on, and what they give is put out at
+## the start of the next tick, so everything the gates drive reacts one tick
+## (1/240 s) later than with it off. That changes timing, so it is off
+## unless switched on, to try. Never on with reference_gates or cross_check.
+static var own_thread := false
+var _gate_task := -1               # the WorkerThreadPool task running the gates, or -1
 var _program_mode := -1        # which path ran last tick: 0 reference, 1 fast
 var _program_dirty := true     # the fast path's program needs building again
 var _bindings: Array = []      # per entry in _compiled: what each input reads, fixed at sort time (see _bind)
@@ -108,6 +115,8 @@ func _physics_tick(delta: float) -> void:
 		_run_seekers(delta)
 	if _order_dirty:
 		_sort_gates()
+	if reference_gates or cross_check:
+		_join_gates()
 	if reference_gates:
 		if _program_mode != 0:
 			_program_mode = 0
@@ -254,6 +263,7 @@ func _start() -> void:
 ## The build was teleported and stopped: impact detectors would read the
 ## stop as a crash, so they start again from the next tick.
 func _on_teleported() -> void:
+	_join_gates()
 	for key in _state:
 		var state: Variant = _state[key]
 		if state is Dictionary and (state as Dictionary).has("primed"):
@@ -263,6 +273,7 @@ func _on_teleported() -> void:
 ## A destroyed gate or sensor reads zero from then on: links read its
 ## outputs dictionary straight, so it is emptied.
 func _on_part_destroyed(uid: int, _type: String, _at: Vector3, _props: Dictionary) -> void:
+	_join_gates()
 	var entry: Variant = _entry_of.get(uid)
 	if entry != null and int(entry[1]) != KIND_OTHER:
 		entry[1] = KIND_DEAD
@@ -275,6 +286,7 @@ func _on_part_destroyed(uid: int, _type: String, _at: Vector3, _props: Dictionar
 
 
 func _on_parts_added(uids: Array) -> void:
+	_join_gates()
 	if _generation != int(spawner.generation):
 		return   # not started on this spawn yet; _start will find them
 	for item in uids:
@@ -348,6 +360,7 @@ func _add_part(uid: int, record: Dictionary) -> void:
 
 
 func _clear() -> void:
+	_join_gates()
 	_generation = -1
 	for item in _lights:
 		var light: Dictionary = item
@@ -438,6 +451,7 @@ func _compile(uid: int, record: Dictionary) -> Array:
 ## on the last (when latches and timers move). Gates in loops, and those fed
 ## by them, run on every pass, in the order they were built.
 func _sort_gates() -> void:
+	_join_gates()
 	_order_dirty = false
 	var index_of := {}
 	for i in _compiled.size():
@@ -2092,14 +2106,30 @@ func _foldable(i: int) -> bool:
 
 
 func _run_gates_fast(delta: float) -> void:
+	_join_gates()
 	if _program_dirty:
 		_build_program()
-	# What the gates read from outside, as it stands this tick.
+	_fill_gate_inputs()
+	if own_thread:
+		# The sums go to another core while the rest of the tick goes on;
+		# _join_gates puts their answers out at the start of the next tick.
+		_gate_task = WorkerThreadPool.add_task(_gate_passes.bind(delta), true, "logic gates")
+		return
+	_gate_passes(delta)
+	_write_gate_outputs()
+
+
+## What the gates read from outside, as it stands this tick, into registers.
+func _fill_gate_inputs() -> void:
 	for n in _snap_slot.size():
 		_reg[_snap_slot[n]] = (_snap_dict[n] as Dictionary).get(_snap_key[n], 0.0)
 	for n in _ext_slot.size():
 		_reg[_ext_slot[n]] = spawner.read_output(_ext_uid[n], _ext_key[n], _ext_unlinked[n])
-	# The same passes as _run_gates_reference.
+
+
+## The same passes as _run_gates_reference, on the registers alone: no
+## nodes, no outputs dictionaries, so it can run on another core.
+func _gate_passes(delta: float) -> void:
 	_vm_pass(_run_all, 0, false, delta, false)
 	if not _run_loop.is_empty():
 		for pass_index in range(1, GATE_PASSES):
@@ -2108,7 +2138,26 @@ func _run_gates_fast(delta: float) -> void:
 			if not last_pass and not changed:
 				_vm_pass(_run_loop, GATE_PASSES - 1, true, delta, false)
 				break
-	# Outputs back to their dictionaries, where they changed.
+
+
+## With the gates on their own thread: waits for the last tick's sums if
+## they are still running and puts their answers out. Everything that
+## changes the gates (a part destroyed or added, a teleport, a new build)
+## calls this first, so the other core is never working on what changes.
+func _join_gates() -> void:
+	if _gate_task < 0:
+		return
+	WorkerThreadPool.wait_for_task_completion(_gate_task)
+	_gate_task = -1
+	_write_gate_outputs()
+
+
+func _exit_tree() -> void:
+	_join_gates()
+
+
+## Outputs back to their dictionaries, where they changed.
+func _write_gate_outputs() -> void:
 	for n in _write_back.size():
 		var i := _write_back[n]
 		var r := _vr[i]
