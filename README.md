@@ -1092,6 +1092,21 @@ New for every build:
 - Let-go **bombs and missiles pass through each other**, so a salvo leaving its rails side by side doesn't tangle.
 - Where you aim is worked out once a tick for the guns, the seat's Aim outputs and the seekers together.
 
+## The Wolf
+
+`saves/Wolf.json` is a four-legged war machine shaped like a wolf: about 9 m from snout to tail, 5 m wide over its paws, 5.5 m to the top of its turret, 13.6 t. It walks on its legs and nothing else. It is made by `tools/make_wolf.py` and tested by `tools/wolf_test.gd`. No new parts: it is servos and logic gates.
+
+- **Legs.** Each leg is a thigh on a hip servo and a shin on a knee servo, with a round paw. The front knees bend back like elbows and the hind ones forward. It spawns with its legs straight and crouches to stand.
+- **How it walks.** It trots: the diagonal pairs of legs take turns, 1.4 strides a second, timed by a PWM generator's phase. A foot on the ground sweeps back at a steady rate. In the air it swings forward on a curve that lands it moving at that same rate, so it doesn't stamp, and it lifts and sets down gently. The leg lengthens as it swings away from the vertical, so the body rides level instead of bobbing. All of it is worked out in logic gates; there is no feedback from sensors.
+- **Moving it.** The **left stick** (W A S D) sets the stride: up to about 4 m/s (14 km/h) at full stick, slower at half, and backward. The stride lengthens and shortens gently, and when it has died away the wolf stops with every foot down. Turning lengthens the stride on one side and shortens it on the other. At a standstill the two sides step opposite ways and it turns on the spot at about 30°/s.
+- **The turret** on its back turns all the way round and lifts from −8° to +35° to follow your aim. It carries two heavy cannons (hit-scan, a 5 m blast, four rounds a second each) and four guns.
+- **Fourteen more guns:** two cannons in the jaws, four guns under the chin and four along the top of each missile pod (25 explosive rounds a second each). All twenty fire where you aim when it is inside their cone. Every gun has a clear line to the front: rounds stop at the first thing they hit, its own legs included.
+- **Thirty missiles,** fifteen in a pod on each shoulder, each on its own reload gate that makes a fresh one as soon as the last has cleared its rail. They are the Apache's: a seeker that goes for something near your crosshair or flies to the crosshair, a 10 m warhead and a 25 g rocket. **Hold X** to ripple them, ten a second. **Press Y** for a salvo of all thirty; the pods are full again within a second.
+- **Also:** you sit in the head under an acrylic brow, with red eyes either side. There is a targeting sight on the nose that shows its lock, flares off the tail, and a heads-up readout of speed, missiles ready, LOCK and GUNS.
+- **Controls** (controller; keys in brackets): **left stick** walk and turn (W S A D); aim with the right stick or the mouse; **A** guns (left mouse button); **X** missiles, held (R); **Y** salvo (G); **B** flares (F).
+- **In the tests:** it trots 39 m in 10 s at full stick, rolling and pitching about 3° at most, and drifts less than 5° off straight. It turns round on the spot and turns at speed, and stops and stands each time. It shoots up a car 60 m ahead and one 60° to its right with the turret's guns, and a missile takes apart a car 150 m off. Every rail is full again 0.4 s after firing, and the salvo of thirty is ready again within a second. It trots on firing everything with the aim swinging side to side, and none of it is hurt by its own guns or missiles.
+- **How it was tuned, and what didn't work.** The servos are stiff and each leg weighs about a ton, so higher steps, quicker strides and feedback from the attitude sensor all made it less steady, not more. It would not bound or gallop: both pitched it over. So it trots, and the trot is open loop. `tools/wolf_test.gd` takes any of the walking numbers from the environment (`WOLF_A_MAX=25`, say, through `make_wolf.py`) for trying others.
+
 ## Highway traffic cars
 
 The cars on the highways near you are real machines, built of the game's parts like anything you build, so they drive, handle and crash the same way your own cars do. Five kinds, each in one of nine colours: a hatchback, a sedan, an SUV, a pickup and a box truck (the lorry).
@@ -1215,6 +1230,8 @@ One grid cell is a 0.25 meter cube. Sizes and positions are stored as whole mult
 | `tools/armed_test.gd` | Headless test of both: `tank_pad`, `tank_drive`, `tank_turret`, `tank_fire`, `viper_weapons` |
 | `tools/make_apache.py` | Writes the Apache attack helicopter (its flight computer, turret, guns and missiles) |
 | `tools/apache_test.gd` | Headless test of the Apache: `hover`, `fly`, `turns`, `land`, `weapons` |
+| `tools/make_wolf.py` | Writes the Wolf, the four-legged walker (its legs and trot, turret, guns and missiles) |
+| `tools/wolf_test.gd` | Headless test of the Wolf: `stand`, `walk`, `turns`, `weapons` |
 | `tools/traffic_test.gd` | Headless test of the real highway cars: `models`, `near`, `uturn`, `crash` |
 | `scripts/races.gd` | Air, car and boat races, rivals, cargo runs and the people who offer them |
 | `scripts/ghosts.gd` | Recording your best run and racing it as a ghost |
