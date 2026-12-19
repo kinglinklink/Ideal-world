@@ -87,6 +87,7 @@ var _auto_timer := 0.0
 var _sky: OptionButton
 var _crash: CheckBox
 var _checks: Dictionary = {}   # setting key -> CheckBox, for the simple on/off settings
+var _choices: Dictionary = {}  # setting key -> [OptionButton, its values], for Build 60's list settings
 var _volume_sliders: Dictionary = {}
 var _volume_labels: Dictionary = {}
 
@@ -196,7 +197,7 @@ func _build() -> void:
 	var msaa_row := _row(display, "Edge smoothing")
 	_msaa = OptionButton.new()
 	_msaa.focus_mode = Control.FOCUS_NONE
-	for option in ["Off", "FXAA (cheap)", "MSAA 2×", "MSAA 4×", "MSAA 8×", "TAA"]:
+	for option in ["Off", "FXAA (cheap)", "SMAA (cheap, sharper)", "MSAA 2×", "MSAA 4×", "MSAA 8×", "TAA"]:
 		_msaa.add_item(option)
 	_msaa.item_selected.connect(func(index: int) -> void:
 		values["msaa"] = Settings.MSAA[clampi(index, 0, Settings.MSAA.size() - 1)]
@@ -211,6 +212,8 @@ func _build() -> void:
 	_textures.item_selected.connect(func(index: int) -> void:
 		values["texture_quality"] = Settings.TEXTURES[clampi(index, 0, 2)]
 		_commit())
+	_textures.tooltip_text = "The ground's detail, and the parts' pictures: Low the small set, Medium and up the\n" \
+			+ "detailed set with its bumps and shine (about 110 MB of video memory), High finer bumps close up."
 	texture_row.add_child(_textures)
 
 	_shadows = CheckBox.new()
@@ -229,11 +232,27 @@ func _build() -> void:
 	shadow_row.add_child(_shadow_label)
 	shadow_row.add_child(_shadows)
 
-	var light_row := _row(display, "Lighting")
+	_heading(display, "Lighting")
+	var light_row := _row(display, "Light")
 	_check(light_row, "ssao", "Ambient occlusion")
 	_check(light_row, "glow", "Glow")
-	_check(light_row, "ultra_extras", "Ultra extras (bounce light, reflections, sharpest shadows)")
+	_check(light_row, "ultra_extras", "Sharpest shadows and haze")
 
+	# Build 60: a switch for each new effect, grouped by what it draws. Each
+	# note says what it costs. Auto quality gives these up first.
+	_choice(display, "Bounce light", "gi", ["Off", "Screen-space (SSIL)", "SDFGI, half resolution", "SDFGI"],
+			"Light bouncing into shade. SDFGI costs the most frames, and dims for a moment every km you travel.")
+	_choice(display, "Reflections", "reflections", ["Off", "Probes only", "Screen-space, half resolution", "Screen-space (SSR)"],
+			"Sky and world in water and metal. Half resolution costs about half as much.")
+	_choice(display, "Tonemap", "tonemap", ["Filmic (as before)", "AgX (truer bright colours)"],
+			"How bright light fits the screen. Costs nothing.")
+	var eye_row := _row(display, "")
+	_check(eye_row, "auto_exposure", "Auto exposure")
+	_check(eye_row, "lamp_shadows", "Lamp shadows (nearest 4)")
+	display.add_child(_note("Auto exposure lets caves and night open up; costs almost nothing. Lamp shadows cost a little each."))
+	_heading(display, "Sky")
+	_choice(display, "Clouds", "clouds", ["Flat", "Volumetric, low", "Volumetric"],
+			"Clouds with depth you can fly through. Volumetric costs the most frames; low about half.")
 	var atmosphere_row := _row(display, "Atmosphere")
 	_atmosphere = OptionButton.new()
 	_atmosphere.focus_mode = Control.FOCUS_NONE
@@ -244,6 +263,20 @@ func _build() -> void:
 		_commit())
 	atmosphere_row.add_child(_atmosphere)
 
+	_heading(display, "Ground")
+	_choice(display, "Grass", "grass", ["Off", "Short (40 m)", "Medium (80 m)", "Long (150 m)"],
+			"Grass and ground clutter near you (stones, flowers, ferns, logs); the further, the more it costs.")
+	_choice(display, "Wear", "wear", ["Off (showroom clean)", "Light", "Heavy"],
+			"Worn edges, grime and rain streaks on parts, and rain and snow on them. Costs little.")
+	_heading(display, "Effects")
+	_choice(display, "Effects", "effects", ["Low", "Medium", "High"],
+			"Smoke, sparks, trails and hit marks: how many, and how long they last.")
+	var post_row := _row(display, "Camera")
+	_check(post_row, "dof", "Depth of field")
+	_check(post_row, "motion_blur", "Motion blur")
+	display.add_child(_note("Depth of field and motion blur cost a little each. Not drawn yet."))
+
+	_heading(display, "Distance and detail")
 	var tree_row := _row(display, "Tree distance")
 	_trees = _slider(500, 5000, 100)
 	_trees.value_changed.connect(_on_trees)
@@ -361,6 +394,31 @@ func _build() -> void:
 	column.add_child(close)
 
 
+## A small heading over a group of rows.
+func _heading(parent: Control, text: String) -> void:
+	var label := Label.new()
+	label.text = text
+	label.add_theme_font_size_override("font_size", 16)
+	parent.add_child(label)
+
+
+## A row with a drop-down for a setting picked from a list (`keys` in
+## Settings.CHOICES order), and a one-line note on what it costs under it.
+func _choice(parent: Control, caption: String, key: String, labels: Array, cost: String) -> void:
+	var row := _row(parent, caption)
+	var list: Array = (Settings.CHOICES[key] as Array)[0]
+	var button := OptionButton.new()
+	button.focus_mode = Control.FOCUS_NONE
+	for label in labels:
+		button.add_item(str(label))
+	button.item_selected.connect(func(index: int) -> void:
+		values[key] = list[clampi(index, 0, list.size() - 1)]
+		_commit())
+	row.add_child(button)
+	_choices[key] = [button, list]
+	parent.add_child(_note(cost))
+
+
 ## A check box for an on/off setting.
 func _check(parent: Control, key: String, text: String) -> CheckBox:
 	var box := CheckBox.new()
@@ -462,6 +520,9 @@ func _show_values() -> void:
 	_events.select(Settings.EVENT_DISTANCES.find(int(values["event_distance"])))
 	for key in _checks:
 		(_checks[key] as CheckBox).set_pressed_no_signal(bool(values.get(key, true)))
+	for key in _choices:
+		var choice: Array = _choices[key]
+		(choice[0] as OptionButton).select(maxi((choice[1] as Array).find(str(values[key])), 0))
 	for key in _volume_sliders:
 		var slider: HSlider = _volume_sliders[key]
 		slider.set_value_no_signal(int(values[key]))

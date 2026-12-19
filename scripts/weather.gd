@@ -237,6 +237,9 @@ func start_tsunami(centre: Vector2, amp: float) -> void:
 func _process(delta: float) -> void:
 	var started := Profiler.start()
 	_tick(delta)
+	# Build 63: the wind for the trees' sway (tree_crown.gdshader).
+	RenderingServer.global_shader_parameter_set("tree_wind",
+			Vector4(cos(wind_angle), sin(wind_angle), wind_speed, gust))
 	Profiler.add("weather and disasters", started)
 
 
