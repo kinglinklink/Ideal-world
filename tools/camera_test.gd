@@ -23,6 +23,7 @@ var failures := 0
 var fx: Node
 var panel: Node
 var camera: Camera3D
+var looked := Basis()
 
 
 func _initialize() -> void:
@@ -174,6 +175,18 @@ func _process(_delta: float) -> bool:
 		_change("heat_haze", false)
 		_check(not haze.visible and not CameraFx.haze_on(), "heat haze off: none shows")
 		_check(Engine.physics_ticks_per_second == 240, "physics still 240 steps a second")
+		# Shaking turns only the picture, never the camera node that aiming
+		# and walking read (player.gd _draw_kick).
+		CameraFx.trauma = 1.0
+	if frame == 23:
+		looked = main.get_node("Player").call("get_camera_basis")
+	if frame == 27:
+		var player: Node = main.get_node("Player")
+		_check((player.get("_kick") as Vector3) != Vector3.ZERO, "a shake is under way")
+		var now: Basis = player.call("get_camera_basis")
+		_check(now.z.angle_to(looked.z) < 0.0001 and now.x.angle_to(looked.x) < 0.0001,
+				"shaking leaves the camera node, so aiming and heading, where it was")
+		CameraFx.trauma = 0.0
 		Settings.use_preset(panel.values, "high")
 		panel.call("_commit")
 		print("CAMERA: %d failures" % failures)
