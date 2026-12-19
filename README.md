@@ -6,6 +6,20 @@ Ideal World is a single-player 3D physics sandbox built in Godot 4. Build machin
 
 Early development. **Milestone 1: Build mode** is mostly in place, and **Milestone 2: Spawn** has its first basic version.
 
+### New in Build 63
+
+The graphics overhaul's fourth package: ground, grass, trees and water. Built on Build 62 (PR #75): merge #72, #74 and #75 first. Low looks and runs as before; Medium, High and Ultra change.
+
+- **Grass (scripts/grass.gd, shaders/grass.gdshader).** Blades near you: Medium to 40 m, High 80 m, Ultra 150 m (Settings > Display > Ground > Grass). The ground round the camera is cut into 16 m squares, built as you come near and freed behind you; every square shares one field of blades laid out once, so a square costs one node. Each blade finds its own ground in the shader from the same height pictures the ground is drawn from, so it never floats or sinks, and folds away where nothing grows: roads, gravel, the pads and runways, water and beaches, cliffs, bare rock above the tree line, and snow. Under the trees most fold away. Blades sway with the weather's wind, turn gold in autumn, dull in winter and fresh in spring, shrink into the ground at the end of their range, and catch shadows without casting any. None more than a few hundred metres up, where they're too small to see.
+- **Clutter (shaders/clutter.gdshader):** stones, more on stony slopes and above the tree line; wildflowers in open meadow in spring and summer; ferns and the odd fallen log under the trees. In the same squares, sparser.
+- **Trees sway (shaders/tree_crown.gdshader):** trunks lean and sway with the wind, crowns flutter, more in a storm, from the weather's wind (`tree_wind`). Not with effects on Low.
+- **The ground close up (shaders/terrain.gdshader, textures/ground/):** within 150 m, on Medium textures and up, the ground gets real patterns for grass, earth, rock and sand, blended by height so stones poke through the earth, with rock laid on cliffs from the side so it doesn't stretch, and two sizes mixed by a broad noise so no repeat shows. Drawn by `tools/make_textures.py --ground`. The ground's colours and everything past 150 m are exactly as before. The ground's height lookups moved to `shaders/terrain_lookup.gdshaderinc`, shared with the grass.
+- **The lake (shaders/water_detail.gdshader, water.gdshaderinc):** with effects on Medium and up you see the bed and anything sunk through the water, bent by the ripples and coloured by how much water the light crosses (clear green-blue in the shallows, deep blue further out); light plays on the bed in the shallows; rain makes rings; calm water is glassier, so the sun glints off the swells. The wave heights are untouched, so boats still ride what is drawn. Low draws the lake as before.
+- **Old settings move on.** A Build 62 file still on Medium, High or Ultra gets the grass; anything you changed keeps what it had (settings.gd, `BEFORE`).
+- **Auto quality** takes the grass in to 40 m early on, as before, and now switches it off after "view distance 75%", so a slow computer loses it before shadows and textures.
+
+What it costs: not measured on a graphics card yet, since the cloud computer has none. The grass is the biggest new cost, so Long (150 m) is on Ultra only; tree sway is a few sums per vertex; the close-up ground reads two more pictures per pixel near you; the detailed lake copies the screen once a frame. The software frame times are in the PR, and the GPU readout (F3) shows the real cost on your PC.
+
 ### New in Build 62
 
 The graphics overhaul's third package: building materials. Built on Build 61 (PR #74): merge #72 and #74 first. Low looks and runs as before; Medium, High and Ultra change.
@@ -1306,6 +1320,10 @@ One grid cell is a 0.25 meter cube. Sizes and positions are stored as whole mult
 | `scripts/test_stand.gd` | The test stand: dyno and wind tunnel |
 | `scripts/material_textures.gd` | Each material's texture scale and bumps; written by `tools/make_textures.py` |
 | `tools/make_textures.py` | Draws every material texture in `textures/materials/` from scratch; `--detailed` the 1024 px set in `textures/materials/detailed/` |
+| `scripts/grass.gd`, `shaders/grass.gdshader`, `shaders/clutter.gdshader` | Grass and ground clutter in squares round the camera |
+| `shaders/terrain_lookup.gdshaderinc`, `textures/ground/` | The ground's height lookups, shared by the ground and the grass; the close-up ground set |
+| `shaders/water_detail.gdshader`, `shaders/water.gdshaderinc` | The lake in detail (Medium effects and up) and the lake's shared body |
+| `tools/ground_test.gd` | Tests for the grass squares, the lake and tree sway |
 | `shaders/part.gdshader`, `part_tint.gdshader`, `part_refract.gdshader`, `part_shine.gdshader` | Building parts: textures laid on in metres, wear, weather and damage, and see-through glass |
 | `tools/materials_test.gd`, `tools/shots/materials.gd` | Tests for wear, hit marks, glass and the detailed set; pictures of every material in a row |
 | `tools/smoke_test.gd`, `disaster_test.gd`, `race_test.gd`, `stand_test.gd`, ... | Headless tests: `godot --headless --path . -s tools/smoke_test.gd`; `tools/load_all.gd` loads every script to catch errors |

@@ -42,6 +42,7 @@ const STEPS := [
 	{"name": "resolution 70%", "render_scale": 70},
 	{"name": "trees to 1.5 km", "tree_distance": 1500.0},
 	{"name": "view distance 75%", "view_distance": 75},
+	{"name": "no grass", "grass": "off"},
 	{"name": "4 real cars, fewer birds", "real_cars": 4, "birds": 110},
 	{"name": "edge smoothing FXAA", "msaa": "fxaa"},
 	{"name": "resolution 60%", "render_scale": 60},

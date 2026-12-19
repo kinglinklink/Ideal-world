@@ -265,7 +265,7 @@ func _build() -> void:
 
 	_heading(display, "Ground")
 	_choice(display, "Grass", "grass", ["Off", "Short (40 m)", "Medium (80 m)", "Long (150 m)"],
-			"Grass and ground clutter near you; the further, the more it costs. Not drawn yet.")
+			"Grass and ground clutter near you (stones, flowers, ferns, logs); the further, the more it costs.")
 	_choice(display, "Wear", "wear", ["Off (showroom clean)", "Light", "Heavy"],
 			"Worn edges, grime and rain streaks on parts, and rain and snow on them. Costs little.")
 	_heading(display, "Effects")
