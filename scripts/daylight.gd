@@ -221,64 +221,99 @@ func set_shadow_distance(metres: float) -> void:
 		_sun.directional_shadow_split_1 = 0.2
 
 
-## Ultra's extras (Settings > Display > Lighting > "Ultra extras"), for a
-## strong graphics card: light bouncing off the ground and walls into
-## shade (SSIL), reflections of the sky and the world in water and shiny
-## metal (SSR), the sharpest sun shadows (an 8K shadow map, softest
-## filtering), full-size ambient occlusion at its best quality, and finer
-## volumetric haze. Only the GPU's work changes; off puts every one of them
-## back to how the project starts.
+## "Sharpest shadows and haze" (Settings > Display > Lighting; the
+## ultra_extras setting), for a strong graphics card: the sharpest sun
+## shadows (an 8K shadow map, softest filtering, soft edges like the real
+## sun's), full-size ambient occlusion at its best quality, and finer
+## volumetric haze. Until Build 60 this also turned on SSIL and SSR; those
+## are now set_gi and set_reflections. Only the GPU's work changes; off puts
+## every one of them back to how the project starts.
 var _extras := false
-var _extras_defaults := {}
+var _project_defaults := {}
 
 
-func set_extras(on: bool) -> void:
-	if _extras_defaults.is_empty():
-		# What the project starts with (Godot's own defaults beside them, for
-		# any a Godot version doesn't list).
+## A rendering setting as the project starts (Godot's own default when a
+## Godot version doesn't list it), read once.
+func _project_default(key: String) -> Variant:
+	if _project_defaults.is_empty():
 		var defaults := {"rendering/environment/ssao/quality": 2, "rendering/environment/ssao/half_size": true,
 				"rendering/environment/ssao/adaptive_target": 0.5, "rendering/environment/ssao/blur_passes": 2,
 				"rendering/environment/ssao/fadeout_from": 50.0, "rendering/environment/ssao/fadeout_to": 300.0,
 				"rendering/environment/ssil/quality": 2, "rendering/environment/ssil/half_size": true,
 				"rendering/environment/ssil/adaptive_target": 0.5, "rendering/environment/ssil/blur_passes": 4,
 				"rendering/environment/ssil/fadeout_from": 50.0, "rendering/environment/ssil/fadeout_to": 300.0,
-				"rendering/environment/screen_space_reflection/roughness_quality": 1,
 				"rendering/environment/screen_space_reflection/half_size": true,
 				"rendering/lights_and_shadows/directional_shadow/size": 4096,
 				"rendering/lights_and_shadows/directional_shadow/16_bits": true,
 				"rendering/lights_and_shadows/directional_shadow/soft_shadow_filter_quality": 2,
 				"rendering/environment/volumetric_fog/volume_size": 64, "rendering/environment/volumetric_fog/volume_depth": 64}
-		for key in defaults:
-			var value: Variant = ProjectSettings.get_setting(key, defaults[key])
-			_extras_defaults[key] = value if value != null else defaults[key]
+		for name in defaults:
+			var value: Variant = ProjectSettings.get_setting(name, defaults[name])
+			_project_defaults[name] = value if value != null else defaults[name]
+	return _project_defaults[key]
+
+
+func set_extras(on: bool) -> void:
 	_extras = on
-	var d := _extras_defaults
-	var ssao_quality: int = RenderingServer.ENV_SSAO_QUALITY_ULTRA if on else int(d["rendering/environment/ssao/quality"])
-	RenderingServer.environment_set_ssao_quality(ssao_quality, false if on else bool(d["rendering/environment/ssao/half_size"]),
-			float(d["rendering/environment/ssao/adaptive_target"]), int(d["rendering/environment/ssao/blur_passes"]),
-			float(d["rendering/environment/ssao/fadeout_from"]), float(d["rendering/environment/ssao/fadeout_to"]))
-	RenderingServer.environment_set_ssil_quality(RenderingServer.ENV_SSIL_QUALITY_HIGH if on else int(d["rendering/environment/ssil/quality"]),
-			bool(d["rendering/environment/ssil/half_size"]), float(d["rendering/environment/ssil/adaptive_target"]),
-			int(d["rendering/environment/ssil/blur_passes"]), float(d["rendering/environment/ssil/fadeout_from"]),
-			float(d["rendering/environment/ssil/fadeout_to"]))
-	RenderingServer.environment_set_ssr_roughness_quality(RenderingServer.ENV_SSR_ROUGHNESS_QUALITY_HIGH if on
-			else int(d["rendering/environment/screen_space_reflection/roughness_quality"]))
-	RenderingServer.environment_set_ssr_half_size(false if on else bool(d["rendering/environment/screen_space_reflection/half_size"]))
-	RenderingServer.directional_shadow_atlas_set_size(8192 if on else int(d["rendering/lights_and_shadows/directional_shadow/size"]),
-			bool(d["rendering/lights_and_shadows/directional_shadow/16_bits"]))
+	var ssao_quality: int = RenderingServer.ENV_SSAO_QUALITY_ULTRA if on else int(_project_default("rendering/environment/ssao/quality"))
+	RenderingServer.environment_set_ssao_quality(ssao_quality, false if on else bool(_project_default("rendering/environment/ssao/half_size")),
+			float(_project_default("rendering/environment/ssao/adaptive_target")), int(_project_default("rendering/environment/ssao/blur_passes")),
+			float(_project_default("rendering/environment/ssao/fadeout_from")), float(_project_default("rendering/environment/ssao/fadeout_to")))
+	RenderingServer.directional_shadow_atlas_set_size(8192 if on else int(_project_default("rendering/lights_and_shadows/directional_shadow/size")),
+			bool(_project_default("rendering/lights_and_shadows/directional_shadow/16_bits")))
 	RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_ULTRA if on
-			else int(d["rendering/lights_and_shadows/directional_shadow/soft_shadow_filter_quality"]))
-	RenderingServer.environment_set_volumetric_fog_volume_size(256 if on else int(d["rendering/environment/volumetric_fog/volume_size"]),
-			256 if on else int(d["rendering/environment/volumetric_fog/volume_depth"]))
+			else int(_project_default("rendering/lights_and_shadows/directional_shadow/soft_shadow_filter_quality")))
+	RenderingServer.environment_set_volumetric_fog_volume_size(256 if on else int(_project_default("rendering/environment/volumetric_fog/volume_size")),
+			256 if on else int(_project_default("rendering/environment/volumetric_fog/volume_depth")))
+	_sun.light_angular_distance = 0.5 if on else 0.0   # soft shadow edges, like the real sun's
+
+
+var gi_mode := "off"
+
+
+## Bounce light (Settings > Display > Lighting; the gi setting): "off",
+## "ssil" (light bouncing off the ground and walls into shade, worked out
+## from what is on screen; the old Ultra extras), or "sdfgi_half" / "sdfgi".
+## Until SDFGI is built (the next graphics build), the two SDFGI choices
+## draw SSIL, so every choice but off lights the shade.
+func set_gi(mode: String) -> void:
+	gi_mode = mode
+	var on := mode != "off"
+	RenderingServer.environment_set_ssil_quality(RenderingServer.ENV_SSIL_QUALITY_HIGH if on else int(_project_default("rendering/environment/ssil/quality")),
+			bool(_project_default("rendering/environment/ssil/half_size")), float(_project_default("rendering/environment/ssil/adaptive_target")),
+			int(_project_default("rendering/environment/ssil/blur_passes")), float(_project_default("rendering/environment/ssil/fadeout_from")),
+			float(_project_default("rendering/environment/ssil/fadeout_to")))
 	environment.ssil_enabled = on
 	environment.ssil_radius = 6.0
 	environment.ssil_intensity = 0.8
+
+
+var reflections_mode := "off"
+
+
+## Reflections (Settings > Display > Lighting; the reflections setting):
+## "off", "probes" (reflection probes only; there are none yet, so the same
+## as off), "ssr_half" or "ssr": reflections of the sky and the world in
+## water and shiny metal, worked out from the screen at half or full size.
+## Full size is what the old Ultra extras drew.
+func set_reflections(mode: String) -> void:
+	reflections_mode = mode
+	var on := mode == "ssr" or mode == "ssr_half"
+	RenderingServer.environment_set_ssr_half_size(mode == "ssr_half" if on
+			else bool(_project_default("rendering/environment/screen_space_reflection/half_size")))
 	environment.ssr_enabled = on
 	environment.ssr_max_steps = 96
 	environment.ssr_fade_in = 0.15
 	environment.ssr_fade_out = 2.0
 	environment.ssr_depth_tolerance = 0.3
-	_sun.light_angular_distance = 0.5 if on else 0.0   # soft shadow edges, like the real sun's
+
+
+## How bright light is fitted to the screen (the tonemap setting): "filmic",
+## as the game always has, or "agx", which keeps bright painted colours from
+## washing out at noon. AgX's tuning comes with the lighting build.
+func set_tonemap(mode: String) -> void:
+	environment.tonemap_mode = Environment.TONE_MAPPER_AGX if mode == "agx" else Environment.TONE_MAPPER_FILMIC
+	environment.tonemap_white = 6.0
 
 
 ## The bright glow round the sun, lights and flames.
