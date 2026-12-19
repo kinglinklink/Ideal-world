@@ -270,7 +270,7 @@ Building, faster. Search parts, Undo / Redo, copy / cut / paste with links, G to
 
 ### New in Build 47
 
-- **Flight HUD.** Sit in anything that flies (thrusters, jets, propellers or wings) and a green fighter-style head-up display comes up. **H** hides or shows it (unless your build uses H).
+- **Flight HUD.** Sit in anything that flies (thrusters, jets, propellers or wings) and a green fighter-style head-up display comes up. **H** hides or shows it (unless your build uses H). (Made lighter later, with Shift+H for a simple one: see "The flight HUD, lighter" under The Super Mustang.)
   - A pitch ladder every 5°, labelled every 10°, that turns with the bank (dashed below the horizon), round a boresight cross for the nose.
   - A flight path marker where you're actually going, set off from the nose by the angle of attack and the sideslip.
   - A heading tape across the top, a speed tape on the left (m/s, with Mach under it) and an altitude tape on the right (metres above sea level, with the vertical speed under it).
@@ -1106,6 +1106,35 @@ New for every build:
 - **Controls** (controller; keys in brackets): **left stick** walk and turn (W S A D); aim with the right stick or the mouse; **A** guns (left mouse button); **X** missiles, held (R); **Y** salvo (G); **B** flares (F).
 - **In the tests:** it trots 39 m in 10 s at full stick, rolling and pitching about 3° at most, and drifts less than 5° off straight. It turns round on the spot and turns at speed, and stops and stands each time. It shoots up a car 60 m ahead and one 60° to its right with the turret's guns, and a missile takes apart a car 150 m off. Every rail is full again 0.4 s after firing, and the salvo of thirty is ready again within a second. It trots on firing everything with the aim swinging side to side, and none of it is hurt by its own guns or missiles.
 - **How it was tuned, and what didn't work.** The servos are stiff and each leg weighs about a ton, so higher steps, quicker strides and feedback from the attitude sensor all made it less steady, not more. It would not bound or gallop: both pitched it over. So it trots, and the trot is open loop. `tools/wolf_test.gd` takes any of the walking numbers from the environment (`WOLF_A_MAX=25`, say, through `make_wolf.py`) for trying others.
+
+## The Super Mustang
+
+`saves/Super Mustang.json` is a souped-up P-51D Mustang at real size: 9.85 m long, 11.3 m across, about 2.4 t, in polished metal with a red nose and tail, an olive anti-glare panel and yellow wingtips. It sits on its tail wheel 10° nose up, as the real one does. It is made by `tools/make_mustang.py` and tested by `tools/mustang_test.gd`. No new parts: motors, propellers, servos and logic gates.
+
+- **Contra-rotating variable-pitch propellers.** Two three-bladed propellers 3.5 m across, one behind the other, turning opposite ways (like the Griffon-engined RB-51 racer). The rear one sits on a motor on the nose that holds it at 1700 rpm; the front one sits on a second motor on the rear propeller's hub, turning twice as fast the other way. The front motor does all the work and the rear one only balances the two, so the plane feels no torque from the engine at any throttle. They wind up when you sit in the seat.
+- **The pitch is the throttle.** The throttle asks for a push. The flight computer works out the blade pitch that gives it at this speed, height and rpm, from the propeller's own formula (a few steps of Newton's method in logic gates, and an arctangent made of gates). The push it can give is 60 kN standing still and 250 N more for every m/s (the supercharger's ram air), up to 55 MW of push times speed, all the way to 6 km above sea level (the supercharger's critical height); past that it falls off with the air. So it is faster where the air is thinner, fastest about 6 km up.
+- **Top speed.** About 1050 km/h on full throttle (291 m/s, Mach 0.87) low over the lake, and about **1340 km/h with the boost** (372 m/s, **Mach 1.11**): it goes supersonic, sonic boom and all. Faster still higher up. It climbs nearly straight up from 150 m/s to 7.8 km in 25 s, accelerating all the way.
+- **The propeller brake** (RB or Q, held): the blades go into reverse pitch. It slows from 145 to 62 m/s in 4 s; in the air it eases off below 90 m/s so it can't stall the plane, and on the ground it stops you.
+- **Flying it.** A flight computer flies the surfaces (an all-moving tailplane, ailerons, flaps and a rudder, each on a servo): the stick asks for a pitch rate and a roll rate and it holds them, with a feed-forward of the surface a rate takes, so it answers at once. Up to 12 g, about 200°/s of roll, an angle-of-attack limit, and let go it holds the attitude. The flaps droop with the gear down when slow. The main gear folds inward into the wing roots by itself past 25 m and comes down below 18 m (D-pad up or G any time). On the ground the elevator keeps the tail down so the propellers can't touch the runway, and the push comes in as the speed builds.
+- **Guns that lock on.** Six 20 mm hit-scan guns in the wings (three a side, outside the propellers' disc), 20 explosive rounds a second each, 3 km. Each one locks the enemy jet, blimp or armoured vehicle nearest your crosshair, if it is within 12° of it, and puts every round into it: get it near the middle and it's gone. A ring on the HUD marks the gun lock, with its range.
+- **Radar missiles.** Six missiles under the wings, each on a reload gate that hangs a fresh one a moment after the last goes. The radar reaches 14 km and cues the seekers; they look 30° either side of the nose out to 14 km, and all round within 3 km. The motor burns for 25 s, so they run down a jet that's running away. Flares and chaff from the tail.
+- **Controls** (controller; keys in brackets): **RT** throttle (K full, M cruise); **LT** boost (Shift); **left stick** pitch and roll (W S A D); **D-pad left and right** rudder (Z X); **RB** propeller brake (Q); **D-pad up** gear (G); **Triangle** guns (left mouse button); **Circle** missile, one a press, alternating sides (R); **Cross** flares and chaff (Y).
+- **In the tests** (`godot --headless --path . -s tools/mustang_test.gd -- "$PWD/saves/Super Mustang.json" <mode>`, modes ground, takeoff, air, turn, top, climb, guns, blimp, missile): the propellers hold 1700 and −3400 rpm and the plane sits level on its wheels while they turn; it lifts off at about 98 m/s 6 s after full throttle and the gear comes up by itself; it rolls at 194°/s, pulls 6.7 g at 110 m/s and 12 g at 200 m/s; it reaches 291 m/s on full throttle and Mach 1.11 with the boost; the guns lock a MiG-29 1.8 km ahead and a blimp 2.2 km ahead and shoot each down within 3 s of opening fire; one missile runs down a MiG-29 8 km off and 17° to the side. Nothing breaks in any of them.
+- **Known limits.** The tail wheel stays down. The cockpit shows the propeller blades as they turn, not a blur. Supersonic flight has no compressibility effects in the game's air.
+
+### The flight HUD, lighter
+
+The head-up display that comes up whenever you sit in something that flies was too heavy to see through. Now:
+- **Thinner and fainter.** Lines are thinner and the green is more see-through; text is smaller. The pitch ladder is shorter, and fades out past a few rungs from the middle; the tapes are shorter and their boxes smaller; the status lines at the bottom left are smaller and dimmer. Warnings (amber) stay bright.
+- **Shift+H** switches between the full HUD and a **simple** one: just the nose cross, the flight path marker, heading, speed and altitude, and any lock. Your choice is remembered. **H** still hides it.
+- **The ILS only with the gear down.** Flying about near an airfield, the landing bars stay out of the way.
+- **Gear** reads UP once the wheels that retract have come up, even if the plane has a fixed tail wheel.
+- **The targeting readout** (SEEKER LOCK, range, cone) is smaller and half see-through, and the lock box thinner.
+- **Gun lock ring:** guns set to lock on (below) show a ring on what they've locked, and its range.
+
+### Hit-scan guns that lock on
+
+The hit-scan gun has a new setting, **Aims at: A target near your aim (locks on)**. Set it and the gun takes the enemy jet, blimp or armoured vehicle nearest your crosshair, within 12° of it and inside the gun's range and aiming cone, and holds it while it stays there; every round goes to the target's middle. With nothing to lock it fires at your aim as before. New outputs: **Locked on** and **Distance to the locked target**. The default is still **Your aim**, so every build made before fires as it did.
 
 ## Highway traffic cars
 

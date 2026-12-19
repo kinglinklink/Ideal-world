@@ -150,7 +150,8 @@ const PORTS := {
 	# Combat
 	"explosive_block": {"inputs": [["detonate", "Detonate", "bool"]], "outputs": []},
 	"machine_gun": {"inputs": GUN_IN, "outputs": []},
-	"hitscan_gun": {"inputs": GUN_IN, "outputs": [["firing", "Firing", "bool"], ["hit_distance", "Distance to aim point", "number"]]},
+	"hitscan_gun": {"inputs": GUN_IN, "outputs": [["firing", "Firing", "bool"], ["hit_distance", "Distance to aim point", "number"],
+			["locked", "Locked on", "bool"], ["lock_distance", "Distance to the locked target", "number"]]},
 	"large_cannon": {"inputs": GUN_IN, "outputs": [["ready", "Ready (loaded)", "bool"], ["reload_left", "Reload left (s)", "number"]]},
 	"reload_gate": {
 		"inputs": [["release", "Release", "bool"], ["reload_time", "Reload time (s)", "number"]],

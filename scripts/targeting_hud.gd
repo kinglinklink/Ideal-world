@@ -62,7 +62,7 @@ func _draw_targets() -> void:
 	var line_y := _canvas.size.y - 190.0
 	for view in _views:
 		_draw_view(camera, view, line_y)
-		line_y -= 46.0
+		line_y -= 38.0
 
 
 ## Draws one view, its status lines from `line_y` down.
@@ -83,12 +83,14 @@ func _draw_view(camera: Camera3D, view: Dictionary, line_y: float) -> void:
 	if float(view.get("all_round", 0.0)) > 0.0:
 		status += "  all round %.1f km" % (float(view["all_round"]) / 1000.0)
 	var status_color := lock_color if locked_id >= 0 else TEXT_COLOR
-	_canvas.draw_string(font, Vector2(screen.x * 0.5 - 300.0, line_y), status, HORIZONTAL_ALIGNMENT_CENTER, 600.0, 18, status_color)
+	# Quiet: small and half see-through, under the action.
+	_canvas.draw_string(font, Vector2(screen.x * 0.5 - 300.0, line_y), status, HORIZONTAL_ALIGNMENT_CENTER, 600.0, 14,
+			Color(status_color, 0.75))
 	var chased_count := (view["chased"] as Array).size()
 	if chased_count > 0:
 		var what := ("bomb" if chased_count == 1 else "bombs") if ground else ("missile" if chased_count == 1 else "missiles")
-		_canvas.draw_string(font, Vector2(screen.x * 0.5 - 300.0, line_y + 22.0), "%d %s homing" % [chased_count, what],
-				HORIZONTAL_ALIGNMENT_CENTER, 600.0, 16, CHASE_COLOR)
+		_canvas.draw_string(font, Vector2(screen.x * 0.5 - 300.0, line_y + 18.0), "%d %s homing" % [chased_count, what],
+				HORIZONTAL_ALIGNMENT_CENTER, 600.0, 13, Color(CHASE_COLOR, 0.8))
 	var from := camera.global_position
 	for item in view["in_sight"]:
 		var target: Dictionary = item
@@ -114,7 +116,7 @@ func _draw_view(camera: Camera3D, view: Dictionary, line_y: float) -> void:
 		if not place.is_empty():
 			var middle: Vector2 = place[0]
 			var half: float = maxf(float(place[1]), 18.0)
-			_canvas.draw_rect(Rect2(middle - Vector2(half, half), Vector2(half, half) * 2.0), lock_color, false, 2.5)
+			_canvas.draw_rect(Rect2(middle - Vector2(half, half), Vector2(half, half) * 2.0), lock_color, false, 1.75)
 			_canvas.draw_line(middle + Vector2(-half - 10.0, 0), middle + Vector2(-half, 0), lock_color, 2.0)
 			_canvas.draw_line(middle + Vector2(half, 0), middle + Vector2(half + 10.0, 0), lock_color, 2.0)
 			var distance := (locked["position"] as Vector3).distance_to(from)
