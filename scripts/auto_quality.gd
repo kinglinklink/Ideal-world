@@ -36,7 +36,7 @@ const STEPS := [
 	{"name": "no ambient occlusion", "ssao": false},
 	{"name": "resolution 80%", "render_scale": 80},
 	{"name": "no volumetric haze", "atmosphere": "medium"},
-	{"name": "shadows to 150 m", "shadow_distance": 150.0},
+	{"name": "shadows to 150 m, no lamp shadows", "shadow_distance": 150.0, "lamp_shadows": false},
 	{"name": "edge smoothing 2×", "msaa": "2x"},
 	{"name": "resolution 70%", "render_scale": 70},
 	{"name": "trees to 1.5 km", "tree_distance": 1500.0},

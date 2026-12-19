@@ -871,6 +871,8 @@ func _shift_world(shift: Vector3) -> void:
 	if _races != null:
 		_races.shift_origin(shift)
 	_terrain.origin_shifted()
+	if _daylight != null and _daylight.has_method("origin_shifted"):
+		_daylight.origin_shifted()   # SDFGI settles at once (daylight.gd)
 
 
 func _make_sky_and_sun() -> void:

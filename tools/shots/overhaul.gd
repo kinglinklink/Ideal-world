@@ -93,6 +93,16 @@ func _set_up(main: Node, view: Array) -> void:
 	panel.values["sky"] = "cycle"
 	panel.values["frame_mode"] = "unlimited"
 	panel.values["auto_quality"] = false
+	# SHOT_SET="key=value,key=value" changes settings on top of the preset
+	# (true, false, numbers or words), to see what one effect does.
+	for pair in OS.get_environment("SHOT_SET").split(",", false):
+		var kv := pair.split("=")
+		var value: Variant = kv[1]
+		if kv[1] == "true" or kv[1] == "false":
+			value = kv[1] == "true"
+		elif kv[1].is_valid_float():
+			value = float(kv[1])
+		panel.values[kv[0]] = value
 	panel.call("_commit")
 	var daylight: Node = main.get_node("Daylight")
 	daylight.mode = "cycle"

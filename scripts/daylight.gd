@@ -23,6 +23,8 @@ extends Node3D
 ## anything more).
 
 const SKY_SHADER = preload("res://shaders/sky.gdshader")
+const SKY_CLOUDS_SHADER = preload("res://shaders/sky_clouds.gdshader")
+const Clouds = preload("res://scripts/clouds.gd")
 const Weather = preload("res://scripts/weather.gd")
 const Origin = preload("res://scripts/origin.gd")
 const MapInfo = preload("res://scripts/map_info.gd")
@@ -83,6 +85,10 @@ var atmosphere := "medium"       # Settings > Display > Atmosphere: "low", "medi
 var _reach := CLEAR_REACH         # metres; where the haze is complete now
 var _volume: FogVolume = null     # the ground haze on High
 var _volume_material: FogMaterial = null
+var _mist_volume: FogVolume = null       # valley and lake mist on High (Build 61)
+var _mist_material: FogMaterial = null
+var _dust_volume: FogVolume = null       # dust in the caves, round the camera
+var _dust_material: FogMaterial = null
 var _sky_height := 0.0            # the camera's height the sky was last drawn for
 
 
@@ -145,6 +151,11 @@ func _ready() -> void:
 	var world_environment := WorldEnvironment.new()
 	world_environment.name = "WorldEnvironment"
 	world_environment.environment = environment
+	# Auto exposure (Build 61, the auto_exposure setting): off until set.
+	_exposure = CameraAttributesPractical.new()
+	_exposure.auto_exposure_enabled = false
+	world_environment.camera_attributes = _exposure
+	_world_environment = world_environment
 	add_child(world_environment)
 
 	_sun = DirectionalLight3D.new()
@@ -189,6 +200,33 @@ func set_atmosphere(level: String) -> void:
 		add_child(_volume)
 	if _volume != null:
 		_volume.visible = volumetric
+	if volumetric and _mist_volume == null:
+		# Build 61: morning mist lying in the valleys and over the lake, and
+		# dust hanging in the caves, as volumes of their own (High).
+		_mist_material = FogMaterial.new()
+		_mist_material.density = 0.0
+		_mist_material.albedo = Color(0.95, 0.95, 0.97)
+		_mist_material.height_falloff = 0.05
+		_mist_material.edge_fade = 0.5
+		_mist_volume = FogVolume.new()
+		_mist_volume.name = "ValleyMist"
+		_mist_volume.shape = RenderingServer.FOG_VOLUME_SHAPE_BOX
+		_mist_volume.size = Vector3(VOLUMETRIC_REACH * 2.0, MIST_DEPTH * 1.5, VOLUMETRIC_REACH * 2.0)
+		_mist_volume.material = _mist_material
+		add_child(_mist_volume)
+		_dust_material = FogMaterial.new()
+		_dust_material.density = 0.0
+		_dust_material.albedo = Color(0.62, 0.55, 0.47)
+		_dust_material.edge_fade = 0.4
+		_dust_volume = FogVolume.new()
+		_dust_volume.name = "CaveDust"
+		_dust_volume.shape = RenderingServer.FOG_VOLUME_SHAPE_ELLIPSOID
+		_dust_volume.size = Vector3(60.0, 24.0, 60.0)
+		_dust_volume.material = _dust_material
+		add_child(_dust_volume)
+	if _mist_volume != null:
+		_mist_volume.visible = volumetric
+		_dust_volume.visible = volumetric
 	_sky_material.set_shader_parameter("detail", 0.0 if atmosphere == "low" else 1.0)
 	_apply(true)
 
@@ -269,23 +307,109 @@ func set_extras(on: bool) -> void:
 
 
 var gi_mode := "off"
+## SDFGI (Build 61): Godot's bounce light for big worlds. It builds a
+## distance field of the static world round the camera in cascades, each
+## twice the size of the one before, and bounces the sun and sky light
+## through it. Only what stands still counts as static: the ground, towns,
+## roads, bridges and the hangar (GI_STATIC_ROOTS). Builds, traffic, water
+## and effects are lit by it but are left out of it, so nothing moving
+## leaves a smear of light behind. Trees are left out too (terrain.gd): as
+## solid crowns in the distance field they shaded themselves almost black.
+const SDFGI_CASCADES := 4
+const SDFGI_FAST_CASCADES := 3      # while the camera moves fast (a jet): less to rebuild
+const SDFGI_FAST := 120.0           # m/s over which the camera counts as fast
+const SDFGI_SLOW := 60.0            # and under which it is slow again
+const SDFGI_MIN_CELL := 0.8         # metres: the first cascade reaches 51 m, the fourth 410 m
+const SDFGI_BOUNCE := 0.4           # more than one bounce, cheaply; over 0.5 it can run away
+const GI_STATIC_ROOTS := ["Terrain", "Scenery", "MilitaryBase", "Hangar", "Steelwork", "PadSurface"]
+var _gi_fast := false
+var _gi_last_eye := Vector3.ZERO
+var _gi_hooked := false
 
 
 ## Bounce light (Settings > Display > Lighting; the gi setting): "off",
 ## "ssil" (light bouncing off the ground and walls into shade, worked out
-## from what is on screen; the old Ultra extras), or "sdfgi_half" / "sdfgi".
-## Until SDFGI is built (the next graphics build), the two SDFGI choices
-## draw SSIL, so every choice but off lights the shade.
+## from what is on screen; the old Ultra extras), "sdfgi_half" (SDFGI with
+## its light gathered at half resolution and fewer rays) or "sdfgi".
 func set_gi(mode: String) -> void:
 	gi_mode = mode
-	var on := mode != "off"
-	RenderingServer.environment_set_ssil_quality(RenderingServer.ENV_SSIL_QUALITY_HIGH if on else int(_project_default("rendering/environment/ssil/quality")),
+	var ssil := mode == "ssil"
+	var sdfgi := mode == "sdfgi" or mode == "sdfgi_half"
+	RenderingServer.environment_set_ssil_quality(RenderingServer.ENV_SSIL_QUALITY_HIGH if ssil else int(_project_default("rendering/environment/ssil/quality")),
 			bool(_project_default("rendering/environment/ssil/half_size")), float(_project_default("rendering/environment/ssil/adaptive_target")),
 			int(_project_default("rendering/environment/ssil/blur_passes")), float(_project_default("rendering/environment/ssil/fadeout_from")),
 			float(_project_default("rendering/environment/ssil/fadeout_to")))
-	environment.ssil_enabled = on
+	environment.ssil_enabled = ssil
 	environment.ssil_radius = 6.0
 	environment.ssil_intensity = 0.8
+	if sdfgi and not _gi_hooked:
+		_gi_hooked = true
+		get_tree().node_added.connect(_gi_mark)
+		for node in get_tree().root.find_children("*", "GeometryInstance3D", true, false):
+			_gi_mark(node)
+	environment.sdfgi_enabled = sdfgi
+	if sdfgi:
+		environment.sdfgi_cascades = SDFGI_FAST_CASCADES if _gi_fast else SDFGI_CASCADES
+		environment.sdfgi_min_cell_size = SDFGI_MIN_CELL
+		environment.sdfgi_use_occlusion = true        # no light leaking through hills and walls
+		environment.sdfgi_read_sky_light = true       # outdoors: the sky lights the shade
+		environment.sdfgi_bounce_feedback = SDFGI_BOUNCE
+		environment.sdfgi_y_scale = Environment.SDFGI_Y_SCALE_75_PERCENT
+		environment.sdfgi_energy = 1.0
+	var half := mode == "sdfgi_half"
+	RenderingServer.gi_set_use_half_resolution(half)
+	RenderingServer.environment_set_sdfgi_ray_count(RenderingServer.ENV_SDFGI_RAY_COUNT_32 if half
+			else RenderingServer.ENV_SDFGI_RAY_COUNT_64)
+
+
+## Whether a mesh counts toward SDFGI: static under GI_STATIC_ROOTS (but not
+## the lake, whose waves move), dynamic everywhere else.
+func _gi_mark(node: Node) -> void:
+	if not (node is GeometryInstance3D):
+		return
+	var instance := node as GeometryInstance3D
+	var still := false
+	var main := get_parent()
+	var at: Node = node
+	while at != null and at != main:
+		if at.is_in_group("gi_dynamic"):
+			still = false
+			break
+		if at.get_parent() == main:
+			still = GI_STATIC_ROOTS.has(String(at.name))
+		at = at.get_parent()
+	instance.gi_mode = GeometryInstance3D.GI_MODE_STATIC if still else GeometryInstance3D.GI_MODE_DYNAMIC
+
+
+## Fewer SDFGI cascades while the camera flies fast, so it has less to
+## rebuild as the world streams past; back to the full set once slow.
+func _gi_follow(delta: float) -> void:
+	if not environment.sdfgi_enabled or delta <= 0.0:
+		return
+	var camera := get_viewport().get_camera_3d()
+	if camera == null:
+		return
+	var eye := Origin.to_map(camera.global_position)
+	var speed := eye.distance_to(_gi_last_eye) / delta
+	_gi_last_eye = eye
+	if speed > 5000.0:
+		return   # a jump (respawn, teleport), not flight
+	var fast := speed > SDFGI_FAST if not _gi_fast else speed > SDFGI_SLOW
+	if fast != _gi_fast:
+		_gi_fast = fast
+		environment.sdfgi_cascades = SDFGI_FAST_CASCADES if fast else SDFGI_CASCADES
+
+
+## main.gd moved the world back toward the origin. SDFGI keeps its cascades
+## in world space, so to it the whole world just jumped 1 km and it builds
+## them again; it is told to settle quickly for a moment so the light comes
+## back at once rather than over half a second.
+func origin_shifted() -> void:
+	if not environment.sdfgi_enabled:
+		return
+	RenderingServer.environment_set_sdfgi_frames_to_converge(RenderingServer.ENV_SDFGI_CONVERGE_IN_5_FRAMES)
+	get_tree().create_timer(0.5).timeout.connect(func() -> void:
+		RenderingServer.environment_set_sdfgi_frames_to_converge(RenderingServer.ENV_SDFGI_CONVERGE_IN_30_FRAMES))
 
 
 var reflections_mode := "off"
@@ -299,6 +423,10 @@ var reflections_mode := "off"
 func set_reflections(mode: String) -> void:
 	reflections_mode = mode
 	var on := mode == "ssr" or mode == "ssr_half"
+	# The sky's radiance map lights every shiny part: sharper (256) with
+	# screen-space reflections on, as High and Ultra have.
+	environment.sky.radiance_size = Sky.RADIANCE_SIZE_256 if on else Sky.RADIANCE_SIZE_64
+	_set_probes(mode != "off")
 	RenderingServer.environment_set_ssr_half_size(mode == "ssr_half" if on
 			else bool(_project_default("rendering/environment/screen_space_reflection/half_size")))
 	environment.ssr_enabled = on
@@ -309,11 +437,175 @@ func set_reflections(mode: String) -> void:
 
 
 ## How bright light is fitted to the screen (the tonemap setting): "filmic",
-## as the game always has, or "agx", which keeps bright painted colours from
-## washing out at noon. AgX's tuning comes with the lighting build.
+## as the game always has, or "agx". AgX rolls bright colours off toward
+## white more gently, so painted parts keep their colour in the noon sun
+## instead of washing out; its white point and contrast (Godot 4.6) are set
+## so a part painted pure red, yellow or blue still reads as that colour at
+## noon, and the scene is no darker than with Filmic.
+const AGX_WHITE := 8.0
+const AGX_CONTRAST := 1.15
+const AGX_EXPOSURE := 1.1
+const AGX_SATURATION := 1.15   # AgX greys bright colours a little; this gives the grass and paint back
+
+
 func set_tonemap(mode: String) -> void:
-	environment.tonemap_mode = Environment.TONE_MAPPER_AGX if mode == "agx" else Environment.TONE_MAPPER_FILMIC
+	var agx := mode == "agx"
+	environment.tonemap_mode = Environment.TONE_MAPPER_AGX if agx else Environment.TONE_MAPPER_FILMIC
 	environment.tonemap_white = 6.0
+	environment.tonemap_exposure = AGX_EXPOSURE if agx else 1.0
+	if agx:
+		environment.tonemap_agx_white = AGX_WHITE
+		environment.tonemap_agx_contrast = AGX_CONTRAST
+	environment.adjustment_enabled = agx
+	environment.adjustment_saturation = AGX_SATURATION if agx else 1.0
+
+
+var _exposure: CameraAttributesPractical
+var _world_environment: WorldEnvironment
+## Auto exposure: the eye adjusts. In caves, tunnels and at night the
+## picture opens up a little (night about a third brighter than before), and stepping out into the sun
+## dazzles for a moment before it settles. Full daylight is held where it
+## was, so the outdoors looks as before.
+const EXPOSURE_MIN := 100.0    # ISO-like sensitivity in bright sun: as without auto exposure
+const EXPOSURE_MAX := 140.0    # in the dark: the most it may open up
+const EXPOSURE_SCALE := 0.2    # the brightness it aims for: this one keeps noon as it was
+## (the cloud computer's pictures: noon within 3%, night a third brighter;
+## at 0.4 night came out twice as bright, like dusk)
+const EXPOSURE_SPEED := 0.6    # how fast it adjusts (Godot's units; about a second or two)
+
+
+func set_auto_exposure(on: bool) -> void:
+	_exposure.auto_exposure_enabled = on
+	_exposure.auto_exposure_min_sensitivity = EXPOSURE_MIN
+	_exposure.auto_exposure_max_sensitivity = EXPOSURE_MAX
+	_exposure.auto_exposure_speed = EXPOSURE_SPEED
+	_exposure.auto_exposure_scale = EXPOSURE_SCALE
+
+
+## Reflection probes (Build 61): boxes that catch what is round them once,
+## for shiny things inside to reflect, where the sky's reflection is wrong:
+## in the hangar, in the town centres and under the bridges. Godot 4.6 keeps
+## them as octahedral maps, light on memory. Each sits under the static
+## node it belongs to, so it moves with the world's origin shifts.
+const HANGAR_PROBE := [Vector3(0.0, 7.5, 0.0), Vector3(56.0, 15.0, 40.0)]   # main.gd GARAGE_SIZE
+const TOWN_PROBE_SIZE := Vector3(220.0, 50.0, 220.0)
+const BRIDGE_PROBE := [Vector3(0.0, -9.0, 0.0), Vector3(70.0, 18.0, 70.0)]
+var _probes: Array = []
+
+
+func _set_probes(on: bool) -> void:
+	if on and _probes.is_empty():
+		var main := get_parent()
+		var hangar := main.get_node_or_null("Hangar") as Node3D
+		if hangar != null:
+			_add_probe(hangar, HANGAR_PROBE[0], HANGAR_PROBE[1], true)
+		# The town centres: the ground node's own coordinates are map metres.
+		var terrain := main.get_node_or_null("Terrain") as Node3D
+		if terrain != null and "world" in terrain:
+			for item in (terrain.get("world") as Dictionary).get("town_names", []):
+				var at: Array = (item as Dictionary)["at"]
+				var x := float(at[0])
+				var z := float(at[1])
+				_add_probe(terrain, Vector3(x, float(terrain.call("height_at", x, z)) + 20.0, z), TOWN_PROBE_SIZE, false)
+		for bridge in get_tree().get_nodes_in_group("bridge"):
+			_add_probe(bridge as Node3D, BRIDGE_PROBE[0], BRIDGE_PROBE[1], false)
+	for probe in _probes:
+		if is_instance_valid(probe):
+			(probe as ReflectionProbe).visible = on
+
+
+func _add_probe(holder: Node3D, middle: Vector3, size: Vector3, inside: bool) -> void:
+	var probe := ReflectionProbe.new()
+	probe.name = "ReflectionProbe"
+	probe.position = middle
+	probe.size = size
+	probe.box_projection = true
+	probe.interior = inside
+	probe.update_mode = ReflectionProbe.UPDATE_ONCE
+	probe.max_distance = maxf(size.length(), 60.0)
+	probe.blend_distance = 4.0
+	holder.add_child(probe)
+	_probes.append(probe)
+
+
+## Lamp shadows (Build 61, the lamp_shadows setting, High and Ultra): the
+## nearest few headlights, street lamps and lit parts to the camera cast
+## shadows; the rest don't. Lights join by the "lamp_shadow" group.
+const LAMP_SHADOWS := 4
+const LAMP_SHADOW_REACH := 90.0    # metres from the camera
+const LAMP_EVERY := 0.25           # seconds between picks
+var lamp_shadows := false
+var _lamp_timer := 0.0
+var _shadowed: Array = []
+
+
+func set_lamp_shadows(on: bool) -> void:
+	lamp_shadows = on
+	if not on:
+		for light in _shadowed:
+			if is_instance_valid(light):
+				(light as Light3D).shadow_enabled = false
+		_shadowed.clear()
+
+
+func _pick_lamp_shadows(delta: float) -> void:
+	if not lamp_shadows:
+		return
+	_lamp_timer -= delta
+	if _lamp_timer > 0.0:
+		return
+	_lamp_timer = LAMP_EVERY
+	var camera := get_viewport().get_camera_3d()
+	if camera == null:
+		return
+	var eye := camera.global_position
+	var near: Array = []
+	for node in get_tree().get_nodes_in_group("lamp_shadow"):
+		var light := node as Light3D
+		if light == null or not light.is_visible_in_tree():
+			continue
+		var d := light.global_position.distance_to(eye)
+		if d < LAMP_SHADOW_REACH:
+			near.append([d, light])
+	near.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
+	var keep: Array = []
+	for i in mini(near.size(), LAMP_SHADOWS):
+		keep.append(near[i][1])
+	for light in _shadowed:
+		if is_instance_valid(light) and not keep.has(light):
+			(light as Light3D).shadow_enabled = false
+	for light in keep:
+		(light as Light3D).shadow_enabled = true
+	_shadowed = keep
+
+
+var clouds_level := "flat"
+var _clouds: Node = null          # clouds.gd, made the first time clouds are volumetric
+
+
+## Clouds (Settings > Display > Sky): "flat", the sky's own drifting clouds,
+## or "volumetric_low" / "volumetric", clouds with depth that you can fly
+## through (clouds.gd, drawn in sky.gdshader).
+func set_clouds(level: String) -> void:
+	clouds_level = level
+	var volumetric := level == "volumetric" or level == "volumetric_low"
+	if volumetric and _clouds == null:
+		_clouds = Clouds.new()
+		_clouds.name = "Clouds"
+		_clouds.set("daylight", self)
+		_clouds.set("sky_material", _sky_material)
+		add_child(_clouds)
+	_sky_material.shader = SKY_CLOUDS_SHADER if volumetric else SKY_SHADER
+	if _clouds != null:
+		_clouds.call("set_level", level)
+	# The volumetric clouds move with the camera, so the sky's lighting is
+	# brought up to date a little each frame rather than all at once.
+	environment.sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL if volumetric else Sky.PROCESS_MODE_AUTOMATIC
+
+
+## How deep in a cloud the camera is, 0 to 1 (0 with flat clouds).
+func in_cloud() -> float:
+	return float(_clouds.get("inside")) if _clouds != null and clouds_level != "flat" else 0.0
 
 
 ## The bright glow round the sun, lights and flames.
@@ -362,6 +654,8 @@ func _process(delta: float) -> void:
 			_last_flash = float(weather.flash)
 			_sky_material.set_shader_parameter("flash", _last_flash)
 	_sky_timer -= delta
+	_gi_follow(delta)
+	_pick_lamp_shadows(delta)
 	_apply(_sky_timer <= 0.0)
 	_apply_haze()
 
@@ -391,16 +685,17 @@ func _apply_haze() -> void:
 	if weather != null:
 		haze = float(weather.haze)
 		rain = float(weather.precipitation)
-	var thick := 1.0 + 80.0 * haze * haze + 3.0 * rain + 40.0 * ash_amount + 30.0 * underground
+	var cloud := in_cloud()
+	var thick := 1.0 + 80.0 * haze * haze + 3.0 * rain + 40.0 * ash_amount + 30.0 * underground + 400.0 * cloud * cloud
 	_reach = reach / thick
 	environment.fog_depth_end = _reach
 	# In weather the haze starts close by, like real fog, not late.
-	var closing := clampf(haze * 1.5 + rain + ash_amount * 2.0 + underground, 0.0, 1.0)
+	var closing := clampf(haze * 1.5 + rain + ash_amount * 2.0 + underground + cloud * 3.0, 0.0, 1.0)
 	environment.fog_depth_curve = lerpf(lerpf(HAZE_CURVE, HAZE_CURVE_HIGH, high), 0.7, closing)
 	# Real fog is grey all round, not the blue of the sky behind it, and
 	# hides the sky overhead too.
 	environment.fog_aerial_perspective = lerpf(0.85, 0.15, closing)
-	environment.fog_sky_affect = clampf(haze * 0.8 + ash_amount, 0.0, 1.0) * (1.0 - underground)
+	environment.fog_sky_affect = clampf(haze * 0.8 + ash_amount + cloud * 2.0, 0.0, 1.0) * (1.0 - underground)
 	if absf(height - _sky_height) > 40.0:
 		_sky_height = height
 		_sky_material.set_shader_parameter("altitude", height)
@@ -410,6 +705,14 @@ func _apply_haze() -> void:
 		var floor_y := Origin.to_world(Vector3(0.0, MapInfo.LAKE_Y - 100.0, 0.0)).y
 		_volume.global_position = Vector3(camera.global_position.x, floor_y + 400.0, camera.global_position.z)
 		_volume_material.density = (0.00025 + 0.004 * haze + 0.0015 * rain) * (1.0 - underground)
+	if _mist_volume != null and _mist_volume.visible and camera != null:
+		# The mist sits on the lake and the valley floors round you, from
+		# before dawn to mid-morning, and in rain; it thins as you climb out.
+		var lake := Origin.to_world(Vector3(0.0, MapInfo.LAKE_Y, 0.0)).y
+		_mist_volume.global_position = Vector3(camera.global_position.x, lake + MIST_DEPTH * 0.6, camera.global_position.z)
+		_mist_material.density = 0.02 * mist_amount(rain) * (1.0 - underground)
+		_dust_volume.global_position = camera.global_position
+		_dust_material.density = 0.012 * underground
 
 
 ## Metres to where the haze is complete now (for tests).

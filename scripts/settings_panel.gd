@@ -239,14 +239,18 @@ func _build() -> void:
 	# Build 60: a switch for each new effect, grouped by what it draws. Each
 	# note says what it costs. Auto quality gives these up first.
 	_choice(display, "Bounce light", "gi", ["Off", "Screen-space (SSIL)", "SDFGI, half resolution", "SDFGI"],
-			"Light bouncing into shade. SDFGI costs the most frames; until it is built it draws SSIL.")
+			"Light bouncing into shade. SDFGI costs the most frames, and dims for a moment every km you travel.")
 	_choice(display, "Reflections", "reflections", ["Off", "Probes only", "Screen-space, half resolution", "Screen-space (SSR)"],
 			"Sky and world in water and metal. Half resolution costs about half as much.")
 	_choice(display, "Tonemap", "tonemap", ["Filmic (as before)", "AgX (truer bright colours)"],
 			"How bright light fits the screen. Costs nothing.")
+	var eye_row := _row(display, "")
+	_check(eye_row, "auto_exposure", "Auto exposure")
+	_check(eye_row, "lamp_shadows", "Lamp shadows (nearest 4)")
+	display.add_child(_note("Auto exposure lets caves and night open up; costs almost nothing. Lamp shadows cost a little each."))
 	_heading(display, "Sky")
 	_choice(display, "Clouds", "clouds", ["Flat", "Volumetric, low", "Volumetric"],
-			"Volumetric clouds cost the most frames. Not drawn yet: every choice is flat for now.")
+			"Clouds with depth you can fly through. Volumetric costs the most frames; low about half.")
 	var atmosphere_row := _row(display, "Atmosphere")
 	_atmosphere = OptionButton.new()
 	_atmosphere.focus_mode = Control.FOCUS_NONE
