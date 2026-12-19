@@ -420,6 +420,8 @@ func _build(square: Vector2i, small: bool, near: bool) -> Dictionary:
 func _mix(shares: PackedFloat32Array, at: Vector2, small: bool, small_level: int, small_shrubs: float) -> Dictionary:
 	var weights: Dictionary = {}
 	var rate := 0.0
+	var all_weight := 0.0    # the members' shares, and of those the ones drawn at this setting
+	var kept_weight := 0.0
 	for c in shares.size():
 		var share := shares[c]
 		if share <= 0.001:
@@ -428,8 +430,10 @@ func _mix(shares: PackedFloat32Array, at: Vector2, small: bool, small_level: int
 		for item in (_members_small[c] if small else _members_shrub[c]):
 			var index: int = item[0]
 			var row: Dictionary = species[index]
+			all_weight += share * float(item[1])
 			if small and small_level == 1 and not bool(row["grass"]):
 				continue
+			kept_weight += share * float(item[1])
 			if not small and not bool(row["solid"]) and _rand(index, int(at.x * 7.0 + at.y * 13.0), 9) > small_shrubs:
 				continue
 			var drift := _noise(at.x / (9.0 if small else 14.0), at.y / (9.0 if small else 14.0), index * 31 + 5)
@@ -438,6 +442,10 @@ func _mix(shares: PackedFloat32Array, at: Vector2, small: bool, small_level: int
 			weights[index] = float(weights.get(index, 0.0)) + w
 	if weights.is_empty():
 		return {}
+	# Grasses only (Short): just the grasses' own share of the plants, not the
+	# whole count turned into grass.
+	if small and small_level == 1 and all_weight > 0.0:
+		rate *= kept_weight / all_weight
 	var total := 0.0
 	for index in weights:
 		total += weights[index]

@@ -136,6 +136,12 @@ func _check_communities() -> void:
 
 
 func _check_long() -> void:
+	var grass_long := 0
+	var long_counts: Dictionary = plants.count()
+	for row in plants.species:
+		if bool(row["grass"]):
+			grass_long += int(long_counts.get(row["id"], 0))
+	set_meta("grass_long", grass_long)
 	var counts: Dictionary = plants.count()
 	var total := 0
 	for id in counts:
@@ -188,3 +194,9 @@ func _check_short() -> void:
 			wrong.append(row["id"])
 	_check(wrong.is_empty(), "short: only grasses and the bigger shrubs (also %s)" % [wrong])
 	_check(not counts.is_empty(), "short: some plants (%d species)" % counts.size())
+	var grass_short := 0
+	for row in plants.species:
+		if bool(row["grass"]):
+			grass_short += int(counts.get(row["id"], 0))
+	var grass_long := int(get_meta("grass_long", 0))
+	_check(grass_short <= grass_long * 1.25 + 50, "short: the grasses at their own share, not every plant as grass (%d, %d with everything)" % [grass_short, grass_long])
