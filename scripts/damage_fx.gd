@@ -113,6 +113,9 @@ func _update(id: String, spawner: Node, combat: Node, uid: int, type: String, le
 			var mesh := (pair as Array)[0] as MeshInstance3D
 			if mesh != null and is_instance_valid(mesh):
 				mesh.material_overlay = _scorch[mark_level]
+				# Build 62: badly hurt parts darken and roughen, the metal
+				# showing through (shaders/part.gdshader).
+				mesh.set_instance_shader_parameter("part_damage", [0.0, 0.3, 0.8][mark_level])
 	# Smoke.
 	if level > 0 and _effects.size() <= MAX_EMITTERS:
 		var smoke: GPUParticles3D = effect["smoke"]

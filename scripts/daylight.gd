@@ -658,6 +658,42 @@ func _process(delta: float) -> void:
 	_pick_lamp_shadows(delta)
 	_apply(_sky_timer <= 0.0)
 	_apply_haze()
+	_apply_part_weather(delta)
+
+
+## Build 62: rain and snow on the parts, for the wear shader (part.gdshader,
+## the part_weather global). Parts wet through in about a minute of steady
+## rain and dry in about three in sun and wind; snow lies after a few
+## minutes of snowfall and melts once it stops, unless it's deep winter.
+## Only drawn with wear on (MaterialLibrary.set_wear).
+const WET_TIME := 60.0
+const DRY_TIME := 180.0
+const SNOW_TIME := 240.0
+const MELT_TIME := 300.0
+var part_wet := 0.0
+var part_snow := 0.0
+
+
+func _apply_part_weather(delta: float) -> void:
+	var weather: Node = Weather.instance
+	var falling := 0.0
+	var snowing := false
+	var line := 100000.0
+	var cold := 0.0
+	if weather != null:
+		falling = float(weather.precipitation)
+		snowing = ["snow"].has(str(weather.kind)) or (falling > 0.0 and float(weather.cold) > 0.8)
+		line = float(weather.snow_line) - MapInfo.BASE_ELEVATION
+		cold = float(weather.cold)
+	if falling > 0.05 and not snowing:
+		part_wet = minf(part_wet + delta * falling / WET_TIME, 1.0)
+	else:
+		part_wet = maxf(part_wet - delta / DRY_TIME, 0.0)
+	if falling > 0.05 and snowing:
+		part_snow = minf(part_snow + delta * falling / SNOW_TIME, 1.0)
+	elif cold < 0.7:
+		part_snow = maxf(part_snow - delta / MELT_TIME, 0.0)
+	RenderingServer.global_shader_parameter_set("part_weather", Vector4(part_wet, part_snow, line, 0.0))
 
 
 ## Where the haze is complete, and how late it builds, from where the camera

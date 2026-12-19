@@ -6,6 +6,21 @@ Ideal World is a single-player 3D physics sandbox built in Godot 4. Build machin
 
 Early development. **Milestone 1: Build mode** is mostly in place, and **Milestone 2: Spawn** has its first basic version.
 
+### New in Build 62
+
+The graphics overhaul's third package: building materials. Built on Build 61 (PR #74): merge #72 and #74 first. Low looks and runs as before; Medium, High and Ultra change.
+
+- **A detailed set of pictures for all 32 materials (Medium textures and up).** 1024 px where the old set is 256 px: the same patterns (wood grain, brushed metal, weave, bricks...) with a finer grain under them, each with a normal map and a packed map of ambient occlusion in its pits and seams, a change of roughness, and how metal it is. Drawn by `tools/make_textures.py --detailed`, from scratch like the old set, so nothing is downloaded and nothing needs credit (`textures/CREDITS.md`). Imported compressed for the graphics card, with mipmaps. High and Ultra add a second, four-times-finer layer of bumps close up. The colour you pick still multiplies the pattern, so every saved build keeps its colours. Low keeps the 256 px set.
+- **Wear (scripts/material_library.gd, shaders/part.gdshader).** Light on Medium and up, off on Low; Settings > Display > Ground > Wear has Off, Light and Heavy. On painted metal the paint thins at the edges and corners to the metal under it; grime gathers underneath and low on each part, and runs in streaks down the sides; each part is a little different in tint and shine, so a wall of the same block doesn't look copied. The shader finds each part's edges from its size, also in the merged body meshes (spawner.gd puts each part's middle and size into them while wear is on; with wear off they carry nothing extra).
+- **Weather on the parts** (with wear on): rain wets them through in about a minute, darker and shinier, and they dry in about three; snow settles on what faces up, in snowfall and above the snow line (daylight.gd, `part_weather`).
+- **Hit marks (scripts/hit_marks.gd).** Bullet holes, scorch where shells and blasts go off, and scrapes where a knock lands, as decals on the body that was hit, so they ride with it. Low effects keeps 32, Medium 128, High 512, oldest first. Their pictures are drawn in code when first needed.
+- **Damage you can see:** badly hurt parts darken and roughen, and painted metal shows through, on top of the scorch and smoke from before (damage_fx.gd).
+- **Glass and acrylic bend the view behind them a little** (Medium effects and up, `shaders/part_refract.gdshader`), on top of the Fresnel and sky reflections they already had. Low keeps the plain tint.
+- **Light panels and lamps glow into the bloom** by their brightness, the Wolf's eyes too, wherever glow is on. With glow off they are flat colour as before.
+- **Old settings move on.** A Build 61 file on Medium, High or Ultra that you hadn't changed gets light wear; anything you changed keeps what it had (settings.gd, `BEFORE`).
+
+What it costs (the brief's budget, on a 3070 Ti): wear and weather almost nothing (a few sums per pixel on parts), the detailed set about 110 MB of video memory, hit marks next to nothing up to their cap, glass one copy of the screen a frame while glass is in view. **Not measured on your PC**: the cloud computer has no graphics card.
+
 ### New in Build 61
 
 The graphics overhaul's second package: lighting, sky and air. Built on Build 60 (PR #72): merge that one first. Low looks and runs exactly as before; Medium, High and Ultra change.
@@ -1275,7 +1290,8 @@ One grid cell is a 0.25 meter cube. Sizes and positions are stored as whole mult
 | `scripts/bird_data.gd`, `birds.gd`, `bird_guide.gd` | The 23 birds and their facts; flying, nesting and spotting them; the bird guide |
 | `scripts/photo_camera.gd` | The camera, its filters and the photos window |
 | `scripts/fuel.gd` | Fuel stations, pumps and prices |
-| `scripts/damage_fx.gd` | Smoke, scorch, fuel-tank fires and coughing engines |
+| `scripts/damage_fx.gd` | Smoke, scorch, fuel-tank fires and coughing engines; badly hurt parts darken |
+| `scripts/hit_marks.gd` | Bullet holes, blast scorch and scrapes as decals on the body hit, capped by the effects level |
 | `scripts/failure_log.gd` | Notes of every break, crash and jam, and the log window (L) |
 | `scripts/blimps.gd`, `ground_targets.gd`, `targeting_hud.gd`, `fire_fx.gd` | Blimps, and the armoured vehicles at the ground target sites (and their guns and SAMs), the police cars and the warships on the lake; the lock boxes on the screen; the fireballs, fire and smoke they go up in |
 | `scripts/enemy_jets.gd`, `enemy_fire.gd`, `threat_hud.gd` | The enemy jets (MiG-29s and Su-47s: their flight model, who they fight, dogfighting and gun runs); the rounds and missiles the enemies fire and who they fire at; the missile and lock warnings, the enemy jet marks and the gun sight |
@@ -1289,8 +1305,9 @@ One grid cell is a 0.25 meter cube. Sizes and positions are stored as whole mult
 | `scripts/perf_overlay.gd`, `profiler.gd` | The performance overlay (F3) and the timers behind it |
 | `scripts/test_stand.gd` | The test stand: dyno and wind tunnel |
 | `scripts/material_textures.gd` | Each material's texture scale and bumps; written by `tools/make_textures.py` |
-| `tools/make_textures.py` | Draws every material texture in `textures/materials/` from scratch |
-| `shaders/part.gdshader`, `part_tint.gdshader`, `part_shine.gdshader` | Building parts: textures laid on in metres, and see-through glass |
+| `tools/make_textures.py` | Draws every material texture in `textures/materials/` from scratch; `--detailed` the 1024 px set in `textures/materials/detailed/` |
+| `shaders/part.gdshader`, `part_tint.gdshader`, `part_refract.gdshader`, `part_shine.gdshader` | Building parts: textures laid on in metres, wear, weather and damage, and see-through glass |
+| `tools/materials_test.gd`, `tools/shots/materials.gd` | Tests for wear, hit marks, glass and the detailed set; pictures of every material in a row |
 | `tools/smoke_test.gd`, `disaster_test.gd`, `race_test.gd`, `stand_test.gd`, ... | Headless tests: `godot --headless --path . -s tools/smoke_test.gd`; `tools/load_all.gd` loads every script to catch errors |
 | `tools/shot.gd`, `model_shot.gd`, `material_shot.gd`, `moon_shot.gd` | Screenshots with a real renderer, for checking looks |
 | `tools/shots/overhaul.gd` | The graphics overhaul's five before-and-after views on Ultra and Low (set SHOT_TAG, SHOT_PRESETS, SHOT_VIEWS); needs `--rendering-driver vulkan` |

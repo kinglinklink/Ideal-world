@@ -28,6 +28,7 @@ const STEPS := [
 	{"name": "no motion blur", "motion_blur": false},
 	{"name": "no depth of field", "dof": false},
 	{"name": "clouds to low", "clouds": "volumetric_low"},
+	{"name": "no wear on parts", "wear": "off"},
 	{"name": "grass to 40 m", "grass": "short"},
 	{"name": "bounce light at half resolution", "gi": "sdfgi_half"},
 	{"name": "reflections from probes only", "reflections": "probes"},
@@ -56,6 +57,7 @@ const ATMOSPHERE_ORDER := ["low", "medium", "high"]
 const ORDERS := {
 	"msaa": AA_ORDER, "texture_quality": TEXTURE_ORDER, "atmosphere": ATMOSPHERE_ORDER,
 	"gi": Settings.GI_MODES, "reflections": Settings.REFLECTIONS, "clouds": Settings.CLOUDS, "grass": Settings.GRASS,
+	"wear": Settings.WEAR,
 }
 
 const WINDOW := 1.0          # seconds a measurement covers
