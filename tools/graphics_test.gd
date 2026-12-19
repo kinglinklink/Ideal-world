@@ -9,6 +9,7 @@ extends SceneTree
 ## lowers and never goes above the player's own settings; and the physics
 ## rate never changes. Prints GRAPHICS: FAIL lines and GRAPHICS: N failures.
 
+const MaterialLibrary = preload("res://scripts/material_library.gd")
 const Settings = preload("res://scripts/settings.gd")
 const AutoQuality = preload("res://scripts/auto_quality.gd")
 const ViewDistance = preload("res://scripts/view_distance.gd")
@@ -80,6 +81,7 @@ func _process(_delta: float) -> bool:
 				% [probe.visibility_range_end, late.visibility_range_end])
 		_saving()
 		_auto_mode()
+		_new_steps()
 		_presets()
 		_finish()
 		return true
@@ -105,6 +107,7 @@ func _live_settings() -> void:
 	var expect := {
 		"off": [Viewport.MSAA_DISABLED, Viewport.SCREEN_SPACE_AA_DISABLED, false],
 		"fxaa": [Viewport.MSAA_DISABLED, Viewport.SCREEN_SPACE_AA_FXAA, false],
+		"smaa": [Viewport.MSAA_DISABLED, Viewport.SCREEN_SPACE_AA_SMAA, false],
 		"2x": [Viewport.MSAA_2X, Viewport.SCREEN_SPACE_AA_DISABLED, false],
 		"4x": [Viewport.MSAA_4X, Viewport.SCREEN_SPACE_AA_DISABLED, false],
 		"8x": [Viewport.MSAA_8X, Viewport.SCREEN_SPACE_AA_DISABLED, false],
@@ -116,6 +119,38 @@ func _live_settings() -> void:
 		_check(view.msaa_3d == want[0] and view.screen_space_aa == want[1] and view.use_taa == want[2],
 				"edge smoothing %s (msaa %d, screen %d, taa %s)" % [aa, view.msaa_3d, view.screen_space_aa, view.use_taa])
 	_change("msaa", "2x")
+
+	# Build 60: bounce light, reflections and the tonemap take effect at once,
+	# and off puts back the look as it was.
+	for mode in Settings.GI_MODES:
+		_change("gi", mode)
+		var sdfgi: bool = mode.begins_with("sdfgi")
+		_check(environment.ssil_enabled == (mode == "ssil") and environment.sdfgi_enabled == sdfgi,
+				"bounce light %s: SSIL %s, SDFGI %s" % [mode, environment.ssil_enabled, environment.sdfgi_enabled])
+	for mode in Settings.REFLECTIONS:
+		_change("reflections", mode)
+		var want_ssr: bool = mode == "ssr" or mode == "ssr_half"
+		_check(environment.ssr_enabled == want_ssr, "reflections %s: SSR %s" % [mode, environment.ssr_enabled])
+	_change("tonemap", "agx")
+	_check(environment.tonemap_mode == Environment.TONE_MAPPER_AGX, "tonemap AgX")
+	_change("tonemap", "filmic")
+	_change("gi", "off")
+	_change("reflections", "off")
+	_check(environment.tonemap_mode == Environment.TONE_MAPPER_FILMIC and not environment.ssil_enabled
+			and not environment.sdfgi_enabled and not environment.ssr_enabled and is_equal_approx(environment.tonemap_exposure, 1.0)
+			and environment.sky.radiance_size == Sky.RADIANCE_SIZE_64, "all off: Filmic, no SSIL, SDFGI or SSR, the old sky radiance")
+	# Build 61's other switches.
+	_change("auto_exposure", true)
+	var attributes: CameraAttributes = hud.daylight.get("_exposure")
+	_check(attributes.auto_exposure_enabled, "auto exposure on")
+	_change("auto_exposure", false)
+	_check(not attributes.auto_exposure_enabled, "auto exposure off")
+	for level in Settings.CLOUDS:
+		_change("clouds", level)
+	_change("clouds", "flat")
+	_check(float(hud.daylight.get("_sky_material").get_shader_parameter("flat_clouds")) == 1.0, "clouds flat: the sky draws its own clouds")
+	for key in ["clouds", "grass", "wear", "effects", "dof", "motion_blur", "auto_exposure", "lamp_shadows"]:
+		_check(panel.get("_choices").has(key) or panel.get("_checks").has(key), "the settings window has a row for %s" % key)
 
 	var aniso := [Viewport.ANISOTROPY_2X, Viewport.ANISOTROPY_4X, Viewport.ANISOTROPY_16X]
 	var tarmac := StandardMaterial3D.new()
@@ -157,11 +192,78 @@ func _saving() -> void:
 	var loaded := Settings.load_settings()
 	var same := true
 	for key in ["render_scale", "upscaler", "msaa", "texture_quality", "view_distance", "shadow_distance", "ssao",
-			"glow", "real_cars", "birds", "auto_quality", "target_fps", "atmosphere"]:
+			"glow", "real_cars", "birds", "auto_quality", "target_fps", "atmosphere", "gi", "reflections", "clouds",
+			"grass", "wear", "effects", "dof", "motion_blur", "tonemap", "auto_exposure", "lamp_shadows"]:
 		if str(loaded[key]) != str(panel.values[key]):
 			same = false
 			print("GRAPHICS:   %s saved %s, chosen %s" % [key, loaded[key], panel.values[key]])
 	_check(same, "every graphics setting is saved and loads back the same")
+	# A settings file from before Build 60 with "Ultra extras" on loads with
+	# its SSIL and SSR as their own settings; one with it off gets neither.
+	for extras in [true, false]:
+		var old := Settings.DEFAULTS.duplicate()
+		old["ultra_extras"] = extras
+		old["quality"] = "custom"
+		Settings.upgrade(old, 1, ["ultra_extras", "quality"])
+		_check(str(old["gi"]) == ("ssil" if extras else "off") and str(old["reflections"]) == ("ssr" if extras else "off"),
+				"an old file with Ultra extras %s loads with bounce light %s, reflections %s"
+				% ["on" if extras else "off", old["gi"], old["reflections"]])
+	var mine := Settings.DEFAULTS.duplicate()
+	mine["ultra_extras"] = true
+	mine["gi"] = "off"
+	mine["quality"] = "custom"
+	Settings.upgrade(mine, 2, ["ultra_extras", "gi", "quality"])
+	_check(str(mine["gi"]) == "off", "a Build 60 file keeps the bounce light it chose")
+	# A player still on High in Build 60 gets Build 61's High; one who changed
+	# a setting by hand keeps it; one on Low stays exactly as they were.
+	var on_high := Settings.DEFAULTS.duplicate()
+	for step in Settings.BEFORE:
+		for key in Settings.BEFORE[step]:
+			on_high[key] = Settings.BEFORE[step][key][2]
+	on_high["quality"] = "high"
+	Settings.upgrade(on_high, 2, Settings.DEFAULTS.keys())
+	_check(str(on_high["reflections"]) == "ssr_half" and str(on_high["clouds"]) == "volumetric_low" and bool(on_high["auto_exposure"]),
+			"a Build 60 file on High moves to Build 61's High (reflections %s, clouds %s)" % [on_high["reflections"], on_high["clouds"]])
+	var on_low := Settings.DEFAULTS.duplicate()
+	Settings.use_preset(on_low, "low")
+	for step in Settings.BEFORE:
+		for key in Settings.BEFORE[step]:
+			on_low[key] = Settings.BEFORE[step][key][0]
+	var low_before := on_low.duplicate()
+	Settings.upgrade(on_low, 2, Settings.DEFAULTS.keys())
+	_check(on_low == low_before, "a Build 60 file on Low is unchanged")
+	var hand := Settings.DEFAULTS.duplicate()
+	for step in Settings.BEFORE:
+		for key in Settings.BEFORE[step]:
+			hand[key] = Settings.BEFORE[step][key][2]
+	hand["quality"] = "high"
+	hand["render_scale"] = 80
+	Settings.upgrade(hand, 2, Settings.DEFAULTS.keys())
+	_check(str(hand["reflections"]) == "off" and str(hand["clouds"]) == "flat" and str(hand["wear"]) == "off",
+			"a Build 60 file changed by hand keeps its old look")
+	# Build 62 puts light wear on Medium and up; a Build 61 file on Ultra gets
+	# it, one on Low doesn't, and a file with no wear key at all reads as off.
+	var b61 := Settings.DEFAULTS.duplicate()
+	Settings.use_preset(b61, "ultra")
+	b61["wear"] = "off"
+	Settings.upgrade(b61, 3, Settings.DEFAULTS.keys())
+	_check(str(b61["wear"]) == "light", "a Build 61 file on Ultra gets light wear (%s)" % b61["wear"])
+	var b61_low := Settings.DEFAULTS.duplicate()
+	Settings.use_preset(b61_low, "low")
+	Settings.upgrade(b61_low, 3, Settings.DEFAULTS.keys())
+	_check(str(b61_low["wear"]) == "off", "a Build 61 file on Low keeps wear off")
+	var b61_hand := Settings.DEFAULTS.duplicate()
+	Settings.use_preset(b61_hand, "high")
+	b61_hand["wear"] = "off"
+	b61_hand["msaa"] = "4x"
+	b61_hand["quality"] = "high"
+	Settings.upgrade(b61_hand, 3, Settings.DEFAULTS.keys())
+	_check(str(b61_hand["wear"]) == "off", "a Build 61 file changed by hand keeps wear off")
+	# The wear switch, and a word it doesn't know reads as off.
+	MaterialLibrary.set_wear("heavy")
+	var heavy := MaterialLibrary.wear_level
+	MaterialLibrary.set_wear("shiny")
+	_check(heavy == "heavy" and MaterialLibrary.wear_level == "off", "wear heavy, then a bad word, reads as off")
 
 
 func _auto_mode() -> void:
@@ -176,8 +278,13 @@ func _auto_mode() -> void:
 	auto.judge(40.0, 25.0)
 	_check(AutoQuality.level == 0, "one slow second changes nothing")
 	auto.judge(40.0, 25.0)
-	_check(AutoQuality.level == 1 and is_equal_approx(view.scaling_3d_scale, 0.9),
-			"two slow seconds: down a step, resolution 90%% (level %d, scale %.2f)" % [AutoQuality.level, view.scaling_3d_scale])
+	# The first step that changes something with High's settings (since
+	# Build 61, reflections to probes only); steps that would change nothing
+	# are skipped.
+	var first: int = _effective_levels()[0]
+	_check(AutoQuality.level == first and Settings.in_effect != panel.values
+			and is_equal_approx(view.scaling_3d_scale, float(Settings.in_effect["render_scale"]) / 100.0),
+			"two slow seconds: down a step, to level %d (%s)" % [AutoQuality.level, AutoQuality.STEPS[AutoQuality.level - 1]["name"]])
 	_check(int(panel.values["render_scale"]) == 100 and int(Settings.load_settings()["render_scale"]) == 100,
 			"your own resolution stays 100%, in the window and saved")
 	_check(Settings.preset_of(panel.values) == "high", "your settings still read as High")
@@ -222,8 +329,8 @@ func _auto_mode() -> void:
 	auto.judge(40.0, 25.0)
 	auto.judge(40.0, 25.0)
 	auto.set("_blocked_until", 0.0)
-	_check(AutoQuality.level == 3 and is_equal_approx(view.scaling_3d_scale, 0.8),
-			"with ambient occlusion already off, the second step down goes straight to 80%% (level %d)" % AutoQuality.level)
+	_check(AutoQuality.level == _effective_levels()[1] and not _effective_levels().has(_level_after("no ambient occlusion")),
+			"with ambient occlusion already off, its step is skipped (level %d)" % AutoQuality.level)
 	for i in 10:
 		auto.judge(120.0, 4.0)
 	_check(AutoQuality.level == 0, "and back up skips it too")
@@ -244,7 +351,7 @@ func _auto_mode() -> void:
 	_check(AutoQuality.level == held_level, "held at 60 with 14 ms of work a frame: no room, stays")
 	for i in 5:
 		auto.judge(60.0, 6.0)
-	_check(AutoQuality.level == held_level - 1, "held at 60 with 6 ms of work a frame: room, up a step")
+	_check(_effective(AutoQuality.level) == _effective(held_level) - 1, "held at 60 with 6 ms of work a frame: room, up a step")
 
 	# Off puts back exactly what you chose.
 	panel.values["frame_mode"] = "unlimited"
@@ -253,6 +360,59 @@ func _auto_mode() -> void:
 	_change("auto_quality", false)
 	_check(AutoQuality.level == 0 and is_equal_approx(view.scaling_3d_scale, 1.0) and Settings.in_effect == panel.values,
 			"auto off: your settings exactly")
+
+
+## The auto level once the step whose name starts with `name` is in effect.
+func _level_after(name: String) -> int:
+	for i in AutoQuality.STEPS.size():
+		if str(AutoQuality.STEPS[i]["name"]).begins_with(name):
+			return i + 1
+	return -1
+
+
+## The levels auto mode can stop at with the panel's settings: after each
+## step that changes something.
+func _effective_levels() -> Array:
+	var levels: Array = []
+	for i in AutoQuality.STEPS.size():
+		if AutoQuality.capped(panel.values, i + 1) != AutoQuality.capped(panel.values, i):
+			levels.append(i + 1)
+	return levels
+
+
+## How many of the first `level` steps change something with the panel's
+## settings (the others are skipped).
+func _effective(level: int) -> int:
+	var count := 0
+	for i in level:
+		if AutoQuality.capped(panel.values, i + 1) != AutoQuality.capped(panel.values, i):
+			count += 1
+	return count
+
+
+func _new_steps() -> void:
+	# On Ultra the new steps give up the new effects first, cheapest first,
+	# and the status lists only the steps that changed something.
+	Settings.use_preset(panel.values, "ultra")
+	panel.values["frame_mode"] = "unlimited"
+	panel.values["motion_blur"] = true
+	panel.values["dof"] = true
+	panel.values["clouds"] = "volumetric"
+	panel.values["grass"] = "long"
+	panel.values["gi"] = "sdfgi"
+	_change("auto_quality", true)
+	var expect := [["motion_blur", false], ["dof", false], ["clouds", "volumetric_low"], ["wear", "off"], ["grass", "short"],
+			["gi", "sdfgi_half"], ["reflections", "probes"], ["gi", "ssil"], ["gi", "off"]]
+	for want in expect:
+		auto.judge(40.0, 25.0)
+		auto.judge(40.0, 25.0)
+		_check(str(Settings.in_effect[want[0]]) == str(want[1]), "auto step down: %s to %s (level %d)"
+				% [want[0], want[1], AutoQuality.level])
+	_check(AutoQuality.status_text().contains("lowered 9 steps"), "status: %s" % AutoQuality.status_text())
+	_change("auto_quality", false)
+	_check(Settings.in_effect == panel.values and str(panel.values["gi"]) == "sdfgi", "auto off: the new effects back as you set them")
+	Settings.use_preset(panel.values, "high")
+	panel.call("_commit")
 
 
 func _presets() -> void:

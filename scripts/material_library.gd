@@ -6,6 +6,7 @@ const MaterialTextures = preload("res://scripts/material_textures.gd")
 const PART_SHADER = preload("res://shaders/part.gdshader")
 const TINT_SHADER = preload("res://shaders/part_tint.gdshader")
 const SHINE_SHADER = preload("res://shaders/part_shine.gdshader")
+const REFRACT_SHADER = preload("res://shaders/part_refract.gdshader")
 
 const DEFAULT_ID := "plastic"
 ## See-through materials: drawn as a tint over what is behind, plus reflections.
@@ -87,8 +88,57 @@ const MATERIALS := {
 		"color": Color(0.90, 0.96, 1.00), "metallic": 0.3, "roughness": 0.0, "immovable": true},
 }
 
+## Build 62: wear on the parts (Settings > Display > Ground > Wear): "off",
+## "light" or "heavy". See shaders/part.gdshader.
+static var wear_level := "off"
+## Build 62: see-through parts bend the view behind them (effects Medium and
+## up). Off, they tint it as before.
+static var refraction := false
+## Build 62: which pictures parts use. "simple" the 256 px set, as before
+## (Low textures); "detailed" the 1024 px set with its packed map (Medium
+## and up, textures/materials/detailed, tools/make_textures.py --detailed).
+static var detail_set := "simple"
+const WEAR_AMOUNT := {"off": 0.0, "light": 0.5, "heavy": 1.0}
+
 static var _surface_cache: Dictionary = {}
 static var _texture_cache: Dictionary = {}
+
+
+## Turns wear on or off for every part at once (a shader global).
+static func set_wear(level: String) -> void:
+	wear_level = level if WEAR_AMOUNT.has(level) else "off"
+	RenderingServer.global_shader_parameter_set("part_wear", float(WEAR_AMOUNT[wear_level]))
+
+
+## Sets the pictures from the texture quality (Settings > Display), for
+## parts already drawn too. High also adds the finer bumps close up.
+static func set_detail(texture_quality: String) -> void:
+	RenderingServer.global_shader_parameter_set("part_fine", 1.0 if texture_quality == "high" else 0.0)
+	var wanted := "simple" if texture_quality == "low" else "detailed"
+	if wanted == detail_set:
+		return
+	detail_set = wanted
+	for key in _surface_cache:
+		var look: Material = _surface_cache[key]
+		while look != null:
+			if look is ShaderMaterial and look.has_meta("material_id"):
+				_lay_pattern(look as ShaderMaterial, str(look.get_meta("material_id")))
+			look = look.next_pass
+
+
+## Turns the bending of the view through glass on or off, for parts already
+## drawn too (their cached materials swap their first pass's shader).
+static func set_refraction(on: bool) -> void:
+	refraction = on
+	for key in _surface_cache:
+		var look: Material = _surface_cache[key]
+		if look is ShaderMaterial and ((look as ShaderMaterial).shader == TINT_SHADER or (look as ShaderMaterial).shader == REFRACT_SHADER):
+			(look as ShaderMaterial).shader = REFRACT_SHADER if on else TINT_SHADER
+
+
+## A part's own number for the wear shader, from its uid: the same each time.
+static func part_seed(uid: int) -> float:
+	return float(posmod(uid * 7919, 1009)) * 0.731
 
 
 static func ids() -> Array:
@@ -175,14 +225,22 @@ static func _pattern(material_id: String) -> Dictionary:
 
 static func _lay_pattern(look: ShaderMaterial, material_id: String) -> void:
 	var pattern := _pattern(material_id)
-	var picture := texture(material_id)
+	look.set_meta("material_id", material_id)
+	var detailed := detail_set == "detailed" and texture("detailed/" + material_id, "jpg") != null
+	var picture := texture("detailed/" + material_id, "jpg") if detailed else texture(material_id)
 	if picture != null:
 		look.set_shader_parameter("detail", picture)
 	look.set_shader_parameter("tile", float(pattern["tile"]))
-	var bumps: Texture2D = texture(material_id + "_n") if bool(pattern["normals"]) else null
+	var bumps: Texture2D = null
+	if bool(pattern["normals"]):
+		bumps = texture("detailed/" + material_id + "_n", "jpg") if detailed else texture(material_id + "_n")
 	look.set_shader_parameter("bump", float(pattern["bump"]) if bumps != null else 0.0)
 	if bumps != null:
 		look.set_shader_parameter("bumps", bumps)
+	var packed: Texture2D = texture("detailed/" + material_id + "_orm", "jpg") if detailed else null
+	look.set_shader_parameter("use_orm", 1.0 if packed != null else 0.0)
+	if packed != null:
+		look.set_shader_parameter("orm", packed)
 
 
 static func _solid_surface(material_id: String, color: Color) -> ShaderMaterial:
@@ -198,6 +256,8 @@ static func _solid_surface(material_id: String, color: Color) -> ShaderMaterial:
 		look.set_shader_parameter("metallic", 0.2)
 		look.set_shader_parameter("roughness", 0.45)
 		look.set_shader_parameter("pattern", 0.25)
+		look.set_shader_parameter("painted", 1.0)   # worn edges show the metal (Build 62)
+		look.set_shader_parameter("bare", data["color"])
 	else:
 		look.set_shader_parameter("metallic", float(data["metallic"]))
 		look.set_shader_parameter("roughness", float(data["roughness"]))
@@ -209,7 +269,7 @@ static func _solid_surface(material_id: String, color: Color) -> ShaderMaterial:
 static func _clear_surface(material_id: String, color: Color) -> ShaderMaterial:
 	var data: Dictionary = info(material_id)
 	var tint := ShaderMaterial.new()
-	tint.shader = TINT_SHADER
+	tint.shader = REFRACT_SHADER if refraction else TINT_SHADER
 	tint.set_shader_parameter("albedo", color)
 	var shine := ShaderMaterial.new()
 	shine.shader = SHINE_SHADER
@@ -223,10 +283,11 @@ static func _clear_surface(material_id: String, color: Color) -> ShaderMaterial:
 ## One of the material pictures, by name ("oak", "oak_n"), or null if it
 ## isn't there. Imported by the editor when it is open; read straight from
 ## the file otherwise (in tests).
-static func texture(picture: String) -> Texture2D:
-	if _texture_cache.has(picture):
-		return _texture_cache[picture]
-	var path := "res://textures/materials/%s.png" % picture
+static func texture(picture: String, kind := "png") -> Texture2D:
+	var key := picture + "." + kind
+	if _texture_cache.has(key):
+		return _texture_cache[key]
+	var path := "res://textures/materials/%s.%s" % [picture, kind]
 	var found: Texture2D = null
 	if ResourceLoader.exists(path):
 		found = load(path) as Texture2D
@@ -235,5 +296,5 @@ static func texture(picture: String) -> Texture2D:
 		if image != null and not image.is_empty():
 			image.generate_mipmaps()
 			found = ImageTexture.create_from_image(image)
-	_texture_cache[picture] = found
+	_texture_cache[key] = found
 	return found

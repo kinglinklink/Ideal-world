@@ -30,6 +30,9 @@ extends Node3D
 ##                   An explosive destroyed by anything goes off one tick later,
 ##                   so chains of them ripple outward.
 
+const HitMarks = preload("res://scripts/hit_marks.gd")
+const BULLET_MARK := 0.16       # m across, a bullet hole (Build 62)
+const SHELL_MARK := 0.4         # m across, a shell's hole
 const Units = preload("res://scripts/units.gd")
 const BuildGrid = preload("res://scripts/build_grid.gd")
 const MaterialLibrary = preload("res://scripts/material_library.gd")
@@ -465,6 +468,7 @@ func _fire_at(uid: int, record: Dictionary, aim: Vector3) -> void:
 			target.sleeping = false
 			target.apply_impulse(direction * BULLET_MASS * BULLET_SPEED, to - target.global_position)
 		var part: int = spawner.part_of_shape(hit["collider"], int(hit["shape"]))
+		HitMarks.add("hole", hit["collider"], to, hit.get("normal", Vector3.ZERO), BULLET_MARK)
 		if part != 0:
 			_spark(to, spawner.record_of(part))
 			spawner.damage_part(part, BULLET_DAMAGE)
@@ -705,6 +709,10 @@ func _shell_travels(shell: Dictionary, from: Vector3, to: Vector3) -> bool:
 			continue
 		var energy: float = 0.5 * mass * speed.length_squared()
 		var target := hit["collider"] as RigidBody3D
+		# Build 62: a hole where it went in, or scorch where it went off.
+		var shell_blast: float = shell.get("blast", 0.0)
+		HitMarks.add("scorch" if shell_blast > 0.0 else "hole", hit["collider"], at, hit.get("normal", Vector3.ZERO),
+				clampf(shell_blast * 0.6, 1.0, 6.0) if shell_blast > 0.0 else SHELL_MARK)
 		var health: float = 0.0
 		var breakable := part != 0
 		if part != 0:
@@ -864,6 +872,7 @@ func _set_off_blasts() -> void:
 		var radius: float = blast[1]
 		var peak: float = BLAST_HP_PER_METRE * radius
 		_add_flash(centre, radius * 2.0)
+		_scorch_near(centre, radius)
 		Birds.startle_all(get_tree(), centre, maxf(radius * 30.0, 60.0))
 		Sound.play_at("explosion", centre, clampf(linear_to_db(maxf(radius / 2.0, 0.2)), -8.0, 10.0),
 				clampf(radius * 25.0, 40.0, 1500.0), clampf(1.15 - radius * 0.02, 0.6, 1.2))
@@ -896,6 +905,24 @@ func _set_off_blasts() -> void:
 		_hurt_player(centre, radius)
 		_blast_others(centre, radius, peak)
 	spawner.damage_parts(damage)
+
+
+## Build 62: blast scorch on the nearest surface round a blast (a build, a
+## building, the ground near you), found with six short rays.
+func _scorch_near(centre: Vector3, radius: float) -> void:
+	var space := get_world_3d().direct_space_state
+	var best: Dictionary = {}
+	var nearest := INF
+	for way in [Vector3.DOWN, Vector3.UP, Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK]:
+		var query := PhysicsRayQueryParameters3D.create(centre, centre + way * maxf(radius * 0.8, 1.0), RAY_MASK)
+		var hit: Dictionary = space.intersect_ray(query)
+		if not hit.is_empty():
+			var distance: float = centre.distance_to(hit["position"])
+			if distance < nearest:
+				nearest = distance
+				best = hit
+	if not best.is_empty():
+		HitMarks.add("scorch", best["collider"], best["position"], best["normal"], clampf(radius * 0.8, 1.0, 8.0))
 
 
 ## A blast of this build's also damages and pushes the parts of the other

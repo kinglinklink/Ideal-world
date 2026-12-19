@@ -12,12 +12,46 @@ extends RefCounted
 ##   upscaler       how a smaller 3D view is stretched to the screen: "bilinear",
 ##                  "fsr1" (AMD FidelityFX 1, sharper) or "fsr2" (FidelityFX 2,
 ##                  sharpest, does its own edge smoothing, costs more)
-##   msaa           edge smoothing: "off", "fxaa" (cheap, a little soft), "2x",
-##                  "4x" or "8x" (multisample), or "taa" (temporal)
+##   msaa           edge smoothing: "off", "fxaa" (cheap, a little soft), "smaa"
+##                  (about as cheap, sharper; since Build 60), "2x", "4x" or "8x"
+##                  (multisample), or "taa" (temporal)
 ##   shadows        whether the sun casts shadows
 ##   shadow_distance  how far out shadows reach, in metres
 ##   ssao           ambient occlusion (the soft shading in corners)
 ##   glow           the glow round bright lights
+##   ultra_extras   the sharpest sun shadows, the best ambient occlusion and the
+##                  finest volumetric haze (daylight.gd, set_extras). Until Build 60
+##                  it also turned on SSIL and SSR, which are now `gi` and
+##                  `reflections`; an older settings file with it on loads with
+##                  gi "ssil" and reflections "ssr"
+##   gi             bounce light: "off", "ssil" (screen-space, the old Ultra extras),
+##                  "sdfgi_half" or "sdfgi" (Godot's SDFGI, Build 61: light bounced
+##                  through the ground, towns and roads round you; the light dims
+##                  for a moment each time the world shifts, so no preset picks
+##                  it). Since Build 60
+##   reflections    "off", "probes" (reflection probes in the hangar, town centres
+##                  and under bridges), "ssr_half" or "ssr" (and screen-space
+##                  reflections at half or full resolution, with a sharper sky)
+##   clouds         "flat" (the sky's drifting 2D clouds), "volumetric_low" or
+##                  "volumetric" (clouds with depth you can fly through, Build 61)
+##   grass          grass and ground clutter near you: "off", "short" (to 40 m),
+##                  "medium" (to 80 m) or "long" (to 150 m); not drawn yet
+##   wear           worn edges, grime and rain streaks on parts: "off", "light" or
+##                  "heavy" (Build 62; shaders/part.gdshader). Off keeps builds
+##                  showroom-clean, and rain and snow off them
+##   effects        "low", "medium" or "high": particle counts, how many hit marks
+##                  stay and how long trails last ("high" is today's effects)
+##   dof            depth of field (a light far blur; photo mode focuses); not yet
+##   motion_blur    blur on fast things (never the HUD); not drawn yet
+##   tonemap        how bright light is fitted to the screen: "filmic" (as before)
+##                  or "agx" (keeps bright colours from washing out)
+##   auto_exposure  the eye adjusts: caves and night open up, the sun dazzles for a
+##                  moment as you step out (Build 61)
+##   lamp_shadows   the nearest four headlights, street lamps and lit parts cast
+##                  shadows (Build 61)
+##   settings_version  which build's settings the file holds: missing (before
+##                  Build 60) or SETTINGS_VERSION. Lets a later build move a
+##                  player's old values on, as Build 60 does for ultra_extras
 ##   atmosphere     "low" (the haze alone), "medium" (and the sky's scattering)
 ##                  or "high" (and volumetric haze with sun shafts); daylight.gd
 ##   texture_quality  "low", "medium" (the ground as before Build 56) or "high"
@@ -70,6 +104,18 @@ const DEFAULTS := {
 	"ssao": true,
 	"glow": true,
 	"ultra_extras": false,
+	"gi": "off",
+	"reflections": "ssr_half",
+	"clouds": "volumetric_low",
+	"grass": "off",
+	"wear": "light",
+	"effects": "high",
+	"dof": false,
+	"motion_blur": false,
+	"tonemap": "agx",
+	"auto_exposure": true,
+	"lamp_shadows": true,
+	"settings_version": 3,
 	"texture_quality": "high",
 	"atmosphere": "medium",
 	"view_distance": 100,
@@ -97,30 +143,64 @@ const DEFAULTS := {
 	"event_distance": 15,
 }
 const EVENT_DISTANCES := [5, 15, 30, 50]
-const MSAA := ["off", "fxaa", "2x", "4x", "8x", "taa"]
+const MSAA := ["off", "fxaa", "smaa", "2x", "4x", "8x", "taa"]
 const UPSCALERS := ["bilinear", "fsr1", "fsr2"]
 const TEXTURES := ["low", "medium", "high"]
 const ATMOSPHERES := ["low", "medium", "high"]
 const TARGETS := [30, 40, 50, 60, 75, 90, 120, 144, 165]
+## Build 60's graphics settings, each cheapest first (auto_quality.gd lowers
+## them along these lists).
+const GI_MODES := ["off", "ssil", "sdfgi_half", "sdfgi"]
+const REFLECTIONS := ["off", "probes", "ssr_half", "ssr"]
+const CLOUDS := ["flat", "volumetric_low", "volumetric"]
+const GRASS := ["off", "short", "medium", "long"]
+const GRASS_REACH := {"off": 0.0, "short": 40.0, "medium": 80.0, "long": 150.0}   # metres
+const WEAR := ["off", "light", "heavy"]
+const EFFECTS := ["low", "medium", "high"]
+const TONEMAPS := ["filmic", "agx"]
+## The settings file's version (see settings_version at the top).
+const SETTINGS_VERSION := 4
 ## Quality presets (Settings > Display). Low is for a laptop on integrated
 ## graphics (aim: 40 fps or better), High is the old defaults, Ultra is for a
 ## strong graphics card. None of them touches the physics or handling.
+## Since Build 60 each also sets the new switches (gi to tonemap). Build 61
+## raised them for the lighting package: Medium gets reflection probes, AgX
+## and auto exposure; High half-size SSR, low volumetric clouds and lamp
+## shadows; Ultra volumetric clouds too. Bounce light stays SSIL on Ultra
+## and off below: SDFGI is there to pick, but each 1 km world shift
+## (origin.gd) makes it build its light again, which dims the picture for a
+## moment, so no preset uses it. Low is as it was. Build 62 (package 3) puts light wear on
+## Medium and up. Grass, effects, depth of field and motion blur stay
+## off until their builds.
 const PRESETS := {
 	"low": {"render_scale": 70, "upscaler": "fsr1", "msaa": "fxaa", "shadows": false, "shadow_distance": 150.0,
 			"ssao": false, "glow": false, "ultra_extras": false, "texture_quality": "low", "atmosphere": "low", "view_distance": 75, "tree_distance": 1200.0,
-			"event_distance": 5, "real_cars": 2, "birds": 60},
-	"medium": {"render_scale": 85, "upscaler": "fsr1", "msaa": "2x", "shadows": true, "shadow_distance": 150.0,
+			"event_distance": 5, "real_cars": 2, "birds": 60,
+			"gi": "off", "reflections": "off", "clouds": "flat", "grass": "off", "wear": "off", "effects": "low",
+			"dof": false, "motion_blur": false, "tonemap": "filmic", "auto_exposure": false, "lamp_shadows": false},
+	"medium": {"render_scale": 85, "upscaler": "fsr1", "msaa": "smaa", "shadows": true, "shadow_distance": 150.0,
 			"ssao": false, "glow": true, "ultra_extras": false, "texture_quality": "medium", "atmosphere": "medium", "view_distance": 100, "tree_distance": 2000.0,
-			"event_distance": 15, "real_cars": 4, "birds": 110},
+			"event_distance": 15, "real_cars": 4, "birds": 110,
+			"gi": "off", "reflections": "probes", "clouds": "flat", "grass": "off", "wear": "light", "effects": "medium",
+			"dof": false, "motion_blur": false, "tonemap": "agx", "auto_exposure": true, "lamp_shadows": false},
 	"high": {"render_scale": 100, "upscaler": "bilinear", "msaa": "2x", "shadows": true, "shadow_distance": 250.0,
 			"ssao": true, "glow": true, "ultra_extras": false, "texture_quality": "high", "atmosphere": "medium", "view_distance": 100, "tree_distance": 2600.0,
-			"event_distance": 15, "real_cars": 8, "birds": 170},
+			"event_distance": 15, "real_cars": 8, "birds": 170,
+			"gi": "off", "reflections": "ssr_half", "clouds": "volumetric_low", "grass": "off", "wear": "light", "effects": "high",
+			"dof": false, "motion_blur": false, "tonemap": "agx", "auto_exposure": true, "lamp_shadows": true},
 	# Since Build 59 Ultra uses the room a 3070 Ti has left: volumetric haze,
 	# shadows out to 800 m, trees to 5 km and the extras (daylight.gd,
 	# set_extras). Low, Medium and High are as they were.
 	"ultra": {"render_scale": 100, "upscaler": "bilinear", "msaa": "4x", "shadows": true, "shadow_distance": 800.0,
 			"ssao": true, "glow": true, "ultra_extras": true, "texture_quality": "high", "atmosphere": "high", "view_distance": 150, "tree_distance": 5000.0,
-			"event_distance": 30, "real_cars": 8, "birds": 170},
+			"event_distance": 30, "real_cars": 8, "birds": 170,
+			"gi": "ssil", "reflections": "ssr", "clouds": "volumetric", "grass": "off", "wear": "light", "effects": "high",
+			"dof": false, "motion_blur": false, "tonemap": "agx", "auto_exposure": true, "lamp_shadows": true},
+}
+## For each setting picked from a list: the list, and what a bad value becomes.
+const CHOICES := {
+	"gi": [GI_MODES, "off"], "reflections": [REFLECTIONS, "off"], "clouds": [CLOUDS, "flat"],
+	"grass": [GRASS, "off"], "wear": [WEAR, "off"], "effects": [EFFECTS, "high"], "tonemap": [TONEMAPS, "filmic"],
 }
 
 
@@ -154,6 +234,11 @@ static func load_settings() -> Dictionary:
 	if file.load(PATH) == OK:
 		for key in DEFAULTS:
 			values[key] = file.get_value(SECTION, key, DEFAULTS[key])
+		var saved: Array = []
+		for key in DEFAULTS:
+			if file.has_section_key(SECTION, key):
+				saved.append(key)
+		upgrade(values, file.get_value(SECTION, "settings_version", 1), saved)
 	values["frame_cap"] = clampi(int(values["frame_cap"]), 1, 240)
 	values["tree_distance"] = clampf(float(values["tree_distance"]), 500.0, 5000.0)
 	if not ["vsync", "cap", "unlimited"].has(str(values["frame_mode"])):
@@ -168,6 +253,13 @@ static func load_settings() -> Dictionary:
 		values["texture_quality"] = "high"
 	if not ATMOSPHERES.has(str(values["atmosphere"])):
 		values["atmosphere"] = "medium"
+	for key in CHOICES:
+		var choice: Array = CHOICES[key]
+		if not (choice[0] as Array).has(str(values[key])):
+			values[key] = choice[1]
+	for key in ["ultra_extras", "dof", "motion_blur", "auto_exposure", "lamp_shadows"]:
+		values[key] = bool(values[key])
+	values["settings_version"] = SETTINGS_VERSION
 	values["view_distance"] = clampi(int(values["view_distance"]), 50, 150)
 	values["target_fps"] = clampi(int(values["target_fps"]), 20, 240)
 	values["auto_quality"] = bool(values["auto_quality"])
@@ -182,6 +274,71 @@ static func load_settings() -> Dictionary:
 	for key in ["volume_master", "volume_effects", "volume_machines", "volume_ambience", "volume_interface"]:
 		values[key] = clampi(int(values[key]), 0, 100)
 	return values
+
+
+## What each setting raised by a later build was in the build before, and
+## so what an older file holds if its player never touched it: version ->
+## {setting: [the value it had on Low, Medium, High and Ultra]}.
+const BEFORE := {
+	3: {"gi": ["off", "off", "off", "ssil"], "reflections": ["off", "off", "off", "ssr"],
+			"clouds": ["flat", "flat", "flat", "flat"], "tonemap": ["filmic", "filmic", "filmic", "filmic"],
+			"auto_exposure": [false, false, false, false], "lamp_shadows": [false, false, false, false]},
+	4: {"wear": ["off", "off", "off", "off"]},
+}
+
+
+## Moves a settings file written by an older build on to this one's settings.
+## `version` is the file's settings_version (1 before Build 60) and `saved`
+## the settings the file has. Before Build 60, "Ultra extras" also meant
+## SSIL and SSR: a file with it on and no gi or reflections of its own gets
+## them, so it looks as it did. When a build raises a preset (BEFORE), a
+## player still on that preset gets the new values for the settings they
+## left as the preset had them; a setting they changed by hand, or any
+## setting of a player on Custom, keeps the look it had.
+static func upgrade(values: Dictionary, version: Variant, saved: Array) -> void:
+	var from := int(version)
+	var preset := str(values.get("quality", "custom"))
+	var column := PRESETS.keys().find(preset) if PRESETS.has(preset) else 2
+	var named := PRESETS.has(preset) and preset_of_before(values, from, saved) == preset
+	# Settings the file is too old to have: what they were in its build.
+	for step in BEFORE:
+		if from < int(step):
+			for key in BEFORE[step]:
+				if not saved.has(key):
+					values[key] = (BEFORE[step][key] as Array)[column]
+	if from < 2 and bool(values.get("ultra_extras", false)):
+		if not saved.has("gi"):
+			values["gi"] = "ssil"
+		if not saved.has("reflections"):
+			values["reflections"] = "ssr"
+	# Still on a preset: what that preset is now, for what wasn't changed.
+	if named:
+		for step in BEFORE:
+			if from < int(step):
+				for key in BEFORE[step]:
+					if str(values[key]) == str((BEFORE[step][key] as Array)[column]):
+						values[key] = PRESETS[preset][key]
+
+
+## Whether `values` still match the preset they were saved under, as that
+## preset was in the file's version (before any BEFORE step after it).
+## Settings the file doesn't have (`saved` lists those it has) don't count.
+static func preset_of_before(values: Dictionary, from: int, saved: Array) -> String:
+	var preset := str(values.get("quality", "custom"))
+	if not PRESETS.has(preset):
+		return "custom"
+	var index := PRESETS.keys().find(preset)
+	for key in PRESETS[preset]:
+		var want: Variant = PRESETS[preset][key]
+		for step in BEFORE:
+			if from < int(step) and (BEFORE[step] as Dictionary).has(key):
+				want = ((BEFORE[step] as Dictionary)[key] as Array)[index]
+				break
+		if key == "msaa" and preset == "medium" and from < 2 and str(values.get(key)) == "2x":
+			continue   # Medium's edge smoothing until Build 60
+		if saved.has(key) and str(values[key]) != str(want):
+			return "custom"
+	return preset
 
 
 static func save_settings(values: Dictionary) -> void:
@@ -231,7 +388,8 @@ static func apply(chosen: Dictionary, forest: Node) -> void:
 	root.fsr_sharpness = 0.2
 	var aa := str(values["msaa"])
 	root.msaa_3d = {"2x": Viewport.MSAA_2X, "4x": Viewport.MSAA_4X, "8x": Viewport.MSAA_8X}.get(aa, Viewport.MSAA_DISABLED)
-	root.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if aa == "fxaa" else Viewport.SCREEN_SPACE_AA_DISABLED
+	root.screen_space_aa = {"fxaa": Viewport.SCREEN_SPACE_AA_FXAA, "smaa": Viewport.SCREEN_SPACE_AA_SMAA}.get(aa,
+			Viewport.SCREEN_SPACE_AA_DISABLED)
 	root.use_taa = aa == "taa" and upscaler != "fsr2"   # FSR 2 does its own
 	# Texture quality: how sharp textures stay at a slant, and how much
 	# detail the ground shader draws (terrain.gdshader, texture_detail).

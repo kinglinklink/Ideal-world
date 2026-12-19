@@ -94,6 +94,7 @@ func _build(info: Dictionary) -> void:
 		spot.light_color = Color(1.0, 0.95, 0.85)
 		spot.shadow_enabled = false
 		spot.visible = false
+		spot.add_to_group("lamp_shadow")   # the nearest few cast shadows on High and Ultra (daylight.gd)
 		add_child(spot)
 		_spots.append(spot)
 

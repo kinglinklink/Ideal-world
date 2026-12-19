@@ -13,9 +13,22 @@ Also writes scripts/material_textures.gd, the table the game reads: how many
 metres one copy of each picture covers, how strong its bumps are, the gain
 that keeps the average colour equal to the colour picked, and how much the
 pattern changes the roughness.
+
+Build 62 (graphics overhaul package 3) adds the detailed set, drawn with
+Medium textures and up:
+
+    python tools/make_textures.py --detailed
+
+writes textures/materials/detailed/<id>.jpg (the pattern at 1024 px, with a
+finer layer of grain under it), <id>_n.jpg (its normal map) and <id>_orm.jpg
+(packed: red the ambient occlusion in its pits and seams, green a change of
+roughness from the middle grey, blue how metal it is, from 0 to the
+material's own). The same patterns as the 256 px set, so a material looks
+like itself at every setting; the 256 px pictures stay as they are for Low.
 """
 
 import os
+import sys
 
 import numpy as np
 from PIL import Image, ImageDraw
@@ -26,7 +39,16 @@ OUT = os.path.join(HERE, "..", "textures", "materials")
 TABLE = os.path.join(HERE, "..", "scripts", "material_textures.gd")
 rng = np.random.default_rng(11)
 
+SCALE = 1.0      # pixel sizes below are for 256 px; the detailed set multiplies them
 U, V = np.meshgrid(np.arange(SIZE) / SIZE, np.arange(SIZE) / SIZE)   # u across, v down
+
+
+def set_size(size):
+    """Draws at `size` pixels from now on, at the same scale on the part."""
+    global SIZE, SCALE, U, V
+    SIZE = size
+    SCALE = size / 256.0
+    U, V = np.meshgrid(np.arange(SIZE) / SIZE, np.arange(SIZE) / SIZE)
 
 
 # --- Building blocks -----------------------------------------------------------------
@@ -36,6 +58,8 @@ def noise(sigma_u, sigma_v=None, seed=None):
     pixels (longer along v when sigma_v is larger: streaks)."""
     if sigma_v is None:
         sigma_v = sigma_u
+    sigma_u *= SCALE
+    sigma_v *= SCALE
     r = np.random.default_rng(seed) if seed is not None else rng
     white = r.standard_normal((SIZE, SIZE))
     fu = np.fft.fftfreq(SIZE)[None, :]
@@ -55,7 +79,7 @@ def fbm(base, octaves=4, seed=None):
         total += noise(sigma, seed=None if seed is None else seed + i) * amp
         norm += amp
         amp *= 0.5
-        sigma = max(sigma / 2.0, 0.6)
+        sigma = max(sigma / 2.0, 0.6 / SCALE)
     return total / norm
 
 
@@ -93,7 +117,8 @@ def lines(count, length, width, shade, seed=0, angle=None, spread=np.pi):
         value = int(255 * shade * (0.5 + 0.5 * r.random()))
         for ou in (0, SIZE, 2 * SIZE):
             for ov in (0, SIZE, 2 * SIZE):
-                draw.line([(cu + ou - du, cv + ov - dv), (cu + ou + du, cv + ov + dv)], fill=value, width=width)
+                draw.line([(cu + ou - du, cv + ov - dv), (cu + ou + du, cv + ov + dv)], fill=value,
+                          width=max(1, int(round(width * SCALE))))
     folded = np.asarray(big, dtype=float) / 255.0
     tile = np.zeros((SIZE, SIZE))
     for i in range(3):
@@ -321,6 +346,53 @@ PLAN = {
 }
 
 
+def fine(seed):
+    """A layer of grain finer than the 256 px set can hold: only the detailed
+    set has it."""
+    return noise(0.18, seed=seed + 1000)
+
+
+def blur(field, sigma):
+    """Wrapping Gaussian blur, `sigma` in pixels at this size."""
+    fu = np.fft.fftfreq(SIZE)[None, :]
+    fv = np.fft.fftfreq(SIZE)[:, None]
+    shape = np.exp(-2.0 * (np.pi ** 2) * ((fu * sigma) ** 2 + (fv * sigma) ** 2))
+    return np.real(np.fft.ifft2(np.fft.fft2(field) * shape))
+
+
+METALS = {"magnesium", "aluminum", "titanium", "cobalt_titanium", "cast_iron", "steel", "brass", "copper",
+          "silver", "lead", "depleted_uranium", "tungsten", "gold"}
+DETAILED_SIZE = 1024
+
+
+def detailed():
+    """The 1024 px set (see the top of this file)."""
+    out = os.path.join(OUT, "detailed")
+    os.makedirs(out, exist_ok=True)
+    set_size(DETAILED_SIZE)
+    for index, (name, (make, metres, bump, rough_var)) in enumerate(PLAN.items()):
+        if len(sys.argv) > 2 and name not in sys.argv[2:]:
+            continue
+        shade, height = make()
+        grain = fine(index)
+        # The finer grain: a little in the colour, more in the bumps and the shine.
+        shade = np.clip(shade * (1.0 + 0.05 * (grain - 0.5)), 0.0, 1.0)
+        Image.fromarray((shade * 255.0 + 0.5).astype(np.uint8), "L").save(os.path.join(out, name + ".jpg"), quality=90)
+        has_bumps = height is not None and bump > 0.0
+        if has_bumps:
+            bumpy = height + 0.12 * grain
+            Image.fromarray(normals(bumpy, 1.0), "RGB").save(os.path.join(out, name + "_n.jpg"), quality=94)
+        h = height if height is not None else np.full((SIZE, SIZE), 0.5)
+        # Ambient occlusion: darker where the surface sits below what is round it.
+        pit = np.clip((blur(h, 6.0 * SCALE) - h) * 3.0, 0.0, 1.0) if has_bumps else np.zeros((SIZE, SIZE))
+        occlusion = 1.0 - 0.4 * pit
+        rough = np.clip(0.5 + 0.3 * (grain - 0.5) + 0.25 * pit, 0.0, 1.0)
+        metal = np.clip(1.0 - 0.8 * pit, 0.0, 1.0) if name in METALS else np.zeros((SIZE, SIZE))
+        orm = np.stack([occlusion, rough, metal], axis=-1)
+        Image.fromarray((orm * 255.0 + 0.5).astype(np.uint8), "RGB").save(os.path.join(out, name + "_orm.jpg"), quality=90)
+        print("%-16s detailed%s" % (name, "  + normals" if has_bumps else ""), flush=True)
+
+
 def to_linear(shade):
     return np.clip(shade, 0.0, 1.0) ** 2.2
 
@@ -351,4 +423,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    if len(sys.argv) > 1 and sys.argv[1] == "--detailed":
+        detailed()
+    else:
+        main()
