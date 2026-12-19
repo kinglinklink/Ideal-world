@@ -173,9 +173,11 @@ func _check_long() -> void:
 			for collider in body.get_children():
 				if not ((collider as CollisionShape3D).shape is CylinderShape3D) or ((collider as CollisionShape3D).shape as CylinderShape3D).height <= 1.0:
 					solid_ok = false
+			if (body as StaticBody3D).collision_layer != 16 or (body as StaticBody3D).collision_mask != 2:
+				solid_ok = false
 	_check(worst <= 0.5, "no species much over 40%% of a square, but rough fescue (worst %s %.0f%%)" % [worst_id, worst * 100.0])
 	_check(pad_clear, "nothing grows on the build pad")
-	_check(solid_ok, "only shrubs over a metre are solid")
+	_check(solid_ok, "only shrubs over a metre are solid, and only to the character")
 
 
 func _check_short() -> void:

@@ -22,8 +22,9 @@ extends Node3D
 ## rather than evenly. A square holds one MultiMesh per species. Within
 ## FULL_RANGE the plants are full meshes (three shapes, picked per plant);
 ## further off, crossed cards. Small plants stop at SMALL_RANGE; shrubs go
-## out to the setting's reach. Shrubs over a metre are solid (a thin
-## cylinder each) wherever they are drawn.
+## out to the setting's reach. Shrubs over a metre are solid to the
+## character (a thin cylinder each) wherever they are drawn; builds and
+## vehicles pass through them (Units.LAYER_PLANTS), so driving is as before.
 ##
 ## Settings > Display > Ground > Grass sets how much: off draws none, Short
 ## (Medium) the grasses and the bigger shrubs, Medium and Long (High and
@@ -33,6 +34,7 @@ const MapInfo = preload("res://scripts/map_info.gd")
 const Origin = preload("res://scripts/origin.gd")
 const Weather = preload("res://scripts/weather.gd")
 const PLANT_SHADER = preload("res://shaders/plant.gdshader")
+const Units = preload("res://scripts/units.gd")
 
 const TILE := 32.0                 # metres a square
 const CELL := 4.0                  # metres between samples of the communities
@@ -356,7 +358,12 @@ func _build(square: Vector2i, small: bool, near: bool) -> Dictionary:
 							break
 					var x := x0 + _rand(seed, counter, 3) * CELL
 					var z := z0 + _rand(seed, counter, 4) * CELL
+					# Not on a road or a site at the cell's edge, nor in the lake.
+					if (terrain.call("surface_at", x, z) as Vector2i).x != 0:
+						continue
 					var ground := float(terrain.call("height_at", x, z))
+					if ground < MapInfo.LAKE_Y + 0.3:
+						continue
 					var r := _rand(seed, counter, 5)
 					var shape := 0 if r < 0.25 else (1 if r < 0.7 else 2)
 					if not per_species.has(chosen):
@@ -388,6 +395,8 @@ func _build(square: Vector2i, small: bool, near: bool) -> Dictionary:
 				if body == null:
 					body = StaticBody3D.new()
 					body.name = "Shrubs"
+					body.collision_layer = Units.LAYER_PLANTS
+					body.collision_mask = Units.LAYER_PLAYER
 					holder.add_child(body)
 				var collider := CollisionShape3D.new()
 				collider.shape = _shape(tall)
