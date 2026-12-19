@@ -376,7 +376,8 @@ func _report() -> void:
 			"physics_ticks_per_frame": snappedf(float(ticks) / maxf(n, 1), 0.01),
 			"process_ms": snappedf(float(proc_usec) / 1000.0 / maxf(n, 1), 0.01),
 			"physics_ms": snappedf(float(phys_usec) / 1000.0 / maxf(n, 1), 0.01),
-			"gpu_ms": snappedf(gpu_sum / maxf(n, 1), 0.01)}
+			"gpu_ms": snappedf(gpu_sum / maxf(n, 1), 0.01),
+			"driver": RenderingServer.get_current_rendering_driver_name(), "card": RenderingServer.get_video_adapter_name()}
 	print("BENCH: profiled ms per tick: ", ", ".join(lines))
 	var frame_lines: Array = []
 	for key in keys:
