@@ -53,6 +53,7 @@ const FLASH_LIFE := 0.35            # s
 const MAX_TRACERS := 96
 const RAY_MASK := Units.LAYER_WORLD | Units.LAYER_BODIES
 const AIM_REACH := 10000.0          # m the aiming ray from the camera looks
+const LOCK_CONE := 12.0             # degrees off your aim a locking gun will take a target
 
 ## Tests: aim through the middle of the screen whatever the mouse does (a
 ## headless run can't capture it).
@@ -84,6 +85,9 @@ var _aim_wanted := false           # something reads a seat's Aim outputs
 var _aim_seat := 0                 # the seat whose Aim outputs were last set
 var _aim_frame := -1               # the physics tick _aim_cached was worked out on
 var _aim_cached: Dictionary = {}
+var _lock_frame := -1              # the physics tick _lock_list was gathered on
+var _lock_list: Array = []         # every air and ground target this tick
+var _gun_lock: Dictionary = {}     # the target the build's locking guns last took, and the tick
 
 var _tracer_mesh: Mesh = null
 var _shell_mesh: Mesh = null
@@ -297,8 +301,19 @@ func _run_guns(delta: float) -> void:
 			if not aimed:
 				aimed = true
 				aim = _aim_point()
-			firing = _hitscan_wants(uid, record, aim, firing)
-			gun["aim"] = aim.get("point", Vector3.ZERO)
+			var own_aim := aim
+			var lock := {}
+			if str(props.get("aims", "")).begins_with("A target"):
+				lock = _lock_for(uid, record, aim)
+				if not lock.is_empty():
+					own_aim = {"point": lock["position"], "hit": true}
+					_gun_lock = {"target": lock, "tick": Engine.get_physics_frames()}
+			firing = _hitscan_wants(uid, record, own_aim, firing)
+			if not lock.is_empty():
+				var distance := float(spawner.read_output(uid, "hit_distance", 0.0))
+				spawner.set_outputs(uid, {"firing": 1.0 if firing else 0.0, "hit_distance": distance,
+						"locked": 1.0, "lock_distance": distance})
+			gun["aim"] = own_aim.get("point", Vector3.ZERO)
 		if record["type"] == "large_cannon":
 			# Ready (loaded) and how long until it is, for a build's screen.
 			spawner.set_outputs(uid, {"ready": 1.0 if cooldown <= 0.0 else 0.0, "reload_left": maxf(cooldown, 0.0)})
@@ -438,6 +453,70 @@ func _hitscan_wants(uid: int, record: Dictionary, aim: Dictionary, signal_on: bo
 	out["firing"] = 1.0 if firing and can_hit else 0.0
 	spawner.set_outputs(uid, out)
 	return firing and can_hit
+
+
+## Every air and ground target (enemy jets, blimps, armoured vehicles) this
+## tick, gathered once for all the locking guns.
+func _lock_targets() -> Array:
+	var tick := Engine.get_physics_frames()
+	if tick != _lock_frame:
+		_lock_frame = tick
+		_lock_list = []
+		for node in get_tree().get_nodes_in_group("air_targets"):
+			_lock_list.append_array(node.air_targets())
+		for node in get_tree().get_nodes_in_group("ground_targets"):
+			_lock_list.append_array(node.ground_targets())
+	return _lock_list
+
+
+## A gun set to lock on takes the target nearest your aim: one no more than
+## LOCK_CONE off the line from the camera through the crosshair, within the
+## gun's range and its aiming cone. It fires at the target's middle (the
+## round is instant), so it hits what it locked whatever the crosshair is
+## on. With nothing to lock, it fires at your aim as usual.
+func _lock_for(uid: int, record: Dictionary, aim: Dictionary) -> Dictionary:
+	var muzzle: Array = _muzzle(uid, record)
+	var camera := get_viewport().get_camera_3d()
+	if muzzle.is_empty() or camera == null:
+		return {}
+	var props: Dictionary = record.get("props", {})
+	var eye := camera.global_position
+	var look: Vector3 = -camera.global_transform.basis.z
+	if not aim.is_empty():
+		look = ((aim["point"] as Vector3) - eye).normalized()
+	var reach: float = maxf(float(props.get("range", 500.0)), 1.0)
+	var cone := deg_to_rad(clampf(float(props.get("cone", 60.0)), 1.0, 360.0)) * 0.5
+	var best := {}
+	var best_angle := deg_to_rad(LOCK_CONE)
+	# The last lock is kept while it still qualifies, so it doesn't flick
+	# between two targets side by side.
+	var held_id := -1
+	if not _gun_lock.is_empty() and Engine.get_physics_frames() - int(_gun_lock["tick"]) < 30:
+		held_id = int((_gun_lock["target"] as Dictionary).get("id", -1))
+	for item in _lock_targets():
+		var target: Dictionary = item
+		var at: Vector3 = target["position"]
+		var from_gun: Vector3 = at - (muzzle[0] as Vector3)
+		if from_gun.length() > reach + float(target.get("radius", 0.0)):
+			continue
+		if (muzzle[1] as Vector3).angle_to(from_gun) > cone:
+			continue
+		var angle := look.angle_to(at - eye)
+		if int(target.get("id", -2)) == held_id and angle < deg_to_rad(LOCK_CONE) * 1.5:
+			return target
+		if angle < best_angle:
+			best = target
+			best_angle = angle
+	return best
+
+
+## What the sat-in build's locking guns have locked, for the flight HUD:
+## {"position", "name", "distance"} while it holds, else empty.
+func gun_lock() -> Dictionary:
+	if _gun_lock.is_empty() or Engine.get_physics_frames() - int(_gun_lock["tick"]) > 6:
+		return {}
+	var target: Dictionary = _gun_lock["target"]
+	return {"position": target["position"], "name": str(target.get("name", "")), "id": target.get("id", -1)}
 
 
 func _has_seat() -> bool:
