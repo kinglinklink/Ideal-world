@@ -15,6 +15,7 @@ layout(rgba16f, set = 0, binding = 0) uniform image2D color_image;
 layout(set = 0, binding = 1) uniform sampler2D color_copy;
 layout(set = 0, binding = 2) uniform sampler2D velocity_texture;
 layout(set = 0, binding = 3) uniform sampler2D depth_texture;
+layout(rgba16f, set = 0, binding = 5) uniform image2D copy_image;
 layout(set = 0, binding = 4, std430) restrict readonly buffer Views {
 	mat4 inverse_view_projection;   // this frame: screen and depth to world
 	mat4 previous_view_projection;  // last frame: world to screen
@@ -25,7 +26,7 @@ layout(push_constant, std430) uniform Params {
 	float strength;     // share of a frame's motion to smear over
 	float max_pixels;   // the longest smear
 	float threshold;    // pixels of own motion before any blur
-	float pad0;
+	float mode;         // 0: copy the picture into copy_image; 1: blur
 	float pad1;
 	float pad2;
 } params;
@@ -35,6 +36,12 @@ const int SAMPLES = 12;
 void main() {
 	ivec2 pixel = ivec2(gl_GlobalInvocationID.xy);
 	if (pixel.x >= int(params.size.x) || pixel.y >= int(params.size.y)) {
+		return;
+	}
+	if (params.mode < 0.5) {
+		// The renderer's picture can't be copied directly, so the first pass
+		// copies it here, for the blur to read neighbours from.
+		imageStore(copy_image, pixel, imageLoad(color_image, pixel));
 		return;
 	}
 	vec2 uv = (vec2(pixel) + 0.5) / params.size;

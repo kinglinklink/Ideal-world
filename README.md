@@ -1411,7 +1411,7 @@ One grid cell is a 0.25 meter cube. Sizes and positions are stored as whole mult
 | `tools/make_textures.py` | Draws every material texture in `textures/materials/` from scratch; `--detailed` the 1024 px set in `textures/materials/detailed/` |
 | `scripts/camera_fx.gd`, `scripts/motion_blur.gd` | What the camera does: colour grade, depth of field, motion blur, heat haze, sun glare and shake |
 | `shaders/motion_blur.glsl`, `shaders/heat_haze.gdshader`, `shaders/sun_glare.gdshader` | Motion blur's compute pass, the heat haze shimmer and the sun's glare |
-| `tools/camera_test.gd`, `tools/shots/camera.gd`, `tools/shots/camera_movie.gd` | Tests for the camera's effects; pictures of each; 10 s clips of a jet run and the Wolf trotting |
+| `tools/camera_test.gd`, `tools/shots/camera.gd`, `tools/shots/camera_movie.gd`, `tools/motion_blur_check.gd` | Tests for the camera's effects; pictures of each; 10 s clips of a jet run and the Wolf trotting; a small scene that shows motion blur works on the renderer (CAM_SPIN=1: the camera alone moving blurs nothing) |
 | `scripts/vfx.gd` | Every effect: fire, smoke, fireballs, trails, tracers, muzzle flashes, hits, explosions, dust, tyre marks, contrails and weather splashes, pooled and capped per effects level |
 | `tools/vfx_test.gd`, `tools/shots/effects.gd` | Tests for the effects' caps and budget; pictures of each effect |
 | `scripts/plants.gd`, `shaders/plant.gdshader` | The native plants: where each grows, in squares round the camera, and their seasons |

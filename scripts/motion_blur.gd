@@ -17,6 +17,8 @@ var _sampler: RID
 var _views: RID
 var _copy: RID
 var _copy_size := Vector2i.ZERO
+var _dummy_read: RID      # 1×1 stand-ins, see _render_callback
+var _dummy_write: RID
 var _previous := Projection.IDENTITY
 var _has_previous := false
 var frames := 0              # frames it has drawn, for the tests
@@ -32,7 +34,7 @@ func _init() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE and _rd != null:
-		for rid in [_copy, _views, _sampler, _shader]:
+		for rid in [_copy, _dummy_read, _dummy_write, _views, _sampler, _shader]:
 			if (rid as RID).is_valid():
 				_rd.free_rid(rid)
 
@@ -54,6 +56,8 @@ func _set_up() -> void:
 	state.repeat_v = RenderingDevice.SAMPLER_REPEAT_MODE_CLAMP_TO_EDGE
 	_sampler = _rd.sampler_create(state)
 	_views = _rd.storage_buffer_create(128)
+	_dummy_read = _make_texture(Vector2i.ONE)
+	_dummy_write = _make_texture(Vector2i.ONE)
 
 
 func _render_callback(callback_type: int, render_data: RenderData) -> void:
@@ -85,23 +89,28 @@ func _render_callback(callback_type: int, render_data: RenderData) -> void:
 	if not color.is_valid() or not velocity.is_valid() or not depth.is_valid():
 		return
 	_ensure_copy(size)
-	_rd.texture_copy(buffers.get_color_texture(), _copy, Vector3.ZERO, Vector3.ZERO, Vector3(size.x, size.y, 1), 0, 0, 0, 0)
-	var uniforms: Array[RDUniform] = [
-		_uniform(RenderingDevice.UNIFORM_TYPE_IMAGE, 0, [color]),
-		_uniform(RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE, 1, [_sampler, _copy]),
-		_uniform(RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE, 2, [_sampler, velocity]),
-		_uniform(RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE, 3, [_sampler, depth]),
-		_uniform(RenderingDevice.UNIFORM_TYPE_STORAGE_BUFFER, 4, [_views]),
-	]
-	var uniform_set := UniformSetCacheRD.get_cache(_shader, 0, uniforms)
+	# The copy can't be read and written in the same pass, so each pass gets
+	# its own set: the copy as the target in the first (and a stand-in where
+	# it is read), as the source in the second (and a stand-in target).
+	var groups := Vector2i(ceili(size.x / 8.0), ceili(size.y / 8.0))
 	var scale := float(size.y) / 1080.0
-	var push := PackedFloat32Array([size.x, size.y, STRENGTH, MAX_PIXELS * scale, THRESHOLD * scale, 0.0, 0.0, 0.0])
-	var list := _rd.compute_list_begin()
-	_rd.compute_list_bind_compute_pipeline(list, _pipeline)
-	_rd.compute_list_bind_uniform_set(list, uniform_set, 0)
-	_rd.compute_list_set_push_constant(list, push.to_byte_array(), push.size() * 4)
-	_rd.compute_list_dispatch(list, ceili(size.x / 8.0), ceili(size.y / 8.0), 1)
-	_rd.compute_list_end()
+	for mode in [0, 1]:
+		var uniforms: Array[RDUniform] = [
+			_uniform(RenderingDevice.UNIFORM_TYPE_IMAGE, 0, [color]),
+			_uniform(RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE, 1, [_sampler, _copy if mode == 1 else _dummy_read]),
+			_uniform(RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE, 2, [_sampler, velocity]),
+			_uniform(RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE, 3, [_sampler, depth]),
+			_uniform(RenderingDevice.UNIFORM_TYPE_STORAGE_BUFFER, 4, [_views]),
+			_uniform(RenderingDevice.UNIFORM_TYPE_IMAGE, 5, [_copy if mode == 0 else _dummy_write]),
+		]
+		var uniform_set := UniformSetCacheRD.get_cache(_shader, 0, uniforms)
+		var push := PackedFloat32Array([size.x, size.y, STRENGTH, MAX_PIXELS * scale, THRESHOLD * scale, float(mode), 0.0, 0.0])
+		var list := _rd.compute_list_begin()
+		_rd.compute_list_bind_compute_pipeline(list, _pipeline)
+		_rd.compute_list_bind_uniform_set(list, uniform_set, 0)
+		_rd.compute_list_set_push_constant(list, push.to_byte_array(), push.size() * 4)
+		_rd.compute_list_dispatch(list, groups.x, groups.y, 1)
+		_rd.compute_list_end()
 	frames += 1
 
 
@@ -110,13 +119,17 @@ func _ensure_copy(size: Vector2i) -> void:
 		return
 	if _copy.is_valid():
 		_rd.free_rid(_copy)
+	_copy = _make_texture(size)
+	_copy_size = size
+
+
+func _make_texture(size: Vector2i) -> RID:
 	var format := RDTextureFormat.new()
 	format.format = RenderingDevice.DATA_FORMAT_R16G16B16A16_SFLOAT
 	format.width = size.x
 	format.height = size.y
-	format.usage_bits = RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT | RenderingDevice.TEXTURE_USAGE_CAN_COPY_TO_BIT
-	_copy = _rd.texture_create(format, RDTextureView.new())
-	_copy_size = size
+	format.usage_bits = RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT | RenderingDevice.TEXTURE_USAGE_STORAGE_BIT
+	return _rd.texture_create(format, RDTextureView.new())
 
 
 static func _uniform(type: int, binding: int, ids: Array) -> RDUniform:
