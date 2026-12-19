@@ -102,6 +102,7 @@ const ThreatHud = preload("res://scripts/threat_hud.gd")
 const Ice = preload("res://scripts/ice.gd")
 const Flowers = preload("res://scripts/flowers.gd")
 const DamageFx = preload("res://scripts/damage_fx.gd")
+const Vfx = preload("res://scripts/vfx.gd")
 const CarrierOps = preload("res://scripts/carrier_ops.gd")
 const ServicePads = preload("res://scripts/service_pads.gd")
 const PolicePlus = preload("res://scripts/police_plus.gd")
@@ -482,6 +483,10 @@ func _ready() -> void:
 	town_traffic.wanted = wanted
 	town_traffic.daylight = _daylight
 	town_traffic.setup()
+	# Build 65: every effect's pools (vfx.gd), under main so origin shifts carry them.
+	var vfx: Node3D = Vfx.new()
+	vfx.name = "Vfx"
+	add_child(vfx)
 	var effects: Node3D = DamageFx.new()
 	effects.name = "DamageFx"
 	add_child(effects)

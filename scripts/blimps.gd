@@ -18,7 +18,7 @@ const MapInfo = preload("res://scripts/map_info.gd")
 const Units = preload("res://scripts/units.gd")
 const Sound = preload("res://scripts/sound.gd")
 const Profiler = preload("res://scripts/profiler.gd")
-const FireFx = preload("res://scripts/fire_fx.gd")
+const Vfx = preload("res://scripts/vfx.gd")
 const Wanted = preload("res://scripts/wanted.gd")
 
 const MAX_BLIMPS := 5
@@ -470,12 +470,12 @@ func _build_look(kind: String) -> Node3D:
 
 
 func _fireball(at: Vector3, size: float) -> void:
-	FireFx.fireball(self, at, size)
+	Vfx.fireball(self, at, size)
 
 
 func _make_fire(size: float) -> GPUParticles3D:
-	return FireFx.make_fire(size)
+	return Vfx.make_fire(size)
 
 
 func _make_smoke(size: float) -> GPUParticles3D:
-	return FireFx.make_smoke(size)
+	return Vfx.make_smoke(size)

@@ -30,13 +30,11 @@ const SMOULDER_TIME := 45.0        # seconds a wreck's engine or tank smoulders 
 const MAX_SMOULDER := 10
 const DEBRIS_LIFE := 20.0          # seconds debris lies about before it goes
 const MAX_DEBRIS := 48
-const FireFx = preload("res://scripts/fire_fx.gd")
+const Vfx = preload("res://scripts/vfx.gd")
 
 var _timer := 0.0
 var _effects: Dictionary = {}      # "spawner id/uid" -> {"spawner", "uid", "smoke", "level", "fire", "sound", "sputter"}
 var _scorch: Array = []            # three overlay materials, light to heavy
-var _smoke_mesh: QuadMesh = null
-var _fire_mesh: QuadMesh = null
 var _watched: Dictionary = {}      # spawner instance id -> true once its part_destroyed is connected
 var _smoulders: Array = []         # [GPUParticles3D, seconds left]
 var _debris: Array = []            # [RigidBody3D, seconds left]
@@ -214,91 +212,11 @@ func _drop(id: String) -> void:
 
 
 func _make_smoke(level: int) -> GPUParticles3D:
-	var particles := GPUParticles3D.new()
-	particles.amount = 18 if level == 1 else 34
-	particles.lifetime = 2.6 if level == 1 else 4.0
-	particles.local_coords = false
-	var process := ParticleProcessMaterial.new()
-	process.direction = Vector3(0.0, 1.0, 0.0)
-	process.spread = 25.0
-	process.initial_velocity_min = 1.0
-	process.initial_velocity_max = 2.5
-	process.gravity = Vector3(0.0, 1.2, 0.0)
-	process.damping_min = 0.5
-	process.damping_max = 1.0
-	process.scale_min = 0.6
-	process.scale_max = 1.2
-	var growth := Curve.new()
-	growth.add_point(Vector2(0.0, 0.4))
-	growth.add_point(Vector2(1.0, 2.6 if level == 1 else 4.0))
-	var growth_texture := CurveTexture.new()
-	growth_texture.curve = growth
-	process.scale_curve = growth_texture
-	var fade := Gradient.new()
-	var shade := Color(0.55, 0.55, 0.55) if level == 1 else Color(0.08, 0.08, 0.08)
-	fade.set_color(0, Color(shade, 0.55))
-	fade.set_color(1, Color(shade, 0.0))
-	var fade_texture := GradientTexture1D.new()
-	fade_texture.gradient = fade
-	process.color_ramp = fade_texture
-	particles.process_material = process
-	if _smoke_mesh == null:
-		_smoke_mesh = QuadMesh.new()
-		_smoke_mesh.size = Vector2(1.0, 1.0)
-		var look := StandardMaterial3D.new()
-		look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		look.vertex_color_use_as_albedo = true
-		look.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-		look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		_smoke_mesh.material = look
-	particles.draw_pass_1 = _smoke_mesh
-	particles.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return particles
+	return Vfx.make_damage_smoke(level)
 
 
 func _make_fire(capacity: float) -> GPUParticles3D:
-	var particles := GPUParticles3D.new()
-	particles.amount = 40
-	particles.lifetime = 0.7
-	particles.local_coords = false
-	var process := ParticleProcessMaterial.new()
-	process.direction = Vector3(0.0, 1.0, 0.0)
-	process.spread = 18.0
-	process.initial_velocity_min = 2.0
-	process.initial_velocity_max = 4.5
-	process.gravity = Vector3(0.0, 3.0, 0.0)
-	var size := clampf(0.6 + capacity / 800.0, 0.6, 3.0)
-	process.scale_min = size * 0.6
-	process.scale_max = size
-	process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
-	process.emission_sphere_radius = size * 0.4
-	var flame := Gradient.new()
-	flame.set_color(0, Color(1.0, 0.9, 0.4, 0.95))
-	flame.add_point(0.4, Color(1.0, 0.45, 0.08, 0.85))
-	flame.set_color(flame.get_point_count() - 1, Color(0.5, 0.1, 0.02, 0.0))
-	var flame_texture := GradientTexture1D.new()
-	flame_texture.gradient = flame
-	process.color_ramp = flame_texture
-	particles.process_material = process
-	if _fire_mesh == null:
-		_fire_mesh = QuadMesh.new()
-		_fire_mesh.size = Vector2(1.0, 1.0)
-		var look := StandardMaterial3D.new()
-		look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		look.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-		look.vertex_color_use_as_albedo = true
-		look.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-		look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		_fire_mesh.material = look
-	particles.draw_pass_1 = _fire_mesh
-	particles.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var light := OmniLight3D.new()
-	light.light_color = Color(1.0, 0.55, 0.2)
-	light.light_energy = 2.0
-	light.omni_range = size * 8.0
-	light.shadow_enabled = false
-	particles.add_child(light)
-	return particles
+	return Vfx.make_damage_fire(capacity)
 
 
 ## A part has gone. An engine or a fuel tank leaves its wreck smouldering

@@ -6,6 +6,20 @@ Ideal World is a single-player 3D physics sandbox built in Godot 4. Build machin
 
 Early development. **Milestone 1: Build mode** is mostly in place, and **Milestone 2: Spawn** has its first basic version.
 
+### New in Build 65
+
+The graphics overhaul's package 6: effects. Built on Build 64 (the native plants): merge #72, #74, #75, #76 and the package 4b PR first. Effects are only looks: nothing here touches the physics, the damage or anything the tests measure.
+
+- **One home for every effect (scripts/vfx.gd).** The fire, smoke, fireballs, missile trails, tracers, flashes and dust that were made in `combat.gd`, `fire_fx.gd`, `damage_fx.gd` and `enemy_fire.gd` are made here now (`fire_fx.gd` is gone). Each kind of short effect has a pool of emitters, so a salvo of thirty missiles reuses nodes instead of making new ones, with a cap per Settings > Display > Effects level.
+- **Guns.** A flash sized by the bore, a puff of smoke, a spent case thrown out to the side of a machine gun, and a short light. The tracers are as before.
+- **Hits, by what they hit.** Sparks off metal (with the Build 62 hole), splinters off wood, dirt and bits of grass flung up from the ground, a splash on the lake, grey chips off anything else.
+- **Explosions.** As well as the fireball: flames, a bright light for a moment, a ring running out over the ground, bits thrown out, a column of smoke rising after, and a scorched crater on the ground that stays (the oldest goes past the cap).
+- **Rockets and jets.** A burning solid rocket leaves a white smoke trail that widens and drifts with the wind for 5 to 9 s, and stays in the air after it burns out; missiles' trails do the same. A jet at full throttle grows an afterburner cone with shock diamonds, and above 8,000 m leaves a contrail. Damaged engines smoke as before. Heat haze is part of package 5.
+- **Dust, spray and tyre marks.** Wheels rolling on dirt and grass raise dust, on the lake or a wet road spray; a wheel sliding on a road leaves a tyre mark that fades over a minute. Anything that lands hard, a Wolf's paw or a plane's wheels, kicks up a puff; a rotor turning fast near the ground blows a ring of dust or spray under it.
+- **Weather.** Splashes on the ground round you in the rain, ash falling near the volcano while it erupts, and in a snowstorm flakes blown past the screen.
+- **Lit properly.** Smoke, dust and spray are soft round puffs lit by the sun (they were plain squares), fading where they meet the ground on Medium and up and taking shadows on High and Ultra. Fire, flashes, sparks and afterburners glow past white, so they feed the bloom.
+- **Settings.** Effects Low (the Low preset) has none of the new effects, so it runs as before; rocket trails last 4 s there, as before, and smoke is the only change: round puffs where it was squares, at no cost. Medium and High have them all, High with twice as many at once and trails of 9 s. Every pooled effect together stays inside a particle budget per level (6,000 on Medium, 12,000 on High), and lights at once are capped (6, 12). Auto quality turns effects to Medium early and to Low with the grass. No new setting.
+
 ### New in Build 64
 
 The graphics overhaul's package 4b: the native plants of the Flathead. Built on Build 63 (PR #76): merge #72, #74, #75 and #76 first. Low looks and runs as before.
@@ -1368,7 +1382,7 @@ One grid cell is a 0.25 meter cube. Sizes and positions are stored as whole mult
 | `scripts/damage_fx.gd` | Smoke, scorch, fuel-tank fires and coughing engines; badly hurt parts darken |
 | `scripts/hit_marks.gd` | Bullet holes, blast scorch and scrapes as decals on the body hit, capped by the effects level |
 | `scripts/failure_log.gd` | Notes of every break, crash and jam, and the log window (L) |
-| `scripts/blimps.gd`, `ground_targets.gd`, `targeting_hud.gd`, `fire_fx.gd` | Blimps, and the armoured vehicles at the ground target sites (and their guns and SAMs), the police cars and the warships on the lake; the lock boxes on the screen; the fireballs, fire and smoke they go up in |
+| `scripts/blimps.gd`, `ground_targets.gd`, `targeting_hud.gd` | Blimps, and the armoured vehicles at the ground target sites (and their guns and SAMs), the police cars and the warships on the lake; the lock boxes on the screen |
 | `scripts/enemy_jets.gd`, `enemy_fire.gd`, `threat_hud.gd` | The enemy jets (MiG-29s and Su-47s: their flight model, who they fight, dogfighting and gun runs); the rounds and missiles the enemies fire and who they fire at; the missile and lock warnings, the enemy jet marks and the gun sight |
 | `scripts/wanted.gd`, `wanted_hud.gd` | The wanted system: crimes, wanted levels, who joins in, sight and radio, escaping and reinforcements; the stars on the screen |
 | `scripts/military_base.gd` | The military base: fence, gates, towers, buildings, runway, garrison and restricted zones |
@@ -1381,6 +1395,8 @@ One grid cell is a 0.25 meter cube. Sizes and positions are stored as whole mult
 | `scripts/test_stand.gd` | The test stand: dyno and wind tunnel |
 | `scripts/material_textures.gd` | Each material's texture scale and bumps; written by `tools/make_textures.py` |
 | `tools/make_textures.py` | Draws every material texture in `textures/materials/` from scratch; `--detailed` the 1024 px set in `textures/materials/detailed/` |
+| `scripts/vfx.gd` | Every effect: fire, smoke, fireballs, trails, tracers, muzzle flashes, hits, explosions, dust, tyre marks, contrails and weather splashes, pooled and capped per effects level |
+| `tools/vfx_test.gd`, `tools/shots/effects.gd` | Tests for the effects' caps and budget; pictures of each effect |
 | `scripts/plants.gd`, `shaders/plant.gdshader` | The native plants: where each grows, in squares round the camera, and their seasons |
 | `tools/plants/catalog.json`, `tools/make_plants.py`, `tools/save_plants.gd` | The 45 species, and the maker of their meshes (`plants/meshes/`) and atlas (`textures/plants/atlas.png`) |
 | `tools/plants_test.gd`, `tools/shots/plants.gd` | Tests for the plants; pictures of every species and each community in four seasons |
