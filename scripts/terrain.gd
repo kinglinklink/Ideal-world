@@ -124,6 +124,10 @@ func setup(player: Node3D, spawner: Node3D, noise: NoiseTexture2D) -> void:
 	forest = Forest.new()
 	forest.terrain = self
 	forest.name = "Forest"
+	# Lit by SDFGI but not part of it (daylight.gd): as solid blobs in its
+	# distance field the crowns shade themselves almost black, and a whole
+	# forest takes long to build again after a world shift.
+	forest.add_to_group("gi_dynamic")
 	add_child(forest)
 	forest.setup(world)
 
@@ -499,6 +503,7 @@ func _build_water() -> void:
 	_near_water.mesh = grid
 	_near_water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_near_water.position = Vector3(0.0, MapInfo.LAKE_Y, 0.0)
+	_near_water.add_to_group("gi_dynamic")   # its waves move: lit by SDFGI, not part of it
 	add_child(_near_water)
 	_water = MeshInstance3D.new()
 	_water.name = "Lake"
@@ -506,6 +511,7 @@ func _build_water() -> void:
 	_water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var middle := MapInfo.COARSE_ORIGIN + Vector2(MapInfo.COARSE_SIZE) * MapInfo.COARSE_SPACING * 0.5
 	_water.position = Vector3(middle.x, MapInfo.LAKE_Y, middle.y)
+	_water.add_to_group("gi_dynamic")
 	add_child(_water)
 
 

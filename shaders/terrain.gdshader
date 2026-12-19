@@ -66,6 +66,7 @@ uniform int hole_count = 0;
 // the light, worn patches, layered rock on cliffs, speckled tarmac, and
 // broad colour changes across the far country).
 global uniform float texture_detail;
+#include "res://shaders/clouds.gdshaderinc"
 
 varying vec3 world_position;
 varying vec3 world_normal;
@@ -323,7 +324,8 @@ void fragment() {
 	bump *= 1.0 - 0.8 * made.x;
 	color = mix(color, site * (0.85 + 0.3 * fine), made.z);
 
-	ALBEDO = color;
+	// Build 61: the volumetric clouds' shadows (none with flat clouds).
+	ALBEDO = color * (1.0 - cloud_shadow_at(world_position));
 	EMISSION = glow;
 	ROUGHNESS = 1.0 - 0.4 * wet;
 	SPECULAR = 0.1;

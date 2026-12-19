@@ -21,7 +21,7 @@ const SNAP_STOPS := [1.0, 0.5, 0.25, 0.1, 0.05, 0.025, 0.01, 0.005]   # in cells
 const AXIS_NAMES := ["X", "Y", "Z"]
 ## Shown in the bottom-right corner, so it is easy to tell which copy of the
 ## game is running. Raised with every pushed change.
-const VERSION := "Build 59"
+const VERSION := "Build 61"
 const MESSAGE_SECONDS := 3.5
 const TURN_KEYS := ["R", "T", "Y"]
 const AXIS_COLORS := [Color(0.95, 0.25, 0.3), Color(0.3, 0.85, 0.3), Color(0.3, 0.5, 1.0)]   # X, Y, Z
@@ -70,6 +70,15 @@ var _paint_brush_label: Label
 var _count_label: Label
 var _speed_label: Label
 var _fps_label: Label
+## The frame-time readout beside the fps (Build 60): frame and GPU time in
+## milliseconds, averaged over a quarter of a second so it can be read.
+const FRAME_READOUT_EVERY := 0.25
+var _frame_sum := 0.0
+var _gpu_sum := 0.0
+var _frame_count := 0
+var _frame_timer := 0.0
+var _measuring_gpu := false
+var _last_frame_usec := 0
 var _settings_panel: PanelContainer   # settings_panel.gd
 var _crosshair: Label
 var _message_label: Label
@@ -168,6 +177,15 @@ func _on_settings_changed(chosen: Dictionary) -> void:
 		daylight.set_atmosphere(str(values.get("atmosphere", "medium")))
 		if daylight.has_method("set_extras"):
 			daylight.set_extras(bool(values.get("ultra_extras", false)))
+		if daylight.has_method("set_gi"):
+			daylight.set_gi(str(values.get("gi", "off")))
+			daylight.set_reflections(str(values.get("reflections", "off")))
+			daylight.set_tonemap(str(values.get("tonemap", "filmic")))
+		if daylight.has_method("set_clouds"):
+			daylight.set_clouds(str(values.get("clouds", "flat")))
+		if daylight.has_method("set_auto_exposure"):
+			daylight.set_auto_exposure(bool(values.get("auto_exposure", false)))
+			daylight.set_lamp_shadows(bool(values.get("lamp_shadows", false)) and bool(values.get("shadows", true)))
 
 
 func _on_jump_time(fraction: float) -> void:
@@ -1405,10 +1423,39 @@ func _on_close_saves_pressed() -> void:
 
 # --- Every frame -------------------------------------------------------------
 
+## The fps, and beside it how long a frame takes and how much of that the
+## graphics card spends drawing (RenderingServer's measured GPU time, which
+## auto_quality.gd turns on), so each graphics setting's cost can be seen.
+func _update_frame_readout(delta: float) -> void:
+	var rid := get_viewport().get_viewport_rid()
+	if not _measuring_gpu:
+		_measuring_gpu = true
+		RenderingServer.viewport_set_measure_render_time(rid, true)
+	# Wall-clock time between frames: the delta Godot hands _process is held
+	# to a few physics steps' worth when a frame runs very late.
+	var now := Time.get_ticks_usec()
+	if _last_frame_usec > 0:
+		_frame_sum += float(now - _last_frame_usec) / 1000.0
+	_last_frame_usec = now
+	_gpu_sum += RenderingServer.viewport_get_measured_render_time_gpu(rid)
+	_frame_count += 1
+	_frame_timer -= delta
+	if _frame_timer > 0.0 and _fps_label.text != "":
+		return
+	_frame_timer = FRAME_READOUT_EVERY
+	var count := maxf(float(_frame_count), 1.0)
+	var gpu := _gpu_sum / count
+	_fps_label.text = "FPS  %d    Frame  %.1f ms    GPU  %s" % [int(Engine.get_frames_per_second()), _frame_sum / count,
+			"%.1f ms" % gpu if gpu > 0.0 else "–"]
+	_frame_sum = 0.0
+	_gpu_sum = 0.0
+	_frame_count = 0
+
+
 func _process(delta: float) -> void:
 	if player == null:
 		return
-	_fps_label.text = "FPS  %d" % int(Engine.get_frames_per_second())
+	_update_frame_readout(delta)
 	if daylight != null:
 		_clock_label.text = "Time  %s" % daylight.clock_text()
 	var reading: Array = _minimap.waypoint_reading()

@@ -6,6 +6,42 @@ Ideal World is a single-player 3D physics sandbox built in Godot 4. Build machin
 
 Early development. **Milestone 1: Build mode** is mostly in place, and **Milestone 2: Spawn** has its first basic version.
 
+### New in Build 61
+
+The graphics overhaul's second package: lighting, sky and air. Built on Build 60 (PR #72): merge that one first. Low looks and runs exactly as before; Medium, High and Ultra change.
+
+- **Volumetric clouds (scripts/clouds.gd, shaders/sky.gdshader, shaders/clouds.gdshaderinc).** A layer of cloud from about 2.2 km above sea level, ray-marched through 3D noise at a quarter of the screen's resolution, lit by the sun from inside (darker bases, bright tops) and by the sky. You can fly up through it and look down on it from above, where it lies over the land (a second pass, `shaders/clouds_over.gdshader`, draws it in front of the ground and mountains; it skips every pixel whose view never reaches the cloud layer, so on the ground under a clear patch it costs next to nothing). The weather drives it: cloud cover is how much sky it fills, the wind drifts it, and thunderstorms build it up to 9 km, dark. Inside a cloud the haze closes right in. High draws it with 24 steps, Ultra with 44. Flat clouds (Low and Medium) are the old ones.
+- **Cloud shadows.** The ground and every part darken under a cloud, worked out along the sun from the same noise the sky draws (`cloud_shadow` and its friends in project.godot's shader globals). Off with flat clouds; a part's own colour never changes.
+- **AgX tonemap (Medium and up), with Godot 4.6's white point and contrast** set so painted parts keep their colour in the noon sun, with a touch more saturation, as AgX alone greys bright greens and paint a little. Low keeps Filmic.
+- **Auto exposure (Medium and up):** caves, tunnels and night open up a little (night about a third brighter than before), and stepping out into the sun dazzles for a moment. Full daylight is held where it was.
+- **Reflections:** High has half-size SSR, Ultra full size (Godot 4.6's rewritten SSR). With SSR on, the sky's reflection map is 256 instead of 64, so shiny parts reflect a sharper sky. Reflection probes (Medium and up) in the hangar, the town centres and under the bridges.
+- **Lamp shadows (High and Ultra):** the nearest four headlights, street lamps and lit parts cast shadows (`daylight.gd`, `lamp_shadow` group).
+- **Mist and dust (High atmosphere):** morning mist lies on the lake and the valley floors from before dawn to mid-morning, and in rain; dust hangs in the caves.
+- **SDFGI is there to pick, but no preset uses it.** Settings > Display > Bounce light has SDFGI and SDFGI at half resolution: light bounced off the ground, towns, roads and the hangar into the shade. The one-day spike (`tools/shots/sdfgi_spike.gd`) found that SDFGI sees the hills properly, but every time the world shifts back toward the origin (every 1.5 km you travel) it builds its light again, and for a few frames trees and builds go dark. Trees are also left out of it, as solid crowns made them almost black. So, as the brief says for that case, Ultra keeps SSIL and High has no bounce light.
+- **Not done:** flying through a cloud doesn't wet the canopy, and Sunshine Clouds 2 was tried first but left out: in the cloud computer's software renderer it blacked out everything behind the clouds, so it couldn't be checked.
+- **Old settings move on.** If you were on Medium, High or Ultra and hadn't changed a setting by hand, Build 61 gives you the new preset; anything you changed yourself stays (settings.gd, `BEFORE`).
+
+What it costs (the brief's budget, on a 3070 Ti): volumetric clouds about 1 to 1.5 ms, SSR 0.5 ms half size and 1 ms full, AgX and auto exposure almost nothing, lamp shadows a little each, SDFGI about 2 ms if you pick it. **Not measured on your PC**: the cloud computer has no graphics card.
+
+### New in Build 60
+
+The first of the graphics overhaul's seven packages: a switch for every effect still to come, so each can be turned off and Low stays fast. **At the default settings nothing looks different.**
+
+- **New settings (scripts/settings.gd), each in all four presets.** Bounce light (`gi`: off, SSIL, SDFGI half, SDFGI), reflections (off, probes only, SSR half, SSR), clouds (flat, volumetric low, volumetric), grass (off, to 40 m, 80 m or 150 m), wear on parts (off, light, heavy), effects (low, medium, high), depth of field, motion blur, and the tonemap (Filmic or AgX). Every preset keeps the look it had: Low, Medium and High have all the new ones off, Ultra has SSIL and full-size SSR as before. Each package that builds an effect raises the presets for it.
+- **What works today:** bounce light (off or SSIL; the SDFGI choices draw SSIL until SDFGI is built), reflections (SSR at full or half size; probes only is the same as off until there are probes) and the tonemap (AgX is untuned until the lighting package). Clouds, grass, wear, effects, depth of field and motion blur are switches with nothing behind them yet, and their rows say so.
+- **SMAA edge smoothing**, built into Godot since 4.5: about as cheap as FXAA and sharper. Medium now uses it in place of 2x MSAA; Low keeps FXAA.
+- **Ultra extras split up.** SSIL and SSR are now the bounce light and reflections settings. The box, now called **Sharpest shadows and haze**, keeps the rest: the 8K sun shadow map, soft shadow edges, best ambient occlusion and finer volumetric haze. A settings file from before Build 60 with Ultra extras on loads with SSIL and full-size SSR, so it looks as it did. Files now carry a `settings_version`, so a later build can move old settings on.
+- **Auto quality (scripts/auto_quality.gd)** gives up the new effects first, cheapest first: motion blur, depth of field, clouds to low, grass to 40 m, SDFGI to half resolution, reflections to probes, bounce light to SSIL, then the old steps (the first now "resolution 90%, no SSIL, plainer shadows"). Steps that change nothing with your settings are skipped as before, and now also left out of the status line.
+- **Settings > Display** has the new rows grouped under Lighting, Sky, Ground and Effects, each with a one-line note on what it costs (SDFGI and volumetric clouds cost the most frames).
+- **Frame-time readout** beside the fps, bottom right: `FPS 62  Frame 16.1 ms  GPU 9.8 ms`. The GPU time is how long the graphics card spends drawing each frame, so you can see what each setting costs.
+- **tools/benchmark.gd** has the overhaul's three profiling scenes, `town_traffic`, `jet_forest` and `pad_battle` (the Wolf firing its guns and salvoes at ten target cars, the Apache parked beside it), and reports `gpu_ms` when drawn.
+- **tools/shots/overhaul.gd** takes the overhaul's five views (the pad at noon, a sunset over the lake, the forest edge, Polson at night, the Wolf firing) on Ultra and Low with the HUD hidden, the same for every package; **tools/shots/graphics_settings.gd** pictures the new settings rows. Both need the Forward+ renderer (`--rendering-driver vulkan`).
+- **Tests:** tools/graphics_test.gd checks the new settings, SMAA, old files with Ultra extras, and the new auto steps; tools/atmosphere_test.gd now expects Ultra's High atmosphere (Build 59).
+
+What each new setting costs on a 3070 Ti, once it draws something (the brief's budget at 1440p; your screen is 1080p, so expect less): SDFGI about 2 ms, volumetric clouds 1.5 ms, grass 1.5 ms on Long, SSR 1 ms (half resolution about half that), depth of field and motion blur 0.7 ms together, effects up to 0.8 ms. Today only SSIL and SSR draw anything; check their real cost with the GPU readout.
+
+**Not measured on your PC:** the cloud computer has no graphics card, so its frame times come from Mesa's software renderer and only compare settings with each other. For real numbers: `godot --path . -s tools/benchmark.gd -- pad_battle 30 ultra` (and `town_traffic`, `jet_forest`; presets `low`, `medium`, `high`).
+
 ### New in Build 59
 
 Faster logic gates, a first use of more cores, and a heavier Ultra. Built on Build 58 (town traffic, PR #68): merge that one first.
@@ -1257,6 +1293,13 @@ One grid cell is a 0.25 meter cube. Sizes and positions are stored as whole mult
 | `shaders/part.gdshader`, `part_tint.gdshader`, `part_shine.gdshader` | Building parts: textures laid on in metres, and see-through glass |
 | `tools/smoke_test.gd`, `disaster_test.gd`, `race_test.gd`, `stand_test.gd`, ... | Headless tests: `godot --headless --path . -s tools/smoke_test.gd`; `tools/load_all.gd` loads every script to catch errors |
 | `tools/shot.gd`, `model_shot.gd`, `material_shot.gd`, `moon_shot.gd` | Screenshots with a real renderer, for checking looks |
+| `tools/shots/overhaul.gd` | The graphics overhaul's five before-and-after views on Ultra and Low (set SHOT_TAG, SHOT_PRESETS, SHOT_VIEWS); needs `--rendering-driver vulkan` |
+| `tools/shots/graphics_settings.gd` | The settings window's graphics rows and the frame-time readout |
+| `scripts/clouds.gd`, `shaders/clouds.gdshaderinc`, `shaders/clouds_over.gdshader` | The volumetric clouds: driven by the weather, their shadows, the fog inside them, and the pass that draws them over the land |
+| `tools/shots/clouds.gd`, `tools/shots/sdfgi_spike.gd` | Pictures of the clouds in each weather and from the air; the SDFGI spike (hills, world shifts) |
+| `CREDITS.md` | Where anything not made by the game's own code comes from, and its licence |
+| `tools/benchmark.gd` | Frame times over fixed scenes: `pad`, `f35_lake`, `viper_traffic`, `far_mountains`, and the overhaul's `town_traffic`, `jet_forest`, `pad_battle` |
+| `tools/graphics_test.gd`, `atmosphere_test.gd`, `quality_test.gd` | Headless tests of the graphics settings, presets, auto quality and the haze |
 | `tools/build_kit.py`, `make_f14.py`, `make_b2.py`, `make_sr71.py`, `make_j27.py`, `make_b1.py`, `make_plane.py` | Write builds from code: the F-14 (`python3 tools/make_f14.py "saves/F-14 Tomcat.json"`), its Mark 2 (`python3 tools/make_f14.py "saves/F-14 Tomcat Mark 2.json" --mk2`), the B-2 (`python3 tools/make_b2.py "saves/B-2 Spirit.json"`), the SR-71 (`python3 tools/make_sr71.py "saves/SR-71 Blackbird.json"`), the J-27 (`python3 tools/make_j27.py "saves/J-27.json"`), the B-1B (`python3 tools/make_b1.py "saves/B-1B Lancer.json"`) and the big delta plane |
 | `tools/build_shot.gd` | Pictures of a build file from six sides (add `lit` for its lights on) |
 | `tools/shape_shot.gd` | Checks each curved shape's volume against the part table and pictures them |

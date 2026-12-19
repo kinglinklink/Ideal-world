@@ -941,6 +941,7 @@ func _new_light(uid: int, props: Dictionary, size_m: Vector3) -> Dictionary:
 		lamp.shadow_enabled = false
 		lamp.omni_range = clampf(4.0 + 6.0 * maxf(size_m.x, size_m.z), 4.0, 40.0)
 		lamp.visible = false
+		lamp.add_to_group("lamp_shadow")   # the nearest few cast shadows on High and Ultra (daylight.gd)
 		add_child(lamp)
 	var color := Color.WHITE
 	var stored: Variant = props.get("color", Color.WHITE)

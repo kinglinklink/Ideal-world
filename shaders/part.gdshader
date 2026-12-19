@@ -5,6 +5,7 @@ shader_type spatial;
 render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_schlick_ggx;
 
 #include "res://shaders/part.gdshaderinc"
+#include "res://shaders/clouds.gdshaderinc"
 
 uniform vec4 albedo : source_color = vec4(1.0);
 uniform float metallic = 0.0;
@@ -38,6 +39,9 @@ void fragment() {
 	bvec3 turns = longest.x < -0.5 ? part_turns(stretch) : bvec3(longest.z > 0.5, longest.x > 0.5, longest.x > 0.5);
 	float shade = part_detail(at, w, turns) * gain;
 	ALBEDO = albedo.rgb * mix(1.0, shade, pattern);
+	// Build 61: under a volumetric cloud's shadow the part is darker; its
+	// colour is untouched (none of this with flat clouds).
+	ALBEDO *= 1.0 - cloud_shadow_at((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz);
 	METALLIC = metallic;
 	ROUGHNESS = clamp(roughness + (1.0 - shade) * rough_var * pattern, 0.02, 1.0);
 	if (bump > 0.0) {
