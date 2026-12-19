@@ -297,12 +297,68 @@ func _build_square(square: Vector2i) -> void:
 				drawn += _building(walls, body, entry, key)
 		if drawn > 0:
 			nodes.append(_add_mesh(walls, middle, BUILD_DISTANCE + MapInfo.CELL * 0.5, _house_look))
+			var occluder := _occluder(list, square)
+			if occluder != null:
+				occluder.position = middle
+				add_child(occluder)
+				nodes.append(occluder)
 		if body.get_child_count() > 0:
 			add_child(body)
 			nodes.append(body)
 		else:
 			body.free()
 	_built[square] = nodes
+
+
+## Build 67 (overhaul package 7): an occluder for a square's standing
+## buildings, so what is behind them isn't drawn (occlusion culling). Each
+## building over 5 m tall gives its walls, set 20 cm inside, and its roof;
+## small sheds and fallen ones give nothing. Null when none qualifies.
+const OCCLUDER_MIN_HEIGHT := 5.0
+const OCCLUDER_INSET := 0.2
+
+
+func _occluder(list: Array, square: Vector2i) -> OccluderInstance3D:
+	var points := PackedVector3Array()
+	var indices := PackedInt32Array()
+	for index in list.size():
+		var entry: Array = list[index]
+		if _fallen.has(Vector3i(square.x, square.y, index)):
+			continue
+		var base := float(entry[3])
+		var top := float(entry[4])
+		if top - base < OCCLUDER_MIN_HEIGHT or (entry[2] as Array).size() < 3:
+			continue
+		var outline := PackedVector2Array()
+		for item in entry[2]:
+			var corner: Array = item
+			outline.append(Vector2(float(corner[0]), float(corner[1])))
+		var inner := Geometry2D.offset_polygon(outline, -OCCLUDER_INSET)
+		if inner.is_empty():
+			continue
+		var ring: PackedVector2Array = inner[0]
+		var first := points.size()
+		for corner in ring:
+			points.append(Vector3(corner.x, base, corner.y))
+			points.append(Vector3(corner.x, top - OCCLUDER_INSET, corner.y))
+		var n := ring.size()
+		for i in n:
+			var a := first + i * 2
+			var b := first + ((i + 1) % n) * 2
+			indices.append_array(PackedInt32Array([a, b, a + 1, b, b + 1, a + 1]))
+		# The roof over the inset outline's top (triangulated, so an L-shaped
+		# building's roof hides nothing outside it).
+		var roof := Geometry2D.triangulate_polygon(ring)
+		for corner in roof:
+			indices.append(first + corner * 2 + 1)
+	if indices.is_empty():
+		return null
+	var shape := ArrayOccluder3D.new()
+	shape.set_arrays(points, indices)
+	var occluder := OccluderInstance3D.new()
+	occluder.name = "Occluder"
+	occluder.occluder = shape
+	return occluder
 
 
 func _add_mesh(surface: SurfaceTool, middle: Vector3, distance: float, look: Material) -> MeshInstance3D:

@@ -274,6 +274,19 @@ func _build(cave: Dictionary, index: int) -> void:
 	body.add_child(collider)
 	body.add_child(_collar(cave))
 	add_child(body)
+	# Build 67 (overhaul package 7): the rock hides what is beyond it, so
+	# inside a cave the world above isn't drawn, and from outside nothing in
+	# a cave is drawn but what shows through its mouth (occlusion culling).
+	var indices := PackedInt32Array()
+	indices.resize(solid.size())
+	for i in solid.size():
+		indices[i] = i
+	var shell := ArrayOccluder3D.new()
+	shell.set_arrays(solid, indices)
+	var occluder := OccluderInstance3D.new()
+	occluder.name = "CaveOccluder%d" % index
+	occluder.occluder = shell
+	add_child(occluder)
 	_glow(first, random, 3, 18, Color(0.3, 0.9, 0.8))
 	_glow(deep, random, 5, 40, Color(0.6, 0.4, 1.0))
 

@@ -58,6 +58,55 @@ func _exit_tree() -> void:
 
 func _ready() -> void:
 	_setup_weather()
+	# Build 67 (overhaul package 7): draw every effect once, tiny, while
+	# the title screen is up, so the first explosion or the first rain in
+	# play doesn't stall while its shaders are made.
+	_warm_up.call_deferred()
+
+
+var _warm_nodes: Array = []
+var warmed := false   # for the tests
+
+
+func _warm_up() -> void:
+	await get_tree().process_frame
+	var camera := get_viewport().get_camera_3d()
+	if camera == null or level == 0:
+		warmed = true
+		return
+	var keep_mode := process_mode
+	process_mode = Node.PROCESS_MODE_ALWAYS   # the title screen pauses the game
+	var ahead := camera.global_position - camera.global_basis.z * 6.0
+	for kind in POOLS:
+		_play(kind, Transform3D(Basis.IDENTITY, ahead), 0.02)
+	var flame := MeshInstance3D.new()
+	flame.mesh = _mesh("burner")
+	add_child(flame)
+	flame.global_transform = Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 0.02), ahead)
+	jet_exhaust(flame, 1.0)
+	var contrail := _make_contrail()
+	flame.add_child(contrail)
+	var trail := make_trail(0.02)
+	flame.add_child(trail)
+	_warm_nodes.append(flame)
+	_splashes.emitting = true
+	_ash.emitting = true
+	_crater(ahead, 0.01)
+	_skid(ahead, Vector3(1.0, 0.0, 0.0), 0.01)
+	for i in 4:
+		await get_tree().process_frame
+	for node in _warm_nodes:
+		if is_instance_valid(node):
+			(node as Node).queue_free()
+	_warm_nodes.clear()
+	if not _craters.is_empty():
+		(_craters.pop_back() as Node).queue_free()
+	if not _skids.is_empty():
+		((_skids.pop_back() as Array)[0] as Node).queue_free()
+	_splashes.emitting = false
+	_ash.emitting = false
+	process_mode = keep_mode
+	warmed = true
 
 
 func _process(delta: float) -> void:
