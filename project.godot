@@ -48,6 +48,10 @@ grass_season={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)
 }
+plant_season={
+"type": "vec4",
+"value": Vector4(0.32, 0, 0.3, 1500)
+}
 part_fine={
 "type": "float",
 "value": 0.0

@@ -1,0 +1,1928 @@
+{
+ "communities": {
+  "prairie": {
+   "name": "Valley bunchgrass prairie",
+   "where": "Open valley floor and dry, west- and south-facing slopes, about 800 to 1,100 m",
+   "density": 1.0
+  },
+  "dry_forest": {
+   "name": "Dry forest edge",
+   "where": "Under and between ponderosa pine and Douglas-fir on warm slopes",
+   "density": 0.55
+  },
+  "moist_forest": {
+   "name": "Moist cedar-hemlock forest",
+   "where": "Shaded valley bottoms and north slopes, about 600 to 1,600 m",
+   "density": 0.22
+  },
+  "subalpine": {
+   "name": "Subalpine forest and meadow",
+   "where": "Spruce and subalpine fir up to the tree line; meadows above",
+   "density": 0.9
+  },
+  "shore": {
+   "name": "Lakeshore and streamside",
+   "where": "Along Flathead Lake, rivers and creeks",
+   "density": 0.7
+  },
+  "wet_meadow": {
+   "name": "Wet meadow and marsh",
+   "where": "Low wet ground near the lake and in valley bottoms",
+   "density": 1.0
+  },
+  "burn": {
+   "name": "Old burns and clearings",
+   "where": "Patches inside the forests",
+   "density": 0.8
+  },
+  "avalanche": {
+   "name": "Avalanche paths",
+   "where": "Steep, treeless strips below peaks",
+   "density": 0.8
+  }
+ },
+ "species": [
+  {
+   "id": "rough_fescue",
+   "name": "Rough fescue",
+   "index": 0,
+   "kind": "bunchgrass",
+   "form": "tussock",
+   "height": [
+    0.4,
+    0.9
+   ],
+   "communities": {
+    "prairie": 42,
+    "dry_forest": 6,
+    "subalpine": 4
+   },
+   "bloom": [
+    0.19583333333333333,
+    0.32083333333333336
+   ],
+   "fruit": [
+    -1.0,
+    -1.0
+   ],
+   "flower": "#a89a6e",
+   "centre": "#a89a6e",
+   "berry": "#a89a6e",
+   "plume": "#a89a6e",
+   "autumn": "#b39a62",
+   "winter_colour": "#b39a62",
+   "winter": "cured",
+   "cures": true,
+   "green_again": true,
+   "follows_snow": false,
+   "mass_bloom": false,
+   "red_stems": false,
+   "solid": false,
+   "gravel": false,
+   "over_cap": true,
+   "small": false,
+   "grass": true,
+   "width": 0.54,
+   "triangles": 337
+  },
+  {
+   "id": "idaho_fescue",
+   "name": "Idaho fescue",
+   "index": 1,
+   "kind": "bunchgrass",
+   "form": "tussock",
+   "height": [
+    0.3,
+    0.6
+   ],
+   "communities": {
+    "prairie": 12,
+    "dry_forest": 10
+   },
+   "bloom": [
+    0.19583333333333333,
+    0.30416666666666664
+   ],
+   "fruit": [
+    -1.0,
+    -1.0
+   ],
+   "flower": "#a79f7c",
+   "centre": "#a79f7c",
+   "berry": "#a79f7c",
+   "plume": "#a79f7c",
+   "autumn": "#b7a274",
+   "winter_colour": "#b7a274",
+   "winter": "cured",
+   "cures": true,
+   "green_again": true,
+   "follows_snow": false,
+   "mass_bloom": false,
+   "red_stems": false,
+   "solid": false,
+   "gravel": false,
+   "over_cap": false,
+   "small": false,
+   "grass": true,
+   "width": 0.36,
+   "triangles": 388
+  },
+  {
+   "id": "bluebunch_wheatgrass",
+   "name": "Bluebunch wheatgrass",
+   "index": 2,
+   "kind": "bunchgrass",
+   "form": "tussock",
+   "height": [
+    0.5,
+    1.0
+   ],
+   "communities": {
+    "prairie": 12,
+    "dry_forest": 6
+   },
+   "bloom": [
+    0.19583333333333333,
+    0.32083333333333336
+   ],
+   "fruit": [
+    -1.0,
+    -1.0
+   ],
+   "flower": "#9d9566",
+   "centre": "#9d9566",
+   "berry": "#9d9566",
+   "plume": "#9d9566",
+   "autumn": "#c2a36a",
+   "winter_colour": "#c2a36a",
+   "winter": "cured",
+   "cures": true,
+   "green_again": true,
+   "follows_snow": false,
+   "mass_bloom": false,
+   "red_stems": false,
+   "solid": false,
+   "gravel": false,
+   "over_cap": false,
+   "small": false,
+   "grass": true,
+   "width": 0.6,
+   "triangles": 228
+  },
+  {
+   "id": "prairie_junegrass",
+   "name": "Prairie Junegrass",
+   "index": 3,
+   "kind": "bunchgrass",
+   "form": "tussock",
+   "height": [
+    0.2,
+    0.5
+   ],
+   "communities": {
+    "prairie": 7
+   },
+   "bloom": [
+    0.17916666666666667,
+    0.2791666666666667
+   ],
+   "fruit": [
+    -1.0,
+    -1.0
+   ],
+   "flower": "#cfd2c4",
+   "centre": "#cfd2c4",
+   "berry": "#cfd2c4",
+   "plume": "#cfd2c4",
+   "autumn": "#bfa978",
+   "winter_colour": "#bfa978",
+   "winter": "cured",
+   "cures": true,
+   "green_again": false,
+   "follows_snow": false,
+   "mass_bloom": false,
+   "red_stems": false,
+   "solid": false,
+   "gravel": false,
+   "over_cap": false,
+   "small": false,
+   "grass": true,
+   "width": 0.3,
+   "triangles": 214
+  },
+  {
+   "id": "needle_and_thread",
+   "name": "Needle-and-thread",
+   "index": 4,
+   "kind": "bunchgrass",
+   "form": "tussock",
+   "height": [
+    0.3,
+    0.6
+   ],
+   "communities": {
+    "prairie": 5
+   },
+   "bloom": [
+    0.17916666666666667,
+    0.29583333333333334
+   ],
+   "fruit": [
+    -1.0,
+    -1.0
+   ],
+   "flower": "#d8cfa8",
+   "centre": "#d8cfa8",
+   "berry": "#d8cfa8",
+   "plume": "#d8cfa8",
+   "autumn": "#c7b27d",
+   "winter_colour": "#c7b27d",
+   "winter": "cured",
+   "cures": true,
+   "green_again": false,
+   "follows_snow": false,
+   "mass_bloom": false,
+   "red_stems": false,
+   "solid": false,
+   "gravel": true,
+   "over_cap": false,
+   "small": false,
+   "grass": true,
+   "width": 0.36,
+   "triangles": 246
+  },
+  {
+   "id": "geyers_sedge",
+   "name": "Geyer's sedge",
+   "index": 5,
+   "kind": "sedge",
+   "form": "tussock",
+   "height": [
+    0.2,
+    0.4
+   ],
+   "communities": {
+    "dry_forest": 20,
+    "moist_forest": 4
+   },
+   "bloom": [
+    0.1125,
+    0.19583333333333333
+   ],
+   "fruit": [
+    -1.0,
+    -1.0
+   ],
+   "flower": "#8a7a52",
+   "centre": "#8a7a52",
+   "berry": "#8a7a52",
+   "plume": "#8a7a52",
+   "autumn": "#9b8f55",
+   "winter_colour": "#9b8f55",
+   "winter": "cured",
+   "cures": false,
+   "green_again": false,
+   "follows_snow": false,
+   "mass_bloom": false,
+   "red_stems": false,
+   "solid": false,
+   "gravel": false,
+   "over_cap": false,
+   "small": true,
+   "grass": true,
+   "width": 0.24,
+   "triangles": 265
+  },
+  {
+   "id": "arrowleaf_balsamroot",
+   "name": "Arrowleaf balsamroot",
+   "index": 6,
+   "kind": "wildflower",
+   "form": "forb",
+   "height": [
+    0.6,
+    0.9
+   ],
+   "communities": {
+    "prairie": 5,
+    "dry_forest": 6
+   },
+   "bloom": [
+    0.09583333333333333,
+    0.21250000000000002
+   ],
+   "fruit": [
+    -1.0,
+    -1.0
+   ],
+   "flower": "#f2c31a",
+   "centre": "#8a6a20",
+   "berry": "#f2c31a",
+   "plume": "#f2c31a",
+   "autumn": "#a69462",
+   "winter_colour": "#a69462",
+   "winter": "dies_back",
+   "cures": false,
+   "green_again": false,
+   "follows_snow": false,
+   "mass_bloom": false,
+   "red_stems": false,
+   "solid": false,
+   "gravel": false,
+   "over_cap": false,
+   "small": true,
+   "grass": false,
+   "width": 0.54,
+   "triangles": 38
+  },
+  {
+   "id": "sticky_geranium",
+   "name": "Sticky geranium",
+   "index": 7,
+   "kind": "wildflower",
+   "form": "forb",
+   "height": [
+    0.3,
+    0.6
+   ],
+   "communities": {
+    "prairie": 4,
+    "dry_forest": 3
+   },
+   "bloom": [
+    0.18750000000000003,
+    0.32916666666666666
+   ],
+   "fruit": [
+    -1.0,
+    -1.0
+   ],
+   "flower": "#c25aa8",
+   "centre": "#c25aa8",
+   "berry": "#c25aa8",
+   "plume": "#c25aa8",
+   "autumn": "#a3452c",
+   "winter_colour": "#a3452c",
+   "winter": "dies_back",
+   "cures": false,
+   "green_again": false,
+   "follows_snow": false,
+   "mass_bloom": false,
+   "red_stems": false,
+   "solid": false,
+   "gravel": false,
+   "over_cap": false,
+   "small": true,
+   "grass": false,
+   "width": 0.36,
+   "triangles": 43
+  },
+  {
+   "id": "prairie_smoke",
+   "name": "Prairie smoke",
+   "index": 8,
+   "kind": "wildflower",
+   "form": "forb",
+   "height": [
+    0.2,
+    0.4
+   ],
+   "communities": {
+    "prairie": 4
+   },
+   "bloom": [
+    0.09583333333333333,
+    0.21250000000000002
+   ],
+   "fruit": [
+    0.19583333333333333,
+    0.32083333333333336
+   ],
+   "flower": "#b9506a",
+   "centre": "#b9506a",
+   "berry": "#b9506a",
+   "plume": "#d9a0b4",
+   "autumn": "#8a4a30",
+   "winter_colour": "#8a4a30",
+   "winter": "dies_back",
+   "cures": false,
+   "green_again": false,
+   "follows_snow": false,
+   "mass_bloom": false,
+   "red_stems": false,
+   "solid": false,
+   "gravel": false,
+   "over_cap": false,
+   "small": true,
+   "grass": false,
+   "width": 0.24,
+   "triangles": 62
+  },
+  {
+   "id": "silky_lupine",
+   "name": "Silky lupine",
+   "index": 9,
+   "kind": "wildflower",
+   "form": "forb",
+   "height": [
+    0.3,
+    0.6
+   ],
+   "communities": {
+    "prairie": 4,
+    "dry_forest": 2
+   },
+   "bloom": [
+    0.18750000000000003,
+    0.30416666666666664
+   ],
+   "fruit": [
+    -1.0,
+    -1.0
+   ],
+   "flower": "#6f5fc6",
+   "centre": "#6f5fc6",
+   "berry": "#6f5fc6",
+   "plume": "#6f5fc6",
+   "autumn": "#94a790",
+   "winter_colour": "#94a790",
+   "winter": "dies_back",
+   "cures": false,
+   "green_again": false,
+   "follows_snow": false,
+   "mass_bloom": false,
+   "red_stems": false,
+   "solid": false,
+   "gravel": false,
+   "over_cap": false,
+   "small": true,
+   "grass": false,
+   "width": 0.36,
+   "triangles": 37
+  },
+  {
+   "id": "blanketflower",
+   "name": "Blanketflower",
+   "index": 10,
+   "kind": "wildflower",
+   "form": "forb",
+   "height": [
+    0.3,
+    0.6
+   ],
+   "communities": {
+    "prairie": 3
+   },
+   "bloom": [
+    0.19583333333333333,
+    0.4458333333333333
+   ],
+   "fruit": [
+    -1.0,
+    -1.0
+   ],
+   "flower": "#e3a21f",
+   "centre": "#a3261d",
+   "berry": "#e3a21f",
+   "plume": "#e3a21f",
+   "autumn": "#6d8a52",
+   "winter_colour": "#6d8a52",
+   "winter": "dies_back",
+   "cures": false,
+   "green_again": false,
+   "follows_snow": false,
+   "mass_bloom": false,
+   "red_stems": false,
+   "solid": false,
+   "gravel": false,
+   "over_cap": false,
+   "small": true,
+   "grass": false,
+   "width": 0.36,
+   "triangles": 35
+  },
+  {
+   "id": "common_yarrow",
+   "name": "Common yarrow",
+   "index": 11,
+   "kind": "wildflower",
+   "form": "forb",
+   "height": [
+    0.2,
+    0.6
+   ],
+   "communities": {
+    "prairie": 4,
+    "dry_forest": 2,
+    "subalpine": 2,
+    "shore": 2
+   },
+   "bloom": [
+    0.19583333333333333,
+    0.4291666666666667
+   ],
+   "fruit": [
+    -1.0,
+    -1.0
+   ],
+   "flower": "#f1efe4",
+   "centre": "#f1efe4",
+   "berry": "#f1efe4",
+   "plume": "#f1efe4",
+   "autumn": "#6a8a50",
+   "winter_colour": "#6a8a50",
+   "winter": "dies_back",
+   "cures": false,
+   "green_again": false,
+   "follows_snow": false,
+   "mass_bloom": false,
+   "red_stems": false,
+   "solid": false,
+   "gravel": false,
+   "over_cap": false,
+   "small": true,
+   "grass": false,
+   "width": 0.36,
+   "triangles": 27
+  },
+  {
+   "id": "bitterroot",
+   "name": "Bitterroot",
+   "index": 12,
+   "kind": "wildflower",
+   "form": "forb",
+   "height": [
+    0.03,
+    0.06
+   ],
+   "communities": {
+    "prairie": 1
+   },
+   "bloom": [
+    0.1125,
+    0.23750000000000002
+   ],
+   "fruit": [
+    -1.0,
+    -1.0
+   ],
+   "flower": "#e98fb4",
+   "centre": "#e98fb4",
+   "berry": "#e98fb4",
+   "plume": "#e98fb4",
+   "autumn": "#6f8a52",
+   "winter_colour": "#6f8a52",
+   "winter": "dies_back",
+   "cures": false,
+   "green_again": false,
+   "follows_snow": false,
+   "mass_bloom": false,
+   "red_stems": false,
+   "solid": false,
+   "gravel": true,
+   "over_cap": false,
+   "small": true,
+   "grass": false,
+   "width": 0.036,
+   "triangles": 6
+  },
+  {
+   "id": "pasqueflower",
+   "name": "Pasqueflower",
+   "index": 13,
+   "kind": "wildflower",
+   "form": "forb",
+   "height": [
+    0.1,
+    0.3
+   ],
+   "communities": {
+    "prairie": 2
+   },
+   "bloom": [
+    0.029166666666666674,
+    0.12916666666666668
+   ],
+   "fruit": [
+    0.12916666666666668,
+    0.23750000000000002
+   ],
+   "flower": "#a48ad1",
+   "centre": "#a48ad1",
+   "berry": "#a48ad1",
+   "plume": "#d9d2dc",
+   "autumn": "#7f9775",
+   "winter_colour": "#7f9775",
+   "winter": "dies_back",
+   "cures": false,
+   "green_again": false,
+   "follows_snow": false,
+   "mass_bloom": false,
+   "red_stems": false,
+   "solid": false,
+   "gravel": false,
+   "over_cap": false,
+   "small": true,
+   "grass": false,
+   "width": 0.18,
+   "triangles": 51
+  },
+  {
+   "id": "harebell",
+   "name": "Harebell",
+   "index": 14,
+   "kind": "wildflower",
+   "form": "forb",
+   "height": [
+    0.1,
+    0.4
+   ],
+   "communities": {
+    "prairie": 2,
+    "subalpine": 2
+   },
+   "bloom": [
+    0.23750000000000002,
+    0.4458333333333333
+   ],
+   "fruit": [
+    -1.0,
+    -1.0
+   ],
+   "flower": "#6b7fd6",
+   "centre": "#6b7fd6",
+   "berry": "#6b7fd6",
+   "plume": "#6b7fd6",
+   "autumn": "#5f8a4a",
+   "winter_colour": "#5f8a4a",
+   "winter": "dies_back",
+   "cures": false,
+   "green_again": false,
+   "follows_snow": false,
+   "mass_bloom": false,
+   "red_stems": false,
+   "solid": false,
+   "gravel": false,
+   "over_cap": false,
+   "small": true,
+   "grass": false,
+   "width": 0.24,
+   "triangles": 76
+  },
+  {
+   "id": "lewis_flax",
+   "name": "Lewis flax",
+   "index": 15,
+   "kind": "wildflower",
+   "form": "forb",
+   "height": [
+    0.3,
+    0.6
+   ],
+   "communities": {
+    "prairie": 2
+   },
+   "bloom": [
+    0.17916666666666667,
+    0.3458333333333334
+   ],
+   "fruit": [
+    -1.0,
+    -1.0
+   ],
+   "flower": "#7fb3ea",
+   "centre": "#7fb3ea",
+   "berry": "#7fb3ea",
+   "plume": "#7fb3ea",
+   "autumn": "#6f8f5c",
+   "winter_colour": "#6f8f5c",
+   "winter": "dies_back",
+   "cures": false,
+   "green_again": false,
+   "follows_snow": false,
+   "mass_bloom": false,
+   "red_stems": false,
+   "solid": false,
+   "gravel": false,
+   "over_cap": false,
+   "small": true,
+   "grass": false,
+   "width": 0.36,
+   "triangles": 78
+  },
+  {
+   "id": "western_blue_iris",
+   "name": "Western blue iris",
+   "index": 16,
+   "kind": "wildflower",
+   "form": "forb",
+   "height": [
+    0.3,
+    0.6
+   ],
+   "communities": {
+    "wet_meadow": 8
+   },
+   "bloom": [
+    0.1125,
+    0.24583333333333332
+   ],
+   "fruit": [
+    -1.0,
+    -1.0
+   ],
+   "flower": "#8d9be0",
+   "centre": "#8d9be0",
+   "berry": "#8d9be0",
+   "plume": "#8d9be0",
+   "autumn": "#5d8a5a",
+   "winter_colour": "#5d8a5a",
+   "winter": "dies_back",
+   "cures": false,
+   "green_again": false,
+   "follows_snow": false,
+   "mass_bloom": false,
+   "red_stems": false,
+   "solid": false,
+   "gravel": false,
+   "over_cap": false,
+   "small": true,
+   "grass": false,
+   "width": 0.36,
+   "triangles": 72
+  },
+  {
+   "id": "common_camas",
+   "name": "Common camas",
+   "index": 17,
+   "kind": "wildflower",
+   "form": "forb",
+   "height": [
+    0.3,
+    0.6
+   ],
+   "communities": {
+    "wet_meadow": 22
+   },
+   "bloom": [
+    0.1125,
+    0.21250000000000002
+   ],
+   "fruit": [
+    -1.0,
+    -1.0
+   ],
+   "flower": "#5b55c9",
+   "centre": "#5b55c9",
+   "berry": "#5b55c9",
+   "plume": "#5b55c9",
+   "autumn": "#5f8d55",
+   "winter_colour": "#5f8d55",
+   "winter": "dies_back",
+   "cures": false,
+   "green_again": false,
+   "follows_snow": false,
+   "mass_bloom": false,
+   "red_stems": false,
+   "solid": false,
+   "gravel": false,
+   "over_cap": false,
+   "small": true,
+   "grass": false,
+   "width": 0.36,
+   "triangles": 72
+  },
+  {
+   "id": "nodding_onion",
+   "name": "Nodding onion",
+   "index": 18,
+   "kind": "wildflower",
+   "form": "forb",
+   "height": [
+    0.2,
+    0.5
+   ],
+   "communities": {
+    "prairie": 1,
+    "shore": 2
+   },
+   "bloom": [
+    0.23750000000000002,
+    0.3625
+   ],
+   "fruit": [
+    -1.0,
+    -1.0
+   ],
+   "flower": "#d48fc0",
+   "centre": "#d48fc0",
+   "berry": "#d48fc0",
+   "plume": "#d48fc0",
+   "autumn": "#6a9361",
+   "winter_colour": "#6a9361",
+   "winter": "dies_back",
+   "cures": false,
+   "green_again": false,
+   "follows_snow": false,
+   "mass_bloom": false,
+   "red_stems": false,
+   "solid": false,
+   "gravel": false,
+   "over_cap": false,
+   "small": true,
+   "grass": false,
+   "width": 0.3,
+   "triangles": 76
+  },
+  {
+   "id": "fireweed",
+   "name": "Fireweed",
+   "index": 19,
+   "kind": "wildflower",
+   "form": "forb",
+   "height": [
+    0.6,
+    1.5
+   ],
+   "communities": {
+    "burn": 45,
+    "subalpine": 3,
+    "moist_forest": 2
+   },
+   "bloom": [
+    0.2625,
+    0.4291666666666667
+   ],
+   "fruit": [
+    -1.0,
+    -1.0
+   ],
+   "flower": "#c8338c",
+   "centre": "#c8338c",
+   "berry": "#c8338c",
+   "plume": "#c8338c",
+   "autumn": "#a4152e",
+   "winter_colour": "#a4152e",
+   "winter": "dies_back",
+   "cures": false,
+   "green_again": false,
+   "follows_snow": false,
+   "mass_bloom": false,
+   "red_stems": false,
+   "solid": false,
+   "gravel": false,
+   "over_cap": false,
+   "small": true,
+   "grass": false,
+   "width": 0.8999999999999999,
+   "triangles": 32
+  },
+  {
+   "id": "pearly_everlasting",
+   "name": "Pearly everlasting",
+   "index": 20,
+   "kind": "wildflower",
+   "form": "forb",
+   "height": [
+    0.3,
+    0.6
+   ],
+   "communities": {
+    "burn": 10,
+    "dry_forest": 2,
+    "subalpine": 2
+   },
+   "bloom": [
+    0.2791666666666667,
+    0.4458333333333333
+   ],
+   "fruit": [
+    -1.0,
+    -1.0
+   ],
+   "flower": "#efece0",
+   "centre": "#efece0",
+   "berry": "#efece0",
+   "plume": "#efece0",
+   "autumn": "#94a48a",
+   "winter_colour": "#94a48a",
+   "winter": "dies_back",
+   "cures": false,
+   "green_again": false,
+   "follows_snow": false,
+   "mass_bloom": false,
+   "red_stems": false,
+   "solid": false,
+   "gravel": false,
+   "over_cap": false,
+   "small": true,
+   "grass": false,
+   "width": 0.36,
+   "triangles": 28
+  },
+  {
+   "id": "indian_paintbrush",
+   "name": "Indian paintbrush",
+   "index": 21,
+   "kind": "wildflower",
+   "form": "forb",
+   "height": [
+    0.2,
+    0.5
+   ],
+   "communities": {
+    "subalpine": 10,
+    "prairie": 2
+   },
+   "bloom": [
+    0.19583333333333333,
+    0.4041666666666666
+   ],
+   "fruit": [
+    -1.0,
+    -1.0
+   ],
+   "flower": "#d6352a",
+   "centre": "#d6352a",
+   "berry": "#d6352a",
+   "plume": "#d6352a",
+   "autumn": "#6a8650",
+   "winter_colour": "#6a8650",
+   "winter": "dies_back",
+   "cures": false,
+   "green_again": false,
+   "follows_snow": false,
+   "mass_bloom": false,
+   "red_stems": false,
+   "solid": false,
+   "gravel": false,
+   "over_cap": false,
+   "small": true,
+   "grass": false,
+   "width": 0.3,
+   "triangles": 48
+  },
+  {
+   "id": "glacier_lily",
+   "name": "Glacier lily",
+   "index": 22,
+   "kind": "wildflower",
+   "form": "forb",
+   "height": [
+    0.15,
+    0.3
+   ],
+   "communities": {
+    "subalpine": 12
+   },
+   "bloom": [
+    0.15416666666666667,
+    0.32083333333333336
+   ],
+   "fruit": [
+    -1.0,
+    -1.0
+   ],
+   "flower": "#f5d22a",
+   "centre": "#f5d22a",
+   "berry": "#f5d22a",
+   "plume": "#f5d22a",
+   "autumn": "#5f914e",
+   "winter_colour": "#5f914e",
+   "winter": "dies_back",
+   "cures": false,
+   "green_again": false,
+   "follows_snow": true,
+   "mass_bloom": false,
+   "red_stems": false,
+   "solid": false,
+   "gravel": false,
+   "over_cap": false,
+   "small": true,
+   "grass": false,
+   "width": 0.18,
+   "triangles": 17
+  },
+  {
+   "id": "beargrass",
+   "name": "Beargrass",
+   "index": 23,
+   "kind": "wildflower",
+   "form": "beargrass",
+   "height": [
+    0.5,
+    1.5
+   ],
+   "communities": {
+    "subalpine": 18,
+    "dry_forest": 2
+   },
+   "bloom": [
+    0.23750000000000002,
+    0.3625
+   ],
+   "fruit": [
+    -1.0,
+    -1.0
+   ],
+   "flower": "#f3f0df",
+   "centre": "#f3f0df",
+   "berry": "#f3f0df",
+   "plume": "#f3f0df",
+   "autumn": "#5f7f4a",
+   "winter_colour": "#5f7f4a",
+   "winter": "evergreen",
+   "cures": false,
+   "green_again": false,
+   "follows_snow": false,
+   "mass_bloom": true,
+   "red_stems": false,
+   "solid": false,
+   "gravel": false,
+   "over_cap": false,
+   "small": true,
+   "grass": false,
+   "width": 0.8999999999999999,
+   "triangles": 282
+  },
+  {
+   "id": "queens_cup",
+   "name": "Queen's cup",
+   "index": 24,
+   "kind": "wildflower",
+   "form": "forb",
+   "height": [
+    0.1,
+    0.2
+   ],
+   "communities": {
+    "moist_forest": 14
+   },
+   "bloom": [
+    0.17916666666666667,
+    0.2791666666666667
+   ],
+   "fruit": [
+    0.32083333333333336,
+    0.4875
+   ],
+   "flower": "#f6f5ef",
+   "centre": "#f6f5ef",
+   "berry": "#2b4fb0",
+   "plume": "#f6f5ef",
+   "autumn": "#3f7a3c",
+   "winter_colour": "#3f7a3c",
+   "winter": "dies_back",
+   "cures": false,
+   "green_again": false,
+   "follows_snow": false,
+   "mass_bloom": false,
+   "red_stems": false,
+   "solid": false,
+   "gravel": false,
+   "over_cap": false,
+   "small": true,
+   "grass": false,
+   "width": 0.12,
+   "triangles": 16
+  },
+  {
+   "id": "subalpine_daisy",
+   "name": "Subalpine daisy",
+   "index": 25,
+   "kind": "wildflower",
+   "form": "forb",
+   "height": [
+    0.2,
+    0.6
+   ],
+   "communities": {
+    "subalpine": 10
+   },
+   "bloom": [
+    0.2791666666666667,
+    0.4291666666666667
+   ],
+   "fruit": [
+    -1.0,
+    -1.0
+   ],
+   "flower": "#b59ad8",
+   "centre": "#e5bf2a",
+   "berry": "#b59ad8",
+   "plume": "#b59ad8",
+   "autumn": "#5f8c4c",
+   "winter_colour": "#5f8c4c",
+   "winter": "dies_back",
+   "cures": false,
+   "green_again": false,
+   "follows_snow": false,
+   "mass_bloom": false,
+   "red_stems": false,
+   "solid": false,
+   "gravel": false,
+   "over_cap": false,
+   "small": true,
+   "grass": false,
+   "width": 0.36,
+   "triangles": 27
+  },
+  {
+   "id": "lady_fern",
+   "name": "Lady fern",
+   "index": 26,
+   "kind": "fern",
+   "form": "fern",
+   "height": [
+    0.5,
+    1.0
+   ],
+   "communities": {
+    "moist_forest": 22,
+    "shore": 3
+   },
+   "bloom": [
+    -1.0,
+    -1.0
+   ],
+   "fruit": [
+    -1.0,
+    -1.0
+   ],
+   "flower": "#5c9a45",
+   "centre": "#5c9a45",
+   "berry": "#5c9a45",
+   "plume": "#5c9a45",
+   "autumn": "#b0903f",
+   "winter_colour": "#b0903f",
+   "winter": "dies_back",
+   "cures": false,
+   "green_again": false,
+   "follows_snow": false,
+   "mass_bloom": false,
+   "red_stems": false,
+   "solid": false,
+   "gravel": false,
+   "over_cap": false,
+   "small": true,
+   "grass": false,
+   "width": 0.6,
+   "triangles": 70
+  },
+  {
+   "id": "kinnikinnick",
+   "name": "Kinnikinnick",
+   "index": 27,
+   "kind": "groundcover",
+   "form": "mat",
+   "height": [
+    0.05,
+    0.15
+   ],
+   "communities": {
+    "dry_forest": 14,
+    "prairie": 1
+   },
+   "bloom": [
+    0.1125,
+    0.19583333333333333
+   ],
+   "fruit": [
+    0.3625,
+    0.9458333333333333
+   ],
+   "flower": "#f3d7df",
+   "centre": "#f3d7df",
+   "berry": "#c8201e",
+   "plume": "#f3d7df",
+   "autumn": "#3f6b34",
+   "winter_colour": "#3f6b34",
+   "winter": "evergreen",
+   "cures": false,
+   "green_again": false,
+   "follows_snow": false,
+   "mass_bloom": false,
+   "red_stems": false,
+   "solid": false,
+   "gravel": true,
+   "over_cap": false,
+   "small": true,
+   "grass": false,
+   "width": 1.6,
+   "triangles": 128
+  },
+  {
+   "id": "oregon_grape",
+   "name": "Oregon grape",
+   "index": 28,
+   "kind": "groundcover",
+   "form": "mat",
+   "height": [
+    0.1,
+    0.3
+   ],
+   "communities": {
+    "dry_forest": 10,
+    "moist_forest": 3
+   },
+   "bloom": [
+    0.09583333333333333,
+    0.17916666666666667
+   ],
+   "fruit": [
+    0.32083333333333336,
+    0.5708333333333333
+   ],
+   "flower": "#f0d23a",
+   "centre": "#f0d23a",
+   "berry": "#3a4f8f",
+   "plume": "#f0d23a",
+   "autumn": "#8e2a2a",
+   "winter_colour": "#8e2a2a",
+   "winter": "evergreen",
+   "cures": false,
+   "green_again": false,
+   "follows_snow": false,
+   "mass_bloom": false,
+   "red_stems": false,
+   "solid": false,
+   "gravel": false,
+   "over_cap": false,
+   "small": true,
+   "grass": false,
+   "width": 1.0,
+   "triangles": 96
+  },
+  {
+   "id": "common_snowberry",
+   "name": "Common snowberry",
+   "index": 29,
+   "kind": "shrub",
+   "form": "shrub",
+   "height": [
+    0.6,
+    1.5
+   ],
+   "communities": {
+    "dry_forest": 8,
+    "moist_forest": 10,
+    "shore": 8
+   },
+   "bloom": [
+    0.19583333333333333,
+    0.32083333333333336
+   ],
+   "fruit": [
+    0.3625,
+    0.9874999999999999
+   ],
+   "flower": "#f1c9d6",
+   "centre": "#f1c9d6",
+   "berry": "#f4f4f0",
+   "plume": "#f1c9d6",
+   "autumn": "#b9a050",
+   "winter_colour": "#b9a050",
+   "winter": "bare",
+   "cures": false,
+   "green_again": false,
+   "follows_snow": false,
+   "mass_bloom": false,
+   "red_stems": false,
+   "solid": true,
+   "gravel": false,
+   "over_cap": false,
+   "small": false,
+   "grass": false,
+   "width": 1.6500000000000001,
+   "triangles": 145
+  },
+  {
+   "id": "ninebark",
+   "name": "Ninebark",
+   "index": 30,
+   "kind": "shrub",
+   "form": "shrub",
+   "height": [
+    1.0,
+    2.0
+   ],
+   "communities": {
+    "dry_forest": 7
+   },
+   "bloom": [
+    0.19583333333333333,
+    0.2791666666666667
+   ],
+   "fruit": [
+    -1.0,
+    -1.0
+   ],
+   "flower": "#f2efe2",
+   "centre": "#f2efe2",
+   "berry": "#f2efe2",
+   "plume": "#f2efe2",
+   "autumn": "#b3532a",
+   "winter_colour": "#b3532a",
+   "winter": "bare",
+   "cures": false,
+   "green_again": false,
+   "follows_snow": false,
+   "mass_bloom": false,
+   "red_stems": false,
+   "solid": true,
+   "gravel": false,
+   "over_cap": false,
+   "small": false,
+   "grass": false,
+   "width": 2.2,
+   "triangles": 124
+  },
+  {
+   "id": "woods_rose",
+   "name": "Woods' rose",
+   "index": 31,
+   "kind": "shrub",
+   "form": "shrub",
+   "height": [
+    0.5,
+    1.5
+   ],
+   "communities": {
+    "prairie": 2,
+    "dry_forest": 5,
+    "shore": 8
+   },
+   "bloom": [
+    0.19583333333333333,
+    0.30416666666666664
+   ],
+   "fruit": [
+    0.3625,
+    0.9458333333333333
+   ],
+   "flower": "#ec8fb3",
+   "centre": "#ec8fb3",
+   "berry": "#c4241c",
+   "plume": "#ec8fb3",
+   "autumn": "#a8452e",
+   "winter_colour": "#a8452e",
+   "winter": "bare",
+   "cures": false,
+   "green_again": false,
+   "follows_snow": false,
+   "mass_bloom": false,
+   "red_stems": false,
+   "solid": true,
+   "gravel": false,
+   "over_cap": false,
+   "small": false,
+   "grass": false,
+   "width": 1.6500000000000001,
+   "triangles": 158
+  },
+  {
+   "id": "white_spirea",
+   "name": "White spirea",
+   "index": 32,
+   "kind": "shrub",
+   "form": "shrub",
+   "height": [
+    0.3,
+    0.8
+   ],
+   "communities": {
+    "dry_forest": 6,
+    "moist_forest": 8
+   },
+   "bloom": [
+    0.22083333333333333,
+    0.3458333333333334
+   ],
+   "fruit": [
+    -1.0,
+    -1.0
+   ],
+   "flower": "#f4f1e4",
+   "centre": "#f4f1e4",
+   "berry": "#f4f1e4",
+   "plume": "#f4f1e4",
+   "autumn": "#c06a2c",
+   "winter_colour": "#c06a2c",
+   "winter": "bare",
+   "cures": false,
+   "green_again": false,
+   "follows_snow": false,
+   "mass_bloom": false,
+   "red_stems": false,
+   "solid": false,
+   "gravel": false,
+   "over_cap": false,
+   "small": false,
+   "grass": false,
+   "width": 0.8800000000000001,
+   "triangles": 117
+  },
+  {
+   "id": "shrubby_cinquefoil",
+   "name": "Shrubby cinquefoil",
+   "index": 33,
+   "kind": "shrub",
+   "form": "shrub",
+   "height": [
+    0.3,
+    1.0
+   ],
+   "communities": {
+    "prairie": 2,
+    "subalpine": 4
+   },
+   "bloom": [
+    0.19583333333333333,
+    0.4458333333333333
+   ],
+   "fruit": [
+    -1.0,
+    -1.0
+   ],
+   "flower": "#f5d132",
+   "centre": "#f5d132",
+   "berry": "#f5d132",
+   "plume": "#f5d132",
+   "autumn": "#b8963d",
+   "winter_colour": "#b8963d",
+   "winter": "bare",
+   "cures": false,
+   "green_again": false,
+   "follows_snow": false,
+   "mass_bloom": false,
+   "red_stems": false,
+   "solid": false,
+   "gravel": false,
+   "over_cap": false,
+   "small": false,
+   "grass": false,
+   "width": 1.1,
+   "triangles": 121
+  },
+  {
+   "id": "thinleaf_huckleberry",
+   "name": "Thinleaf huckleberry",
+   "index": 34,
+   "kind": "shrub",
+   "form": "shrub",
+   "height": [
+    0.5,
+    1.5
+   ],
+   "communities": {
+    "moist_forest": 8,
+    "subalpine": 10
+   },
+   "bloom": [
+    0.15416666666666667,
+    0.23750000000000002
+   ],
+   "fruit": [
+    0.3458333333333334,
+    0.4458333333333333
+   ],
+   "flower": "#f0d6d0",
+   "centre": "#f0d6d0",
+   "berry": "#4a2363",
+   "plume": "#f0d6d0",
+   "autumn": "#c32424",
+   "winter_colour": "#c32424",
+   "winter": "bare",
+   "cures": false,
+   "green_again": false,
+   "follows_snow": false,
+   "mass_bloom": false,
+   "red_stems": false,
+   "solid": true,
+   "gravel": false,
+   "over_cap": false,
+   "small": false,
+   "grass": false,
+   "width": 1.6500000000000001,
+   "triangles": 158
+  },
+  {
+   "id": "thimbleberry",
+   "name": "Thimbleberry",
+   "index": 35,
+   "kind": "shrub",
+   "form": "shrub",
+   "height": [
+    0.5,
+    2.0
+   ],
+   "communities": {
+    "moist_forest": 8,
+    "burn": 8,
+    "shore": 3
+   },
+   "bloom": [
+    0.19583333333333333,
+    0.32083333333333336
+   ],
+   "fruit": [
+    0.32083333333333336,
+    0.4291666666666667
+   ],
+   "flower": "#f6f4ea",
+   "centre": "#f6f4ea",
+   "berry": "#d02a2a",
+   "plume": "#f6f4ea",
+   "autumn": "#c8a43a",
+   "winter_colour": "#c8a43a",
+   "winter": "bare",
+   "cures": false,
+   "green_again": false,
+   "follows_snow": false,
+   "mass_bloom": false,
+   "red_stems": false,
+   "solid": true,
+   "gravel": false,
+   "over_cap": false,
+   "small": false,
+   "grass": false,
+   "width": 2.2,
+   "triangles": 160
+  },
+  {
+   "id": "sitka_alder",
+   "name": "Sitka alder",
+   "index": 36,
+   "kind": "tall_shrub",
+   "form": "shrub",
+   "height": [
+    1.0,
+    3.0
+   ],
+   "communities": {
+    "subalpine": 6,
+    "avalanche": 70
+   },
+   "bloom": [
+    0.15416666666666667,
+    0.22083333333333333
+   ],
+   "fruit": [
+    -1.0,
+    -1.0
+   ],
+   "flower": "#8a7a40",
+   "centre": "#8a7a40",
+   "berry": "#8a7a40",
+   "plume": "#8a7a40",
+   "autumn": "#a89a40",
+   "winter_colour": "#a89a40",
+   "winter": "bare",
+   "cures": false,
+   "green_again": false,
+   "follows_snow": false,
+   "mass_bloom": false,
+   "red_stems": false,
+   "solid": true,
+   "gravel": false,
+   "over_cap": false,
+   "small": false,
+   "grass": false,
+   "width": 3.3000000000000003,
+   "triangles": 121
+  },
+  {
+   "id": "rusty_menziesia",
+   "name": "Rusty menziesia",
+   "index": 37,
+   "kind": "shrub",
+   "form": "shrub",
+   "height": [
+    1.0,
+    2.0
+   ],
+   "communities": {
+    "subalpine": 6,
+    "moist_forest": 4
+   },
+   "bloom": [
+    0.19583333333333333,
+    0.2791666666666667
+   ],
+   "fruit": [
+    -1.0,
+    -1.0
+   ],
+   "flower": "#e2a07a",
+   "centre": "#e2a07a",
+   "berry": "#e2a07a",
+   "plume": "#e2a07a",
+   "autumn": "#d2502a",
+   "winter_colour": "#d2502a",
+   "winter": "bare",
+   "cures": false,
+   "green_again": false,
+   "follows_snow": false,
+   "mass_bloom": false,
+   "red_stems": false,
+   "solid": true,
+   "gravel": false,
+   "over_cap": false,
+   "small": false,
+   "grass": false,
+   "width": 2.2,
+   "triangles": 154
+  },
+  {
+   "id": "pink_mountain_heath",
+   "name": "Pink mountain heath",
+   "index": 38,
+   "kind": "dwarf_shrub",
+   "form": "mat",
+   "height": [
+    0.1,
+    0.3
+   ],
+   "communities": {
+    "subalpine": 8
+   },
+   "bloom": [
+    0.2625,
+    0.3625
+   ],
+   "fruit": [
+    -1.0,
+    -1.0
+   ],
+   "flower": "#e0609e",
+   "centre": "#e0609e",
+   "berry": "#e0609e",
+   "plume": "#e0609e",
+   "autumn": "#3f6a36",
+   "winter_colour": "#3f6a36",
+   "winter": "evergreen",
+   "cures": false,
+   "green_again": false,
+   "follows_snow": false,
+   "mass_bloom": false,
+   "red_stems": false,
+   "solid": false,
+   "gravel": false,
+   "over_cap": false,
+   "small": true,
+   "grass": false,
+   "width": 1.0,
+   "triangles": 68
+  },
+  {
+   "id": "red_osier_dogwood",
+   "name": "Red-osier dogwood",
+   "index": 39,
+   "kind": "shrub",
+   "form": "shrub",
+   "height": [
+    1.0,
+    3.0
+   ],
+   "communities": {
+    "shore": 12,
+    "wet_meadow": 4
+   },
+   "bloom": [
+    0.17916666666666667,
+    0.2791666666666667
+   ],
+   "fruit": [
+    0.3458333333333334,
+    0.5291666666666667
+   ],
+   "flower": "#f2efe1",
+   "centre": "#f2efe1",
+   "berry": "#eef0ef",
+   "plume": "#f2efe1",
+   "autumn": "#8e2a4a",
+   "winter_colour": "#8e2a4a",
+   "winter": "bare",
+   "cures": false,
+   "green_again": false,
+   "follows_snow": false,
+   "mass_bloom": false,
+   "red_stems": true,
+   "solid": true,
+   "gravel": false,
+   "over_cap": false,
+   "small": false,
+   "grass": false,
+   "width": 3.3000000000000003,
+   "triangles": 160
+  },
+  {
+   "id": "willow",
+   "name": "Drummond's and sandbar willow",
+   "index": 40,
+   "kind": "shrub",
+   "form": "shrub",
+   "height": [
+    1.0,
+    4.0
+   ],
+   "communities": {
+    "shore": 18,
+    "wet_meadow": 6
+   },
+   "bloom": [
+    0.07083333333333335,
+    0.15416666666666667
+   ],
+   "fruit": [
+    -1.0,
+    -1.0
+   ],
+   "flower": "#d8d29a",
+   "centre": "#d8d29a",
+   "berry": "#d8d29a",
+   "plume": "#d8d29a",
+   "autumn": "#c2b24a",
+   "winter_colour": "#c2b24a",
+   "winter": "bare",
+   "cures": false,
+   "green_again": false,
+   "follows_snow": false,
+   "mass_bloom": false,
+   "red_stems": false,
+   "solid": true,
+   "gravel": false,
+   "over_cap": false,
+   "small": false,
+   "grass": false,
+   "width": 4.4,
+   "triangles": 250
+  },
+  {
+   "id": "thinleaf_alder",
+   "name": "Thinleaf alder",
+   "index": 41,
+   "kind": "tall_shrub",
+   "form": "shrub",
+   "height": [
+    2.0,
+    5.0
+   ],
+   "communities": {
+    "shore": 8
+   },
+   "bloom": [
+    0.029166666666666674,
+    0.1125
+   ],
+   "fruit": [
+    -1.0,
+    -1.0
+   ],
+   "flower": "#8a7448",
+   "centre": "#8a7448",
+   "berry": "#8a7448",
+   "plume": "#8a7448",
+   "autumn": "#8f8a3a",
+   "winter_colour": "#8f8a3a",
+   "winter": "bare",
+   "cures": false,
+   "green_again": false,
+   "follows_snow": false,
+   "mass_bloom": false,
+   "red_stems": false,
+   "solid": true,
+   "gravel": false,
+   "over_cap": false,
+   "small": false,
+   "grass": false,
+   "width": 5.5,
+   "triangles": 113
+  },
+  {
+   "id": "chokecherry",
+   "name": "Chokecherry",
+   "index": 42,
+   "kind": "shrub",
+   "form": "shrub",
+   "height": [
+    1.0,
+    4.0
+   ],
+   "communities": {
+    "shore": 8,
+    "dry_forest": 3
+   },
+   "bloom": [
+    0.1125,
+    0.17916666666666667
+   ],
+   "fruit": [
+    0.3458333333333334,
+    0.4458333333333333
+   ],
+   "flower": "#f5f2e6",
+   "centre": "#f5f2e6",
+   "berry": "#2a1420",
+   "plume": "#f5f2e6",
+   "autumn": "#b23a2a",
+   "winter_colour": "#b23a2a",
+   "winter": "bare",
+   "cures": false,
+   "green_again": false,
+   "follows_snow": false,
+   "mass_bloom": false,
+   "red_stems": false,
+   "solid": true,
+   "gravel": false,
+   "over_cap": false,
+   "small": false,
+   "grass": false,
+   "width": 4.4,
+   "triangles": 160
+  },
+  {
+   "id": "cattail",
+   "name": "Cattail",
+   "index": 43,
+   "kind": "marsh",
+   "form": "cattail",
+   "height": [
+    1.0,
+    2.5
+   ],
+   "communities": {
+    "wet_meadow": 20
+   },
+   "bloom": [
+    0.23750000000000002,
+    0.3625
+   ],
+   "fruit": [
+    0.3625,
+    0.9458333333333333
+   ],
+   "flower": "#6b4428",
+   "centre": "#6b4428",
+   "berry": "#6b4428",
+   "plume": "#6b4428",
+   "autumn": "#b39a5c",
+   "winter_colour": "#b39a5c",
+   "winter": "cured",
+   "cures": false,
+   "green_again": false,
+   "follows_snow": false,
+   "mass_bloom": false,
+   "red_stems": false,
+   "solid": false,
+   "gravel": false,
+   "over_cap": false,
+   "small": false,
+   "grass": true,
+   "width": 1.5,
+   "triangles": 114
+  },
+  {
+   "id": "swordleaf_rush",
+   "name": "Swordleaf rush",
+   "index": 44,
+   "kind": "rush",
+   "form": "rush",
+   "height": [
+    0.2,
+    0.5
+   ],
+   "communities": {
+    "wet_meadow": 30,
+    "shore": 6
+   },
+   "bloom": [
+    0.23750000000000002,
+    0.4041666666666666
+   ],
+   "fruit": [
+    -1.0,
+    -1.0
+   ],
+   "flower": "#3b2f2a",
+   "centre": "#3b2f2a",
+   "berry": "#3b2f2a",
+   "plume": "#3b2f2a",
+   "autumn": "#8c8a50",
+   "winter_colour": "#8c8a50",
+   "winter": "cured",
+   "cures": false,
+   "green_again": false,
+   "follows_snow": false,
+   "mass_bloom": false,
+   "red_stems": false,
+   "solid": false,
+   "gravel": false,
+   "over_cap": false,
+   "small": true,
+   "grass": true,
+   "width": 0.3,
+   "triangles": 117
+  }
+ ]
+}

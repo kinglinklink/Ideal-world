@@ -6,6 +6,67 @@ Ideal World is a single-player 3D physics sandbox built in Godot 4. Build machin
 
 Early development. **Milestone 1: Build mode** is mostly in place, and **Milestone 2: Spawn** has its first basic version.
 
+### New in Build 64
+
+The graphics overhaul's package 4b: the native plants of the Flathead. Built on Build 63 (PR #76): merge #72, #74, #75 and #76 first. Low looks and runs as before.
+
+- **45 native species (scripts/plants.gd, shaders/plant.gdshader).** The grasses, wildflowers, ferns and shrubs that really grow round Kalispell and Flathead Lake, in six communities placed by the same lie of the land the trees use (height, slope, which way it faces, how wooded it is, nearness to the lake): valley bunchgrass prairie, the dry forest edge on warm slopes, the moist cedar-hemlock forest on shaded ones, subalpine forest and meadow, the lakeshore, and wet meadow on low flat ground by the lake. Old burns fill with fireweed and avalanche paths with Sitka alder. Flowers grow in drifts and shrubs in clumps, from a slow noise per species, and no species is more than about 40% of a patch but rough fescue on the prairie. Nothing grows on roads, the pads or the lake.
+- **Seasons.** Each species greens up later the higher it grows, flowers in its own window (balsamroot, pasqueflower and camas in spring, lupine and geranium in early summer, fireweed and paintbrush in midsummer), sets berries and seed heads, and turns in autumn (huckleberry and menziesia red, fireweed crimson). The valley bunchgrasses cure to gold by midsummer and some green again in autumn. In winter the shrubs go bare, dogwood keeps its red stems and snowberry its white berries, and everything small is under the snow. Glacier lilies come out only as the snow line climbs past them, and beargrass blooms in mass every few years.
+- **Settings.** The plants follow Settings > Display > Ground > Grass: Off (Low) none; Short (Medium) the grasses to 40 m and the shrubs over a metre to 80 m; Medium (High) and Long (Ultra) everything, small plants to 40 m and shrubs to 120 m and 150 m. Within 25 m each plant is its full mesh (one of three shapes); further off, crossed cards. Where they grow on High and Ultra, the plain grass blades of Build 63 thin to half. Shrubs over a metre are solid where they're drawn, so builds and the character bump into them. No new setting: nothing to move in old settings files.
+- **Made from scratch (tools/make_plants.py, tools/plants/catalog.json).** One catalog holds every species' kind, height, colours, bloom and fruit months, autumn colour, winter habit and share in each community; `python3 tools/make_plants.py` builds every mesh (`plants/meshes/`) and paints the leaf and petal atlas (`textures/plants/atlas.png`). Heights and bloom months are approximate field-guide values from the brief; I couldn't check them against the Montana Field Guide from here.
+
+What it costs: not measured on a graphics card yet. Within 25 m the plants are a few hundred triangles each and there are about 0.9 a square metre at the thickest, so High and Ultra draw a few hundred thousand more triangles near you; past 25 m each plant is two cards. Building a 32 m square takes about 8 ms, one a frame. The software frame times are in the PR.
+
+The species and where each grows:
+
+| Plant | Kind | Height | Where it grows (most first) | Flowers |
+|---|---|---|---|---|
+| Rough fescue (*Festuca campestris*) | bunchgrass | 0.4 to 0.9 m | prairie, dry forest, subalpine | early Jun to mid Jul |
+| Idaho fescue (*Festuca idahoensis*) | bunchgrass | 0.3 to 0.6 m | prairie, dry forest | early Jun to early Jul |
+| Bluebunch wheatgrass (*Pseudoroegneria spicata*) | bunchgrass | 0.5 to 1 m | prairie, dry forest | early Jun to mid Jul |
+| Prairie Junegrass (*Koeleria macrantha*) | bunchgrass | 0.2 to 0.5 m | prairie | late May to early Jul |
+| Needle-and-thread (*Hesperostipa comata*) | bunchgrass | 0.3 to 0.6 m | prairie | late May to early Jul |
+| Geyer's sedge (*Carex geyeri*) | sedge | 0.2 to 0.4 m | dry forest, moist forest | early May to early Jun |
+| Arrowleaf balsamroot (*Balsamorhiza sagittata*) | wildflower | 0.6 to 0.9 m | dry forest, prairie | late Apr to early Jun |
+| Sticky geranium (*Geranium viscosissimum*) | wildflower | 0.3 to 0.6 m | prairie, dry forest | late May to mid Jul |
+| Prairie smoke (*Geum triflorum*) | wildflower | 0.2 to 0.4 m | prairie | late Apr to early Jun |
+| Silky lupine (*Lupinus sericeus*) | wildflower | 0.3 to 0.6 m | prairie, dry forest | late May to early Jul |
+| Blanketflower (*Gaillardia aristata*) | wildflower | 0.3 to 0.6 m | prairie | early Jun to early Sep |
+| Common yarrow (*Achillea millefolium*) | wildflower | 0.2 to 0.6 m | prairie, dry forest, subalpine, lakeshore | early Jun to late Aug |
+| Bitterroot (*Lewisia rediviva*) | wildflower | 0.03 to 0.06 m | prairie | early May to mid Jun |
+| Pasqueflower (*Pulsatilla patens*) | wildflower | 0.1 to 0.3 m | prairie | early Apr to early May |
+| Harebell (*Campanula rotundifolia*) | wildflower | 0.1 to 0.4 m | prairie, subalpine | mid Jun to early Sep |
+| Lewis flax (*Linum lewisii*) | wildflower | 0.3 to 0.6 m | prairie | late May to late Jul |
+| Western blue iris (*Iris missouriensis*) | wildflower | 0.3 to 0.6 m | wet meadow | early May to mid Jun |
+| Common camas (*Camassia quamash*) | wildflower | 0.3 to 0.6 m | wet meadow | early May to early Jun |
+| Nodding onion (*Allium cernuum*) | wildflower | 0.2 to 0.5 m | lakeshore, prairie | mid Jun to early Aug |
+| Fireweed (*Chamerion angustifolium*) | wildflower | 0.6 to 1.5 m | old burns, subalpine, moist forest | late Jun to late Aug |
+| Pearly everlasting (*Anaphalis margaritacea*) | wildflower | 0.3 to 0.6 m | old burns, dry forest, subalpine | early Jul to early Sep |
+| Indian paintbrush (*Castilleja spp.*) | wildflower | 0.2 to 0.5 m | subalpine, prairie | early Jun to mid Aug |
+| Glacier lily (*Erythronium grandiflorum*) | wildflower | 0.15 to 0.3 m | subalpine | mid May to mid Jul |
+| Beargrass (*Xerophyllum tenax*) | wildflower | 0.5 to 1.5 m | subalpine, dry forest | mid Jun to early Aug |
+| Queen's cup (*Clintonia uniflora*) | wildflower | 0.1 to 0.2 m | moist forest | late May to early Jul |
+| Subalpine daisy (*Erigeron peregrinus*) | wildflower | 0.2 to 0.6 m | subalpine | early Jul to late Aug |
+| Lady fern (*Athyrium filix-femina*) | fern | 0.5 to 1 m | moist forest, lakeshore |  |
+| Kinnikinnick (*Arctostaphylos uva-ursi*) | groundcover | 0.05 to 0.15 m | dry forest, prairie | early May to early Jun |
+| Oregon grape (*Mahonia repens*) | groundcover | 0.1 to 0.3 m | dry forest, moist forest | late Apr to late May |
+| Common snowberry (*Symphoricarpos albus*) | shrub | 0.6 to 1.5 m | moist forest, dry forest, lakeshore | early Jun to mid Jul |
+| Ninebark (*Physocarpus malvaceus*) | shrub | 1 to 2 m | dry forest | early Jun to early Jul |
+| Woods' rose (*Rosa woodsii*) | shrub | 0.5 to 1.5 m | lakeshore, dry forest, prairie | early Jun to early Jul |
+| White spirea (*Spiraea betulifolia*) | shrub | 0.3 to 0.8 m | moist forest, dry forest | early Jun to late Jul |
+| Shrubby cinquefoil (*Dasiphora fruticosa*) | shrub | 0.3 to 1 m | subalpine, prairie | early Jun to early Sep |
+| Thinleaf huckleberry (*Vaccinium membranaceum*) | shrub | 0.5 to 1.5 m | subalpine, moist forest | mid May to mid Jun |
+| Thimbleberry (*Rubus parviflorus*) | shrub | 0.5 to 2 m | moist forest, old burns, lakeshore | early Jun to mid Jul |
+| Sitka alder (*Alnus viridis*) | tall shrub | 1 to 3 m | avalanche paths, subalpine | mid May to early Jun |
+| Rusty menziesia (*Menziesia ferruginea*) | shrub | 1 to 2 m | subalpine, moist forest | early Jun to early Jul |
+| Pink mountain heath (*Phyllodoce empetriformis*) | dwarf shrub | 0.1 to 0.3 m | subalpine | late Jun to early Aug |
+| Red-osier dogwood (*Cornus sericea*) | shrub | 1 to 3 m | lakeshore, wet meadow | late May to early Jul |
+| Drummond's and sandbar willow (*Salix spp.*) | shrub | 1 to 4 m | lakeshore, wet meadow | mid Apr to mid May |
+| Thinleaf alder (*Alnus incana*) | tall shrub | 2 to 5 m | lakeshore | early Apr to early May |
+| Chokecherry (*Prunus virginiana*) | shrub | 1 to 4 m | lakeshore, dry forest | early May to late May |
+| Cattail (*Typha latifolia*) | marsh | 1 to 2.5 m | wet meadow | mid Jun to early Aug |
+| Swordleaf rush (*Juncus ensifolius*) | rush | 0.2 to 0.5 m | wet meadow, lakeshore | mid Jun to mid Aug |
+
 ### New in Build 63
 
 The graphics overhaul's fourth package: ground, grass, trees and water. Built on Build 62 (PR #75): merge #72, #74 and #75 first. Low looks and runs as before; Medium, High and Ultra change.
@@ -1320,6 +1381,9 @@ One grid cell is a 0.25 meter cube. Sizes and positions are stored as whole mult
 | `scripts/test_stand.gd` | The test stand: dyno and wind tunnel |
 | `scripts/material_textures.gd` | Each material's texture scale and bumps; written by `tools/make_textures.py` |
 | `tools/make_textures.py` | Draws every material texture in `textures/materials/` from scratch; `--detailed` the 1024 px set in `textures/materials/detailed/` |
+| `scripts/plants.gd`, `shaders/plant.gdshader` | The native plants: where each grows, in squares round the camera, and their seasons |
+| `tools/plants/catalog.json`, `tools/make_plants.py`, `tools/save_plants.gd` | The 45 species, and the maker of their meshes (`plants/meshes/`) and atlas (`textures/plants/atlas.png`) |
+| `tools/plants_test.gd`, `tools/shots/plants.gd` | Tests for the plants; pictures of every species and each community in four seasons |
 | `scripts/grass.gd`, `shaders/grass.gdshader`, `shaders/clutter.gdshader` | Grass and ground clutter in squares round the camera |
 | `shaders/terrain_lookup.gdshaderinc`, `textures/ground/` | The ground's height lookups, shared by the ground and the grass; the close-up ground set |
 | `shaders/water_detail.gdshader`, `shaders/water.gdshaderinc` | The lake in detail (Medium effects and up) and the lake's shared body |
