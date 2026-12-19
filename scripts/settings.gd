@@ -43,7 +43,8 @@ extends RefCounted
 ##                  or "agx" (keeps bright colours from washing out)
 ##   settings_version  which build's settings the file holds: missing (before
 ##                  Build 60) or SETTINGS_VERSION. Lets a later build move a
-##                  player's old values on, as Build 60 does for ultra_extras##   atmosphere     "low" (the haze alone), "medium" (and the sky's scattering)
+##                  player's old values on, as Build 60 does for ultra_extras
+##   atmosphere     "low" (the haze alone), "medium" (and the sky's scattering)
 ##                  or "high" (and volumetric haze with sun shafts); daylight.gd
 ##   texture_quality  "low", "medium" (the ground as before Build 56) or "high"
 ##                  (close-up ground detail, bumps, rock layers; sharper at an angle)
