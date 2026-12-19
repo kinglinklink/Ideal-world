@@ -140,8 +140,10 @@ func _place(main: Node, name: String) -> void:
 			var right := basis.x.cross(Vector3.UP).normalized()
 			var nose := Vector3.UP.cross(right).normalized()
 			camera.make_current()
-			camera.look_at_from_position(chassis.global_position - nose * 9.0 + Vector3.UP * 2.2 - right * 6.0,
-					chassis.global_position + nose * 30.0 - Vector3.UP * 3.0, Vector3.UP)
+			# From behind its left shoulder, the Wolf in the lower right and
+			# the guns' fire going out ahead.
+			camera.look_at_from_position(chassis.global_position - nose * 16.0 + Vector3.UP * 5.0 - right * 9.0,
+					chassis.global_position + nose * 25.0, Vector3.UP)
 			return
 	camera.make_current()
 	camera.look_at_from_position(Origin.to_world(eye), Origin.to_world(aim), Vector3.UP)
