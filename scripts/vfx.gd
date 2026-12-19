@@ -1186,7 +1186,7 @@ func _run_weather() -> void:
 		var across := wind.dot(camera.global_basis.x)
 		process.direction = Vector3(clampf(across / 20.0, -0.8, 0.8), 1.0, 0.0).normalized()
 	# Ash near the volcano while it erupts.
-	var disasters: Node = get_tree().current_scene.get_node_or_null("Disasters") if get_tree().current_scene != null else null
+	var disasters: Node = get_parent().get_node_or_null("Disasters") if get_parent() != null else null
 	var erupting := disasters != null and float(disasters.get("_eruption")) > 8.0
 	var volcano: Node = get_tree().get_first_node_in_group("terrain")
 	var close := false
