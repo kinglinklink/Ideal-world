@@ -18,6 +18,10 @@ func step(main: Node, frame: int, tree: SceneTree) -> bool:
 		return false
 	var panel: Control = main.get_node("Menus").settings_panel
 	if frame == 20:
+		# The defaults (High), whatever an earlier run saved.
+		var Settings = load("res://scripts/settings.gd")
+		Settings.use_preset(panel.values, "high")
+		panel.call("_commit")
 		panel.visible = true
 	if shot >= SCROLLS.size():
 		return true

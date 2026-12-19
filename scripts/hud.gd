@@ -78,6 +78,7 @@ var _gpu_sum := 0.0
 var _frame_count := 0
 var _frame_timer := 0.0
 var _measuring_gpu := false
+var _last_frame_usec := 0
 var _settings_panel: PanelContainer   # settings_panel.gd
 var _crosshair: Label
 var _message_label: Label
@@ -1425,7 +1426,12 @@ func _update_frame_readout(delta: float) -> void:
 	if not _measuring_gpu:
 		_measuring_gpu = true
 		RenderingServer.viewport_set_measure_render_time(rid, true)
-	_frame_sum += delta * 1000.0
+	# Wall-clock time between frames: the delta Godot hands _process is held
+	# to a few physics steps' worth when a frame runs very late.
+	var now := Time.get_ticks_usec()
+	if _last_frame_usec > 0:
+		_frame_sum += float(now - _last_frame_usec) / 1000.0
+	_last_frame_usec = now
 	_gpu_sum += RenderingServer.viewport_get_measured_render_time_gpu(rid)
 	_frame_count += 1
 	_frame_timer -= delta

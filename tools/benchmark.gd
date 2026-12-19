@@ -39,7 +39,9 @@ const Settings = preload("res://scripts/settings.gd")
 const Logic = preload("res://scripts/logic.gd")
 const TrafficDriver = preload("res://scripts/traffic_driver.gd")
 
-const WARM := 4.0   # s before timing starts
+## Seconds before timing starts; BENCH_WARM sets another (drawn in software,
+## each frame takes seconds, so a shorter warm-up saves many minutes).
+var WARM := 4.0
 
 var main: Node
 var all_parts := {}   # Profiler totals of the windows already printed
@@ -76,6 +78,8 @@ func _initialize() -> void:
 	if args.size() > 2:
 		preset = args[2]
 	by_node = args.has("nodes")
+	if OS.get_environment("BENCH_WARM") != "":
+		WARM = float(OS.get_environment("BENCH_WARM"))
 	logic_thread = args.has("logic_thread")
 
 	main = load("res://scenes/main.tscn").instantiate()
