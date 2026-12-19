@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode cull_disabled, diffuse_lambert, specular_disabled, shadows_disabled;
+render_mode cull_disabled, diffuse_lambert, specular_disabled;
 // Grass blades near the camera (Build 63, grass.gd). Every tile shares one
 // field of blades laid out once; each blade finds its own ground here, from
 // the same height pictures the ground is drawn from (terrain_lookup), so it
@@ -16,6 +16,7 @@ uniform float lake_y = -20.4;
 uniform float base_elevation = 901.0;
 uniform vec2 map_offset;          // map = world + map_offset (origin.gd)
 uniform float reach = 80.0;       // metres: blades thin out and shrink toward this
+uniform vec4 bare_box = vec4(0.0);   // map x, z min and max where nothing grows: the build pad (grass.gd)
 uniform float tree_line = 2150.0; // metres above sea level
 uniform float snow_line = 2300.0;
 uniform vec3 green_dark : source_color = vec3(0.20, 0.40, 0.14);
@@ -41,6 +42,7 @@ void vertex() {
 	// which way they face come from where they are, so no two look alike).
 	vec3 root_world = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
 	vec2 xz = root_world.xz + map_offset;
+	float on_pad = step(bare_box.x, xz.x) * step(xz.x, bare_box.z) * step(bare_box.y, xz.y) * step(xz.y, bare_box.w);
 	float r = hash2(floor(xz * 7.0) + float(INSTANCE_ID) * 0.013);
 	float r2 = hash2(xz.yx * 3.1 + 17.0);
 	float dist = length(root_world.xz - CAMERA_POSITION_WORLD.xz);
@@ -54,16 +56,17 @@ void vertex() {
 	float sz = terrain_height(xz + vec2(0.0, e)) - terrain_height(xz - vec2(0.0, e));
 	float steep = 1.0 - normalize(vec3(-sx, 2.0 * e, -sz)).y;
 	float real_height = ground + base_elevation;
-	float density = 1.0 - max(max(made.x, made.y), max(made.z, made.w));
+	float density = (1.0 - max(max(made.x, made.y), max(made.z, made.w))) * (1.0 - on_pad);
 	density *= 1.0 - smoothstep(0.25, 0.45, steep);                   // no grass on cliffs
 	density *= mix(1.0, 0.25, smoothstep(0.1, 0.7, wooded));          // thin under the trees
-	density *= smoothstep(0.4, 1.5, ground - lake_y);                 // none in the water or on the beach
+	density *= smoothstep(1.6, 2.6, ground - lake_y);                 // none in the water or on the beach sand (terrain.gdshader: to 1.6 m)
 	density *= 1.0 - smoothstep(tree_line - 40.0, tree_line + 120.0, real_height);
 	density *= 1.0 - 0.85 * grass_season.w;                           // snowed under
 	// Fewer and shorter toward the end of the range, so they fade into the ground.
 	float far = smoothstep(reach * 0.45, reach, dist);
 	density *= 1.0 - far * 0.75;
-	keep = step(r, density);
+	// None at all where nothing grows: the hash can come out exactly 0.
+	keep = step(r, density) * step(0.0001, density);
 	float tall = (0.25 + 0.45 * r2) * (0.4 + 0.6 * (1.0 - wooded)) * (1.0 - far) * keep;
 	// The blade, bent by the wind more toward its tip.
 	float strength = clamp(tree_wind.z / 12.0, 0.05, 1.5);

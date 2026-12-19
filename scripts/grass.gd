@@ -24,6 +24,8 @@ const TILE := 16.0                 # metres a square
 const BLADES := 3600               # per square at full density (about 14 a square metre)
 const FAR_BLADES := 1100           # per square past 40 m: wider apart, since they're further off
 const BUILDS_PER_FRAME := 6
+const BOUNDS := 60.0               # metres above and below a square's middle that its blades may reach
+const PAD := 128.0                 # the build pad's side, metres (512 blocks of 0.25 m)
 const CLUTTER := {                 # per square, before what the ground allows
 	"rock": 3, "flower": 40, "fern": 6, "log": 0.25,
 }
@@ -51,6 +53,13 @@ func setup(ground: Node) -> void:
 		look.set_shader_parameter("detail_code", Vector2(MapInfo.DETAIL_SCALE, MapInfo.DETAIL_OFFSET))
 		look.set_shader_parameter("lake_y", MapInfo.LAKE_Y)
 		look.set_shader_parameter("base_elevation", MapInfo.BASE_ELEVATION)
+	# Nothing grows on the build pad (128 m square, its corner at the
+	# BuildGrid node), nor a metre round it.
+	var grid := ground.get_parent().get_node_or_null("BuildGrid") as Node3D
+	if grid != null:
+		var corner := Origin.to_map(grid.global_position)
+		for look in [_grass_look, _clutter_look]:
+			look.set_shader_parameter("bare_box", Vector4(corner.x - 1.0, corner.z - 1.0, corner.x + PAD + 1.0, corner.z + PAD + 1.0))
 	_near_field = _field(_blade(), BLADES, 1)
 	_far_field = _field(_blade(1.8), FAR_BLADES, 2)
 	_clutter_fields = {
@@ -109,10 +118,13 @@ func _process(_delta: float) -> void:
 		if not wanted.has(square):
 			(_tiles[square] as Node).queue_free()
 			_tiles.erase(square)
+	# The nearest squares first, so the grass fills in from where you stand.
+	var missing: Array = wanted.keys().filter(func(s: Vector2i) -> bool: return not _tiles.has(s))
+	var here := Vector2(eye.x, eye.z)
+	missing.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
+		return ((Vector2(a) + Vector2(0.5, 0.5)) * TILE).distance_squared_to(here) < ((Vector2(b) + Vector2(0.5, 0.5)) * TILE).distance_squared_to(here))
 	var built := 0
-	for square in wanted:
-		if _tiles.has(square):
-			continue
+	for square in missing:
 		_tiles[square] = _build(square, bool(wanted[square]))
 		built += 1
 		if built >= BUILDS_PER_FRAME:
@@ -125,7 +137,11 @@ func _build(square: Vector2i, near: bool) -> Node3D:
 	var holder := Node3D.new()
 	holder.name = "Grass %d %d" % [square.x, square.y]
 	add_child(holder)
-	holder.global_position = Origin.to_world(Vector3(square.x * TILE, 0.0, square.y * TILE))
+	# At the ground's height in the square's middle, so its bounds can be
+	# tight (the shader still finds each blade's own ground).
+	var middle := (Vector2(square) + Vector2(0.5, 0.5)) * TILE
+	var y := float(terrain.call("height_at", middle.x, middle.y)) if terrain.has_method("height_at") else 0.0
+	holder.global_position = Origin.to_world(Vector3(square.x * TILE, y, square.y * TILE))
 	var blades := MultiMeshInstance3D.new()
 	blades.multimesh = _near_field if near else _far_field
 	blades.material_override = _grass_look
@@ -143,11 +159,12 @@ func _build(square: Vector2i, near: bool) -> Node3D:
 
 
 ## Casts no shadow, takes no part in bounce light, never culled for being
-## flat (the shader lifts every blade to the ground).
+## flat (the shader lifts every blade to its own ground, within BOUNDS of
+## the square's middle).
 func _quiet(instance: GeometryInstance3D) -> void:
 	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	instance.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	instance.custom_aabb = AABB(Vector3(0.0, -2000.0, 0.0), Vector3(TILE, 6000.0, TILE))
+	instance.custom_aabb = AABB(Vector3(0.0, -BOUNDS, 0.0), Vector3(TILE, BOUNDS * 2.0, TILE))
 
 
 ## A field: `count` copies of `mesh` scattered over one square, each moved

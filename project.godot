@@ -44,6 +44,10 @@ tree_wind={
 "type": "vec4",
 "value": Vector4(1, 0, 3, 0.3)
 }
+grass_season={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
 part_fine={
 "type": "float",
 "value": 0.0

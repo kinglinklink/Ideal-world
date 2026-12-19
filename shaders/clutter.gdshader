@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode cull_back, diffuse_lambert, shadows_disabled;
+render_mode cull_back, diffuse_lambert;
 // Ground clutter among the grass (Build 63, grass.gd): stones, wildflowers,
 // ferns and fallen logs, sparser than the blades, in fields of their own in
 // the same squares. Like the grass, each piece finds its own ground from the
@@ -15,6 +15,7 @@ uniform float lake_y = -20.4;
 uniform float base_elevation = 901.0;
 uniform vec2 map_offset;
 uniform float reach = 80.0;
+uniform vec4 bare_box = vec4(0.0);   // map x, z min and max where nothing grows: the build pad (grass.gd)
 uniform float tree_line = 2150.0;
 uniform float snow_line = 2300.0;
 
@@ -32,6 +33,7 @@ void vertex() {
 	int kind = int(round(COLOR.a * 8.0));
 	vec3 root_world = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
 	vec2 xz = root_world.xz + map_offset;
+	float on_pad = step(bare_box.x, xz.x) * step(xz.x, bare_box.z) * step(bare_box.y, xz.y) * step(xz.y, bare_box.w);
 	float r = hash2(xz * 1.7 + float(kind));
 	float r2 = hash2(xz.yx * 2.3 + 5.0);
 	vec4 made;
@@ -42,7 +44,7 @@ void vertex() {
 	float sz = terrain_height(xz + vec2(0.0, 1.0)) - terrain_height(xz - vec2(0.0, 1.0));
 	vec3 n = normalize(vec3(-sx, 2.0, -sz));
 	float steep = 1.0 - n.y;
-	float open = (1.0 - max(max(made.x, made.y), max(made.z, made.w))) * smoothstep(0.4, 1.5, ground - lake_y);
+	float open = (1.0 - max(max(made.x, made.y), max(made.z, made.w))) * smoothstep(1.6, 2.6, ground - lake_y) * (1.0 - on_pad);
 	float dist = length(root_world.xz - CAMERA_POSITION_WORLD.xz);
 	float density = open * (1.0 - smoothstep(reach * 0.6, reach, dist)) * (1.0 - 0.9 * grass_season.w);
 	float alpine = smoothstep(tree_line - 40.0, tree_line + 120.0, ground + base_elevation);
@@ -68,7 +70,8 @@ void vertex() {
 		c = vec3(0.36, 0.28, 0.2) * (0.8 + 0.3 * r2);
 		size = 0.7 + 0.5 * r2;
 	}
-	keep = step(r, density);
+	// None at all where nothing grows: the hash can come out exactly 0.
+	keep = step(r, density) * step(0.0001, density);
 	float a = r2 * 6.2832;
 	vec3 local = VERTEX * size * keep;
 	if (kind == 6) {

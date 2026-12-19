@@ -120,3 +120,13 @@ func _presets() -> void:
 	for preset in ["low", "medium", "high", "ultra"]:
 		grass_levels.append(Settings.PRESETS[preset]["grass"])
 	_check(grass_levels[0] == "off", "Low draws no grass (%s)" % [grass_levels])
+	# A shader whose global uniform isn't declared in project.godot fails to
+	# compile on a real renderer (the headless one doesn't notice).
+	var missing: Array = []
+	var regex := RegEx.create_from_string("global uniform \\w+ (\\w+)")
+	for file in DirAccess.get_files_at("res://shaders"):
+		if file.ends_with(".gdshader") or file.ends_with(".gdshaderinc"):
+			for found in regex.search_all(FileAccess.get_file_as_string("res://shaders/" + file)):
+				if not ProjectSettings.has_setting("shader_globals/" + found.get_string(1)):
+					missing.append(found.get_string(1))
+	_check(missing.is_empty(), "every shader global is declared in project.godot (missing %s)" % [missing])
