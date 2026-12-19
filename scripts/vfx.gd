@@ -407,8 +407,11 @@ static func make_trail(size: float) -> GPUParticles3D:
 	process.scale_max = size
 	var growth := Curve.new()
 	growth.add_point(Vector2(0.0, 0.4))
-	growth.max_value = 4.0
-	growth.add_point(Vector2(1.0, 4.0))
+	if level > 0:
+		growth.max_value = 4.0   # widening to four times (Build 65); Low keeps the old curve
+		growth.add_point(Vector2(1.0, 4.0))
+	else:
+		growth.add_point(Vector2(1.0, 2.5))
 	var growth_texture := CurveTexture.new()
 	growth_texture.curve = growth
 	process.scale_curve = growth_texture
@@ -915,7 +918,7 @@ func _run_trails() -> void:
 		var trail: GPUParticles3D = item
 		var wind := Weather.wind_at(trail.global_position)
 		var process: ParticleProcessMaterial = trail.process_material
-		process.gravity = Vector3(0.0, 0.6, 0.0) + wind * 0.12
+		process.gravity = Vector3(0.0, 0.6, 0.0) + (wind * 0.12 if level > 0 else Vector3.ZERO)
 
 
 # --- Wheels, paws, landings and rotors --------------------------------------------------
@@ -1444,10 +1447,10 @@ static func _mesh(kind: String) -> Mesh:
 			look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 			look.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 			look.vertex_color_use_as_albedo = true
-			look.albedo_texture = round_texture()
-			look.albedo_color = Color(2.5, 2.5, 2.5)   # brighter than white: feeds the glow
 			look.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 			look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			look.set_meta("glow", true)
+			_style_one(look)
 			quad.material = look
 			mesh = quad
 		"streak":
@@ -1552,6 +1555,12 @@ static func _smoke_look() -> StandardMaterial3D:
 
 
 static func _style_one(look: StandardMaterial3D) -> void:
+	# Low effects puts back exactly the look from before Build 65: plain
+	# unlit squares, flames no brighter than white.
+	look.albedo_texture = round_texture() if level > 0 else null
+	if look.has_meta("glow"):
+		look.albedo_color = Color(2.5, 2.5, 2.5) if level > 0 else Color(1.0, 1.0, 1.0)   # brighter than white feeds the glow
+		return
 	look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED if level == 0 else BaseMaterial3D.SHADING_MODE_PER_PIXEL
 	look.proximity_fade_enabled = level > 0
 	look.proximity_fade_distance = 0.8
@@ -1563,7 +1572,7 @@ static func _style_shared() -> void:
 	for kind in _meshes:
 		var mesh: Mesh = _meshes[kind]
 		var look := (mesh as PrimitiveMesh).material as StandardMaterial3D
-		if look != null and look.has_meta("smoke"):
+		if look != null and (look.has_meta("smoke") or look.has_meta("glow")):
 			_style_one(look)
 
 
