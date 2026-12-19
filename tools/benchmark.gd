@@ -6,7 +6,11 @@ extends SceneTree
 ## (the F-35 at 60 m over Flathead Lake at 150 m/s, 60% throttle, held level
 ## on a rail so every run times the same thing), viper_traffic (the Viper on the lake loop in
 ## busy traffic) or far_mountains (standing on a summit looking out over the
-## far land). preset: low, medium, high or ultra (settings.gd PRESETS); none
+## far land). Build 60 adds the graphics overhaul's three profiling scenes:
+## town_traffic (standing in Polson with busy traffic), jet_forest (the F-35
+## held on a rail 60 m over thick forest at 150 m/s) and pad_battle (the
+## Wolf on the pad firing its guns and a salvo at ten target cars, the
+## Apache parked beside it). preset: low, medium, high or ultra (settings.gd PRESETS); none
 ## leaves the settings as the test runs start them. Add logic_thread to run
 ## the logic gates on their own thread (Settings > Game).
 ## Runs as fast as it can (no frame cap), so each frame carries the physics
@@ -16,7 +20,9 @@ extends SceneTree
 ## (no GPU), which is only good for comparing settings with each other.
 ## Prints BENCH: lines: every 600 frames the frame time, the four biggest
 ## Profiler costs and how many highway cars are real; the last line a JSON
-## summary. Headless on the cloud computer, about 6.9 ms (145 fps) is the
+## summary; drawn, the summary also has the GPU's mean time a frame
+## (gpu_ms, from RenderingServer's measured render time; 0 headless).
+## Headless on the cloud computer, about 6.9 ms (145 fps) is the
 ## fastest a frame ever shows, so a scene at that number is "as fast as it
 ## measures". With "nodes" last, it then switches each of the game's
 ## top-level nodes off in turn for a few seconds and prints how much frame
@@ -31,8 +37,11 @@ const Highways = preload("res://scripts/highways.gd")
 const MapInfo = preload("res://scripts/map_info.gd")
 const Settings = preload("res://scripts/settings.gd")
 const Logic = preload("res://scripts/logic.gd")
+const TrafficDriver = preload("res://scripts/traffic_driver.gd")
 
-const WARM := 4.0   # s before timing starts
+## Seconds before timing starts; BENCH_WARM sets another (drawn in software,
+## each frame takes seconds, so a shorter warm-up saves many minutes).
+var WARM := 4.0
 
 var main: Node
 var all_parts := {}   # Profiler totals of the windows already printed
@@ -57,6 +66,7 @@ var node_times: Dictionary = {}
 var node_clock := 0.0
 var node_sum := 0.0
 var node_frames := 0
+var gpu_sum := 0.0
 
 
 func _initialize() -> void:
@@ -68,6 +78,8 @@ func _initialize() -> void:
 	if args.size() > 2:
 		preset = args[2]
 	by_node = args.has("nodes")
+	if OS.get_environment("BENCH_WARM") != "":
+		WARM = float(OS.get_environment("BENCH_WARM"))
 	logic_thread = args.has("logic_thread")
 
 	main = load("res://scenes/main.tscn").instantiate()
@@ -89,6 +101,7 @@ func _process(delta: float) -> bool:
 				hud.call("_on_settings_changed", values)
 		Engine.max_fps = 0
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+		RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(), true)
 	if frame == 8:
 		Logic.own_thread = logic_thread   # Settings > Game: logic gates on their own thread
 		_set_up()
@@ -105,6 +118,7 @@ func _process(delta: float) -> bool:
 		Profiler.take()
 		return false
 	times.append(float(now - last_usec) / 1000.0)
+	gpu_sum += RenderingServer.viewport_get_measured_render_time_gpu(root.get_viewport_rid())
 	if times.size() % 600 == 0:
 		var window := 0.0
 		for index in range(times.size() - 600, times.size()):
@@ -193,6 +207,28 @@ func _set_up() -> void:
 			var picked: Array = Highways.sample(road, 2000.0)
 			var spot: Vector3 = (picked[0] as Vector3) + (picked[2] as Vector3) * highways.lane_offset(1)
 			_move_build(Origin.to_world(spot + Vector3(0, 1.0, 0)), picked[1], 25.0)
+		"town_traffic":
+			# Polson's main street, with the highways busy.
+			Traffic.enabled = true
+			Traffic.busy = true
+			var spot := Vector2(4400.0, 17900.0)
+			player.global_position = Origin.to_world(Vector3(spot.x, terrain.height_at(spot.x, spot.y) + 2.0, spot.y))
+		"jet_forest":
+			_load("res://saves/F-35 Lightning II.json")
+			var woods := _forest_spot(terrain)
+			_move_build(Origin.to_world(Vector3(woods.x, woods.y + 60.0, woods.z)), Vector3(1, 0, 0), 150.0)
+		"pad_battle":
+			_load("res://saves/Wolf.json")
+			DirAccess.copy_absolute(ProjectSettings.globalize_path("res://saves/Apache.json"), SaveManager.path_for("_bench_apache"))
+			var beside := chassis.global_position + Vector3(0, 0, 25.0)
+			var made: Array = main.get_node("Fleet").spawn_save_at("_bench_apache", beside, 0.0)
+			DirAccess.remove_absolute(SaveManager.path_for("_bench_apache"))
+			print("BENCH: Apache beside the Wolf: %s" % str(made[0]))
+			var ahead := Origin.to_map(chassis.global_position)
+			for i in 10:
+				var at := ahead + Vector3(60.0 + 12.0 * float(i % 5), 0.0, -24.0 if i < 5 else 24.0)
+				at.y = terrain.height_at(at.x, at.z) + 1.0
+				_target_car(at, Vector3(0, 0, 1))
 		"far_mountains":
 			var best := Vector3.ZERO
 			for gx in range(-20, 21):
@@ -222,6 +258,21 @@ func _drive() -> void:
 		"viper_traffic":
 			if chassis != null and is_instance_valid(chassis):
 				Gamepad.fake = {"RT / R2 trigger": 0.25 if chassis.linear_velocity.length() < 25.0 else 0.0}
+		"jet_forest":
+			Gamepad.fake = {"RT / R2 trigger": 0.6}
+			if chassis != null and is_instance_valid(chassis):
+				var woods := Origin.to_map(chassis.global_position)
+				var high := Origin.to_world(Vector3(0, (main.get_node("Terrain").height_at(woods.x, woods.z) as float) + 60.0, 0)).y
+				for body in spawner.all_bodies():
+					var rb := body as RigidBody3D
+					rb.angular_velocity = Vector3.ZERO
+					rb.linear_velocity = Vector3(rb.linear_velocity.x, (high - chassis.global_position.y) * 2.0, rb.linear_velocity.z)
+		"pad_battle":
+			# The guns held down all along, and a salvo every 10 s.
+			var fake := {"A / Cross": 1.0}
+			if fmod(clock, 10.0) < 0.15:
+				fake["Y / Triangle"] = 1.0
+			Gamepad.fake = fake
 
 
 func _load(file: String) -> void:
@@ -247,6 +298,38 @@ func _move_build(where: Vector3, along: Vector3, speed: float) -> void:
 		rb.linear_velocity = chassis.global_transform.basis.x.normalized() * speed if speed > 0.0 else Vector3.ZERO
 		rb.angular_velocity = Vector3.ZERO
 	main.get_node("Player").global_position = chassis.global_position
+
+
+## A traffic car standing at `spot` (map), its nose along `facing`, as a
+## target (as apache_test.gd places them).
+func _target_car(spot: Vector3, facing: Vector3) -> void:
+	var traffic: Node = main.get_node("Traffic")
+	var kit: RefCounted = traffic._kit
+	var place := Transform3D(Basis.looking_at(facing.normalized(), Vector3.UP), Origin.to_world(spot))
+	var frame_node: Node3D = kit.frame_for("sedan", Color(0.7, 0.7, 0.72), place)
+	traffic.add_child(frame_node)
+	var car: Node = main.get_node("Fleet").spawn_traffic(frame_node)
+	traffic.remove_child(frame_node)
+	frame_node.free()
+	TrafficDriver.new().start(car, kit.models["sedan"], {"road": 0, "way": 1, "lane": 0, "at": 0.0, "target": 0.0, "speed": 0.0}, 0.0)
+
+
+## The middle of the thickest forest square within 6 km of the pad (map
+## metres, its ground height as y).
+func _forest_spot(terrain: Node) -> Vector3:
+	var forest: Node = terrain.forest
+	var best := Vector3.ZERO
+	var most := -1
+	for gx in range(-47, 48):
+		for gz in range(-47, 48):
+			var x := gx * 128.0 + 64.0
+			var z := gz * 128.0 + 64.0
+			var count: int = forest.trees_in_tile(x, z) if forest != null else 0
+			if count > most:
+				most = count
+				best = Vector3(x, terrain.height_at(x, z), z)
+	print("BENCH: over the forest at %s (%d trees in its square)" % [str(best), most])
+	return best
 
 
 func _lake_spot(terrain: Node) -> Vector3:
@@ -292,7 +375,8 @@ func _report() -> void:
 			"p99_ms": snappedf(p99, 0.01), "fps": snappedf(1000.0 / maxf(mean, 0.001), 0.1),
 			"physics_ticks_per_frame": snappedf(float(ticks) / maxf(n, 1), 0.01),
 			"process_ms": snappedf(float(proc_usec) / 1000.0 / maxf(n, 1), 0.01),
-			"physics_ms": snappedf(float(phys_usec) / 1000.0 / maxf(n, 1), 0.01)}
+			"physics_ms": snappedf(float(phys_usec) / 1000.0 / maxf(n, 1), 0.01),
+			"gpu_ms": snappedf(gpu_sum / maxf(n, 1), 0.01)}
 	print("BENCH: profiled ms per tick: ", ", ".join(lines))
 	var frame_lines: Array = []
 	for key in keys:

@@ -124,13 +124,13 @@ func _setting() -> void:
 
 
 func _presets() -> void:
-	var want := {"low": "low", "medium": "medium", "high": "medium", "ultra": "medium"}
+	var want := {"low": "low", "medium": "medium", "high": "medium", "ultra": "high"}   # Ultra since Build 59
 	for preset in want:
 		var values := Settings.DEFAULTS.duplicate()
 		Settings.use_preset(values, preset)
 		_check(str(values["atmosphere"]) == want[preset], "preset %s picks atmosphere %s" % [preset, values["atmosphere"]])
 	var values := Settings.DEFAULTS.duplicate()
-	Settings.use_preset(values, "ultra")
+	Settings.use_preset(values, "high")
 	values["atmosphere"] = "high"
 	_check(Settings.preset_of(values) == "custom", "High atmosphere on top of a preset reads as Custom")
 
