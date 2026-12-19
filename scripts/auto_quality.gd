@@ -27,6 +27,7 @@ const Settings = preload("res://scripts/settings.gd")
 const STEPS := [
 	{"name": "no motion blur", "motion_blur": false},
 	{"name": "no depth of field", "dof": false},
+	{"name": "no heat haze", "heat_haze": false},
 	{"name": "effects to medium", "effects": "medium"},
 	{"name": "clouds to low", "clouds": "volumetric_low"},
 	{"name": "no wear on parts", "wear": "off"},

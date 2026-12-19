@@ -78,6 +78,8 @@ var _atmosphere: OptionButton
 var _shadow_reach: HSlider
 var _shadow_label: Label
 var _view: HSlider
+var _shake: HSlider
+var _shake_label: Label
 var _view_label: Label
 var _cars: HSlider
 var _cars_label: Label
@@ -274,7 +276,19 @@ func _build() -> void:
 	var post_row := _row(display, "Camera")
 	_check(post_row, "dof", "Depth of field")
 	_check(post_row, "motion_blur", "Motion blur")
-	display.add_child(_note("Depth of field and motion blur cost a little each. Not drawn yet."))
+	var look_row := _row(display, "")
+	_check(look_row, "grading", "Colour grade")
+	_check(look_row, "heat_haze", "Heat haze")
+	_check(look_row, "sun_glare", "Sun glare")
+	display.add_child(_note("Depth of field blurs far off when you are high up; motion blur only blurs things moving fast. Heat haze shimmers behind exhausts and over lava. Each costs a little."))
+	var shake_row := _row(display, "Camera shake")
+	_shake = _slider(0, 100, 10)
+	_shake.value_changed.connect(func(value: float) -> void:
+		values["camera_shake"] = int(value)
+		_commit())
+	shake_row.add_child(_shake)
+	_shake_label = Label.new()
+	shake_row.add_child(_shake_label)
 
 	_heading(display, "Distance and detail")
 	var tree_row := _row(display, "Tree distance")
@@ -503,6 +517,8 @@ func _show_values() -> void:
 	_shadows.set_pressed_no_signal(bool(values["shadows"]))
 	_shadow_reach.set_value_no_signal(float(values["shadow_distance"]))
 	_shadow_label.text = "%d m" % int(values["shadow_distance"])
+	_shake.set_value_no_signal(int(values.get("camera_shake", 50)))
+	_shake_label.text = "%d%%" % int(values.get("camera_shake", 50))
 	_view.set_value_no_signal(int(values["view_distance"]))
 	_view_label.text = "%d%%" % int(values["view_distance"])
 	_cars.set_value_no_signal(int(values["real_cars"]))

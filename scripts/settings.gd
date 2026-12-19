@@ -41,8 +41,14 @@ extends RefCounted
 ##                  showroom-clean, and rain and snow off them
 ##   effects        "low", "medium" or "high": particle counts, how many hit marks
 ##                  stay and how long trails last ("high" is today's effects)
-##   dof            depth of field (a light far blur; photo mode focuses); not yet
-##   motion_blur    blur on fast things (never the HUD); not drawn yet
+##   dof            depth of field: a light far blur when high up (photo mode
+##                  always focuses on what is in the middle)
+##   motion_blur    blur on things moving fast on the screen (never the HUD)
+##   grading        the game's gentle colour grade (Build 66)
+##   heat_haze      shimmer behind exhausts and over lava (Build 66)
+##   sun_glare      glow and lens ghosts looking near the sun (Build 66)
+##   camera_shake   0 to 100: how hard blasts, recoil and landings shake the
+##                  camera (Build 66; not part of the presets)
 ##   tonemap        how bright light is fitted to the screen: "filmic" (as before)
 ##                  or "agx" (keeps bright colours from washing out)
 ##   auto_exposure  the eye adjusts: caves and night open up, the sun dazzles for a
@@ -110,8 +116,12 @@ const DEFAULTS := {
 	"grass": "medium",
 	"wear": "light",
 	"effects": "high",
-	"dof": false,
+	"dof": true,
 	"motion_blur": false,
+	"grading": true,
+	"heat_haze": true,
+	"sun_glare": true,
+	"camera_shake": 50,
 	"tonemap": "agx",
 	"auto_exposure": true,
 	"lamp_shadows": true,
@@ -159,7 +169,7 @@ const WEAR := ["off", "light", "heavy"]
 const EFFECTS := ["low", "medium", "high"]
 const TONEMAPS := ["filmic", "agx"]
 ## The settings file's version (see settings_version at the top).
-const SETTINGS_VERSION := 5
+const SETTINGS_VERSION := 6
 ## Quality presets (Settings > Display). Low is for a laptop on integrated
 ## graphics (aim: 40 fps or better), High is the old defaults, Ultra is for a
 ## strong graphics card. None of them touches the physics or handling.
@@ -171,24 +181,28 @@ const SETTINGS_VERSION := 5
 ## (origin.gd) makes it build its light again, which dims the picture for a
 ## moment, so no preset uses it. Low is as it was. Build 62 (package 3) puts light wear on
 ## Medium and up; Build 63 grass: Medium to 40 m, High 80 m, Ultra 150 m.
-## Effects, depth of field and motion blur stay
-## off until their builds.
+## Build 65 effects follow the effects setting. Build 66 (package 5, the
+## camera): Medium and up get the colour grade and sun glare; High and
+## Ultra heat haze and the far blur high up; Ultra motion blur.
 const PRESETS := {
 	"low": {"render_scale": 70, "upscaler": "fsr1", "msaa": "fxaa", "shadows": false, "shadow_distance": 150.0,
 			"ssao": false, "glow": false, "ultra_extras": false, "texture_quality": "low", "atmosphere": "low", "view_distance": 75, "tree_distance": 1200.0,
 			"event_distance": 5, "real_cars": 2, "birds": 60,
 			"gi": "off", "reflections": "off", "clouds": "flat", "grass": "off", "wear": "off", "effects": "low",
-			"dof": false, "motion_blur": false, "tonemap": "filmic", "auto_exposure": false, "lamp_shadows": false},
+			"dof": false, "motion_blur": false, "tonemap": "filmic", "auto_exposure": false, "lamp_shadows": false,
+			"grading": false, "heat_haze": false, "sun_glare": false},
 	"medium": {"render_scale": 85, "upscaler": "fsr1", "msaa": "smaa", "shadows": true, "shadow_distance": 150.0,
 			"ssao": false, "glow": true, "ultra_extras": false, "texture_quality": "medium", "atmosphere": "medium", "view_distance": 100, "tree_distance": 2000.0,
 			"event_distance": 15, "real_cars": 4, "birds": 110,
 			"gi": "off", "reflections": "probes", "clouds": "flat", "grass": "short", "wear": "light", "effects": "medium",
-			"dof": false, "motion_blur": false, "tonemap": "agx", "auto_exposure": true, "lamp_shadows": false},
+			"dof": false, "motion_blur": false, "tonemap": "agx", "auto_exposure": true, "lamp_shadows": false,
+			"grading": true, "heat_haze": false, "sun_glare": true},
 	"high": {"render_scale": 100, "upscaler": "bilinear", "msaa": "2x", "shadows": true, "shadow_distance": 250.0,
 			"ssao": true, "glow": true, "ultra_extras": false, "texture_quality": "high", "atmosphere": "medium", "view_distance": 100, "tree_distance": 2600.0,
 			"event_distance": 15, "real_cars": 8, "birds": 170,
 			"gi": "off", "reflections": "ssr_half", "clouds": "volumetric_low", "grass": "medium", "wear": "light", "effects": "high",
-			"dof": false, "motion_blur": false, "tonemap": "agx", "auto_exposure": true, "lamp_shadows": true},
+			"dof": true, "motion_blur": false, "tonemap": "agx", "auto_exposure": true, "lamp_shadows": true,
+			"grading": true, "heat_haze": true, "sun_glare": true},
 	# Since Build 59 Ultra uses the room a 3070 Ti has left: volumetric haze,
 	# shadows out to 800 m, trees to 5 km and the extras (daylight.gd,
 	# set_extras). Low, Medium and High are as they were.
@@ -196,7 +210,8 @@ const PRESETS := {
 			"ssao": true, "glow": true, "ultra_extras": true, "texture_quality": "high", "atmosphere": "high", "view_distance": 150, "tree_distance": 5000.0,
 			"event_distance": 30, "real_cars": 8, "birds": 170,
 			"gi": "ssil", "reflections": "ssr", "clouds": "volumetric", "grass": "long", "wear": "light", "effects": "high",
-			"dof": false, "motion_blur": false, "tonemap": "agx", "auto_exposure": true, "lamp_shadows": true},
+			"dof": true, "motion_blur": true, "tonemap": "agx", "auto_exposure": true, "lamp_shadows": true,
+			"grading": true, "heat_haze": true, "sun_glare": true},
 }
 ## For each setting picked from a list: the list, and what a bad value becomes.
 const CHOICES := {
@@ -258,10 +273,11 @@ static func load_settings() -> Dictionary:
 		var choice: Array = CHOICES[key]
 		if not (choice[0] as Array).has(str(values[key])):
 			values[key] = choice[1]
-	for key in ["ultra_extras", "dof", "motion_blur", "auto_exposure", "lamp_shadows"]:
+	for key in ["ultra_extras", "dof", "motion_blur", "auto_exposure", "lamp_shadows", "grading", "heat_haze", "sun_glare"]:
 		values[key] = bool(values[key])
 	values["settings_version"] = SETTINGS_VERSION
 	values["view_distance"] = clampi(int(values["view_distance"]), 50, 150)
+	values["camera_shake"] = clampi(int(values["camera_shake"]), 0, 100)
 	values["target_fps"] = clampi(int(values["target_fps"]), 20, 240)
 	values["auto_quality"] = bool(values["auto_quality"])
 	values["render_scale"] = clampi(int(values["render_scale"]), 50, 100)
@@ -286,6 +302,9 @@ const BEFORE := {
 			"auto_exposure": [false, false, false, false], "lamp_shadows": [false, false, false, false]},
 	4: {"wear": ["off", "off", "off", "off"]},
 	5: {"grass": ["off", "off", "off", "off"]},
+	6: {"dof": [false, false, false, false], "motion_blur": [false, false, false, false],
+			"grading": [false, false, false, false], "heat_haze": [false, false, false, false],
+			"sun_glare": [false, false, false, false]},
 }
 
 

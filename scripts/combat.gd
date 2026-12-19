@@ -32,6 +32,7 @@ extends Node3D
 
 const HitMarks = preload("res://scripts/hit_marks.gd")
 const Vfx = preload("res://scripts/vfx.gd")
+const CameraFx = preload("res://scripts/camera_fx.gd")
 const BULLET_MARK := 0.16       # m across, a bullet hole (Build 62)
 const SHELL_MARK := 0.4         # m across, a shell's hole
 const Units = preload("res://scripts/units.gd")
@@ -659,6 +660,7 @@ func _fire_shell(uid: int, record: Dictionary) -> void:
 			"mass": mass, "life": SHELL_LIFE, "skip": [], "blast": maxf(float(props.get("shell_blast", 0.0)), 0.0)})
 	_add_flash(from, maxf(bore * 6.0, 0.3))
 	Vfx.muzzle(self, str(uid), from, direction, bore, false)
+	CameraFx.recoil(from, bore)   # Build 66
 	# Bigger guns are louder and carry further.
 	Sound.gun("cannon", from, clampf(linear_to_db(maxf(bore / 0.05, 0.2)), -12.0, 8.0), clampf(bore * 800.0, 30.0, 250.0))
 

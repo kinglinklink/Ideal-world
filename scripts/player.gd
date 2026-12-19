@@ -7,6 +7,7 @@ extends CharacterBody3D
 ## In third person, hold the right mouse button to turn the camera.
 ## In first person the mouse always turns the camera; Esc frees the cursor.
 
+const CameraFx = preload("res://scripts/camera_fx.gd")
 const Units = preload("res://scripts/units.gd")
 const MapInfo = preload("res://scripts/map_info.gd")
 const Weather = preload("res://scripts/weather.gd")
@@ -927,7 +928,14 @@ func _process(delta: float) -> void:
 		_camera.global_transform = Transform3D(seat_view.basis.orthonormalized() * turned, seat_view.origin)
 		_camera.fov = seat_view_fov
 	if camera_shake > 0.001:
-		_camera.position += Vector3(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0), randf_range(-0.5, 0.5)) * camera_shake
+		_camera.position += Vector3(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0), randf_range(-0.5, 0.5)) \
+				* camera_shake * CameraFx.shake_scale * 2.0   # Build 66: the Camera shake setting (50% is as before)
+	# Build 66: blasts, recoil and landings turn the camera a little (camera_fx.gd).
+	var kick := CameraFx.shake_now(delta)
+	if kick != Vector3.ZERO:
+		_camera.rotate_object_local(Vector3.RIGHT, kick.x)
+		_camera.rotate_object_local(Vector3.UP, kick.y)
+		_camera.rotate_object_local(Vector3.FORWARD, kick.z)
 	# Keep a third-person camera from dipping under the ground (but not in a
 	# cave, where the ground is overhead).
 	if not is_first_person():
