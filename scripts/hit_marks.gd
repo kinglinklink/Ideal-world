@@ -81,6 +81,12 @@ static func _trim() -> void:
 			(oldest as Node).queue_free()
 
 
+## The picture for a kind of mark ("hole", "scorch", "scrape"): [albedo,
+## normal or null]. vfx.gd uses the scorch for craters on the ground.
+static func picture(kind: String) -> Array:
+	return _picture(kind)
+
+
 static func _picture(kind: String) -> Array:
 	if not _pictures.has(kind):
 		match kind:

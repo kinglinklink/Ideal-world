@@ -24,7 +24,7 @@ extends Node3D
 
 const Origin = preload("res://scripts/origin.gd")
 const Units = preload("res://scripts/units.gd")
-const FireFx = preload("res://scripts/fire_fx.gd")
+const Vfx = preload("res://scripts/vfx.gd")
 const Sound = preload("res://scripts/sound.gd")
 const Wanted = preload("res://scripts/wanted.gd")
 
@@ -589,12 +589,12 @@ func _knock_down(piece: Dictionary) -> void:
 	var look: Node3D = piece["look"]
 	if kind in ["hangar", "block", "shed", "booth", "tower", "watchtower", "radar"]:
 		look.scale = Vector3(1.0, 0.35, 1.0)
-	FireFx.fireball(self, body.global_position + Vector3.UP * size.y * 0.5, maxf(size.x, size.z) * (0.9 if kind == "fuel" else 0.4),
+	Vfx.fireball(self, body.global_position + Vector3.UP * size.y * 0.5, maxf(size.x, size.z) * (0.9 if kind == "fuel" else 0.4),
 			10.0, 3000.0)
-	var flames := FireFx.make_fire(minf(maxf(size.x, size.z) * 0.3, 12.0), kind == "fuel")
+	var flames := Vfx.make_fire(minf(maxf(size.x, size.z) * 0.3, 12.0), kind == "fuel")
 	flames.position = Vector3(0.0, size.y * 0.35, 0.0)
 	body.add_child(flames)
-	var smoke := FireFx.make_smoke(minf(maxf(size.x, size.z) * 0.4, 14.0))
+	var smoke := Vfx.make_smoke(minf(maxf(size.x, size.z) * 0.4, 14.0))
 	smoke.position = Vector3(0.0, size.y * 0.4, 0.0)
 	body.add_child(smoke)
 

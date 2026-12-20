@@ -27,6 +27,7 @@ const Settings = preload("res://scripts/settings.gd")
 const STEPS := [
 	{"name": "no motion blur", "motion_blur": false},
 	{"name": "no depth of field", "dof": false},
+	{"name": "effects to medium", "effects": "medium"},
 	{"name": "clouds to low", "clouds": "volumetric_low"},
 	{"name": "no wear on parts", "wear": "off"},
 	{"name": "grass to 40 m", "grass": "short"},
@@ -43,6 +44,7 @@ const STEPS := [
 	{"name": "trees to 1.5 km", "tree_distance": 1500.0},
 	{"name": "view distance 75%", "view_distance": 75},
 	{"name": "no grass", "grass": "off"},
+	{"name": "effects to low", "effects": "low"},
 	{"name": "4 real cars, fewer birds", "real_cars": 4, "birds": 110},
 	{"name": "edge smoothing FXAA", "msaa": "fxaa"},
 	{"name": "resolution 60%", "render_scale": 60},
@@ -58,7 +60,7 @@ const ATMOSPHERE_ORDER := ["low", "medium", "high"]
 const ORDERS := {
 	"msaa": AA_ORDER, "texture_quality": TEXTURE_ORDER, "atmosphere": ATMOSPHERE_ORDER,
 	"gi": Settings.GI_MODES, "reflections": Settings.REFLECTIONS, "clouds": Settings.CLOUDS, "grass": Settings.GRASS,
-	"wear": Settings.WEAR,
+	"wear": Settings.WEAR, "effects": Settings.EFFECTS,
 }
 
 const WINDOW := 1.0          # seconds a measurement covers

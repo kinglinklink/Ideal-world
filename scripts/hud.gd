@@ -5,6 +5,7 @@ extends CanvasLayer
 const Units = preload("res://scripts/units.gd")
 const PartLibrary = preload("res://scripts/part_library.gd")
 const MaterialLibrary = preload("res://scripts/material_library.gd")
+const Vfx = preload("res://scripts/vfx.gd")
 const HitMarks = preload("res://scripts/hit_marks.gd")
 const Logic = preload("res://scripts/logic.gd")
 const BuildGrid = preload("res://scripts/build_grid.gd")
@@ -23,7 +24,7 @@ const SNAP_STOPS := [1.0, 0.5, 0.25, 0.1, 0.05, 0.025, 0.01, 0.005]   # in cells
 const AXIS_NAMES := ["X", "Y", "Z"]
 ## Shown in the bottom-right corner, so it is easy to tell which copy of the
 ## game is running. Raised with every pushed change.
-const VERSION := "Build 64"
+const VERSION := "Build 65"
 const MESSAGE_SECONDS := 3.5
 const TURN_KEYS := ["R", "T", "Y"]
 const AXIS_COLORS := [Color(0.95, 0.25, 0.3), Color(0.3, 0.85, 0.3), Color(0.3, 0.5, 1.0)]   # X, Y, Z
@@ -188,6 +189,7 @@ func _on_settings_changed(chosen: Dictionary) -> void:
 		MaterialLibrary.set_wear(str(values.get("wear", "off")))
 		MaterialLibrary.set_detail(str(values.get("texture_quality", "high")))
 		HitMarks.set_level(str(values.get("effects", "high")))
+		Vfx.set_level(str(values.get("effects", "high")))
 		MaterialLibrary.set_refraction(str(values.get("effects", "high")) != "low")
 		Logic.bloom = bool(values.get("glow", true))
 		# Build 63: grass near you, and trees that sway (not with Low effects).
