@@ -16,6 +16,7 @@ const MapInfo = preload("res://scripts/map_info.gd")
 const Units = preload("res://scripts/units.gd")
 const HitMarks = preload("res://scripts/hit_marks.gd")
 const Weather = preload("res://scripts/weather.gd")
+const CameraFx = preload("res://scripts/camera_fx.gd")
 
 const TRACER_LIFE := 0.05           # s
 const FLASH_LIFE := 0.35            # s
@@ -712,6 +713,7 @@ static func explosion(near: Node, at: Vector3, radius: float) -> void:
 
 func _explosion(at: Vector3, radius: float) -> void:
 	stats["explosions"] += 1
+	CameraFx.blast(at, radius)   # Build 66: the camera shakes, more the nearer
 	var size := clampf(radius, 0.5, 40.0)
 	var up := Transform3D(Basis.IDENTITY, at)
 	_play("burst", up, size)
@@ -797,6 +799,12 @@ static func add_rocket_trail(flame: Node3D, size: float) -> GPUParticles3D:
 	# Its particles leave along its own +Z: point that out of the nozzle.
 	var out := flame.global_basis.y.normalized()
 	trail.global_basis = _facing(Vector3.ZERO, -out).basis
+	if CameraFx.haze_on():
+		var haze := CameraFx.make_haze(0.008)
+		flame.add_child(haze)
+		haze.position = Vector3(0.0, 1.5, 0.0)
+		haze.scale = Vector3(1.8, 3.0, 1.8)
+		haze.visible = true
 	return trail
 
 
@@ -843,6 +851,15 @@ static func jet_exhaust(flame: Node3D, share: float) -> void:
 		burner = _make_burner()
 		flame.add_child(burner)
 	burner.visible = share > 0.95 and level > 0
+	# Build 66: heat haze behind the exhaust (High and Ultra, camera_fx.gd).
+	var haze: Node3D = flame.get_node_or_null("Haze")
+	if haze == null and CameraFx.haze_on():
+		haze = CameraFx.make_haze()
+		flame.add_child(haze)
+		haze.position = Vector3(0.0, 1.5, 0.0)   # from the nozzle's end out to three flames' length
+		haze.scale = Vector3(1.5, 3.0, 1.5)
+	if haze != null:
+		haze.visible = share > 0.3 and CameraFx.haze_on()
 	var fx := get_node_for(flame)
 	if fx == null or level == 0:
 		return
@@ -928,8 +945,6 @@ func _run_trails() -> void:
 ## tyre marks where they slide on a road, a puff where something lands, and
 ## a ring of dust or spray under a rotor near the ground.
 func _scan(delta: float) -> void:
-	if level == 0:
-		return
 	var camera := get_viewport().get_camera_3d()
 	if camera == null:
 		return
@@ -941,7 +956,7 @@ func _scan(delta: float) -> void:
 		var spawner: Node = node.get("spawner")
 		if spawner == null or not is_instance_valid(spawner) or not bool(spawner.get("spawned")):
 			continue
-		var parts: Array = _parts_of(spawner)
+		var parts: Array = _parts_of(spawner) if level > 0 else [0.0, [], []]
 		for item in parts[1]:
 			_wheel(spawner, int(item), eye, ground, space)
 		for item in parts[2]:
@@ -1094,6 +1109,7 @@ func _landing(body: RigidBody3D, seen: Dictionary, space: PhysicsDirectSpaceStat
 	var at: Vector3 = hit["position"]
 	var size := clampf(-before / 4.0, 0.5, 3.0)
 	stats["landings"] += 1
+	CameraFx.thump(at, clampf((-before - 2.0) / 6.0, 0.0, 1.0) * clampf(body.mass / 200.0, 0.2, 1.0))   # Build 66
 	if _on_lake(at):
 		_play("spray", _facing(at, Vector3.UP), size)
 		return

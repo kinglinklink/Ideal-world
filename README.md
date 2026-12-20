@@ -6,6 +6,20 @@ Ideal World is a single-player 3D physics sandbox built in Godot 4. Build machin
 
 Early development. **Milestone 1: Build mode** is mostly in place, and **Milestone 2: Spawn** has its first basic version.
 
+### New in Build 66
+
+The graphics overhaul's package 5: the camera and finishing. Built on Build 65 (the effects): merge #72, #74, #75, #76, #77 and #80 first. Every part is subtle by default and has its own switch; Low has none of them, so it looks and runs as before.
+
+- **Colour grading (scripts/camera_fx.gd).** A 3D lookup table on the Environment's colour correction: one gentle grade for the game (a touch more contrast, shadows a shade cooler, highlights a shade warmer; no colour moves more than about 4%). Medium and up. Settings > Display > Colour grade.
+- **Photo mode.** The F key's filters are now grades on the picture itself, on top of the game's grade, so they are in the saved photo: no filter, warm, cool, film (new), black and white, sepia and vivid. The old filter's dark corners are gone. Depth of field focuses on whatever is in the middle of the viewfinder; [ and ] set how much it blurs (none to strong).
+- **Depth of field in play.** Only a light far blur when you are more than 120 m above the ground and looking across, starting at least 1.5 km off, so the build you drive is never blurred. High and Ultra.
+- **Motion blur (scripts/motion_blur.gd, shaders/motion_blur.glsl).** Godot has none, so this is a compositor effect from the renderer's motion vectors. It blurs only what moves on the screen by itself (a jet going past, a spinning rotor or wheel), taking the camera's own movement out, capped at 28 pixels at 1080p; it is off in menus and while building, and never touches the HUD. Ultra.
+- **Heat haze (shaders/heat_haze.gdshader).** The picture shimmers behind jet and rocket exhausts and over the volcano's lava (within 6 km). High and Ultra.
+- **Sun glare (shaders/sun_glare.gdshader).** A soft glow, a faint streak and four faint lens ghosts when you look near the sun, dimmed by cloud and gone when a hill is in the way. Medium and up.
+- **Camera feel.** Blasts near you shake the camera (more the bigger and nearer; nothing from a blast 2 km off), a cannon kicks it when you are on its build, and hard landings and the Wolf's footfalls thump it. Settings > Display > Camera shake, 0 to 100% (50% by default; the volcano's earthquakes are as before at 50%). It turns only the picture: the camera itself, and so where you aim and walk, stays put, and it never moves anything in the world.
+- **Left out, as asked:** film grain, chromatic aberration and heavy vignette.
+- **Settings.** New switches Colour grade, Heat haze and Sun glare, and the Camera shake slider; Depth of field and Motion blur are now drawn. Presets: Low none; Medium grade and glare; High also haze and the far blur; Ultra also motion blur. A settings file from an earlier build still on its preset gets these; one changed by hand keeps its look. Auto quality drops heat haze right after depth of field. Costs: grade and glare nearly nothing; haze one screen read where it shows; motion blur one full-screen pass of 12 samples (Ultra only).
+
 ### New in Build 65
 
 The graphics overhaul's package 6: effects. Built on Build 64 (the native plants): merge #72, #74, #75, #76 and #77 first. Effects are only looks: nothing here touches the physics, the damage or anything the tests measure.
@@ -1463,6 +1477,9 @@ One grid cell is a 0.25 meter cube. Sizes and positions are stored as whole mult
 | `scripts/test_stand.gd` | The test stand: dyno and wind tunnel |
 | `scripts/material_textures.gd` | Each material's texture scale and bumps; written by `tools/make_textures.py` |
 | `tools/make_textures.py` | Draws every material texture in `textures/materials/` from scratch; `--detailed` the 1024 px set in `textures/materials/detailed/` |
+| `scripts/camera_fx.gd`, `scripts/motion_blur.gd` | What the camera does: colour grade, depth of field, motion blur, heat haze, sun glare and shake |
+| `shaders/motion_blur.glsl`, `shaders/heat_haze.gdshader`, `shaders/sun_glare.gdshader` | Motion blur's compute pass, the heat haze shimmer and the sun's glare |
+| `tools/camera_test.gd`, `tools/shots/camera.gd`, `tools/shots/camera_movie.gd`, `tools/motion_blur_check.gd` | Tests for the camera's effects; pictures of each; 10 s clips of a jet run and the Wolf trotting; a small scene that shows motion blur works on the renderer (CAM_SPIN=1: the camera alone moving blurs nothing) |
 | `scripts/vfx.gd` | Every effect: fire, smoke, fireballs, trails, tracers, muzzle flashes, hits, explosions, dust, tyre marks, contrails and weather splashes, pooled and capped per effects level |
 | `tools/vfx_test.gd`, `tools/shots/effects.gd` | Tests for the effects' caps and budget; pictures of each effect |
 | `scripts/plants.gd`, `shaders/plant.gdshader` | The native plants: where each grows, in squares round the camera, and their seasons |

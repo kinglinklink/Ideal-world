@@ -309,7 +309,7 @@ func _auto_mode() -> void:
 	_check(Settings.preset_of(panel.values) == "high", "your settings still read as High")
 
 	# Keep it slow: it goes down step by step, and ends with everything lowest.
-	for i in 40:
+	for i in 80:
 		auto.judge(20.0, 50.0)
 	var lowest: Dictionary = Settings.in_effect
 	_check(AutoQuality.level == AutoQuality.STEPS.size(), "all the way down after a long slow spell (level %d)" % AutoQuality.level)
@@ -420,14 +420,14 @@ func _new_steps() -> void:
 	panel.values["grass"] = "long"
 	panel.values["gi"] = "sdfgi"
 	_change("auto_quality", true)
-	var expect := [["motion_blur", false], ["dof", false], ["effects", "medium"], ["clouds", "volumetric_low"], ["wear", "off"], ["grass", "short"],
+	var expect := [["motion_blur", false], ["dof", false], ["heat_haze", false], ["effects", "medium"], ["clouds", "volumetric_low"], ["wear", "off"], ["grass", "short"],
 			["gi", "sdfgi_half"], ["reflections", "probes"], ["gi", "ssil"], ["gi", "off"]]
 	for want in expect:
 		auto.judge(40.0, 25.0)
 		auto.judge(40.0, 25.0)
 		_check(str(Settings.in_effect[want[0]]) == str(want[1]), "auto step down: %s to %s (level %d)"
 				% [want[0], want[1], AutoQuality.level])
-	_check(AutoQuality.status_text().contains("lowered 10 steps"), "status: %s" % AutoQuality.status_text())
+	_check(AutoQuality.status_text().contains("lowered 11 steps"), "status: %s" % AutoQuality.status_text())
 	_change("auto_quality", false)
 	_check(Settings.in_effect == panel.values and str(panel.values["gi"]) == "sdfgi", "auto off: the new effects back as you set them")
 	Settings.use_preset(panel.values, "high")

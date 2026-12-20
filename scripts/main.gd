@@ -103,6 +103,7 @@ const Ice = preload("res://scripts/ice.gd")
 const Flowers = preload("res://scripts/flowers.gd")
 const DamageFx = preload("res://scripts/damage_fx.gd")
 const Vfx = preload("res://scripts/vfx.gd")
+const CameraFx = preload("res://scripts/camera_fx.gd")
 const CarrierOps = preload("res://scripts/carrier_ops.gd")
 const ServicePads = preload("res://scripts/service_pads.gd")
 const PolicePlus = preload("res://scripts/police_plus.gd")
@@ -483,6 +484,10 @@ func _ready() -> void:
 	town_traffic.wanted = wanted
 	town_traffic.daylight = _daylight
 	town_traffic.setup()
+	# Build 66: what the camera does to the picture (camera_fx.gd).
+	var camera_fx: Node = CameraFx.new()
+	camera_fx.name = "CameraFx"
+	add_child(camera_fx)
 	# Build 65: every effect's pools (vfx.gd), under main so origin shifts carry them.
 	var vfx: Node3D = Vfx.new()
 	vfx.name = "Vfx"

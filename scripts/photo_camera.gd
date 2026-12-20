@@ -11,29 +11,18 @@ extends CanvasLayer
 ## and a whole set of one rarity pays a bonus) and for photo jobs on the
 ## mission board.
 
+const CameraFx = preload("res://scripts/camera_fx.gd")
 const SaveManager = preload("res://scripts/save_manager.gd")
 const Profile = preload("res://scripts/profile.gd")
 const BirdData = preload("res://scripts/bird_data.gd")
 const Sound = preload("res://scripts/sound.gd")
 
-const FILTERS := ["No filter", "Warm", "Cool", "Black and white", "Sepia", "Vivid"]
-const FILTER_SHADER := """
-shader_type canvas_item;
-uniform sampler2D screen : hint_screen_texture, filter_linear;
-uniform int kind = 0;
-void fragment() {
-	vec3 c = texture(screen, SCREEN_UV).rgb;
-	float grey = dot(c, vec3(0.299, 0.587, 0.114));
-	if (kind == 1) { c = c * vec3(1.08, 1.0, 0.86) + vec3(0.02, 0.01, 0.0); }
-	else if (kind == 2) { c = c * vec3(0.88, 1.0, 1.1); }
-	else if (kind == 3) { c = vec3(grey); c = (c - 0.5) * 1.15 + 0.5; }
-	else if (kind == 4) { c = vec3(grey) * vec3(1.07, 0.95, 0.75) + vec3(0.05, 0.02, 0.0); }
-	else if (kind == 5) { c = mix(vec3(grey), c, 1.45); c = (c - 0.5) * 1.08 + 0.5; }
-	float vignette = smoothstep(0.85, 0.35, distance(SCREEN_UV, vec2(0.5)));
-	COLOR = vec4(c * mix(0.82, 1.0, vignette), 1.0);
-}
-"""
-
+const FILTERS := ["No filter", "Warm", "Cool", "Film", "Black and white", "Sepia", "Vivid"]
+## Build 66: each filter is a colour grade on the picture itself
+## (camera_fx.gd's lookup tables), on top of the game's own grade, so it is
+## in the saved photo with nothing laid over it. The old screen filter's dark
+## corners are gone.
+const LOOKS := ["neutral", "warm", "cool", "film", "mono", "sepia", "vivid"]
 var screens: Array = []         # CanvasLayers hidden while the camera is up
 var birds: Node = null          # birds.gd
 var missions: Node = null       # missions.gd
@@ -42,7 +31,6 @@ var player: Node = null         # player.gd
 
 var active := false
 var _filter := 0
-var _filter_rect: ColorRect
 var _finder: Control
 var _readout: Label
 var _flash: ColorRect
@@ -63,16 +51,6 @@ static func photos_dir() -> String:
 func _ready() -> void:
 	layer = 20
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	_filter_rect = ColorRect.new()
-	_filter_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_filter_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var material := ShaderMaterial.new()
-	var shader := Shader.new()
-	shader.code = FILTER_SHADER
-	material.shader = shader
-	_filter_rect.material = material
-	_filter_rect.visible = false
-	add_child(_filter_rect)
 	_finder = Control.new()
 	_finder.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_finder.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -133,7 +111,7 @@ func open() -> void:
 			_hidden.append(screen)
 			screen.visible = false
 	_finder.visible = true
-	_filter_rect.visible = _filter != 0
+	_set_camera_fx(true)
 	_update_readout()
 
 
@@ -148,13 +126,29 @@ func close() -> void:
 			(screen as CanvasLayer).visible = true
 	_hidden.clear()
 	_finder.visible = false
-	_filter_rect.visible = false
+	_set_camera_fx(false)
 
 
 func _update_readout() -> void:
 	var zoom := _old_fov / maxf(_camera.fov, 0.1) if is_instance_valid(_camera) else 1.0
-	_readout.text = "Zoom %.1fx   ·   %s   ·   Click: take a photo   ·   Wheel: zoom   ·   F: filter   ·   C or Esc: put the camera away" % [
-		zoom, FILTERS[_filter]]
+	var fx := _camera_fx()
+	var blur := "Blur %d of %d" % [int(fx.get("photo_blur")), CameraFx.PHOTO_BLUR.size() - 1] if fx != null else ""
+	_readout.text = "Zoom %.1fx   ·   %s   ·   %s   ·   Click: take a photo   ·   Wheel: zoom   ·   F: filter   ·   [ ]: blur   ·   C or Esc: put the camera away" % [
+		zoom, FILTERS[_filter], blur]
+
+
+## Build 66: photo mode's look and focus (camera_fx.gd): the filter's grade,
+## and depth of field on what is in the middle of the viewfinder.
+func _camera_fx() -> Node:
+	return CameraFx.instance()
+
+
+func _set_camera_fx(on: bool) -> void:
+	var fx := _camera_fx()
+	if fx == null:
+		return
+	fx.call("set_look", LOOKS[_filter] if on else "neutral")
+	fx.set("photo_focus", on)
 
 
 func _process(delta: float) -> void:
@@ -185,8 +179,16 @@ func _input(event: InputEvent) -> void:
 			return
 		if active and key.physical_keycode == KEY_F:
 			_filter = (_filter + 1) % FILTERS.size()
-			_filter_rect.visible = _filter != 0
-			(_filter_rect.material as ShaderMaterial).set_shader_parameter("kind", _filter)
+			_set_camera_fx(true)
+			_update_readout()
+			get_viewport().set_input_as_handled()
+			return
+		if active and (key.physical_keycode == KEY_BRACKETLEFT or key.physical_keycode == KEY_BRACKETRIGHT):
+			# Build 66: how much the depth of field blurs, from none up.
+			var fx := _camera_fx()
+			if fx != null:
+				var steps: int = CameraFx.PHOTO_BLUR.size()
+				fx.set("photo_blur", clampi(int(fx.get("photo_blur")) + (1 if key.physical_keycode == KEY_BRACKETRIGHT else -1), 0, steps - 1))
 			_update_readout()
 			get_viewport().set_input_as_handled()
 			return
