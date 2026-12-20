@@ -33,11 +33,12 @@ extends RefCounted
 ##                  and under bridges), "ssr_half" or "ssr" (and screen-space
 ##                  reflections at half or full resolution, with a sharper sky)
 ##   clouds         "flat" (the sky's drifting 2D clouds), "volumetric_low" or
-##                  "volumetric" (not drawn yet: until then every choice is flat)
+##                  "volumetric" (clouds with depth you can fly through, Build 61)
 ##   grass          grass and ground clutter near you: "off", "short" (to 40 m),
 ##                  "medium" (to 80 m) or "long" (to 150 m); not drawn yet
 ##   wear           worn edges, grime and rain streaks on parts: "off", "light" or
-##                  "heavy"; not drawn yet. Off keeps builds showroom-clean
+##                  "heavy" (Build 62; shaders/part.gdshader). Off keeps builds
+##                  showroom-clean, and rain and snow off them
 ##   effects        "low", "medium" or "high": particle counts, how many hit marks
 ##                  stay and how long trails last ("high" is today's effects)
 ##   dof            depth of field (a light far blur; photo mode focuses); not yet
@@ -107,7 +108,7 @@ const DEFAULTS := {
 	"reflections": "ssr_half",
 	"clouds": "volumetric_low",
 	"grass": "off",
-	"wear": "off",
+	"wear": "light",
 	"effects": "high",
 	"dof": false,
 	"motion_blur": false,
@@ -158,7 +159,7 @@ const WEAR := ["off", "light", "heavy"]
 const EFFECTS := ["low", "medium", "high"]
 const TONEMAPS := ["filmic", "agx"]
 ## The settings file's version (see settings_version at the top).
-const SETTINGS_VERSION := 3
+const SETTINGS_VERSION := 4
 ## Quality presets (Settings > Display). Low is for a laptop on integrated
 ## graphics (aim: 40 fps or better), High is the old defaults, Ultra is for a
 ## strong graphics card. None of them touches the physics or handling.
@@ -168,7 +169,8 @@ const SETTINGS_VERSION := 3
 ## shadows; Ultra volumetric clouds too. Bounce light stays SSIL on Ultra
 ## and off below: SDFGI is there to pick, but each 1 km world shift
 ## (origin.gd) makes it build its light again, which dims the picture for a
-## moment, so no preset uses it. Low is as it was. Grass, wear, effects, depth of field and motion blur stay
+## moment, so no preset uses it. Low is as it was. Build 62 (package 3) puts light wear on
+## Medium and up. Grass, effects, depth of field and motion blur stay
 ## off until their builds.
 const PRESETS := {
 	"low": {"render_scale": 70, "upscaler": "fsr1", "msaa": "fxaa", "shadows": false, "shadow_distance": 150.0,
@@ -179,12 +181,12 @@ const PRESETS := {
 	"medium": {"render_scale": 85, "upscaler": "fsr1", "msaa": "smaa", "shadows": true, "shadow_distance": 150.0,
 			"ssao": false, "glow": true, "ultra_extras": false, "texture_quality": "medium", "atmosphere": "medium", "view_distance": 100, "tree_distance": 2000.0,
 			"event_distance": 15, "real_cars": 4, "birds": 110,
-			"gi": "off", "reflections": "probes", "clouds": "flat", "grass": "off", "wear": "off", "effects": "medium",
+			"gi": "off", "reflections": "probes", "clouds": "flat", "grass": "off", "wear": "light", "effects": "medium",
 			"dof": false, "motion_blur": false, "tonemap": "agx", "auto_exposure": true, "lamp_shadows": false},
 	"high": {"render_scale": 100, "upscaler": "bilinear", "msaa": "2x", "shadows": true, "shadow_distance": 250.0,
 			"ssao": true, "glow": true, "ultra_extras": false, "texture_quality": "high", "atmosphere": "medium", "view_distance": 100, "tree_distance": 2600.0,
 			"event_distance": 15, "real_cars": 8, "birds": 170,
-			"gi": "off", "reflections": "ssr_half", "clouds": "volumetric_low", "grass": "off", "wear": "off", "effects": "high",
+			"gi": "off", "reflections": "ssr_half", "clouds": "volumetric_low", "grass": "off", "wear": "light", "effects": "high",
 			"dof": false, "motion_blur": false, "tonemap": "agx", "auto_exposure": true, "lamp_shadows": true},
 	# Since Build 59 Ultra uses the room a 3070 Ti has left: volumetric haze,
 	# shadows out to 800 m, trees to 5 km and the extras (daylight.gd,
@@ -192,7 +194,7 @@ const PRESETS := {
 	"ultra": {"render_scale": 100, "upscaler": "bilinear", "msaa": "4x", "shadows": true, "shadow_distance": 800.0,
 			"ssao": true, "glow": true, "ultra_extras": true, "texture_quality": "high", "atmosphere": "high", "view_distance": 150, "tree_distance": 5000.0,
 			"event_distance": 30, "real_cars": 8, "birds": 170,
-			"gi": "ssil", "reflections": "ssr", "clouds": "volumetric", "grass": "off", "wear": "off", "effects": "high",
+			"gi": "ssil", "reflections": "ssr", "clouds": "volumetric", "grass": "off", "wear": "light", "effects": "high",
 			"dof": false, "motion_blur": false, "tonemap": "agx", "auto_exposure": true, "lamp_shadows": true},
 }
 ## For each setting picked from a list: the list, and what a bad value becomes.
@@ -281,6 +283,7 @@ const BEFORE := {
 	3: {"gi": ["off", "off", "off", "ssil"], "reflections": ["off", "off", "off", "ssr"],
 			"clouds": ["flat", "flat", "flat", "flat"], "tonemap": ["filmic", "filmic", "filmic", "filmic"],
 			"auto_exposure": [false, false, false, false], "lamp_shadows": [false, false, false, false]},
+	4: {"wear": ["off", "off", "off", "off"]},
 }
 
 

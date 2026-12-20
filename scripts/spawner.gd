@@ -22,6 +22,7 @@ extends Node3D
 ## untouchable once spawned, but still welds. A body that contains an anchor
 ## block, or any part made of the frictionless surface material, is fixed.
 
+const HitMarks = preload("res://scripts/hit_marks.gd")
 const Units = preload("res://scripts/units.gd")
 const PartLibrary = preload("res://scripts/part_library.gd")
 const MaterialLibrary = preload("res://scripts/material_library.gd")
@@ -1221,6 +1222,8 @@ func _build_piece(body: RigidBody3D, piece: int, centre: Vector3) -> bool:
 	mesh_instance.transform = Transform3D(
 			Basis(rot.x * size_m.x, rot.y * size_m.y, rot.z * size_m.z), place.origin)
 	mesh_instance.set_surface_override_material(0, MaterialLibrary.surface(material, color))
+	# Build 62: a number of its own, so worn parts side by side differ a little.
+	mesh_instance.set_instance_shader_parameter("part_seed", MaterialLibrary.part_seed(uid))
 	body.add_child(mesh_instance)
 	entry["mesh"] = mesh_instance
 
@@ -1548,6 +1551,8 @@ func _run_merging(delta: float) -> void:
 		# every MERGE_EVERY, as that takes longer.
 		if known.is_empty() or (int(known[1]) != count and (count < 400 or _merge_clock - float(known[2]) >= MERGE_EVERY)):
 			_rebuild_merge(body)
+		elif known[0] != null and known.size() > 3 and bool(known[3]) != (MaterialLibrary.wear_level != "off"):
+			_rebuild_merge(body)   # wear switched on or off: the parts' edges go in or come out
 	for body in _merged.keys():
 		if not is_instance_valid(body):
 			_merged.erase(body)
@@ -1576,8 +1581,12 @@ func _rebuild_merge(body: RigidBody3D) -> void:
 	var known: Array = _merged.get(body, [])
 	if not known.is_empty() and is_instance_valid(known[0]):
 		(known[0] as Node).free()
-	var groups: Dictionary = {}   # material -> [vertices, normals, colours]
+	var groups: Dictionary = {}   # material -> [vertices, normals, colours, middles, sizes]
 	var hidden: Array = []
+	# Build 62: with wear on, each vertex also carries where it is from its
+	# part's middle and the part's half size (CUSTOM0, CUSTOM1: the shader
+	# finds the part's edges from them) and the part's own number.
+	var worn := MaterialLibrary.wear_level != "off"
 	for item in _body_pieces.get(body, []):
 		var piece: int = item
 		var entry: Dictionary = _pieces[piece]
@@ -1589,7 +1598,7 @@ func _rebuild_merge(body: RigidBody3D) -> void:
 			continue
 		var look: Material = shown.get_surface_override_material(0)
 		if not groups.has(look):
-			groups[look] = [PackedVector3Array(), PackedVector3Array(), PackedColorArray()]
+			groups[look] = [PackedVector3Array(), PackedVector3Array(), PackedColorArray(), PackedFloat32Array(), PackedFloat32Array()]
 		var arrays := shown.mesh.surface_get_arrays(0)
 		var place: Transform3D = shown.transform
 		var turn: Basis = place.basis.inverse().transposed()
@@ -1613,6 +1622,7 @@ func _rebuild_merge(body: RigidBody3D) -> void:
 		var out_points: PackedVector3Array = group[0]
 		var out_normals: PackedVector3Array = group[1]
 		var out_colours: PackedColorArray = group[2]
+		var start := out_points.size()
 		if indices is PackedInt32Array and (indices as PackedInt32Array).size() > 0:
 			for index in (indices as PackedInt32Array):
 				out_points.append(place * points[index])
@@ -1623,6 +1633,22 @@ func _rebuild_merge(body: RigidBody3D) -> void:
 				out_points.append(place * points[index])
 				out_normals.append((turn * normals[index]).normalized())
 				out_colours.append(flag)
+		if worn:
+			var out_middles: PackedFloat32Array = group[3]
+			var out_sizes: PackedFloat32Array = group[4]
+			var b := place.basis
+			var half := Vector3(absf(b.x.x) + absf(b.y.x) + absf(b.z.x), absf(b.x.y) + absf(b.y.y) + absf(b.z.y),
+					absf(b.x.z) + absf(b.y.z) + absf(b.z.z)) * 0.5
+			var each := PackedFloat32Array([half.x, half.y, half.z, MaterialLibrary.part_seed(_uid_of(piece))])
+			for at in range(start, out_points.size()):
+				var from := out_points[at] - place.origin
+				out_middles.append(from.x)
+				out_middles.append(from.y)
+				out_middles.append(from.z)
+				out_middles.append(0.0)
+				out_sizes.append_array(each)
+			group[3] = out_middles
+			group[4] = out_sizes
 		group[0] = out_points
 		group[1] = out_normals
 		group[2] = out_colours
@@ -1641,7 +1667,13 @@ func _rebuild_merge(body: RigidBody3D) -> void:
 		arrays[Mesh.ARRAY_VERTEX] = group[0]
 		arrays[Mesh.ARRAY_NORMAL] = group[1]
 		arrays[Mesh.ARRAY_COLOR] = group[2]
-		merged.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		var format := 0
+		if worn:
+			arrays[Mesh.ARRAY_CUSTOM0] = group[3]
+			arrays[Mesh.ARRAY_CUSTOM1] = group[4]
+			format = (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) \
+					| (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
+		merged.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, format)
 		merged.surface_set_material(merged.get_surface_count() - 1, look)
 	var drawn := MeshInstance3D.new()
 	drawn.name = "Merged"
@@ -1650,7 +1682,7 @@ func _rebuild_merge(body: RigidBody3D) -> void:
 	for shown in hidden:
 		(shown as MeshInstance3D).visible = false
 		(shown as MeshInstance3D).set_meta("merged", true)
-	_merged[body] = [drawn, count, _merge_clock]
+	_merged[body] = [drawn, count, _merge_clock, worn]
 
 
 ## Every part that still exists: its uid.
@@ -3365,25 +3397,29 @@ func _note_hit(body: RigidBody3D, own: Dictionary) -> void:
 	if state == null:
 		return
 	var sum := Vector3.ZERO
+	var facing := Vector3.ZERO   # Build 62: which way the struck surface faced, for the scrape mark
 	var weight := 0.0
 	for i in state.get_contact_count():
 		if own.has(state.get_contact_collider_id(i)):
 			continue
 		var push: float = maxf(state.get_contact_impulse(i).length(), 0.001)
 		sum += state.get_contact_local_position(i) * push
+		facing += state.get_contact_local_normal(i) * push
 		weight += push
 	if weight <= 0.0:
 		return
 	var point: Vector3 = body.global_transform.affine_inverse() * (sum / weight)
+	var normal: Vector3 = body.global_transform.basis.inverse() * facing
 	var hit: Array = _hits.get(body, [])
 	if hit.is_empty() or _crash_tick - int(hit[2]) > CRASH_WINDOW:
-		_hits[body] = [point, weight, _crash_tick, weight]
+		_hits[body] = [point, weight, _crash_tick, weight, normal]
 		return
 	hit[3] = float(hit[3]) + weight   # all the push from outside, this knock
 	hit[2] = _crash_tick
 	if weight > float(hit[1]):   # the hardest push says where it landed
 		hit[0] = point
 		hit[1] = weight
+		hit[4] = normal
 
 
 ## Turns a knock `over` g past the safe level, landing at `point` (in the
@@ -3394,6 +3430,8 @@ func _knock(body: RigidBody3D, point: Vector3, over: float, damage: Dictionary) 
 	if over <= done:
 		return
 	_knock_peak[body] = over
+	if done <= 0.0:
+		_scrape(body, point)
 	var hurt: float = KNOCK_DAMAGE * (over * over - done * done)
 	var reach: float = KNOCK_REACH + KNOCK_REACH_PER_G * over
 	for piece in _body_pieces.get(body, []):
@@ -3407,6 +3445,18 @@ func _knock(body: RigidBody3D, point: Vector3, over: float, damage: Dictionary) 
 			continue   # worn by the tick instead (see above)
 		var fragile: float = KNOCK_SHIELD if type in KNOCK_SHIELDED else float(KNOCK_FRAGILE.get(type, 1.0))
 		damage[uid] = float(damage.get(uid, 0.0)) + float(entry["mass"]) * hurt * minf(near, 1.0) * minf(near, 1.0) * fragile
+
+
+## Build 62: a scrape mark where a knock landed (HitMarks), once a knock.
+## The contact normal points out of the body, so the mark faces that way.
+func _scrape(body: RigidBody3D, point: Vector3) -> void:
+	var hit: Array = _hits.get(body, [])
+	if hit.size() < 5:
+		return
+	var out: Vector3 = body.global_transform.basis * (hit[4] as Vector3)
+	if out.length_squared() < 0.0001:
+		return
+	HitMarks.add("scrape", body, body.global_transform * point, -out.normalized(), 0.8)
 
 
 ## Roughly how far a piece reaches from its centre, so a long panel struck at

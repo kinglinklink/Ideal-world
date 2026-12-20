@@ -9,6 +9,7 @@ extends SceneTree
 ## lowers and never goes above the player's own settings; and the physics
 ## rate never changes. Prints GRAPHICS: FAIL lines and GRAPHICS: N failures.
 
+const MaterialLibrary = preload("res://scripts/material_library.gd")
 const Settings = preload("res://scripts/settings.gd")
 const AutoQuality = preload("res://scripts/auto_quality.gd")
 const ViewDistance = preload("res://scripts/view_distance.gd")
@@ -216,26 +217,53 @@ func _saving() -> void:
 	# A player still on High in Build 60 gets Build 61's High; one who changed
 	# a setting by hand keeps it; one on Low stays exactly as they were.
 	var on_high := Settings.DEFAULTS.duplicate()
-	for key in Settings.BEFORE[3]:
-		on_high[key] = Settings.BEFORE[3][key][2]
+	for step in Settings.BEFORE:
+		for key in Settings.BEFORE[step]:
+			on_high[key] = Settings.BEFORE[step][key][2]
 	on_high["quality"] = "high"
 	Settings.upgrade(on_high, 2, Settings.DEFAULTS.keys())
 	_check(str(on_high["reflections"]) == "ssr_half" and str(on_high["clouds"]) == "volumetric_low" and bool(on_high["auto_exposure"]),
 			"a Build 60 file on High moves to Build 61's High (reflections %s, clouds %s)" % [on_high["reflections"], on_high["clouds"]])
 	var on_low := Settings.DEFAULTS.duplicate()
 	Settings.use_preset(on_low, "low")
-	for key in Settings.BEFORE[3]:
-		on_low[key] = Settings.BEFORE[3][key][0]
+	for step in Settings.BEFORE:
+		for key in Settings.BEFORE[step]:
+			on_low[key] = Settings.BEFORE[step][key][0]
 	var low_before := on_low.duplicate()
 	Settings.upgrade(on_low, 2, Settings.DEFAULTS.keys())
 	_check(on_low == low_before, "a Build 60 file on Low is unchanged")
 	var hand := Settings.DEFAULTS.duplicate()
-	for key in Settings.BEFORE[3]:
-		hand[key] = Settings.BEFORE[3][key][2]
+	for step in Settings.BEFORE:
+		for key in Settings.BEFORE[step]:
+			hand[key] = Settings.BEFORE[step][key][2]
 	hand["quality"] = "high"
 	hand["render_scale"] = 80
 	Settings.upgrade(hand, 2, Settings.DEFAULTS.keys())
-	_check(str(hand["reflections"]) == "off" and str(hand["clouds"]) == "flat", "a Build 60 file changed by hand keeps its old look")
+	_check(str(hand["reflections"]) == "off" and str(hand["clouds"]) == "flat" and str(hand["wear"]) == "off",
+			"a Build 60 file changed by hand keeps its old look")
+	# Build 62 puts light wear on Medium and up; a Build 61 file on Ultra gets
+	# it, one on Low doesn't, and a file with no wear key at all reads as off.
+	var b61 := Settings.DEFAULTS.duplicate()
+	Settings.use_preset(b61, "ultra")
+	b61["wear"] = "off"
+	Settings.upgrade(b61, 3, Settings.DEFAULTS.keys())
+	_check(str(b61["wear"]) == "light", "a Build 61 file on Ultra gets light wear (%s)" % b61["wear"])
+	var b61_low := Settings.DEFAULTS.duplicate()
+	Settings.use_preset(b61_low, "low")
+	Settings.upgrade(b61_low, 3, Settings.DEFAULTS.keys())
+	_check(str(b61_low["wear"]) == "off", "a Build 61 file on Low keeps wear off")
+	var b61_hand := Settings.DEFAULTS.duplicate()
+	Settings.use_preset(b61_hand, "high")
+	b61_hand["wear"] = "off"
+	b61_hand["msaa"] = "4x"
+	b61_hand["quality"] = "high"
+	Settings.upgrade(b61_hand, 3, Settings.DEFAULTS.keys())
+	_check(str(b61_hand["wear"]) == "off", "a Build 61 file changed by hand keeps wear off")
+	# The wear switch, and a word it doesn't know reads as off.
+	MaterialLibrary.set_wear("heavy")
+	var heavy := MaterialLibrary.wear_level
+	MaterialLibrary.set_wear("shiny")
+	_check(heavy == "heavy" and MaterialLibrary.wear_level == "off", "wear heavy, then a bad word, reads as off")
 
 
 func _auto_mode() -> void:
@@ -373,14 +401,14 @@ func _new_steps() -> void:
 	panel.values["grass"] = "long"
 	panel.values["gi"] = "sdfgi"
 	_change("auto_quality", true)
-	var expect := [["motion_blur", false], ["dof", false], ["clouds", "volumetric_low"], ["grass", "short"],
+	var expect := [["motion_blur", false], ["dof", false], ["clouds", "volumetric_low"], ["wear", "off"], ["grass", "short"],
 			["gi", "sdfgi_half"], ["reflections", "probes"], ["gi", "ssil"], ["gi", "off"]]
 	for want in expect:
 		auto.judge(40.0, 25.0)
 		auto.judge(40.0, 25.0)
 		_check(str(Settings.in_effect[want[0]]) == str(want[1]), "auto step down: %s to %s (level %d)"
 				% [want[0], want[1], AutoQuality.level])
-	_check(AutoQuality.status_text().contains("lowered 8 steps"), "status: %s" % AutoQuality.status_text())
+	_check(AutoQuality.status_text().contains("lowered 9 steps"), "status: %s" % AutoQuality.status_text())
 	_change("auto_quality", false)
 	_check(Settings.in_effect == panel.values and str(panel.values["gi"]) == "sdfgi", "auto off: the new effects back as you set them")
 	Settings.use_preset(panel.values, "high")

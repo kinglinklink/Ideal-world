@@ -212,6 +212,8 @@ func _build() -> void:
 	_textures.item_selected.connect(func(index: int) -> void:
 		values["texture_quality"] = Settings.TEXTURES[clampi(index, 0, 2)]
 		_commit())
+	_textures.tooltip_text = "The ground's detail, and the parts' pictures: Low the small set, Medium and up the\n" \
+			+ "detailed set with its bumps and shine (about 110 MB of video memory), High finer bumps close up."
 	texture_row.add_child(_textures)
 
 	_shadows = CheckBox.new()
@@ -265,7 +267,7 @@ func _build() -> void:
 	_choice(display, "Grass", "grass", ["Off", "Short (40 m)", "Medium (80 m)", "Long (150 m)"],
 			"Grass and ground clutter near you; the further, the more it costs. Not drawn yet.")
 	_choice(display, "Wear", "wear", ["Off (showroom clean)", "Light", "Heavy"],
-			"Worn edges, grime and rain streaks on parts. Costs little. Not drawn yet.")
+			"Worn edges, grime and rain streaks on parts, and rain and snow on them. Costs little.")
 	_heading(display, "Effects")
 	_choice(display, "Effects", "effects", ["Low", "Medium", "High"],
 			"Smoke, sparks, trails and hit marks: how many, and how long they last.")
