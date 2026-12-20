@@ -458,7 +458,7 @@ const POOLS := {
 ## Particles in one emitter of each kind.
 const AMOUNTS := {
 	"sparks": 24, "dirt": 20, "splinters": 12, "splash": 28, "chips": 12, "puff": 8, "casings": 1,
-	"burst": 32, "debris": 20, "column": 48, "dust": 10, "spray": 14, "wash": 40,
+	"burst": 32, "debris": 20, "column": 96, "dust": 10, "spray": 14, "wash": 40,
 }
 ## Every particle the pooled effects can have at once must fit in this, per
 ## level (the long-lived fires, smoke and trails of burning things, and the
@@ -1310,11 +1310,11 @@ func _build(kind: String) -> GPUParticles3D:
 			reach = 8.0
 		"column":
 			particles.lifetime = 9.0
-			particles.explosiveness = 0.55
+			particles.explosiveness = 0.8
 			process.direction = Vector3(0.0, 1.0, 0.0)
 			process.spread = 12.0
 			gravity = Vector3(0.0, 0.5, 0.0)
-			base = [1.1, 1.9, 0.6, 1.6, 0.6]
+			base = [1.8, 3.0, 0.5, 1.4, 0.8]
 			process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
 			process.damping_min = 0.3
 			process.damping_max = 0.6
