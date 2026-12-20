@@ -594,6 +594,7 @@ func _build_bridges(index: int) -> void:
 		body.collision_layer = Units.LAYER_WORLD
 		body.collision_mask = 0
 		body.position = middle
+		body.add_to_group("bridge")   # a reflection probe hangs under it (daylight.gd)
 		add_child(body)
 		var surface := MeshKit.new_surface()
 		var cable := str(span.get("style", "beam")) == "cable"
@@ -785,6 +786,7 @@ func _lamps(surface: SurfaceTool, road: Dictionary, first: int, last: int, middl
 				lamp.distance_fade_enabled = true
 				lamp.distance_fade_begin = 1500.0
 				lamp.distance_fade_length = 400.0
+				lamp.add_to_group("lamp_shadow")   # the nearest few cast shadows on High and Ultra (daylight.gd)
 				lights.add_child(lamp)
 
 
