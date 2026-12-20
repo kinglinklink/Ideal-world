@@ -316,6 +316,7 @@ static func _build_table() -> void:
 		_flag("unlimited_ammo", "Unlimited ammo", true),
 		_number("cone", "Aiming cone (full angle)", "°", 60.0, 1.0, 360.0, 1.0),
 		_choice("trigger", "Fires on", ["Left mouse button", "Right mouse button", "Fire input only"]),
+		_choice("aims", "Aims at", ["Your aim", "A target near your aim (locks on)"]),
 		round_blast,
 	]
 	var material_names: Array = []

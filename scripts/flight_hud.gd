@@ -17,6 +17,12 @@ extends CanvasLayer
 ## sea level, with the vertical speed under it), and the G, angle of attack,
 ## throttle, gear and flaps at the bottom left.
 ##
+## Kept light so the world shows through (Build 60): faint thin lines and
+## small type, a short pitch ladder (25° of it), tapes pushed out to the
+## sides. Shift+H switches to Simple, which keeps only the nose cross, the
+## flight path marker, the boxed heading, speed and altitude, the lock box
+## and the ILS; the choice is kept between runs (user://flight_hud.cfg).
+##
 ## ILS: within ILS_RANGE of the threshold of a runway the aircraft is heading
 ## down (within 35° of its heading, in front), a localizer bar (left and
 ## right of the centreline, full scale 2.5°) and a glideslope bar (above and
@@ -27,9 +33,16 @@ extends CanvasLayer
 const Origin = preload("res://scripts/origin.gd")
 const MapInfo = preload("res://scripts/map_info.gd")
 
-const GREEN := Color(0.35, 1.0, 0.45, 0.92)
-const DIM := Color(0.35, 1.0, 0.45, 0.55)
-const WARN := Color(1.0, 0.75, 0.2, 0.95)
+const GREEN := Color(0.35, 1.0, 0.45, 0.62)
+const DIM := Color(0.35, 1.0, 0.45, 0.32)
+const WARN := Color(1.0, 0.75, 0.2, 0.82)
+const LINE := 1.25             # pixels: the HUD's lines
+const THIN := 1.0
+const TEXT := 13               # font sizes
+const SMALL := 11
+const LADDER_REACH := 125.0    # pixels above and below the nose the pitch ladder shows
+const TAPE_OUT := 0.47         # the speed and altitude tapes sit this share of the screen's height out from the middle
+const CONFIG := "user://flight_hud.cfg"
 const ILS_RANGE := 15000.0
 const GLIDE := 3.0             # degrees
 const LOC_FULL := 2.5          # degrees either side for a full bar
@@ -39,6 +52,8 @@ const FLYING_TYPES := ["thruster", "nozzle", "propeller", "aero_panel", "aero_pa
 		"aero_panel_triangle_skin", "rotor"]
 
 static var shown := true       # H toggles it; kept for the session
+static var simple := false     # Shift+H; kept between runs
+static var _simple_loaded := false
 
 var controller: Node = null    # build_controller.gd
 var player: Node = null
@@ -48,6 +63,7 @@ var _active := false
 var _owner_checked: Node = null
 var _flies := false
 var _wheel_rest: Dictionary = {}   # wheel uid -> its height in the seat's frame when first seen
+var _wheel_moved: Dictionary = {}  # wheel uid -> true once it has been drawn up (it retracts)
 var _read := {}                    # this frame's numbers, for _draw and the test
 var _last_velocity := Vector3.ZERO
 var _vertical_speed := 0.0
@@ -55,6 +71,11 @@ var _vertical_speed := 0.0
 
 func _ready() -> void:
 	layer = 1
+	if not _simple_loaded:
+		_simple_loaded = true
+		var config := ConfigFile.new()
+		if config.load(CONFIG) == OK:
+			simple = bool(config.get_value("hud", "simple", false))
 	_canvas = Control.new()
 	_canvas.name = "FlightHud"
 	_canvas.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -67,7 +88,21 @@ func _unhandled_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if key != null and key.pressed and not key.echo and key.physical_keycode == KEY_H \
 			and get_viewport().gui_get_focus_owner() == null and _active:
-		shown = not shown
+		if key.shift_pressed:
+			set_simple(not simple)
+		else:
+			shown = not shown
+		_canvas.queue_redraw()
+
+
+## Simple (only the essentials) or full; saved for next time.
+func set_simple(on: bool) -> void:
+	simple = on
+	var config := ConfigFile.new()
+	config.load(CONFIG)
+	config.set_value("hud", "simple", on)
+	config.save(CONFIG)
+	if _canvas != null:
 		_canvas.queue_redraw()
 
 
@@ -97,6 +132,7 @@ func _process(delta: float) -> void:
 		_owner_checked = vehicle
 		_flies = _build_flies(vehicle)
 		_wheel_rest.clear()
+		_wheel_moved.clear()
 	if not _flies:
 		if was:
 			_canvas.queue_redraw()
@@ -115,9 +151,12 @@ func _process(delta: float) -> void:
 	_read["flaps"] = _flaps(vehicle)
 	_read["g"] = float(player.get("g_force")) if player != null else 1.0
 	_read["lock"] = _lock(basis, seat.origin)
+	_read["gun_lock"] = _gun_lock(vehicle, basis, seat.origin)
 	var terrain: Node = get_tree().get_first_node_in_group("terrain")
 	var runways: Array = terrain.world.get("runways", []) if terrain != null else []
-	_read["ils"] = ils(Origin.to_map(seat.origin), runways, terrain, float(_read["heading"]))
+	# The ILS only with the gear down (or a build with none): flying about
+	# near an airfield, the bars stay out of the way.
+	_read["ils"] = {} if str(_read["gear"]) == "UP" else ils(Origin.to_map(seat.origin), runways, terrain, float(_read["heading"]))
 	if shown:
 		_canvas.queue_redraw()
 
@@ -180,7 +219,8 @@ func _throttle(vehicle: Node) -> float:
 
 ## The gear: "DOWN" while the wheels sit where they were when you sat down
 ## (builds spawn on their gear), "UP" once they've been drawn up more than
-## 0.4 m toward the seat, "" with no wheels.
+## 0.4 m toward the seat, "" with no wheels. Once some wheels have been drawn
+## up, only those count: a fixed tail wheel doesn't keep it at TRANSIT.
 func _gear(vehicle: Node, seat: Transform3D) -> String:
 	var records: Dictionary = vehicle.all_records()
 	var up_count := 0
@@ -195,8 +235,13 @@ func _gear(vehicle: Node, seat: Transform3D) -> String:
 		var height := (into * (frame[0] as Transform3D).origin).y
 		if not _wheel_rest.has(key):
 			_wheel_rest[key] = height
+		var up := height - float(_wheel_rest[key]) > 0.4
+		if up:
+			_wheel_moved[key] = true
+		if not _wheel_moved.is_empty() and not _wheel_moved.has(key):
+			continue
 		count += 1
-		if height - float(_wheel_rest[key]) > 0.4:
+		if up:
 			up_count += 1
 	if count == 0:
 		return ""
@@ -234,6 +279,18 @@ func _lock(basis: Basis, at: Vector3) -> Array:
 			var to: Vector3 = (locked["position"] as Vector3) - at
 			return [basis.inverse() * to.normalized(), to.length(), str(locked.get("name", ""))]
 	return []
+
+
+## What the build's locking guns hold: [direction in the seat's frame, range]
+## or [].
+func _gun_lock(vehicle: Node, basis: Basis, at: Vector3) -> Array:
+	if not vehicle.has_meta("combat"):
+		return []
+	var lock: Dictionary = (vehicle.get_meta("combat") as Node).gun_lock()
+	if lock.is_empty():
+		return []
+	var to: Vector3 = (lock["position"] as Vector3) - at
+	return [basis.inverse() * to.normalized(), to.length()]
 
 
 ## The ILS reading for a map position: {} with no runway in reach, else
@@ -303,28 +360,32 @@ func _draw_hud() -> void:
 	var fov := camera.fov if camera != null else 70.0
 	var per_degree := screen.y / fov
 	var font := ThemeDB.fallback_font
-	_draw_ladder(middle, per_degree, font)
+	if not simple:
+		_draw_ladder(middle, per_degree, font)
 	# Boresight: the nose.
-	_canvas.draw_line(middle + Vector2(-14, 0), middle + Vector2(-5, 0), GREEN, 2.0)
-	_canvas.draw_line(middle + Vector2(5, 0), middle + Vector2(14, 0), GREEN, 2.0)
-	_canvas.draw_line(middle + Vector2(0, -5), middle + Vector2(0, -12), GREEN, 2.0)
+	_canvas.draw_line(middle + Vector2(-11, 0), middle + Vector2(-4, 0), GREEN, LINE)
+	_canvas.draw_line(middle + Vector2(4, 0), middle + Vector2(11, 0), GREEN, LINE)
+	_canvas.draw_line(middle + Vector2(0, -4), middle + Vector2(0, -9), GREEN, LINE)
 	# Flight path marker.
 	var fpm := middle + Vector2(float(_read["slip"]), float(_read["aoa"])) * per_degree
 	if float(_read["speed"]) > 3.0:
 		fpm = fpm.clamp(middle - screen * 0.35, middle + screen * 0.35)
-		_canvas.draw_arc(fpm, 8.0, 0.0, TAU, 20, GREEN, 2.0)
-		_canvas.draw_line(fpm + Vector2(-22, 0), fpm + Vector2(-8, 0), GREEN, 2.0)
-		_canvas.draw_line(fpm + Vector2(8, 0), fpm + Vector2(22, 0), GREEN, 2.0)
-		_canvas.draw_line(fpm + Vector2(0, -8), fpm + Vector2(0, -16), GREEN, 2.0)
-	_draw_heading(Vector2(middle.x, 70.0), font)
-	_draw_tape(Vector2(middle.x - screen.y * 0.42, middle.y), float(_read["speed"]), 10.0, 4.0, "%d", font, true)
-	_canvas.draw_string(font, Vector2(middle.x - screen.y * 0.42 - 60.0, middle.y + 150.0), "M %.2f" % float(_read["mach"]),
-			HORIZONTAL_ALIGNMENT_LEFT, -1, 16, GREEN)
-	_draw_tape(Vector2(middle.x + screen.y * 0.42, middle.y), float(_read["altitude"]), 100.0, 0.4, "%d", font, false)
-	_canvas.draw_string(font, Vector2(middle.x + screen.y * 0.42 - 10.0, middle.y + 150.0),
-			"VS %+d" % int(round(float(_read["vertical_speed"]))), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, GREEN)
-	_draw_status(Vector2(middle.x - screen.y * 0.42 - 60.0, middle.y + 185.0), font)
+		_canvas.draw_arc(fpm, 6.0, 0.0, TAU, 20, GREEN, LINE)
+		_canvas.draw_line(fpm + Vector2(-17, 0), fpm + Vector2(-6, 0), GREEN, LINE)
+		_canvas.draw_line(fpm + Vector2(6, 0), fpm + Vector2(17, 0), GREEN, LINE)
+		_canvas.draw_line(fpm + Vector2(0, -6), fpm + Vector2(0, -12), GREEN, LINE)
+	var out := screen.y * TAPE_OUT
+	_draw_heading(Vector2(middle.x, 56.0), font)
+	_draw_tape(Vector2(middle.x - out, middle.y), float(_read["speed"]), 10.0, 3.0, "%d", font, true)
+	_draw_tape(Vector2(middle.x + out, middle.y), float(_read["altitude"]), 100.0, 0.3, "%d", font, false)
+	if not simple:
+		_canvas.draw_string(font, Vector2(middle.x - out, middle.y + 118.0), "M %.2f" % float(_read["mach"]),
+				HORIZONTAL_ALIGNMENT_LEFT, -1, SMALL, DIM)
+		_canvas.draw_string(font, Vector2(middle.x + out - 56.0, middle.y + 118.0),
+				"VS %+d" % int(round(float(_read["vertical_speed"]))), HORIZONTAL_ALIGNMENT_LEFT, -1, SMALL, DIM)
+		_draw_status(Vector2(middle.x - out, middle.y + 140.0), font)
 	_draw_lock(middle, per_degree, font)
+	_draw_gun_lock(middle, per_degree, font)
 	_draw_ils(fpm, middle, font)
 
 
@@ -337,64 +398,69 @@ func _draw_ladder(middle: Vector2, per_degree: float, font: Font) -> void:
 		if step < -90 or step > 90:
 			continue
 		var y := (pitch - step) * per_degree
-		if absf(y) > 260.0:
+		if absf(y) > LADDER_REACH:
 			continue
-		var half := 90.0 if step != 0 else 220.0
-		var gap := 28.0
+		var half := 60.0 if step != 0 else 150.0
+		var gap := 34.0
 		var left_end := turn * Vector2(-half, y)
 		var left_gap := turn * Vector2(-gap, y)
 		var right_gap := turn * Vector2(gap, y)
 		var right_end := turn * Vector2(half, y)
+		# Fainter toward the ends of the ladder.
+		var tint := GREEN if absf(y) < LADDER_REACH * 0.5 else DIM
 		if step >= 0:
-			_canvas.draw_line(left_end, left_gap, GREEN, 2.0)
-			_canvas.draw_line(right_gap, right_end, GREEN, 2.0)
+			_canvas.draw_line(left_end, left_gap, tint, THIN)
+			_canvas.draw_line(right_gap, right_end, tint, THIN)
 		else:
-			_canvas.draw_dashed_line(left_end, left_gap, GREEN, 2.0, 8.0)
-			_canvas.draw_dashed_line(right_gap, right_end, GREEN, 2.0, 8.0)
+			_canvas.draw_dashed_line(left_end, left_gap, tint, THIN, 6.0)
+			_canvas.draw_dashed_line(right_gap, right_end, tint, THIN, 6.0)
 		if step != 0:
-			var tick := 10.0 if step > 0 else -10.0
-			_canvas.draw_line(left_end, turn * Vector2(-half, y + tick), GREEN, 2.0)
-			_canvas.draw_line(right_end, turn * Vector2(half, y + tick), GREEN, 2.0)
+			var tick := 6.0 if step > 0 else -6.0
+			_canvas.draw_line(left_end, turn * Vector2(-half, y + tick), tint, THIN)
+			_canvas.draw_line(right_end, turn * Vector2(half, y + tick), tint, THIN)
 			if step % 10 == 0:
-				_canvas.draw_string(font, turn * Vector2(half + 6.0, y + 6.0), str(absi(step)), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, GREEN)
-				_canvas.draw_string(font, turn * Vector2(-half - 26.0, y + 6.0), str(absi(step)), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, GREEN)
+				_canvas.draw_string(font, turn * Vector2(half + 5.0, y + 4.0), str(absi(step)), HORIZONTAL_ALIGNMENT_LEFT, -1, SMALL, tint)
+				_canvas.draw_string(font, turn * Vector2(-half - 20.0, y + 4.0), str(absi(step)), HORIZONTAL_ALIGNMENT_LEFT, -1, SMALL, tint)
 
 
 func _draw_heading(at: Vector2, font: Font) -> void:
 	var heading := float(_read["heading"])
-	var per := 6.0   # pixels a degree
-	_canvas.draw_rect(Rect2(at + Vector2(-24, -32), Vector2(48, 22)), GREEN, false, 1.5)
-	_canvas.draw_string(font, at + Vector2(-24, -15), "%03d" % (int(round(heading)) % 360), HORIZONTAL_ALIGNMENT_CENTER, 48, 16, GREEN)
+	var per := 5.0   # pixels a degree
+	_canvas.draw_rect(Rect2(at + Vector2(-20, -26), Vector2(40, 18)), GREEN, false, THIN)
+	_canvas.draw_string(font, at + Vector2(-20, -12), "%03d" % (int(round(heading)) % 360), HORIZONTAL_ALIGNMENT_CENTER, 40, TEXT, GREEN)
+	if simple:
+		return
 	var first := int(floor((heading - 30.0) / 5.0)) * 5
 	for mark in range(first, first + 65, 5):
 		var x := (float(mark) - heading) * per
-		if absf(x) > 180.0:
+		if absf(x) > 120.0:
 			continue
-		var tall := 10.0 if mark % 10 == 0 else 5.0
-		_canvas.draw_line(at + Vector2(x, 0), at + Vector2(x, tall), GREEN, 1.5)
-		if mark % 10 == 0 and absf(x) > 26.0:
-			_canvas.draw_string(font, at + Vector2(x - 15, 26), "%02d" % (posmod(mark, 360) / 10), HORIZONTAL_ALIGNMENT_CENTER, 30, 13, GREEN)
+		var tall := 7.0 if mark % 10 == 0 else 3.5
+		_canvas.draw_line(at + Vector2(x, 0), at + Vector2(x, tall), DIM, THIN)
+		if mark % 10 == 0 and absf(x) > 22.0:
+			_canvas.draw_string(font, at + Vector2(x - 15, 19), "%02d" % (posmod(mark, 360) / 10), HORIZONTAL_ALIGNMENT_CENTER, 30, SMALL, DIM)
 
 
 ## A vertical tape: the value boxed at `at`, ticks every `step` above and
 ## below (`per_unit` pixels a unit), labels on every other tick.
 func _draw_tape(at: Vector2, value: float, step: float, per_unit: float, format: String, font: Font, left: bool) -> void:
 	var side := -1.0 if left else 1.0
-	var reach := 140.0
-	_canvas.draw_line(Vector2(at.x, at.y - reach), Vector2(at.x, at.y + reach), DIM, 1.0)
-	var mark := floorf((value - reach / per_unit) / step) * step
-	while mark <= value + reach / per_unit:
-		var y := at.y + (value - mark) * per_unit
-		if absf(y - at.y) > 14.0 and absf(y - at.y) < reach:
-			_canvas.draw_line(Vector2(at.x, y), Vector2(at.x - side * 10.0, y), DIM, 1.5)
-			if posmod(int(round(mark / step)), 2) == 0:
-				var text_x := at.x - side * 14.0 - (48.0 if not left else 0.0)
-				_canvas.draw_string(font, Vector2(text_x, y + 5.0), format % int(round(mark)),
-						HORIZONTAL_ALIGNMENT_LEFT if left else HORIZONTAL_ALIGNMENT_RIGHT, 48, 12, DIM)
-		mark += step
-	var box := Rect2(Vector2(at.x + (0.0 if left else -64.0), at.y - 12.0), Vector2(64, 24))
-	_canvas.draw_rect(box, GREEN, false, 1.5)
-	_canvas.draw_string(font, box.position + Vector2(0, 18), format % int(round(value)), HORIZONTAL_ALIGNMENT_CENTER, box.size.x, 16, GREEN)
+	var reach := 100.0
+	if not simple:
+		_canvas.draw_line(Vector2(at.x, at.y - reach), Vector2(at.x, at.y + reach), DIM, THIN)
+		var mark := floorf((value - reach / per_unit) / step) * step
+		while mark <= value + reach / per_unit:
+			var y := at.y + (value - mark) * per_unit
+			if absf(y - at.y) > 12.0 and absf(y - at.y) < reach:
+				_canvas.draw_line(Vector2(at.x, y), Vector2(at.x - side * 7.0, y), DIM, THIN)
+				if posmod(int(round(mark / step)), 2) == 0:
+					var text_x := at.x - side * 10.0 - (44.0 if not left else 0.0)
+					_canvas.draw_string(font, Vector2(text_x, y + 4.0), format % int(round(mark)),
+							HORIZONTAL_ALIGNMENT_LEFT if left else HORIZONTAL_ALIGNMENT_RIGHT, 44, SMALL, DIM)
+			mark += step
+	var box := Rect2(Vector2(at.x + (0.0 if left else -56.0), at.y - 10.0), Vector2(56, 20))
+	_canvas.draw_rect(box, GREEN, false, THIN)
+	_canvas.draw_string(font, box.position + Vector2(0, 15), format % int(round(value)), HORIZONTAL_ALIGNMENT_CENTER, box.size.x, TEXT, GREEN)
 
 
 func _draw_status(at: Vector2, font: Font) -> void:
@@ -413,7 +479,8 @@ func _draw_status(at: Vector2, font: Font) -> void:
 		lines.append(["FLAPS " + flaps, GREEN])
 	for index in lines.size():
 		var line: Array = lines[index]
-		_canvas.draw_string(font, at + Vector2(0, index * 20.0), str(line[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, line[1])
+		var tint: Color = DIM if line[1] == GREEN else line[1]
+		_canvas.draw_string(font, at + Vector2(0, index * 15.0), str(line[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, SMALL, tint)
 
 
 func _draw_lock(middle: Vector2, per_degree: float, font: Font) -> void:
@@ -422,14 +489,32 @@ func _draw_lock(middle: Vector2, per_degree: float, font: Font) -> void:
 		return
 	var direction: Vector3 = lock[0]
 	if direction.z >= 0.0:
-		_canvas.draw_string(font, middle + Vector2(-60, 120), "LOCK BEHIND", HORIZONTAL_ALIGNMENT_CENTER, 120, 15, WARN)
+		_canvas.draw_string(font, middle + Vector2(-60, 100), "LOCK BEHIND", HORIZONTAL_ALIGNMENT_CENTER, 120, TEXT, WARN)
 	else:
 		var off := Vector2(rad_to_deg(atan2(direction.x, -direction.z)), rad_to_deg(atan2(-direction.y, -direction.z))) * per_degree
 		var box := (middle + off).clamp(middle - Vector2(250, 220), middle + Vector2(250, 220))
-		_canvas.draw_rect(Rect2(box - Vector2(12, 12), Vector2(24, 24)), GREEN, false, 2.0)
+		_canvas.draw_rect(Rect2(box - Vector2(10, 10), Vector2(20, 20)), GREEN, false, LINE)
 	var distance := float(lock[1])
 	var range_text := "RNG %.1f km" % (distance / 1000.0) if distance >= 1000.0 else "RNG %d m" % int(distance)
-	_canvas.draw_string(font, middle + Vector2(_canvas.size.y * 0.42 - 10.0, 185.0), range_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, GREEN)
+	_canvas.draw_string(font, middle + Vector2(_canvas.size.y * TAPE_OUT - 56.0, 140.0), range_text, HORIZONTAL_ALIGNMENT_LEFT, -1, SMALL, GREEN)
+
+
+## A gun lock: a pipper (a ring with a dot) on the target and GUN with its
+## range under it.
+func _draw_gun_lock(middle: Vector2, per_degree: float, font: Font) -> void:
+	var lock: Array = _read.get("gun_lock", [])
+	if lock.is_empty():
+		return
+	var direction: Vector3 = lock[0]
+	if direction.z >= 0.0:
+		return
+	var off := Vector2(rad_to_deg(atan2(direction.x, -direction.z)), rad_to_deg(atan2(-direction.y, -direction.z))) * per_degree
+	var at := (middle + off).clamp(middle - Vector2(250, 220), middle + Vector2(250, 220))
+	var r := 11.0
+	_canvas.draw_arc(at, r, 0.0, TAU, 32, WARN, LINE)
+	_canvas.draw_circle(at, 1.5, WARN)
+	_canvas.draw_string(font, at + Vector2(-40, r + 13.0), "GUN %d m" % int(float(lock[1])),
+			HORIZONTAL_ALIGNMENT_CENTER, 80, SMALL, WARN)
 
 
 func _draw_ils(fpm: Vector2, middle: Vector2, font: Font) -> void:
@@ -439,13 +524,13 @@ func _draw_ils(fpm: Vector2, middle: Vector2, font: Font) -> void:
 	var scale := 60.0
 	# Localizer: a vertical bar, right of the marker when the centreline is to the right.
 	var x := middle.x + float(ils_view["localizer"]) * scale
-	_canvas.draw_line(Vector2(x, middle.y - scale), Vector2(x, middle.y + scale), WARN, 2.5)
+	_canvas.draw_line(Vector2(x, middle.y - scale), Vector2(x, middle.y + scale), WARN, 1.75)
 	# Glideslope: a horizontal bar, above when the slope is above.
 	var y := middle.y - float(ils_view["glideslope"]) * scale
-	_canvas.draw_line(Vector2(middle.x - scale, y), Vector2(middle.x + scale, y), WARN, 2.5)
+	_canvas.draw_line(Vector2(middle.x - scale, y), Vector2(middle.x + scale, y), WARN, 1.75)
 	for k in [-2, -1, 1, 2]:
 		_canvas.draw_circle(Vector2(middle.x + k * scale * 0.5, middle.y + scale + 10.0), 2.5, DIM)
 		_canvas.draw_circle(Vector2(middle.x - scale - 10.0, middle.y + k * scale * 0.5), 2.5, DIM)
 	var distance := float(ils_view["distance"])
 	_canvas.draw_string(font, Vector2(middle.x - 150.0, middle.y + scale + 36.0),
-			"ILS %s   %.1f km" % [str(ils_view["name"]), distance / 1000.0], HORIZONTAL_ALIGNMENT_CENTER, 300, 15, WARN)
+			"ILS %s   %.1f km" % [str(ils_view["name"]), distance / 1000.0], HORIZONTAL_ALIGNMENT_CENTER, 300, TEXT, WARN)

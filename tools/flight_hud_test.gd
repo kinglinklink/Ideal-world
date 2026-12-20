@@ -5,7 +5,7 @@ extends SceneTree
 ##   - on foot the HUD is off; sat in the build on a runway it is on, reading
 ##     the runway's heading, level pitch and bank, gear down and the throttle;
 ##   - at full throttle the throttle reads full and the speed climbs;
-##   - H hides and shows it;
+##   - H hides and shows it; Shift+H switches simple and full;
 ##   - the ILS: on a 3° approach to Glacier Park International the bars are
 ##     centred, off to the side or high they show which way to fly, beyond
 ##     15 km or facing away there is none, and every runway has one;
@@ -107,6 +107,12 @@ func _process(delta: float) -> bool:
 			_check(not hud.is_showing(), "H hides it")
 			hud._unhandled_input(press)
 			_check(hud.is_showing(), "H shows it again")
+			var was: bool = FlightHud.simple
+			press.shift_pressed = true
+			hud._unhandled_input(press)
+			_check(FlightHud.simple != was and hud.is_showing(), "Shift+H switches simple and full, still showing")
+			hud._unhandled_input(press)
+			_check(FlightHud.simple == was, "Shift+H switches back")
 			return _end()
 	step += 1
 	return false
