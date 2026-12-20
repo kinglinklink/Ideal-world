@@ -189,7 +189,7 @@ func _place(main: Node, name: String) -> void:
 			aim = _ground(main, -64.0, -52.0) + Vector3(0.0, 4.0, 0.0)
 		"contrail":
 			eye = Origin.to_world(Vector3(0.0, 9200.0 - MapInfo.BASE_ELEVATION, 0.0))
-			aim = eye + Vector3(-300.0, -40.0, -400.0)
+			aim = eye + Vector3(-300.0, 90.0, -400.0)   # up into the blue, where a white trail shows
 			camera.make_current()
 			camera.look_at_from_position(eye, aim, Vector3.UP)
 			return
@@ -258,9 +258,9 @@ func _start(main: Node, name: String) -> void:
 func _run(main: Node, name: String, t: float) -> void:
 	match name:
 		"contrail":
-			# A jet crossing ahead at 250 m/s, at 9,200 m.
+			# A jet crossing ahead at 250 m/s, 160 m above the camera at 9,200 m.
 			if is_instance_valid(mover):
-				var start := camera.global_position + Vector3(-700.0, -20.0, -450.0)
+				var start := camera.global_position + Vector3(-700.0, 160.0, -450.0)
 				mover.global_transform = Transform3D(Basis.looking_at(Vector3(1.0, 0.0, 0.0), Vector3.UP),
 						start + Vector3(250.0 * t, 0.0, 0.0))
 				var vfx: Script = load("res://scripts/vfx.gd")
