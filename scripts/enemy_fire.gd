@@ -37,7 +37,7 @@ extends Node3D
 const Origin = preload("res://scripts/origin.gd")
 const Units = preload("res://scripts/units.gd")
 const Sound = preload("res://scripts/sound.gd")
-const FireFx = preload("res://scripts/fire_fx.gd")
+const Vfx = preload("res://scripts/vfx.gd")
 const MapInfo = preload("res://scripts/map_info.gd")
 const Profiler = preload("res://scripts/profiler.gd")
 const PartLibrary = preload("res://scripts/part_library.gd")
@@ -615,14 +615,14 @@ func _round_hit(shot: Dictionary, hit: Dictionary, where: Vector3) -> void:
 			_hurt_by_seat(where, float(spec["splash"]) + 1.5, float(spec["hurt"]), who)
 			_puff(where, float(spec["splash"]), Color(1.0, 0.75, 0.3, 0.95), 0.2)
 			if bool(spec.get("big", false)):
-				FireFx.fireball(self, where, 3.0, 4.0, 600.0)
+				Vfx.fireball(self, where, 3.0, 4.0, 600.0)
 			else:
 				Sound.play_at("spark", where, 0.0, 60.0, randf_range(0.8, 1.1))
 			return
 	# The ground, a tree, a building's wall.
 	var near := player != null and where.distance_to(player.global_position) < 2500.0
 	if bool(spec.get("big", false)):
-		FireFx.fireball(self, where, 3.0, 4.0, 600.0)
+		Vfx.fireball(self, where, 3.0, 4.0, 600.0)
 		_hurt_near(where, float(spec["splash"]), who)
 		_damage_builds(where, float(spec["splash"]), float(spec["splash_hp"]))
 	elif near:
@@ -860,7 +860,7 @@ func _explode(missile: Dictionary, where: Vector3) -> void:
 			stats["missile_hits"] = int(stats["missile_hits"]) + 1
 	_damage_builds(where, radius, BLAST_HP_PER_METRE * radius)
 	_hurt_near(where, radius, str(spec["who"]))
-	FireFx.fireball(self, where, radius * 0.7, 8.0, 2500.0)
+	Vfx.fireball(self, where, radius * 0.7, 8.0, 2500.0)
 	var node: Node3D = missile["node"]
 	if is_instance_valid(node):
 		# The smoke trail stays a while after the missile is gone.
@@ -962,54 +962,11 @@ func _missile_look(spec: Dictionary) -> Node3D:
 	glow.emission_energy_multiplier = 6.0
 	flame.material_override = glow
 	look.add_child(flame)
-	var trail := _smoke_trail(width * 4.0)
+	var trail := Vfx.make_trail(width * 4.0)
 	trail.name = "Trail"
 	trail.position = Vector3(0.0, 0.0, length * 0.5 + width)
 	look.add_child(trail)
 	return look
-
-
-## A white smoke trail left in the air behind a missile's motor.
-static func _smoke_trail(size: float) -> GPUParticles3D:
-	var particles := GPUParticles3D.new()
-	particles.amount = 160
-	particles.lifetime = 4.0
-	particles.local_coords = false
-	var process := ParticleProcessMaterial.new()
-	process.direction = Vector3(0.0, 0.0, 1.0)
-	process.spread = 6.0
-	process.initial_velocity_min = 2.0
-	process.initial_velocity_max = 6.0
-	process.gravity = Vector3(0.0, 0.6, 0.0)
-	process.damping_min = 0.5
-	process.damping_max = 1.0
-	process.scale_min = size * 0.6
-	process.scale_max = size
-	var growth := Curve.new()
-	growth.add_point(Vector2(0.0, 0.4))
-	growth.add_point(Vector2(1.0, 2.5))
-	var growth_texture := CurveTexture.new()
-	growth_texture.curve = growth
-	process.scale_curve = growth_texture
-	var fade := Gradient.new()
-	fade.set_color(0, Color(0.95, 0.95, 0.95, 0.75))
-	fade.set_color(1, Color(0.8, 0.8, 0.82, 0.0))
-	var fade_texture := GradientTexture1D.new()
-	fade_texture.gradient = fade
-	process.color_ramp = fade_texture
-	particles.process_material = process
-	var quad := QuadMesh.new()
-	quad.size = Vector2(1.0, 1.0)
-	var look := StandardMaterial3D.new()
-	look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	look.vertex_color_use_as_albedo = true
-	look.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	quad.material = look
-	particles.draw_pass_1 = quad
-	particles.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	particles.visibility_aabb = AABB(Vector3(-4000.0, -4000.0, -4000.0), Vector3(8000.0, 8000.0, 8000.0))
-	return particles
 
 
 ## A puff that swells and fades: a hit's burst, dust off the ground.

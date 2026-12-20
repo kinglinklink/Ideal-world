@@ -7,6 +7,7 @@ extends Node3D
 ## slopes meet the ground. disasters.gd makes it erupt and makes the crater
 ## deadly.
 
+const CameraFx = preload("res://scripts/camera_fx.gd")
 const MapInfo = preload("res://scripts/map_info.gd")
 const Units = preload("res://scripts/units.gd")
 const Origin = preload("res://scripts/origin.gd")
@@ -49,6 +50,7 @@ var _material: ShaderMaterial = null
 var _lava: MeshInstance3D = null
 var _lava_look: StandardMaterial3D = null
 var _glow: OmniLight3D = null
+var _haze: MeshInstance3D = null
 var _clock := 0.0
 
 
@@ -187,6 +189,11 @@ func _build_lava() -> void:
 	var middle: Vector2 = centre()
 	_lava.position = Vector3(middle.x, floor_y + 2.0, middle.y)
 	add_child(_lava)
+	# Build 66: the air shimmers over the lava (heat haze, High and Ultra).
+	_haze = CameraFx.make_haze(0.004)
+	_haze.position = Vector3(middle.x, floor_y + 62.0, middle.y)
+	_haze.scale = Vector3((FLOOR_RADIUS - 5.0) * 2.0, 120.0, (FLOOR_RADIUS - 5.0) * 2.0)
+	add_child(_haze)
 	_glow = OmniLight3D.new()
 	_glow.light_color = Color(1.0, 0.45, 0.15)
 	_glow.omni_range = 1400.0
@@ -209,6 +216,11 @@ func _process(delta: float) -> void:
 	if _glow != null:
 		_glow.light_energy = 2.0 + 10.0 * heat
 		_lava_look.emission_energy_multiplier = 2.5 + 4.0 * heat
+	if _haze != null:
+		# Only near: past 6 km the shimmer is too small to see.
+		var camera := get_viewport().get_camera_3d()
+		_haze.visible = CameraFx.haze_on() and camera != null \
+				and camera.global_position.distance_to(_haze.global_position) < 6000.0
 
 
 # --- The crater, for disasters.gd ---------------------------------------------------

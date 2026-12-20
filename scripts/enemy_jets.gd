@@ -40,7 +40,7 @@ const MapInfo = preload("res://scripts/map_info.gd")
 const Units = preload("res://scripts/units.gd")
 const Sound = preload("res://scripts/sound.gd")
 const Profiler = preload("res://scripts/profiler.gd")
-const FireFx = preload("res://scripts/fire_fx.gd")
+const Vfx = preload("res://scripts/vfx.gd")
 const EnemyFire = preload("res://scripts/enemy_fire.gd")
 const Wanted = preload("res://scripts/wanted.gd")
 
@@ -949,7 +949,7 @@ func _hurt(jet: Dictionary, amount: float) -> void:
 	jet["health"] = maxf(was - amount, 0.0)
 	var half := float(spec["health"]) * 0.5
 	if was > half and float(jet["health"]) <= half and float(jet["health"]) > 0.0:
-		var smoke := FireFx.make_smoke(2.0)
+		var smoke := Vfx.make_smoke(2.0)
 		smoke.position = Vector3(0.0, 0.5, float(spec["length"]) * 0.4)
 		(jet["body"] as Node3D).add_child(smoke)
 		jet["smoke"] = smoke
@@ -973,12 +973,12 @@ func _shoot_down(jet: Dictionary) -> void:
 	jet["lock"] = 0.0
 	var spec: Dictionary = KINDS[jet["kind"]]
 	var body: AnimatableBody3D = jet["body"]
-	FireFx.fireball(self, body.global_position, float(spec["span"]) * 0.6, 10.0, 3000.0)
-	var flames := FireFx.make_fire(float(spec["span"]) * 0.25, true)
+	Vfx.fireball(self, body.global_position, float(spec["span"]) * 0.6, 10.0, 3000.0)
+	var flames := Vfx.make_fire(float(spec["span"]) * 0.25, true)
 	flames.position = Vector3(0.0, 0.0, float(spec["length"]) * 0.2)
 	body.add_child(flames)
 	if jet["smoke"] == null:
-		var smoke := FireFx.make_smoke(3.0)
+		var smoke := Vfx.make_smoke(3.0)
 		smoke.position = Vector3(0.0, 0.5, float(spec["length"]) * 0.4)
 		body.add_child(smoke)
 	var sound: Node = jet["sound"]
@@ -1011,7 +1011,7 @@ func _fall(jet: Dictionary, delta: float) -> bool:
 	if at.y <= ground + 1.0:
 		if float(jet["fall_time"]) < 1000.0:
 			jet["fall_time"] = 1000.0
-			FireFx.fireball(self, Origin.to_world(Vector3(at.x, ground + 3.0, at.z)), 18.0, 12.0, 3000.0)
+			Vfx.fireball(self, Origin.to_world(Vector3(at.x, ground + 3.0, at.z)), 18.0, 12.0, 3000.0)
 			body.visible = false
 		return float(jet["fall_time"]) < 1003.0
 	var velocity: Vector3 = jet["velocity"]

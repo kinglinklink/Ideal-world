@@ -21,6 +21,9 @@ const LAYER_BODIES := 4           # spawned bodies
 ## each other, so a salvo leaving its rails side by side doesn't tangle.
 ## (A body collides with another if either's mask takes the other's layer.)
 const LAYER_ORDNANCE := 8
+## Build 64: shrubs over a metre (plants.gd). Only the character bumps
+## into them; builds and vehicles pass through, so driving is as before.
+const LAYER_PLANTS := 16
 
 
 # Friction. Two surfaces in contact should grip by the geometric mean of

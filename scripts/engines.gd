@@ -42,6 +42,7 @@ const Origin = preload("res://scripts/origin.gd")
 const Aero = preload("res://scripts/aero.gd")
 const Sound = preload("res://scripts/sound.gd")
 const Profiler = preload("res://scripts/profiler.gd")
+const Vfx = preload("res://scripts/vfx.gd")
 
 const FLUID_TYPES := ["fluid_cylinder", "pump", "valve", "fluid_pipe", "fuel_tank", "pressure_tank",
 		"combustion_cylinder", "compressor", "combustor", "turbine", "nozzle", "thruster"]
@@ -618,7 +619,7 @@ func _run_jet(members: Array, by_type: Dictionary, delta: float) -> void:
 	var nozzles: Array = by_type.get("nozzle", [])
 	if compressors.is_empty() or combustors.is_empty() or nozzles.is_empty():
 		for item in nozzles:
-			_show_flame(item, 0.0)
+			_show_flame(item, 0.0, 0.0)
 		return
 	var key: int = compressors[0]
 	# Fuel the combustors ask for: their fuel rate (0 to 1, full if not linked) × their most.
@@ -669,14 +670,14 @@ func _run_jet(members: Array, by_type: Dictionary, delta: float) -> void:
 			var jet := sqrt(flight * flight + 2.0 * efficiency * heat / air)
 			thrust = maxf(share * (jet - flight), 0.0)
 		spawner.set_outputs(uid, {"thrust": thrust})
-		_show_flame(uid, thrust)
+		_show_flame(uid, thrust, clampf(burning / maxf(most, 1e-9), 0.0, 1.0) * spool)
 		if thrust > 0.0 and not body.freeze:
 			body.sleeping = false
 			body.apply_force(forward * thrust, frame.origin - body.global_position)
 			spawner.note_force(uid * 8, forward * thrust)
 
 
-func _show_flame(uid: int, thrust: float) -> void:
+func _show_flame(uid: int, thrust: float, share: float) -> void:
 	if not _jet_flames.has(uid):
 		if thrust <= 0.0:
 			return
@@ -684,6 +685,7 @@ func _show_flame(uid: int, thrust: float) -> void:
 	if is_instance_valid(_jet_flames[uid]):
 		var flame: Node3D = _jet_flames[uid]
 		flame.visible = thrust > 0.0
+		Vfx.jet_exhaust(flame, share)   # Build 65: afterburner cone, contrails
 
 
 # --- Solid rockets ---------------------------------------------------------------
@@ -708,10 +710,17 @@ func _run_rockets(delta: float) -> void:
 		if not bool(rocket["lit"]) and spawner.input_value(record.get("links", {}), "ignite", 0.0) != 0.0:
 			rocket["lit"] = true
 			rocket["flame"] = spawner.attach_extra(uid, Callable(spawner, "_new_flame"))
+			if is_instance_valid(rocket["flame"]):
+				# Build 65: white smoke behind it while it burns (vfx.gd).
+				var size_m: Vector3 = Units.to_metres(record["size"] as Vector3i)
+				rocket["trail"] = Vfx.add_rocket_trail(rocket["flame"], minf(size_m.x, size_m.y) * 1.5)
 		var burning: bool = bool(rocket["lit"]) and (bool(rocket["ideal"]) or float(rocket["left"]) > 0.0)
 		if is_instance_valid(rocket["flame"]):
 			var flame: Node3D = rocket["flame"]
 			flame.visible = burning
+		if not burning and rocket.get("trail") != null:
+			Vfx.release_trail(rocket["trail"])   # its smoke stays where it is
+			rocket["trail"] = null
 		var thrust: float = rocket["thrust"] if burning else 0.0
 		spawner.set_outputs(uid, {"thrust": thrust})
 		var mass: float = float(rocket["shell"]) + float(rocket["propellant"]) * clampf(float(rocket["left"]) / float(rocket["burn"]), 0.0, 1.0)

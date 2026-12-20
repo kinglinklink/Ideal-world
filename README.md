@@ -6,6 +6,160 @@ Ideal World is a single-player 3D physics sandbox built in Godot 4. Build machin
 
 Early development. **Milestone 1: Build mode** is mostly in place, and **Milestone 2: Spawn** has its first basic version.
 
+### New in Build 66
+
+The graphics overhaul's package 5: the camera and finishing. Built on Build 65 (the effects): merge #72, #74, #75, #76, #77 and #80 first. Every part is subtle by default and has its own switch; Low has none of them, so it looks and runs as before.
+
+- **Colour grading (scripts/camera_fx.gd).** A 3D lookup table on the Environment's colour correction: one gentle grade for the game (a touch more contrast, shadows a shade cooler, highlights a shade warmer; no colour moves more than about 4%). Medium and up. Settings > Display > Colour grade.
+- **Photo mode.** The F key's filters are now grades on the picture itself, on top of the game's grade, so they are in the saved photo: no filter, warm, cool, film (new), black and white, sepia and vivid. The old filter's dark corners are gone. Depth of field focuses on whatever is in the middle of the viewfinder; [ and ] set how much it blurs (none to strong).
+- **Depth of field in play.** Only a light far blur when you are more than 120 m above the ground and looking across, starting at least 1.5 km off, so the build you drive is never blurred. High and Ultra.
+- **Motion blur (scripts/motion_blur.gd, shaders/motion_blur.glsl).** Godot has none, so this is a compositor effect from the renderer's motion vectors. It blurs only what moves on the screen by itself (a jet going past, a spinning rotor or wheel), taking the camera's own movement out, capped at 28 pixels at 1080p; it is off in menus and while building, and never touches the HUD. Ultra.
+- **Heat haze (shaders/heat_haze.gdshader).** The picture shimmers behind jet and rocket exhausts and over the volcano's lava (within 6 km). High and Ultra.
+- **Sun glare (shaders/sun_glare.gdshader).** A soft glow, a faint streak and four faint lens ghosts when you look near the sun, dimmed by cloud and gone when a hill is in the way. Medium and up.
+- **Camera feel.** Blasts near you shake the camera (more the bigger and nearer; nothing from a blast 2 km off), a cannon kicks it when you are on its build, and hard landings and the Wolf's footfalls thump it. Settings > Display > Camera shake, 0 to 100% (50% by default; the volcano's earthquakes are as before at 50%). It turns only the picture: the camera itself, and so where you aim and walk, stays put, and it never moves anything in the world.
+- **Left out, as asked:** film grain, chromatic aberration and heavy vignette.
+- **Settings.** New switches Colour grade, Heat haze and Sun glare, and the Camera shake slider; Depth of field and Motion blur are now drawn. Presets: Low none; Medium grade and glare; High also haze and the far blur; Ultra also motion blur. A settings file from an earlier build still on its preset gets these; one changed by hand keeps its look. Auto quality drops heat haze right after depth of field. Costs: grade and glare nearly nothing; haze one screen read where it shows; motion blur one full-screen pass of 12 samples (Ultra only).
+
+### New in Build 65
+
+The graphics overhaul's package 6: effects. Built on Build 64 (the native plants): merge #72, #74, #75, #76 and #77 first. Effects are only looks: nothing here touches the physics, the damage or anything the tests measure.
+
+- **One home for every effect (scripts/vfx.gd).** The fire, smoke, fireballs, missile trails, tracers, flashes and dust that were made in `combat.gd`, `fire_fx.gd`, `damage_fx.gd` and `enemy_fire.gd` are made here now (`fire_fx.gd` is gone). Each kind of short effect has a pool of emitters, so a salvo of thirty missiles reuses nodes instead of making new ones, with a cap per Settings > Display > Effects level.
+- **Guns.** A flash sized by the bore, a puff of smoke, a spent case thrown out to the side of a machine gun, and a short light. The tracers are as before.
+- **Hits, by what they hit.** Sparks off metal (with the Build 62 hole), splinters off wood, dirt and bits of grass flung up from the ground, a splash on the lake, grey chips off anything else.
+- **Explosions.** A burst of flame in place of the old glowing ball, a bright light for a moment, a ring running out over the ground, bits of earth thrown out, a column of smoke rising after, and a scorched crater on the ground that stays (the oldest goes past the cap). Effects Low keeps the ball.
+- **Rockets and jets.** A burning solid rocket leaves a white smoke trail that widens and drifts with the wind for 5 to 9 s, and stays in the air after it burns out; missiles' trails do the same. A jet at full throttle grows an afterburner cone with shock diamonds, and above 8,000 m leaves a contrail that widens behind it. Damaged engines smoke as before. Heat haze is part of package 5.
+- **Dust, spray and tyre marks.** Wheels rolling on dirt and grass raise dust, on the lake or a wet road spray; a wheel sliding on a road leaves a tyre mark that fades over a minute. Anything that lands hard, a Wolf's paw or a plane's wheels, kicks up a puff; a rotor turning fast near the ground blows a ring of dust or spray under it.
+- **Weather.** Splashes on the ground round you in the rain, ash falling near the volcano while it erupts, and in a snowstorm flakes blown past the screen.
+- **Lit properly.** On Medium and up, smoke, dust and spray are soft round puffs lit by the sun (they were plain squares), fading where they meet the ground on Medium and up and taking shadows on High and Ultra. Fire, flashes, sparks and afterburners glow past white, so they feed the bloom.
+- **Settings.** Effects Low (the Low preset) has none of the new effects and puts back exactly the old look (smoke, fire and rocket trails as they were), so it also runs as before. Medium and High have them all, High with twice as many at once and trails of 9 s. Every pooled effect together stays inside a particle budget per level (6,000 on Medium, 12,000 on High), and lights at once are capped (6, 12). Auto quality turns effects to Medium early and to Low with the grass. No new setting.
+
+### New in Build 64
+
+The graphics overhaul's package 4b: the native plants of the Flathead. Built on Build 63 (PR #76): merge #72, #74, #75 and #76 first. Low looks and runs as before.
+
+- **45 native species (scripts/plants.gd, shaders/plant.gdshader).** The grasses, wildflowers, ferns and shrubs that really grow round Kalispell and Flathead Lake, in six communities placed by the same lie of the land the trees use (height, slope, which way it faces, how wooded it is, nearness to the lake): valley bunchgrass prairie, the dry forest edge on warm slopes, the moist cedar-hemlock forest on shaded ones, subalpine forest and meadow, the lakeshore, and wet meadow on low flat ground by the lake. Old burns fill with fireweed and avalanche paths with Sitka alder. Flowers grow in drifts and shrubs in clumps, from a slow noise per species, and no species is more than about 40% of a patch but rough fescue on the prairie. Nothing grows on roads, the pads or the lake.
+- **Seasons.** Each species greens up later the higher it grows, flowers in its own window (balsamroot, pasqueflower and camas in spring, lupine and geranium in early summer, fireweed and paintbrush in midsummer), sets berries and seed heads, and turns in autumn (huckleberry and menziesia red, fireweed crimson). The valley bunchgrasses cure to gold by midsummer and some green again in autumn. In winter the shrubs go bare, dogwood keeps its red stems and snowberry its white berries, and everything small is under the snow. Glacier lilies come out only as the snow line climbs past them, and beargrass blooms in mass every few years.
+- **Settings.** The plants follow Settings > Display > Ground > Grass: Off (Low) none; Short (Medium) the grasses to 40 m and the shrubs over a metre to 80 m; Medium (High) and Long (Ultra) everything, small plants to 40 m and shrubs to 120 m and 150 m. Within 25 m each plant is its full mesh (one of three shapes); further off, crossed cards. Where they grow on High and Ultra, the plain grass blades of Build 63 thin to half. Shrubs over a metre are solid to the character where they're drawn, so you walk round them; builds, cars and planes pass through, so nothing you drive or fly changes. No plants grow on roads, in towns or in the water. No new setting: nothing to move in old settings files.
+- **Made from scratch (tools/make_plants.py, tools/plants/catalog.json).** One catalog holds every species' kind, height, colours, bloom and fruit months, autumn colour, winter habit and share in each community; `python3 tools/make_plants.py` builds every mesh (`plants/meshes/`) and paints the leaf and petal atlas (`textures/plants/atlas.png`). Heights and bloom months are approximate field-guide values from the brief; I couldn't check them against the Montana Field Guide from here.
+
+What it costs: not measured on a graphics card yet. Within 25 m the plants are a few hundred triangles each and there are about 0.9 a square metre at the thickest, so High and Ultra draw a few hundred thousand more triangles near you; past 25 m each plant is two cards. Building a 32 m square takes about 8 ms, one a frame. The software frame times are in the PR.
+
+The species and where each grows:
+
+| Plant | Kind | Height | Where it grows (most first) | Flowers |
+|---|---|---|---|---|
+| Rough fescue (*Festuca campestris*) | bunchgrass | 0.4 to 0.9 m | prairie, dry forest, subalpine | early Jun to mid Jul |
+| Idaho fescue (*Festuca idahoensis*) | bunchgrass | 0.3 to 0.6 m | prairie, dry forest | early Jun to early Jul |
+| Bluebunch wheatgrass (*Pseudoroegneria spicata*) | bunchgrass | 0.5 to 1 m | prairie, dry forest | early Jun to mid Jul |
+| Prairie Junegrass (*Koeleria macrantha*) | bunchgrass | 0.2 to 0.5 m | prairie | late May to early Jul |
+| Needle-and-thread (*Hesperostipa comata*) | bunchgrass | 0.3 to 0.6 m | prairie | late May to early Jul |
+| Geyer's sedge (*Carex geyeri*) | sedge | 0.2 to 0.4 m | dry forest, moist forest | early May to early Jun |
+| Arrowleaf balsamroot (*Balsamorhiza sagittata*) | wildflower | 0.6 to 0.9 m | dry forest, prairie | late Apr to early Jun |
+| Sticky geranium (*Geranium viscosissimum*) | wildflower | 0.3 to 0.6 m | prairie, dry forest | late May to mid Jul |
+| Prairie smoke (*Geum triflorum*) | wildflower | 0.2 to 0.4 m | prairie | late Apr to early Jun |
+| Silky lupine (*Lupinus sericeus*) | wildflower | 0.3 to 0.6 m | prairie, dry forest | late May to early Jul |
+| Blanketflower (*Gaillardia aristata*) | wildflower | 0.3 to 0.6 m | prairie | early Jun to early Sep |
+| Common yarrow (*Achillea millefolium*) | wildflower | 0.2 to 0.6 m | prairie, dry forest, subalpine, lakeshore | early Jun to late Aug |
+| Bitterroot (*Lewisia rediviva*) | wildflower | 0.03 to 0.06 m | prairie | early May to mid Jun |
+| Pasqueflower (*Pulsatilla patens*) | wildflower | 0.1 to 0.3 m | prairie | early Apr to early May |
+| Harebell (*Campanula rotundifolia*) | wildflower | 0.1 to 0.4 m | prairie, subalpine | mid Jun to early Sep |
+| Lewis flax (*Linum lewisii*) | wildflower | 0.3 to 0.6 m | prairie | late May to late Jul |
+| Western blue iris (*Iris missouriensis*) | wildflower | 0.3 to 0.6 m | wet meadow | early May to mid Jun |
+| Common camas (*Camassia quamash*) | wildflower | 0.3 to 0.6 m | wet meadow | early May to early Jun |
+| Nodding onion (*Allium cernuum*) | wildflower | 0.2 to 0.5 m | lakeshore, prairie | mid Jun to early Aug |
+| Fireweed (*Chamerion angustifolium*) | wildflower | 0.6 to 1.5 m | old burns, subalpine, moist forest | late Jun to late Aug |
+| Pearly everlasting (*Anaphalis margaritacea*) | wildflower | 0.3 to 0.6 m | old burns, dry forest, subalpine | early Jul to early Sep |
+| Indian paintbrush (*Castilleja spp.*) | wildflower | 0.2 to 0.5 m | subalpine, prairie | early Jun to mid Aug |
+| Glacier lily (*Erythronium grandiflorum*) | wildflower | 0.15 to 0.3 m | subalpine | mid May to mid Jul |
+| Beargrass (*Xerophyllum tenax*) | wildflower | 0.5 to 1.5 m | subalpine, dry forest | mid Jun to early Aug |
+| Queen's cup (*Clintonia uniflora*) | wildflower | 0.1 to 0.2 m | moist forest | late May to early Jul |
+| Subalpine daisy (*Erigeron peregrinus*) | wildflower | 0.2 to 0.6 m | subalpine | early Jul to late Aug |
+| Lady fern (*Athyrium filix-femina*) | fern | 0.5 to 1 m | moist forest, lakeshore |  |
+| Kinnikinnick (*Arctostaphylos uva-ursi*) | groundcover | 0.05 to 0.15 m | dry forest, prairie | early May to early Jun |
+| Oregon grape (*Mahonia repens*) | groundcover | 0.1 to 0.3 m | dry forest, moist forest | late Apr to late May |
+| Common snowberry (*Symphoricarpos albus*) | shrub | 0.6 to 1.5 m | moist forest, dry forest, lakeshore | early Jun to mid Jul |
+| Ninebark (*Physocarpus malvaceus*) | shrub | 1 to 2 m | dry forest | early Jun to early Jul |
+| Woods' rose (*Rosa woodsii*) | shrub | 0.5 to 1.5 m | lakeshore, dry forest, prairie | early Jun to early Jul |
+| White spirea (*Spiraea betulifolia*) | shrub | 0.3 to 0.8 m | moist forest, dry forest | early Jun to late Jul |
+| Shrubby cinquefoil (*Dasiphora fruticosa*) | shrub | 0.3 to 1 m | subalpine, prairie | early Jun to early Sep |
+| Thinleaf huckleberry (*Vaccinium membranaceum*) | shrub | 0.5 to 1.5 m | subalpine, moist forest | mid May to mid Jun |
+| Thimbleberry (*Rubus parviflorus*) | shrub | 0.5 to 2 m | moist forest, old burns, lakeshore | early Jun to mid Jul |
+| Sitka alder (*Alnus viridis*) | tall shrub | 1 to 3 m | avalanche paths, subalpine | mid May to early Jun |
+| Rusty menziesia (*Menziesia ferruginea*) | shrub | 1 to 2 m | subalpine, moist forest | early Jun to early Jul |
+| Pink mountain heath (*Phyllodoce empetriformis*) | dwarf shrub | 0.1 to 0.3 m | subalpine | late Jun to early Aug |
+| Red-osier dogwood (*Cornus sericea*) | shrub | 1 to 3 m | lakeshore, wet meadow | late May to early Jul |
+| Drummond's and sandbar willow (*Salix spp.*) | shrub | 1 to 4 m | lakeshore, wet meadow | mid Apr to mid May |
+| Thinleaf alder (*Alnus incana*) | tall shrub | 2 to 5 m | lakeshore | early Apr to early May |
+| Chokecherry (*Prunus virginiana*) | shrub | 1 to 4 m | lakeshore, dry forest | early May to late May |
+| Cattail (*Typha latifolia*) | marsh | 1 to 2.5 m | wet meadow | mid Jun to early Aug |
+| Swordleaf rush (*Juncus ensifolius*) | rush | 0.2 to 0.5 m | wet meadow, lakeshore | mid Jun to mid Aug |
+
+### New in Build 63
+
+The graphics overhaul's fourth package: ground, grass, trees and water. Built on Build 62 (PR #75): merge #72, #74 and #75 first. Low looks and runs as before; Medium, High and Ultra change.
+
+- **Grass (scripts/grass.gd, shaders/grass.gdshader).** Blades near you: Medium to 40 m, High 80 m, Ultra 150 m (Settings > Display > Ground > Grass). The ground round the camera is cut into 16 m squares, built as you come near and freed behind you; every square shares one field of blades laid out once, so a square costs one node. Each blade finds its own ground in the shader from the same height pictures the ground is drawn from, so it never floats or sinks, and folds away where nothing grows: roads, gravel, the pads and runways, water and beaches, cliffs, bare rock above the tree line, and snow. Under the trees most fold away. Blades sway with the weather's wind, turn gold in autumn, dull in winter and fresh in spring, shrink into the ground at the end of their range, and catch shadows without casting any. None more than a few hundred metres up, where they're too small to see.
+- **Clutter (shaders/clutter.gdshader):** stones, more on stony slopes and above the tree line; wildflowers in open meadow in spring and summer; ferns and the odd fallen log under the trees. In the same squares, sparser.
+- **Trees sway (shaders/tree_crown.gdshader):** trunks lean and sway with the wind, crowns flutter, more in a storm, from the weather's wind (`tree_wind`). Not with effects on Low.
+- **The ground close up (shaders/terrain.gdshader, textures/ground/):** within 150 m, on Medium textures and up, the ground gets real patterns for grass, earth, rock and sand, blended by height so stones poke through the earth, with rock laid on cliffs from the side so it doesn't stretch, and two sizes mixed by a broad noise so no repeat shows. Drawn by `tools/make_textures.py --ground`. The ground's colours and everything past 150 m are exactly as before. The ground's height lookups moved to `shaders/terrain_lookup.gdshaderinc`, shared with the grass.
+- **The lake (shaders/water_detail.gdshader, water.gdshaderinc):** with effects on Medium and up you see the bed and anything sunk through the water, bent by the ripples and coloured by how much water the light crosses (clear green-blue in the shallows, deep blue further out); light plays on the bed in the shallows; rain makes rings; calm water is glassier, so the sun glints off the swells. The wave heights are untouched, so boats still ride what is drawn. Low draws the lake as before.
+- **Old settings move on.** A Build 62 file still on Medium, High or Ultra gets the grass; anything you changed keeps what it had (settings.gd, `BEFORE`).
+- **Auto quality** takes the grass in to 40 m early on, as before, and now switches it off after "view distance 75%", so a slow computer loses it before shadows and textures.
+
+What it costs: not measured on a graphics card yet, since the cloud computer has none. The grass is the biggest new cost, so Long (150 m) is on Ultra only; tree sway is a few sums per vertex; the close-up ground reads two more pictures per pixel near you; the detailed lake copies the screen once a frame. The software frame times are in the PR, and the GPU readout (F3) shows the real cost on your PC.
+
+### New in Build 62
+
+The graphics overhaul's third package: building materials. Built on Build 61 (PR #74): merge #72 and #74 first. Low looks and runs as before; Medium, High and Ultra change.
+
+- **A detailed set of pictures for all 32 materials (Medium textures and up).** 1024 px where the old set is 256 px: the same patterns (wood grain, brushed metal, weave, bricks...) with a finer grain under them, each with a normal map and a packed map of ambient occlusion in its pits and seams, a change of roughness, and how metal it is. Drawn by `tools/make_textures.py --detailed`, from scratch like the old set, so nothing is downloaded and nothing needs credit (`textures/CREDITS.md`). Imported compressed for the graphics card, with mipmaps. High and Ultra add a second, four-times-finer layer of bumps close up. The colour you pick still multiplies the pattern, so every saved build keeps its colours. Low keeps the 256 px set.
+- **Wear (scripts/material_library.gd, shaders/part.gdshader).** Light on Medium and up, off on Low; Settings > Display > Ground > Wear has Off, Light and Heavy. On painted metal the paint thins at the edges and corners to the metal under it; grime gathers underneath and low on each part, and runs in streaks down the sides; each part is a little different in tint and shine, so a wall of the same block doesn't look copied. The shader finds each part's edges from its size, also in the merged body meshes (spawner.gd puts each part's middle and size into them while wear is on; with wear off they carry nothing extra).
+- **Weather on the parts** (with wear on): rain wets them through in about a minute, darker and shinier, and they dry in about three; snow settles on what faces up, in snowfall and above the snow line (daylight.gd, `part_weather`).
+- **Hit marks (scripts/hit_marks.gd).** Bullet holes, scorch where shells and blasts go off, and scrapes where a knock lands, as decals on the body that was hit, so they ride with it. Low effects keeps 32, Medium 128, High 512, oldest first. Their pictures are drawn in code when first needed.
+- **Damage you can see:** badly hurt parts darken and roughen, and painted metal shows through, on top of the scorch and smoke from before (damage_fx.gd).
+- **Glass and acrylic bend the view behind them a little** (Medium effects and up, `shaders/part_refract.gdshader`), on top of the Fresnel and sky reflections they already had. Low keeps the plain tint.
+- **Light panels and lamps glow into the bloom** by their brightness, the Wolf's eyes too, wherever glow is on. With glow off they are flat colour as before.
+- **Old settings move on.** A Build 61 file on Medium, High or Ultra that you hadn't changed gets light wear; anything you changed keeps what it had (settings.gd, `BEFORE`).
+
+What it costs (the brief's budget, on a 3070 Ti): wear and weather almost nothing (a few sums per pixel on parts), the detailed set about 110 MB of video memory, hit marks next to nothing up to their cap, glass one copy of the screen a frame while glass is in view. **Not measured on your PC**: the cloud computer has no graphics card.
+
+### New in Build 61
+
+The graphics overhaul's second package: lighting, sky and air. Built on Build 60 (PR #72): merge that one first. Low looks and runs exactly as before; Medium, High and Ultra change.
+
+- **Volumetric clouds (scripts/clouds.gd, shaders/sky.gdshader, shaders/clouds.gdshaderinc).** A layer of cloud from about 2.2 km above sea level, ray-marched through 3D noise at a quarter of the screen's resolution, lit by the sun from inside (darker bases, bright tops) and by the sky. You can fly up through it and look down on it from above, where it lies over the land (a second pass, `shaders/clouds_over.gdshader`, draws it in front of the ground and mountains; it skips every pixel whose view never reaches the cloud layer, so on the ground under a clear patch it costs next to nothing). The weather drives it: cloud cover is how much sky it fills, the wind drifts it, and thunderstorms build it up to 9 km, dark. Inside a cloud the haze closes right in. High draws it with 24 steps, Ultra with 44. Flat clouds (Low and Medium) are the old ones.
+- **Cloud shadows.** The ground and every part darken under a cloud, worked out along the sun from the same noise the sky draws (`cloud_shadow` and its friends in project.godot's shader globals). Off with flat clouds; a part's own colour never changes.
+- **AgX tonemap (Medium and up), with Godot 4.6's white point and contrast** set so painted parts keep their colour in the noon sun, with a touch more saturation, as AgX alone greys bright greens and paint a little. Low keeps Filmic.
+- **Auto exposure (Medium and up):** caves, tunnels and night open up a little (night about a third brighter than before), and stepping out into the sun dazzles for a moment. Full daylight is held where it was.
+- **Reflections:** High has half-size SSR, Ultra full size (Godot 4.6's rewritten SSR). With SSR on, the sky's reflection map is 256 instead of 64, so shiny parts reflect a sharper sky. Reflection probes (Medium and up) in the hangar, the town centres and under the bridges.
+- **Lamp shadows (High and Ultra):** the nearest four headlights, street lamps and lit parts cast shadows (`daylight.gd`, `lamp_shadow` group).
+- **Mist and dust (High atmosphere):** morning mist lies on the lake and the valley floors from before dawn to mid-morning, and in rain; dust hangs in the caves.
+- **SDFGI is there to pick, but no preset uses it.** Settings > Display > Bounce light has SDFGI and SDFGI at half resolution: light bounced off the ground, towns, roads and the hangar into the shade. The one-day spike (`tools/shots/sdfgi_spike.gd`) found that SDFGI sees the hills properly, but every time the world shifts back toward the origin (every 1.5 km you travel) it builds its light again, and for a few frames trees and builds go dark. Trees are also left out of it, as solid crowns made them almost black. So, as the brief says for that case, Ultra keeps SSIL and High has no bounce light.
+- **Not done:** flying through a cloud doesn't wet the canopy, and Sunshine Clouds 2 was tried first but left out: in the cloud computer's software renderer it blacked out everything behind the clouds, so it couldn't be checked.
+- **Old settings move on.** If you were on Medium, High or Ultra and hadn't changed a setting by hand, Build 61 gives you the new preset; anything you changed yourself stays (settings.gd, `BEFORE`).
+
+What it costs (the brief's budget, on a 3070 Ti): volumetric clouds about 1 to 1.5 ms, SSR 0.5 ms half size and 1 ms full, AgX and auto exposure almost nothing, lamp shadows a little each, SDFGI about 2 ms if you pick it. **Not measured on your PC**: the cloud computer has no graphics card.
+
+### New in Build 60
+
+The first of the graphics overhaul's seven packages: a switch for every effect still to come, so each can be turned off and Low stays fast. **At the default settings nothing looks different.**
+
+- **New settings (scripts/settings.gd), each in all four presets.** Bounce light (`gi`: off, SSIL, SDFGI half, SDFGI), reflections (off, probes only, SSR half, SSR), clouds (flat, volumetric low, volumetric), grass (off, to 40 m, 80 m or 150 m), wear on parts (off, light, heavy), effects (low, medium, high), depth of field, motion blur, and the tonemap (Filmic or AgX). Every preset keeps the look it had: Low, Medium and High have all the new ones off, Ultra has SSIL and full-size SSR as before. Each package that builds an effect raises the presets for it.
+- **What works today:** bounce light (off or SSIL; the SDFGI choices draw SSIL until SDFGI is built), reflections (SSR at full or half size; probes only is the same as off until there are probes) and the tonemap (AgX is untuned until the lighting package). Clouds, grass, wear, effects, depth of field and motion blur are switches with nothing behind them yet, and their rows say so.
+- **SMAA edge smoothing**, built into Godot since 4.5: about as cheap as FXAA and sharper. Medium now uses it in place of 2x MSAA; Low keeps FXAA.
+- **Ultra extras split up.** SSIL and SSR are now the bounce light and reflections settings. The box, now called **Sharpest shadows and haze**, keeps the rest: the 8K sun shadow map, soft shadow edges, best ambient occlusion and finer volumetric haze. A settings file from before Build 60 with Ultra extras on loads with SSIL and full-size SSR, so it looks as it did. Files now carry a `settings_version`, so a later build can move old settings on.
+- **Auto quality (scripts/auto_quality.gd)** gives up the new effects first, cheapest first: motion blur, depth of field, clouds to low, grass to 40 m, SDFGI to half resolution, reflections to probes, bounce light to SSIL, then the old steps (the first now "resolution 90%, no SSIL, plainer shadows"). Steps that change nothing with your settings are skipped as before, and now also left out of the status line.
+- **Settings > Display** has the new rows grouped under Lighting, Sky, Ground and Effects, each with a one-line note on what it costs (SDFGI and volumetric clouds cost the most frames).
+- **Frame-time readout** beside the fps, bottom right: `FPS 62  Frame 16.1 ms  GPU 9.8 ms`. The GPU time is how long the graphics card spends drawing each frame, so you can see what each setting costs.
+- **tools/benchmark.gd** has the overhaul's three profiling scenes, `town_traffic`, `jet_forest` and `pad_battle` (the Wolf firing its guns and salvoes at ten target cars, the Apache parked beside it), and reports `gpu_ms` when drawn.
+- **tools/shots/overhaul.gd** takes the overhaul's five views (the pad at noon, a sunset over the lake, the forest edge, Polson at night, the Wolf firing) on Ultra and Low with the HUD hidden, the same for every package; **tools/shots/graphics_settings.gd** pictures the new settings rows. Both need the Forward+ renderer (`--rendering-driver vulkan`).
+- **Tests:** tools/graphics_test.gd checks the new settings, SMAA, old files with Ultra extras, and the new auto steps; tools/atmosphere_test.gd now expects Ultra's High atmosphere (Build 59).
+
+What each new setting costs on a 3070 Ti, once it draws something (the brief's budget at 1440p; your screen is 1080p, so expect less): SDFGI about 2 ms, volumetric clouds 1.5 ms, grass 1.5 ms on Long, SSR 1 ms (half resolution about half that), depth of field and motion blur 0.7 ms together, effects up to 0.8 ms. Today only SSIL and SSR draw anything; check their real cost with the GPU readout.
+
+**Not measured on your PC:** the cloud computer has no graphics card, so its frame times come from Mesa's software renderer and only compare settings with each other. For real numbers: `godot --path . -s tools/benchmark.gd -- pad_battle 30 ultra` (and `town_traffic`, `jet_forest`; presets `low`, `medium`, `high`).
+
 ### New in Build 59
 
 Faster logic gates, a first use of more cores, and a heavier Ultra. Built on Build 58 (town traffic, PR #68): merge that one first.
@@ -270,7 +424,7 @@ Building, faster. Search parts, Undo / Redo, copy / cut / paste with links, G to
 
 ### New in Build 47
 
-- **Flight HUD.** Sit in anything that flies (thrusters, jets, propellers or wings) and a green fighter-style head-up display comes up. **H** hides or shows it (unless your build uses H).
+- **Flight HUD.** Sit in anything that flies (thrusters, jets, propellers or wings) and a green fighter-style head-up display comes up. **H** hides or shows it (unless your build uses H). (Made lighter later, with Shift+H for a simple one: see "The flight HUD, lighter" under The Super Mustang.)
   - A pitch ladder every 5°, labelled every 10°, that turns with the bank (dashed below the horizon), round a boresight cross for the nose.
   - A flight path marker where you're actually going, set off from the nose by the angle of attack and the sideslip.
   - A heading tape across the top, a speed tape on the left (m/s, with Mach under it) and an altitude tape on the right (metres above sea level, with the vertical speed under it).
@@ -1092,6 +1246,83 @@ New for every build:
 - Let-go **bombs and missiles pass through each other**, so a salvo leaving its rails side by side doesn't tangle.
 - Where you aim is worked out once a tick for the guns, the seat's Aim outputs and the seekers together.
 
+## The Wolf
+
+`saves/Wolf.json` is a four-legged war machine shaped like a wolf: about 9 m from snout to tail, 5 m wide over its paws, 5.5 m to the top of its turret, 13.6 t. It walks on its legs and nothing else. It is made by `tools/make_wolf.py` and tested by `tools/wolf_test.gd`. No new parts: it is servos and logic gates.
+
+- **Legs.** Each leg is a thigh on a hip servo and a shin on a knee servo, with a round paw. The front knees bend back like elbows and the hind ones forward. It spawns with its legs straight and crouches to stand.
+- **How it walks.** It trots: the diagonal pairs of legs take turns, 1.4 strides a second, timed by a PWM generator's phase. A foot on the ground sweeps back at a steady rate. In the air it swings forward on a curve that lands it moving at that same rate, so it doesn't stamp, and it lifts and sets down gently. The leg lengthens as it swings away from the vertical, so the body rides level instead of bobbing. All of it is worked out in logic gates; there is no feedback from sensors.
+- **Moving it.** The **left stick** (W A S D) sets the stride: up to about 4 m/s (14 km/h) at full stick, slower at half, and backward. The stride lengthens and shortens gently, and when it has died away the wolf stops with every foot down. Turning lengthens the stride on one side and shortens it on the other. At a standstill the two sides step opposite ways and it turns on the spot at about 30°/s.
+- **The turret** on its back turns all the way round and lifts from −8° to +35° to follow your aim. It carries two heavy cannons (hit-scan, a 5 m blast, four rounds a second each) and four guns.
+- **Fourteen more guns:** two cannons in the jaws, four guns under the chin and four along the top of each missile pod (25 explosive rounds a second each). All twenty fire where you aim when it is inside their cone. Every gun has a clear line to the front: rounds stop at the first thing they hit, its own legs included.
+- **Thirty missiles,** fifteen in a pod on each shoulder, each on its own reload gate that makes a fresh one as soon as the last has cleared its rail. They are the Apache's: a seeker that goes for something near your crosshair or flies to the crosshair, a 10 m warhead and a 25 g rocket. **Hold X** to ripple them, ten a second. **Press Y** for a salvo of all thirty; the pods are full again within a second.
+- **Also:** you sit in the head under an acrylic brow, with red eyes either side. There is a targeting sight on the nose that shows its lock, flares off the tail, and a heads-up readout of speed, missiles ready, LOCK and GUNS.
+- **Controls** (controller; keys in brackets): **left stick** walk and turn (W S A D); aim with the right stick or the mouse; **A** guns (left mouse button); **X** missiles, held (R); **Y** salvo (G); **B** flares (F).
+- **In the tests:** it trots 39 m in 10 s at full stick, rolling and pitching about 3° at most, and drifts less than 5° off straight. It turns round on the spot and turns at speed, and stops and stands each time. It shoots up a car 60 m ahead and one 60° to its right with the turret's guns, and a missile takes apart a car 150 m off. Every rail is full again 0.4 s after firing, and the salvo of thirty is ready again within a second. It trots on firing everything with the aim swinging side to side, and none of it is hurt by its own guns or missiles.
+- **How it was tuned, and what didn't work.** The servos are stiff and each leg weighs about a ton, so higher steps, quicker strides and feedback from the attitude sensor all made it less steady, not more. It would not bound or gallop: both pitched it over. So it trots, and the trot is open loop. `tools/wolf_test.gd` takes any of the walking numbers from the environment (`WOLF_A_MAX=25`, say, through `make_wolf.py`) for trying others.
+
+## The Super Mustang
+
+`saves/Super Mustang.json` is a souped-up P-51D Mustang at real size: 9.85 m long, 11.3 m across, about 2.4 t, in polished metal with a red nose and tail, an olive anti-glare panel and yellow wingtips. It sits on its tail wheel 10° nose up, as the real one does. It is made by `tools/make_mustang.py` and tested by `tools/mustang_test.gd`. No new parts: motors, propellers, servos and logic gates.
+
+- **Contra-rotating variable-pitch propellers.** Two three-bladed propellers 3.5 m across, one behind the other, turning opposite ways (like the Griffon-engined RB-51 racer). The rear one sits on a motor on the nose that holds it at 1700 rpm; the front one sits on a second motor on the rear propeller's hub, turning twice as fast the other way. The front motor does all the work and the rear one only balances the two, so the plane feels no torque from the engine at any throttle. They wind up when you sit in the seat.
+- **The pitch is the throttle.** The throttle asks for a push. The flight computer works out the blade pitch that gives it at this speed, height and rpm, from the propeller's own formula (a few steps of Newton's method in logic gates, and an arctangent made of gates). The push it can give is 60 kN standing still and 250 N more for every m/s (the supercharger's ram air), up to 55 MW of push times speed, all the way to 6 km above sea level (the supercharger's critical height); past that it falls off with the air. So it is faster where the air is thinner, fastest about 6 km up.
+- **Top speed.** About 1050 km/h on full throttle (291 m/s, Mach 0.87) low over the lake, and about **1340 km/h with the boost** (372 m/s, **Mach 1.11**): it goes supersonic, sonic boom and all. Faster still higher up. It climbs nearly straight up from 150 m/s to 7.8 km in 25 s, accelerating all the way.
+- **The propeller brake** (RB or Q, held): the blades go into reverse pitch. It slows from 145 to 62 m/s in 4 s; in the air it eases off below 90 m/s so it can't stall the plane, and on the ground it stops you.
+- **Flying it.** A flight computer flies the surfaces (an all-moving tailplane, ailerons, flaps and a rudder, each on a servo): the stick asks for a pitch rate and a roll rate and it holds them, with a feed-forward of the surface a rate takes, so it answers at once. Up to 12 g, about 200°/s of roll, an angle-of-attack limit, and let go it holds the attitude. The flaps droop with the gear down when slow. The main gear folds inward into the wing roots by itself past 25 m and comes down below 18 m (D-pad up or G any time). On the ground the elevator keeps the tail down so the propellers can't touch the runway, and the push comes in as the speed builds.
+- **Guns that lock on.** Six 20 mm hit-scan guns in the wings (three a side, outside the propellers' disc), 20 explosive rounds a second each, 3 km. Each one locks the enemy jet, blimp or armoured vehicle nearest your crosshair, if it is within 12° of it, and puts every round into it: get it near the middle and it's gone. A ring on the HUD marks the gun lock, with its range.
+- **Radar missiles.** Six missiles under the wings, each on a reload gate that hangs a fresh one a moment after the last goes. The radar reaches 14 km and cues the seekers; they look 30° either side of the nose out to 14 km, and all round within 3 km. The motor burns for 25 s, so they run down a jet that's running away. Flares and chaff from the tail.
+- **Controls** (controller; keys in brackets): **RT** throttle (K full, M cruise); **LT** boost (Shift); **left stick** pitch and roll (W S A D); **D-pad left and right** rudder (Z X); **RB** propeller brake (Q); **D-pad up** gear (G); **Triangle** guns (left mouse button); **Circle** missile, one a press, alternating sides (R); **Cross** flares and chaff (Y).
+- **In the tests** (`godot --headless --path . -s tools/mustang_test.gd -- "$PWD/saves/Super Mustang.json" <mode>`, modes ground, takeoff, air, turn, top, climb, guns, blimp, missile): the propellers hold 1700 and −3400 rpm and the plane sits level on its wheels while they turn; it lifts off at about 98 m/s 6 s after full throttle and the gear comes up by itself; it rolls at 194°/s, pulls 6.7 g at 110 m/s and 12 g at 200 m/s; it reaches 291 m/s on full throttle and Mach 1.11 with the boost; the guns lock a MiG-29 1.8 km ahead and a blimp 2.2 km ahead and shoot each down within 3 s of opening fire; one missile runs down a MiG-29 8 km off and 17° to the side. Nothing breaks in any of them.
+- **Known limits.** The tail wheel stays down. The cockpit shows the propeller blades as they turn, not a blur. Supersonic flight has no compressibility effects in the game's air.
+
+### The flight HUD, lighter
+
+The head-up display that comes up whenever you sit in something that flies was too heavy to see through. Now:
+- **Thinner and fainter.** Lines are thinner and the green is more see-through; text is smaller. The pitch ladder is shorter, and fades out past a few rungs from the middle; the tapes are shorter and their boxes smaller; the status lines at the bottom left are smaller and dimmer. Warnings (amber) stay bright.
+- **Shift+H** switches between the full HUD and a **simple** one: just the nose cross, the flight path marker, heading, speed and altitude, and any lock. Your choice is remembered. **H** still hides it.
+- **The ILS only with the gear down.** Flying about near an airfield, the landing bars stay out of the way.
+- **Gear** reads UP once the wheels that retract have come up, even if the plane has a fixed tail wheel.
+- **The targeting readout** (SEEKER LOCK, range, cone) is smaller and half see-through, and the lock box thinner.
+- **Gun lock ring:** guns set to lock on (below) show a ring on what they've locked, and its range.
+
+### Hit-scan guns that lock on
+
+The hit-scan gun has a new setting, **Aims at: A target near your aim (locks on)**. Set it and the gun takes the enemy jet, blimp or armoured vehicle nearest your crosshair, within 12° of it and inside the gun's range and aiming cone, and holds it while it stays there; every round goes to the target's middle. With nothing to lock it fires at your aim as before. New outputs: **Locked on** and **Distance to the locked target**. The default is still **Your aim**, so every build made before fires as it did.
+
+## The XQ-92
+
+`saves/XQ-92.json` is an experimental stealth drone that hovers on lift fans and goes past Mach 2 on a detonation engine. It is our own take on a War Frontier 3D render that went round as a reel; there is no real XQ-92. It is 13 m long, 10 m across and about 6.4 t, dark gunmetal with copper coils, a cyan engine glow and green and red tip lights. It is made by `tools/make_xq92.py` and tested by `tools/xq92_test.gd`. No new parts: motors, propellers, servos, thrusters and logic gates.
+
+- **The shape.** A chined body: a flat-topped six-sided middle with the chines along its sides, narrowing ahead of the wing to a diamond and a pointed pyramid nose. A **closed-diamond box wing**: a lower wing swept back from the chines and an upper wing swept forward from the tops of two fins at the tail, the two joined at the tips by upright plates, so from above each side is a diamond. The drone's eye is a small dark blister on the nose; the pilot sits hidden in the body and sees through the eye.
+- **Lift fans.** Two six-bladed fans 1.7 m across, one above the other in a well through the middle of the body at the centre of mass, turning opposite ways (the lower one on a motor on a beam across the bottom of the well, the upper one on a motor on the lower fan's hub), so their torque cancels. Four louvres over the well **snap open** when they run, and the well glows cyan. The flight computer sets their blade pitch for the lift it wants, the Super Mustang's way (Newton's method and an arctangent in gates).
+- **The hover** (hold **RB** or V): it lifts off and climbs while you hold it; let go and it holds its height and its spot. **D-pad down** (Q) brings it down, slowing to a gentle touch near the ground. The stick moves it about: forward and back on the engine (up to 25 m/s), sideways by banking. The **D-pad turns it**. Hidden jets in the wing tips and the tail keep it level. Sat on the ground with nothing held, the fans stop after 2 s.
+- **From Mach 2 to a dead hover.** Hold **RB** flying fast and the engine reverses to slow it at 6 g, and the louvres open as air brakes below 250 m/s. Below 100 m/s the fans take over and it stops dead where it is. Throttle up out of a hover and it flies off: the nose comes up as it speeds up so the wing takes the weight, and past 140 m/s the fans stop and the louvres close.
+- **The engine.** A detonation engine (a hidden thruster) in a dark duct at the tail with a ring of cyan lights that brighten with the push and go white-hot with the boost. It pushes up to 400 kN, but no harder than 3 g along the path, so you aren't flattened off the line. Top speed is where the push meets the drag, so the thinner the air the faster.
+- **Top speed.** Mach 1.4 low down (467 m/s), Mach 1.6 with the boost; 11 km up, **Mach 2.7** (792 m/s), **past Mach 3** with the boost (903 m/s and still climbing).
+- **Flying it.** The Super Mustang's flight computer, retuned: the stick asks for a pitch rate and a roll rate and it holds them, up to 9 g, about 180°/s of roll, an angle-of-attack limit, and let go it holds the attitude. The upper wing's inboard trailing edges are the elevators, the lower wing's middle sections the elevons. There is no rudder: the D-pad turns it with the yaw jet. Where the air is thin or slow the jets help the surfaces (the box wing is stiff to roll). The gear folds into the belly by itself past 25 m and comes down below 18 m (D-pad up or G any time): the nose leg folds back, the main legs fold inward, the left one ahead of the right so the folded wheels don't meet.
+- **Coilguns that lock on.** Two hit-scan coilguns in pods under the nose, twelve copper coils along each barrel, 8 rounds a second, 4 km. Like the Super Mustang's guns they lock the target nearest your crosshair (within 12°) and every round goes into it; the HUD's ring marks the lock.
+- **Missiles, radar, stealth.** Four radar-guided missiles under the lower wings on reload gates; a 16 km radar; stealth that cuts the drone's radar return by 85 %; flares and chaff.
+- **Controls** (controller; keys in brackets): **RT** throttle (K full, M cruise); **LT** boost (Shift); **left stick** pitch and roll (W S A D), or in the hover forward, back and sideways; **D-pad left and right** turn (Z X); **RB** hover, climb, and the brake when fast (V); **D-pad down** come down in the hover (Q); **D-pad up** gear (G); **Triangle** coilguns (left mouse button); **Circle** missile, one a press, alternating sides (R); **Cross** flares and chaff (Y).
+- **In the tests** (`godot --headless --path . -s tools/xq92_test.gd -- "$PWD/saves/XQ-92.json" <mode>`, modes ground, hover, go, brake, air, turn, top, high, guns, missile): it sits level on its wheels with the fans still; from the pad RB lifts it off, let go it holds its height within half a metre and its spot within 20 cm, it turns 85° in 3 s, goes 24 m/s forward and 7 m/s sideways on the stick and stops again when let go, and D-pad down lands it at under 1 m/s and the fans stop; from a hover full throttle flies it off, the fans stop and the gear folds, 306 m/s 15 s later; from Mach 2 at 9 km, RB has it hovering after 8.4 s and stopped dead, holding its height; it rolls at 180°/s and pulls 9.5 g; the coilguns lock a MiG-29 2 km ahead and shoot it down within 3 s; one missile downs a MiG-29 9 km off and to the side. Nothing breaks in any of them.
+- **Known limits.** The fans push only straight up through the body, so in the hover it moves by leaning or on the engine. The hidden jets are a game enhancement, as on the F-35. Its seat is set to no wear from hard flying, so the 6 g brake and 9 g turns don't wear the airframe.
+
+## The Spéirling Strike
+
+`saves/Speirling Strike.json` is a fan car after the McMurtry Spéirling: a low single-seater with a smoked bubble canopy, 4.4 m long and 1.9 m wide, white with red and carbon, that sucks itself to the road with two fans and can flip them to hover. It is armed like the Viper Interceptor and more. It is made by `tools/make_fancar.py` and tested by `tools/fancar_test.gd`. No new parts.
+
+- **Double wishbones at every corner.** Each wheel hangs on a wide lower and upper A-arm, each arm on two pins at the tub and two at the upright, so the upright can rise and fall but never turn on the arms. The lower arm's back pin is a motor that the logic makes into the spring and damper: it pushes with the corner's share of the weight and the downforce, plus a spring on the travel and a damper split into heave, pitch, roll and twist. So the car holds its ride height whether the fans are pressing it down with 2 t or lifting it. The upper arm's hinge reads the travel and its limits are the bump and droop stops.
+- **Steering.** Each front wheel turns on a servo mounted straight over the middle of the tyre, on a neck from the top of the upright. The wheel turns about its own centre, so neither the drive nor the brakes try to steer it, and it holds its line. The knuckle's plate over the tyre is a small cycle fender. Full stick asks for as tight a turn as the tyres can hold at that speed, up to 28°.
+- **Fans.** A twelve-bladed fan 0.54 m across in each sidepod, the left and right turning opposite ways, set by the logic for 2 t of downforce at any speed, standing still included. That is 3 g of grip. The fans' blade pitch is set the Super Mustang's way (Newton's method and an arctangent in gates), corrected for the thinner air up high.
+- **Drive.** A hub motor in each wheel, held to 1 MW (about 1,340 hp), with the Viper's traction control and anti-lock brakes, and limited to 320 km/h. It holds itself on its brakes when stopped with neither pedal pressed.
+- **Hover.** **Y** (Triangle) flips the fans' pitch: it lifts off and holds 2 m over the ground, wherever the ground goes. The **left stick** up and down climbs and sinks it at up to 5 m/s; let go, it stops and holds that height. Hidden cold-gas jets (in the nose, the tail and the sidepods' tips) keep it level, **turn** it on the stick at up to 70°/s, and push it along on **RT** (about 75 km/h flat out), **LT** slowing it, and they slow any drift sideways. **Y** again lets it down gently onto its wheels and the fans flip back to downforce. Leave the ground for more than a jump and the fans catch it and let it down the same way.
+- **Weapons pods.** **LB** (L1) raises a pod out of each sidepod on a piston, 0.5 m up: enough for its weapons to clear the front wheels' steering, with its lid still below the driver's eyes. Each pod has two lock-on hit-scan guns (20 rounds a second, 1.5 km) and two missiles. **X** fires the four guns at the target nearest your crosshair. **B** fires one missile a press. The missiles are the Interceptor's: a seeker, a 12 m warhead, a 40 g rocket. A fresh one is made 5 s after each goes.
+- **The barrage.** Eight missiles stand in cells in the spine behind the canopy, noses up. With something locked by the dash seeker (**LOCK** on the HUD), **D-pad up** fires all eight, 0.12 s apart: straight up off their racks, then each comes over the top and dives on the target. They reload 8 s later.
+- **Also:** flares (**A**), and on the HUD km/h, R, PARKING BRAKE, HOVER, PODS UP, MSL, BARRAGE, LOCK, MISSILE AWAY and FLARES.
+- **Controls** (controller; keys in brackets): **RT** gas (W); **LT** brake, and held at a stop it backs up (S); **RB** parking brake (Shift); **left stick** steer, or in the air turn (A D); **Y** hover on and off (V); **left stick up and down** climb and sink in the hover (E Q); **LB** pods up and down (G); **X** guns (F, left mouse button); **B** missile (R); **D-pad up** barrage (T); **A** flares (Y).
+- **In the tests** (`godot --headless --path . -s tools/fancar_test.gd -- "$PWD/saves/Speirling Strike.json" <mode>`; modes pad, launch, top, corner, brake, reverse, bridge, hover, fly, guns, missile, barrage): 0 to 100 km/h in 1.4 s and 0 to 200 in 3.5 s; 320 km/h flat out; lane changes at 180 km/h at 1.65 g without a slide; 255 km/h to a stop in 116 m (2.2 g on average); it backs up at 9 m/s; it drives the whole bridge road. On the pad Y lifts it to 1.97 m, level, within 0.1 m of where it took off; a second and a half of stick takes it to 11 m, and let go it holds there; Y lets it down onto its wheels in one piece. In the air it goes 21 m/s after 5 s on RT, turns at 72°/s and stops on LT. The guns shoot down a blimp 350 m off; two missiles down a blimp 1.2 km off in 2.7 s; the barrage downs one 1.4 km off about 4 s after the press.
+- **Known limits.** It weighs 1.32 t, more than the real car's 1 t: the game's tyres are solid rubber, about 55 kg each at the front and 80 kg at the back. The game's physics engine keeps the arms' pins a little springy under big loads, so flat out it moves about more than the Viper does; a stiffer steering servo only makes the arms fight it. Unlimited it would reach about 335 km/h, but past 330 it gets twitchy enough to knock a wheel off, so the hub motors stop pushing at 320. In the hover the fans push only straight up through the car, so it moves on the jets, not by leaning. The cold-gas jets run on nothing, a game enhancement like the F-35's and the XQ-92's.
+
 ## Highway traffic cars
 
 The cars on the highways near you are real machines, built of the game's parts like anything you build, so they drive, handle and crash the same way your own cars do. Five kinds, each in one of nine colours: a hatchback, a sedan, an SUV, a pickup and a box truck (the lorry).
@@ -1215,6 +1446,14 @@ One grid cell is a 0.25 meter cube. Sizes and positions are stored as whole mult
 | `tools/armed_test.gd` | Headless test of both: `tank_pad`, `tank_drive`, `tank_turret`, `tank_fire`, `viper_weapons` |
 | `tools/make_apache.py` | Writes the Apache attack helicopter (its flight computer, turret, guns and missiles) |
 | `tools/apache_test.gd` | Headless test of the Apache: `hover`, `fly`, `turns`, `land`, `weapons` |
+| `tools/make_wolf.py` | Writes the Wolf, the four-legged walker (its legs and trot, turret, guns and missiles) |
+| `tools/wolf_test.gd` | Headless test of the Wolf: `stand`, `walk`, `turns`, `weapons` |
+| `tools/make_mustang.py` | Writes the Super Mustang (its contra-rotating propellers, flight computer, guns and missiles) |
+| `tools/mustang_test.gd` | Headless test of the Super Mustang: `ground`, `takeoff`, `air`, `turn`, `top`, `climb`, `guns`, `blimp`, `missile` |
+| `tools/make_xq92.py` | Writes the XQ-92 drone (its box wing, lift fans and louvres, hover and flight computers, coilguns and missiles) |
+| `tools/xq92_test.gd` | Headless test of the XQ-92: `ground`, `hover`, `go`, `brake`, `air`, `turn`, `top`, `high`, `guns`, `missile` |
+| `tools/make_fancar.py` | Writes the Spéirling Strike fan car (its double wishbones and logic springs, fans and hover, cold-gas jets, weapons pods and missile barrage) |
+| `tools/fancar_test.gd` | Headless test of the Spéirling Strike: `pad`, `launch`, `top`, `corner`, `brake`, `reverse`, `bridge`, `hover`, `fly`, `guns`, `missile`, `barrage` |
 | `tools/traffic_test.gd` | Headless test of the real highway cars: `models`, `near`, `uturn`, `crash` |
 | `scripts/races.gd` | Air, car and boat races, rivals, cargo runs and the people who offer them |
 | `scripts/ghosts.gd` | Recording your best run and racing it as a ghost |
@@ -1222,9 +1461,10 @@ One grid cell is a 0.25 meter cube. Sizes and positions are stored as whole mult
 | `scripts/bird_data.gd`, `birds.gd`, `bird_guide.gd` | The 23 birds and their facts; flying, nesting and spotting them; the bird guide |
 | `scripts/photo_camera.gd` | The camera, its filters and the photos window |
 | `scripts/fuel.gd` | Fuel stations, pumps and prices |
-| `scripts/damage_fx.gd` | Smoke, scorch, fuel-tank fires and coughing engines |
+| `scripts/damage_fx.gd` | Smoke, scorch, fuel-tank fires and coughing engines; badly hurt parts darken |
+| `scripts/hit_marks.gd` | Bullet holes, blast scorch and scrapes as decals on the body hit, capped by the effects level |
 | `scripts/failure_log.gd` | Notes of every break, crash and jam, and the log window (L) |
-| `scripts/blimps.gd`, `ground_targets.gd`, `targeting_hud.gd`, `fire_fx.gd` | Blimps, and the armoured vehicles at the ground target sites (and their guns and SAMs), the police cars and the warships on the lake; the lock boxes on the screen; the fireballs, fire and smoke they go up in |
+| `scripts/blimps.gd`, `ground_targets.gd`, `targeting_hud.gd` | Blimps, and the armoured vehicles at the ground target sites (and their guns and SAMs), the police cars and the warships on the lake; the lock boxes on the screen |
 | `scripts/enemy_jets.gd`, `enemy_fire.gd`, `threat_hud.gd` | The enemy jets (MiG-29s and Su-47s: their flight model, who they fight, dogfighting and gun runs); the rounds and missiles the enemies fire and who they fire at; the missile and lock warnings, the enemy jet marks and the gun sight |
 | `scripts/wanted.gd`, `wanted_hud.gd` | The wanted system: crimes, wanted levels, who joins in, sight and radio, escaping and reinforcements; the stars on the screen |
 | `scripts/military_base.gd` | The military base: fence, gates, towers, buildings, runway, garrison and restricted zones |
@@ -1236,10 +1476,30 @@ One grid cell is a 0.25 meter cube. Sizes and positions are stored as whole mult
 | `scripts/perf_overlay.gd`, `profiler.gd` | The performance overlay (F3) and the timers behind it |
 | `scripts/test_stand.gd` | The test stand: dyno and wind tunnel |
 | `scripts/material_textures.gd` | Each material's texture scale and bumps; written by `tools/make_textures.py` |
-| `tools/make_textures.py` | Draws every material texture in `textures/materials/` from scratch |
-| `shaders/part.gdshader`, `part_tint.gdshader`, `part_shine.gdshader` | Building parts: textures laid on in metres, and see-through glass |
+| `tools/make_textures.py` | Draws every material texture in `textures/materials/` from scratch; `--detailed` the 1024 px set in `textures/materials/detailed/` |
+| `scripts/camera_fx.gd`, `scripts/motion_blur.gd` | What the camera does: colour grade, depth of field, motion blur, heat haze, sun glare and shake |
+| `shaders/motion_blur.glsl`, `shaders/heat_haze.gdshader`, `shaders/sun_glare.gdshader` | Motion blur's compute pass, the heat haze shimmer and the sun's glare |
+| `tools/camera_test.gd`, `tools/shots/camera.gd`, `tools/shots/camera_movie.gd`, `tools/motion_blur_check.gd` | Tests for the camera's effects; pictures of each; 10 s clips of a jet run and the Wolf trotting; a small scene that shows motion blur works on the renderer (CAM_SPIN=1: the camera alone moving blurs nothing) |
+| `scripts/vfx.gd` | Every effect: fire, smoke, fireballs, trails, tracers, muzzle flashes, hits, explosions, dust, tyre marks, contrails and weather splashes, pooled and capped per effects level |
+| `tools/vfx_test.gd`, `tools/shots/effects.gd` | Tests for the effects' caps and budget; pictures of each effect |
+| `scripts/plants.gd`, `shaders/plant.gdshader` | The native plants: where each grows, in squares round the camera, and their seasons |
+| `tools/plants/catalog.json`, `tools/make_plants.py`, `tools/save_plants.gd` | The 45 species, and the maker of their meshes (`plants/meshes/`) and atlas (`textures/plants/atlas.png`) |
+| `tools/plants_test.gd`, `tools/shots/plants.gd` | Tests for the plants; pictures of every species and each community in four seasons |
+| `scripts/grass.gd`, `shaders/grass.gdshader`, `shaders/clutter.gdshader` | Grass and ground clutter in squares round the camera |
+| `shaders/terrain_lookup.gdshaderinc`, `textures/ground/` | The ground's height lookups, shared by the ground and the grass; the close-up ground set |
+| `shaders/water_detail.gdshader`, `shaders/water.gdshaderinc` | The lake in detail (Medium effects and up) and the lake's shared body |
+| `tools/ground_test.gd` | Tests for the grass squares, the lake and tree sway |
+| `shaders/part.gdshader`, `part_tint.gdshader`, `part_refract.gdshader`, `part_shine.gdshader` | Building parts: textures laid on in metres, wear, weather and damage, and see-through glass |
+| `tools/materials_test.gd`, `tools/shots/materials.gd` | Tests for wear, hit marks, glass and the detailed set; pictures of every material in a row |
 | `tools/smoke_test.gd`, `disaster_test.gd`, `race_test.gd`, `stand_test.gd`, ... | Headless tests: `godot --headless --path . -s tools/smoke_test.gd`; `tools/load_all.gd` loads every script to catch errors |
 | `tools/shot.gd`, `model_shot.gd`, `material_shot.gd`, `moon_shot.gd` | Screenshots with a real renderer, for checking looks |
+| `tools/shots/overhaul.gd` | The graphics overhaul's five before-and-after views on Ultra and Low (set SHOT_TAG, SHOT_PRESETS, SHOT_VIEWS); needs `--rendering-driver vulkan` |
+| `tools/shots/graphics_settings.gd` | The settings window's graphics rows and the frame-time readout |
+| `scripts/clouds.gd`, `shaders/clouds.gdshaderinc`, `shaders/clouds_over.gdshader` | The volumetric clouds: driven by the weather, their shadows, the fog inside them, and the pass that draws them over the land |
+| `tools/shots/clouds.gd`, `tools/shots/sdfgi_spike.gd` | Pictures of the clouds in each weather and from the air; the SDFGI spike (hills, world shifts) |
+| `CREDITS.md` | Where anything not made by the game's own code comes from, and its licence |
+| `tools/benchmark.gd` | Frame times over fixed scenes: `pad`, `f35_lake`, `viper_traffic`, `far_mountains`, and the overhaul's `town_traffic`, `jet_forest`, `pad_battle` |
+| `tools/graphics_test.gd`, `atmosphere_test.gd`, `quality_test.gd` | Headless tests of the graphics settings, presets, auto quality and the haze |
 | `tools/build_kit.py`, `make_f14.py`, `make_b2.py`, `make_sr71.py`, `make_j27.py`, `make_b1.py`, `make_plane.py` | Write builds from code: the F-14 (`python3 tools/make_f14.py "saves/F-14 Tomcat.json"`), its Mark 2 (`python3 tools/make_f14.py "saves/F-14 Tomcat Mark 2.json" --mk2`), the B-2 (`python3 tools/make_b2.py "saves/B-2 Spirit.json"`), the SR-71 (`python3 tools/make_sr71.py "saves/SR-71 Blackbird.json"`), the J-27 (`python3 tools/make_j27.py "saves/J-27.json"`), the B-1B (`python3 tools/make_b1.py "saves/B-1B Lancer.json"`) and the big delta plane |
 | `tools/build_shot.gd` | Pictures of a build file from six sides (add `lit` for its lights on) |
 | `tools/shape_shot.gd` | Checks each curved shape's volume against the part table and pictures them |

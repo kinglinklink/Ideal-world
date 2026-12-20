@@ -33,7 +33,7 @@ const MapInfo = preload("res://scripts/map_info.gd")
 const Units = preload("res://scripts/units.gd")
 const Sound = preload("res://scripts/sound.gd")
 const Profiler = preload("res://scripts/profiler.gd")
-const FireFx = preload("res://scripts/fire_fx.gd")
+const Vfx = preload("res://scripts/vfx.gd")
 const EnemyFire = preload("res://scripts/enemy_fire.gd")
 const Wanted = preload("res://scripts/wanted.gd")
 
@@ -1112,12 +1112,12 @@ func _knock_out(vehicle: Dictionary) -> void:
 		body.collision_layer = 0
 		return
 	var size: float = spec[2]
-	FireFx.fireball(self, body.global_position + Vector3.UP * float(spec[3]) * 0.5, size * 1.5, 8.0, 2000.0)
-	var fire := FireFx.make_fire(size * 0.8, false)
+	Vfx.fireball(self, body.global_position + Vector3.UP * float(spec[3]) * 0.5, size * 1.5, 8.0, 2000.0)
+	var fire := Vfx.make_fire(size * 0.8, false)
 	fire.position = Vector3(0.0, float(spec[3]), 0.0)
 	body.add_child(fire)
 	vehicle["fire"] = fire
-	var smoke := FireFx.make_smoke(size)
+	var smoke := Vfx.make_smoke(size)
 	smoke.position = Vector3(0.0, float(spec[3]), 0.0)
 	body.add_child(smoke)
 	var roar := Sound.make_loop("fire_loop", "Effects")

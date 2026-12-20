@@ -30,6 +30,11 @@ extends Node3D
 ##                   An explosive destroyed by anything goes off one tick later,
 ##                   so chains of them ripple outward.
 
+const HitMarks = preload("res://scripts/hit_marks.gd")
+const Vfx = preload("res://scripts/vfx.gd")
+const CameraFx = preload("res://scripts/camera_fx.gd")
+const BULLET_MARK := 0.16       # m across, a bullet hole (Build 62)
+const SHELL_MARK := 0.4         # m across, a shell's hole
 const Units = preload("res://scripts/units.gd")
 const BuildGrid = preload("res://scripts/build_grid.gd")
 const MaterialLibrary = preload("res://scripts/material_library.gd")
@@ -48,11 +53,9 @@ const HP_PER_JOULE := 0.001         # 1 HP per kJ
 const BLAST_HP_PER_METRE := 1000.0  # D0 = this x blast radius
 const BLAST_PUSH := 1.0             # N s of push per HP of blast damage
 const SHELL_LIFE := 30.0            # s before a shell that hit nothing is dropped
-const TRACER_LIFE := 0.05           # s
-const FLASH_LIFE := 0.35            # s
-const MAX_TRACERS := 96
 const RAY_MASK := Units.LAYER_WORLD | Units.LAYER_BODIES
 const AIM_REACH := 10000.0          # m the aiming ray from the camera looks
+const LOCK_CONE := 12.0             # degrees off your aim a locking gun will take a target
 
 ## Tests: aim through the middle of the screen whatever the mouse does (a
 ## headless run can't capture it).
@@ -78,17 +81,18 @@ var _explosives: Array = []        # uids of explosive blocks
 var _detonate_source: Dictionary = {}   # explosive uid -> [source uid, output] its Detonate reads
 var _shells: Array = []            # {"node", "at", "speed", "mass", "life", "skip"}
 var _pending_blasts: Array = []    # [where, radius] to set off next tick
-var _tracers: Array = []           # [node, time left]
-var _flashes: Array = []           # [node, time left, full size]
+var _tracers: Array:              # this gun's tracers showing (vfx.gd draws them; the tests log how many)
+	get:
+		return Vfx.tracers_of(self)
 var _aim_wanted := false           # something reads a seat's Aim outputs
 var _aim_seat := 0                 # the seat whose Aim outputs were last set
 var _aim_frame := -1               # the physics tick _aim_cached was worked out on
 var _aim_cached: Dictionary = {}
+var _lock_frame := -1              # the physics tick _lock_list was gathered on
+var _lock_list: Array = []         # every air and ground target this tick
+var _gun_lock: Dictionary = {}     # the target the build's locking guns last took, and the tick
 
-var _tracer_mesh: Mesh = null
 var _shell_mesh: Mesh = null
-var _flash_mesh: Mesh = null
-var _dust_mesh: Mesh = null
 
 
 ## Called by main.gd when the world re-centres: this node has already moved
@@ -148,7 +152,6 @@ func _physics_process(delta: float) -> void:
 	_run_explosives()
 	_run_guns(delta)
 	_run_shells(delta)
-	_fade_effects(delta)
 
 
 ## Parts made while spawned (a reload gate's payload): guns and
@@ -227,16 +230,7 @@ func _clear() -> void:
 		if is_instance_valid(node):
 			node.queue_free()
 	_shells.clear()
-	for item in _tracers:
-		var node: Node = item[0]
-		if is_instance_valid(node):
-			node.queue_free()
-	_tracers.clear()
-	for item in _flashes:
-		var node: Node = item[0]
-		if is_instance_valid(node):
-			node.queue_free()
-	_flashes.clear()
+	Vfx.clear_for(self)
 
 
 # --- Ammo --------------------------------------------------------------------
@@ -297,8 +291,19 @@ func _run_guns(delta: float) -> void:
 			if not aimed:
 				aimed = true
 				aim = _aim_point()
-			firing = _hitscan_wants(uid, record, aim, firing)
-			gun["aim"] = aim.get("point", Vector3.ZERO)
+			var own_aim := aim
+			var lock := {}
+			if str(props.get("aims", "")).begins_with("A target"):
+				lock = _lock_for(uid, record, aim)
+				if not lock.is_empty():
+					own_aim = {"point": lock["position"], "hit": true}
+					_gun_lock = {"target": lock, "tick": Engine.get_physics_frames()}
+			firing = _hitscan_wants(uid, record, own_aim, firing)
+			if not lock.is_empty():
+				var distance := float(spawner.read_output(uid, "hit_distance", 0.0))
+				spawner.set_outputs(uid, {"firing": 1.0 if firing else 0.0, "hit_distance": distance,
+						"locked": 1.0, "lock_distance": distance})
+			gun["aim"] = own_aim.get("point", Vector3.ZERO)
 		if record["type"] == "large_cannon":
 			# Ready (loaded) and how long until it is, for a build's screen.
 			spawner.set_outputs(uid, {"ready": 1.0 if cooldown <= 0.0 else 0.0, "reload_left": maxf(cooldown, 0.0)})
@@ -440,6 +445,70 @@ func _hitscan_wants(uid: int, record: Dictionary, aim: Dictionary, signal_on: bo
 	return firing and can_hit
 
 
+## Every air and ground target (enemy jets, blimps, armoured vehicles) this
+## tick, gathered once for all the locking guns.
+func _lock_targets() -> Array:
+	var tick := Engine.get_physics_frames()
+	if tick != _lock_frame:
+		_lock_frame = tick
+		_lock_list = []
+		for node in get_tree().get_nodes_in_group("air_targets"):
+			_lock_list.append_array(node.air_targets())
+		for node in get_tree().get_nodes_in_group("ground_targets"):
+			_lock_list.append_array(node.ground_targets())
+	return _lock_list
+
+
+## A gun set to lock on takes the target nearest your aim: one no more than
+## LOCK_CONE off the line from the camera through the crosshair, within the
+## gun's range and its aiming cone. It fires at the target's middle (the
+## round is instant), so it hits what it locked whatever the crosshair is
+## on. With nothing to lock, it fires at your aim as usual.
+func _lock_for(uid: int, record: Dictionary, aim: Dictionary) -> Dictionary:
+	var muzzle: Array = _muzzle(uid, record)
+	var camera := get_viewport().get_camera_3d()
+	if muzzle.is_empty() or camera == null:
+		return {}
+	var props: Dictionary = record.get("props", {})
+	var eye := camera.global_position
+	var look: Vector3 = -camera.global_transform.basis.z
+	if not aim.is_empty():
+		look = ((aim["point"] as Vector3) - eye).normalized()
+	var reach: float = maxf(float(props.get("range", 500.0)), 1.0)
+	var cone := deg_to_rad(clampf(float(props.get("cone", 60.0)), 1.0, 360.0)) * 0.5
+	var best := {}
+	var best_angle := deg_to_rad(LOCK_CONE)
+	# The last lock is kept while it still qualifies, so it doesn't flick
+	# between two targets side by side.
+	var held_id := -1
+	if not _gun_lock.is_empty() and Engine.get_physics_frames() - int(_gun_lock["tick"]) < 30:
+		held_id = int((_gun_lock["target"] as Dictionary).get("id", -1))
+	for item in _lock_targets():
+		var target: Dictionary = item
+		var at: Vector3 = target["position"]
+		var from_gun: Vector3 = at - (muzzle[0] as Vector3)
+		if from_gun.length() > reach + float(target.get("radius", 0.0)):
+			continue
+		if (muzzle[1] as Vector3).angle_to(from_gun) > cone:
+			continue
+		var angle := look.angle_to(at - eye)
+		if int(target.get("id", -2)) == held_id and angle < deg_to_rad(LOCK_CONE) * 1.5:
+			return target
+		if angle < best_angle:
+			best = target
+			best_angle = angle
+	return best
+
+
+## What the sat-in build's locking guns have locked, for the flight HUD:
+## {"position", "name", "distance"} while it holds, else empty.
+func gun_lock() -> Dictionary:
+	if _gun_lock.is_empty() or Engine.get_physics_frames() - int(_gun_lock["tick"]) > 6:
+		return {}
+	var target: Dictionary = _gun_lock["target"]
+	return {"position": target["position"], "name": str(target.get("name", "")), "id": target.get("id", -1)}
+
+
 func _has_seat() -> bool:
 	for key in spawner.all_records():
 		if str((spawner.all_records()[key] as Dictionary)["type"]) in ["seat", "ejection_seat"]:
@@ -465,6 +534,8 @@ func _fire_at(uid: int, record: Dictionary, aim: Vector3) -> void:
 			target.sleeping = false
 			target.apply_impulse(direction * BULLET_MASS * BULLET_SPEED, to - target.global_position)
 		var part: int = spawner.part_of_shape(hit["collider"], int(hit["shape"]))
+		HitMarks.add("hole", hit["collider"], to, hit.get("normal", Vector3.ZERO), BULLET_MARK)
+		_impact(hit, part)
 		if part != 0:
 			_spark(to, spawner.record_of(part))
 			spawner.damage_part(part, BULLET_DAMAGE)
@@ -473,6 +544,7 @@ func _fire_at(uid: int, record: Dictionary, aim: Vector3) -> void:
 		_round_blast(record, to)
 	if body != null and not body.freeze:
 		body.apply_impulse(-direction * BULLET_MASS * BULLET_SPEED, from - body.global_position)
+	Vfx.muzzle(self, str(uid), from, direction, _bore(record), true)
 	_add_tracer(from, to)
 	Sound.gun("gunshot", from, -2.0, 30.0)
 
@@ -494,6 +566,27 @@ func _spark(at: Vector3, record: Dictionary) -> void:
 		return
 	_add_flash(at, 0.25)
 	Sound.play_at("spark", at, -6.0, 40.0, randf_range(0.9, 1.2))
+
+
+## Build 65: the look of a round or shell landing (vfx.gd), by what it hit:
+## a part's material, the ground or the lake. `owner` and `other_part` are
+## for a part of another build.
+func _impact(hit: Dictionary, part: int, size := 1.0, owner: Node = null, other_part := 0) -> void:
+	var material := ""
+	if part != 0:
+		material = str(spawner.record_of(part).get("material", "other"))
+	elif owner != null and other_part != 0:
+		material = str((owner.record_of(other_part) as Dictionary).get("material", "other"))
+	var collider: Variant = hit.get("collider")
+	var on_ground: bool = collider == null or (collider is StaticBody3D and _structure_of(collider) == null)
+	var at: Vector3 = hit["position"]
+	Vfx.impact(self, at, hit.get("normal", Vector3.UP), Vfx.surface_of(material, at, on_ground and material == "", self), size)
+
+
+## A gun's bore in metres: a fifth of its barrel's width, as cannon_ballistics.
+static func _bore(record: Dictionary) -> float:
+	var size_m: Vector3 = Units.to_metres(record["size"] as Vector3i)
+	return 0.2 * minf(size_m.x, size_m.y)
 
 
 ## Sets off a blast at a world point next tick (a fuel tank going up).
@@ -601,6 +694,7 @@ func _fire_bullet(uid: int, record: Dictionary) -> void:
 			target.sleeping = false
 			target.apply_impulse(direction * BULLET_MASS * BULLET_SPEED, to - target.global_position)
 		var part: int = spawner.part_of_shape(hit["collider"], int(hit["shape"]))
+		_impact(hit, part)
 		if part != 0:
 			_spark(to, spawner.record_of(part))
 			spawner.damage_part(part, BULLET_DAMAGE)
@@ -609,6 +703,7 @@ func _fire_bullet(uid: int, record: Dictionary) -> void:
 		_round_blast(record, to)
 	if body != null and not body.freeze:
 		body.apply_impulse(-direction * BULLET_MASS * BULLET_SPEED, from - body.global_position)
+	Vfx.muzzle(self, str(uid), from, direction, _bore(record), true)
 	_add_tracer(from, to)
 	Sound.gun("gunshot", from, -2.0, 30.0)
 
@@ -643,6 +738,8 @@ func _fire_shell(uid: int, record: Dictionary) -> void:
 	_shells.append({"node": node, "at": from, "speed": carried + direction * speed,
 			"mass": mass, "life": SHELL_LIFE, "skip": [], "blast": maxf(float(props.get("shell_blast", 0.0)), 0.0)})
 	_add_flash(from, maxf(bore * 6.0, 0.3))
+	Vfx.muzzle(self, str(uid), from, direction, bore, false)
+	CameraFx.recoil(from, bore)   # Build 66
 	# Bigger guns are louder and carry further.
 	Sound.gun("cannon", from, clampf(linear_to_db(maxf(bore / 0.05, 0.2)), -12.0, 8.0), clampf(bore * 800.0, 30.0, 250.0))
 
@@ -705,6 +802,11 @@ func _shell_travels(shell: Dictionary, from: Vector3, to: Vector3) -> bool:
 			continue
 		var energy: float = 0.5 * mass * speed.length_squared()
 		var target := hit["collider"] as RigidBody3D
+		_impact(hit, part if owner == spawner else 0, clampf(sqrt(mass) * 4.0, 1.0, 6.0), owner, part)
+		# Build 62: a hole where it went in, or scorch where it went off.
+		var shell_blast: float = shell.get("blast", 0.0)
+		HitMarks.add("scorch" if shell_blast > 0.0 else "hole", hit["collider"], at, hit.get("normal", Vector3.ZERO),
+				clampf(shell_blast * 0.6, 1.0, 6.0) if shell_blast > 0.0 else SHELL_MARK)
 		var health: float = 0.0
 		var breakable := part != 0
 		if part != 0:
@@ -863,7 +965,12 @@ func _set_off_blasts() -> void:
 		var centre: Vector3 = blast[0]
 		var radius: float = blast[1]
 		var peak: float = BLAST_HP_PER_METRE * radius
-		_add_flash(centre, radius * 2.0)
+		# Build 65: with effects on Medium and up the blast's own burst and
+		# light take the place of the old glowing ball (Low keeps it).
+		if Vfx.level == 0:
+			_add_flash(centre, radius * 2.0)
+		Vfx.explosion(self, centre, radius)
+		_scorch_near(centre, radius)
 		Birds.startle_all(get_tree(), centre, maxf(radius * 30.0, 60.0))
 		Sound.play_at("explosion", centre, clampf(linear_to_db(maxf(radius / 2.0, 0.2)), -8.0, 10.0),
 				clampf(radius * 25.0, 40.0, 1500.0), clampf(1.15 - radius * 0.02, 0.6, 1.2))
@@ -896,6 +1003,24 @@ func _set_off_blasts() -> void:
 		_hurt_player(centre, radius)
 		_blast_others(centre, radius, peak)
 	spawner.damage_parts(damage)
+
+
+## Build 62: blast scorch on the nearest surface round a blast (a build, a
+## building, the ground near you), found with six short rays.
+func _scorch_near(centre: Vector3, radius: float) -> void:
+	var space := get_world_3d().direct_space_state
+	var best: Dictionary = {}
+	var nearest := INF
+	for way in [Vector3.DOWN, Vector3.UP, Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK]:
+		var query := PhysicsRayQueryParameters3D.create(centre, centre + way * maxf(radius * 0.8, 1.0), RAY_MASK)
+		var hit: Dictionary = space.intersect_ray(query)
+		if not hit.is_empty():
+			var distance: float = centre.distance_to(hit["position"])
+			if distance < nearest:
+				nearest = distance
+				best = hit
+	if not best.is_empty():
+		HitMarks.add("scorch", best["collider"], best["position"], best["normal"], clampf(radius * 0.8, 1.0, 8.0))
 
 
 ## A blast of this build's also damages and pushes the parts of the other
@@ -987,91 +1112,17 @@ func _damage_structure(collider: Object, shape: int, amount: float) -> void:
 ## A cloud of dust where something big came down.
 func _add_dust(at: Vector3, size: float = 30.0) -> void:
 	Sound.play_at("collapse", at, 4.0, 200.0, randf_range(0.85, 1.1))
-	var node := MeshInstance3D.new()
-	if _dust_mesh == null:
-		var ball := SphereMesh.new()
-		ball.radius = 0.5
-		ball.height = 1.0
-		ball.radial_segments = 12
-		ball.rings = 6
-		ball.material = _glow(Color(0.55, 0.50, 0.45, 0.55))
-		_dust_mesh = ball
-	node.mesh = _dust_mesh
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(node)
-	node.global_position = at
-	_flashes.append([node, FLASH_LIFE * 5.0, size, FLASH_LIFE * 5.0])
+	Vfx.dust_cloud(self, at, size)
 
 
-# --- Effects -----------------------------------------------------------------
+# --- Effects (drawn by vfx.gd) -----------------------------------------------
 
 func _add_tracer(from: Vector3, to: Vector3) -> void:
-	var length: float = from.distance_to(to)
-	if length < 0.01:
-		return
-	if _tracers.size() >= MAX_TRACERS:
-		var oldest: Array = _tracers.pop_front()
-		var old_node: Node = oldest[0]
-		old_node.queue_free()
-	if _tracer_mesh == null:
-		var box := BoxMesh.new()
-		box.size = Vector3.ONE
-		box.material = _glow(Color(1.0, 0.85, 0.3, 0.9))
-		_tracer_mesh = box
-	var direction: Vector3 = (to - from) / length
-	var up := Vector3.UP if absf(direction.y) < 0.99 else Vector3.RIGHT
-	var look := Basis.looking_at(direction, up)
-	var node := MeshInstance3D.new()
-	node.mesh = _tracer_mesh
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(node)
-	node.global_transform = Transform3D(Basis(look.x * 0.02, look.y * 0.02, look.z * length),
-			(from + to) * 0.5)
-	_tracers.append([node, TRACER_LIFE])
+	Vfx.tracer(self, from, to)
 
 
 func _add_flash(at: Vector3, size: float) -> void:
-	if _flash_mesh == null:
-		var ball := SphereMesh.new()
-		ball.radius = 0.5
-		ball.height = 1.0
-		ball.radial_segments = 16
-		ball.rings = 8
-		ball.material = _glow(Color(1.0, 0.55, 0.1, 0.6))
-		_flash_mesh = ball
-	var node := MeshInstance3D.new()
-	node.mesh = _flash_mesh
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(node)
-	node.global_position = at
-	node.scale = Vector3.ONE * size * 0.3
-	_flashes.append([node, FLASH_LIFE, size, FLASH_LIFE])
-
-
-func _fade_effects(delta: float) -> void:
-	var tracers: Array = []
-	for item in _tracers:
-		var tracer: Array = item
-		tracer[1] = float(tracer[1]) - delta
-		var node: Node = tracer[0]
-		if float(tracer[1]) <= 0.0:
-			node.queue_free()
-		else:
-			tracers.append(tracer)
-	_tracers = tracers
-	var flashes: Array = []
-	for item in _flashes:
-		var flash: Array = item
-		flash[1] = float(flash[1]) - delta
-		var node: Node3D = flash[0]
-		if float(flash[1]) <= 0.0:
-			node.queue_free()
-			continue
-		# It swells to full size as it fades.
-		var done: float = clampf(1.0 - float(flash[1]) / float(flash[3]), 0.0, 1.0)
-		node.scale = Vector3.ONE * float(flash[2]) * lerpf(0.3, 1.0, sqrt(done))
-		flashes.append(flash)
-	_flashes = flashes
+	Vfx.flash(self, at, size)
 
 
 func _get_shell_mesh() -> Mesh:

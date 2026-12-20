@@ -926,6 +926,13 @@ func _under_ground(point: Vector3) -> bool:
 
 # --- Lights and vanishing ----------------------------------------------------
 
+## Build 62: with glow on (Settings > Display > Lighting), light panels and
+## lamps glow into the bloom, by their brightness (hud.gd sets it). Off, they
+## are flat colour as before.
+static var bloom := false
+const BLOOM_GAIN := 3.0
+
+
 func _new_light(uid: int, props: Dictionary, size_m: Vector3) -> Dictionary:
 	var glow := StandardMaterial3D.new()
 	glow.emission_enabled = true
@@ -941,6 +948,7 @@ func _new_light(uid: int, props: Dictionary, size_m: Vector3) -> Dictionary:
 		lamp.shadow_enabled = false
 		lamp.omni_range = clampf(4.0 + 6.0 * maxf(size_m.x, size_m.z), 4.0, 40.0)
 		lamp.visible = false
+		lamp.add_to_group("lamp_shadow")   # the nearest few cast shadows on High and Ultra (daylight.gd)
 		add_child(lamp)
 	var color := Color.WHITE
 	var stored: Variant = props.get("color", Color.WHITE)
@@ -976,11 +984,12 @@ func _run_lights() -> void:
 		# Only when something changed: switching materials and lights costs
 		# the renderer, and a big build has dozens of panels.
 		var changed: bool = on != bool(light.get("was_on", not on)) or color != light.get("was_color", Color(-1, -1, -1)) \
-				or first != light.get("was_mesh")
+				or first != light.get("was_mesh") or bloom != bool(light.get("was_bloom", not bloom))
 		if changed:
 			light["was_on"] = on
 			light["was_color"] = color
 			light["was_mesh"] = first
+			light["was_bloom"] = bloom
 			var glow: StandardMaterial3D = light["glow"]
 			var plain: Array = light["plain"]
 			for index in nodes.size():
@@ -996,6 +1005,14 @@ func _run_lights() -> void:
 				glow.albedo_color = color
 				glow.emission = color
 				glow.emission_energy_multiplier = float(light["brightness"])
+				if bloom:
+					# Build 62: lit by its own light, bright enough to glow
+					# into the bloom, more as its brightness goes up.
+					glow.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+					glow.albedo_color = color * 0.15
+					glow.emission_energy_multiplier = float(light["brightness"]) * BLOOM_GAIN
+				else:
+					glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 			if lamp != null:
 				lamp.visible = on and float(light["brightness"]) > 0.0
 				lamp.light_color = color

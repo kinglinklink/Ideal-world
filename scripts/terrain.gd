@@ -29,6 +29,8 @@ extends Node3D
 const MapInfo = preload("res://scripts/map_info.gd")
 const Origin = preload("res://scripts/origin.gd")
 const Units = preload("res://scripts/units.gd")
+const Grass = preload("res://scripts/grass.gd")
+const Plants = preload("res://scripts/plants.gd")
 const Forest = preload("res://scripts/forest.gd")
 const Landmarks = preload("res://scripts/landmarks.gd")
 const Towns = preload("res://scripts/towns.gd")
@@ -41,6 +43,7 @@ const Volcano = preload("res://scripts/volcano.gd")
 const MilitaryBase = preload("res://scripts/military_base.gd")
 const TERRAIN_SHADER = preload("res://shaders/terrain.gdshader")
 const WATER_SHADER = preload("res://shaders/water.gdshader")
+const WATER_DETAIL_SHADER = preload("res://shaders/water_detail.gdshader")
 
 const LEVELS := 10           # grids round the camera
 const LEVEL_QUADS := 96      # each grid is this many squares across
@@ -72,6 +75,8 @@ const MAX_HOLES := 8               # cave mouths the ground shader can open
 
 var world: Dictionary = {}         # world.json
 var forest: Node3D = null          # forest.gd
+var grass: Node3D = null           # grass.gd (Build 63): grass and clutter near the camera
+var plants: Node3D = null          # plants.gd (Build 64): the native grasses, wildflowers and shrubs
 var landmarks: Node3D = null       # landmarks.gd
 var towns: Node3D = null           # towns.gd
 var highways: Node3D = null        # highways.gd
@@ -124,8 +129,24 @@ func setup(player: Node3D, spawner: Node3D, noise: NoiseTexture2D) -> void:
 	forest = Forest.new()
 	forest.terrain = self
 	forest.name = "Forest"
+	# Lit by SDFGI but not part of it (daylight.gd): as solid blobs in its
+	# distance field the crowns shade themselves almost black, and a whole
+	# forest takes long to build again after a world shift.
+	forest.add_to_group("gi_dynamic")
 	add_child(forest)
 	forest.setup(world)
+
+	grass = Grass.new()
+	grass.name = "Grass"
+	grass.add_to_group("gi_dynamic")
+	add_child(grass)
+	grass.setup(self)
+	grass.set_reach(0.0)
+
+	plants = Plants.new()
+	plants.name = "Plants"
+	add_child(plants)
+	plants.setup(self)
 
 	landmarks = Landmarks.new()
 	landmarks.name = "Landmarks"
@@ -306,6 +327,34 @@ func far_woods(x: float, z: float) -> float:
 	return float(b >> 3) / 31.0
 
 
+## The surface at a map position, from the nearest sample of the height
+## pictures (Build 64, for plants.gd): Vector2i(kind, wooded), kind 0 for
+## natural ground (1 tarmac, 2 gravel, 3 a levelled site, 4 built up,
+## WATER_KIND the lake) and wooded from 0 to 31, as the ground shader reads.
+func surface_at(x: float, z: float) -> Vector2i:
+	var data := _detail
+	var width := MapInfo.DETAIL_SIZE.x
+	var gx := (x - MapInfo.DETAIL_ORIGIN.x) / MapInfo.DETAIL_SPACING
+	var gz := (z - MapInfo.DETAIL_ORIGIN.y) / MapInfo.DETAIL_SPACING
+	if gx < 0.0 or gz < 0.0 or gx > MapInfo.DETAIL_SIZE.x - 1.001 or gz > MapInfo.DETAIL_SIZE.y - 1.001:
+		data = _coarse
+		width = MapInfo.COARSE_SIZE.x
+		gx = (x - MapInfo.COARSE_ORIGIN.x) / MapInfo.COARSE_SPACING
+		gz = (z - MapInfo.COARSE_ORIGIN.y) / MapInfo.COARSE_SPACING
+		if gx < 0.0 or gz < 0.0 or gx > MapInfo.COARSE_SIZE.x - 1.001 or gz > MapInfo.COARSE_SIZE.y - 1.001:
+			if _far.is_empty():
+				return Vector2i.ZERO
+			data = _far
+			width = MapInfo.FAR_SIZE.x
+			gx = clampf((x - MapInfo.FAR_ORIGIN.x) / MapInfo.FAR_SPACING, 0.0, MapInfo.FAR_SIZE.x - 1.001)
+			gz = clampf((z - MapInfo.FAR_ORIGIN.y) / MapInfo.FAR_SPACING, 0.0, MapInfo.FAR_SIZE.y - 1.001)
+	var index := (int(gz + 0.5) * width + int(gx + 0.5)) * 3 + 2
+	if index < 0 or index >= data.size():
+		return Vector2i.ZERO
+	var b := data[index]
+	return Vector2i(b & 7, b >> 3)
+
+
 ## The ground height under a world position.
 func ground_at(world_position: Vector3) -> float:
 	var map := Origin.to_map(world_position)
@@ -418,6 +467,27 @@ func _shared_uniforms(material: ShaderMaterial) -> void:
 	material.set_shader_parameter("map_offset", Vector2(Origin.offset.x, Origin.offset.z))
 
 
+## Build 63: the close-up ground set (tools/make_textures.py --ground),
+## drawn with Medium textures and up within 150 m (terrain.gdshader).
+func _lay_ground_set(material: ShaderMaterial) -> void:
+	var pictures: Array = []
+	for name in ["shade", "height"]:
+		var path := "res://textures/ground/%s.png" % name
+		var found: Texture2D = null
+		if ResourceLoader.exists(path):
+			found = load(path) as Texture2D
+		elif FileAccess.file_exists(path):
+			var image := Image.load_from_file(ProjectSettings.globalize_path(path))
+			image.generate_mipmaps()
+			found = ImageTexture.create_from_image(image)
+		pictures.append(found)
+	if pictures[0] == null or pictures[1] == null:
+		return
+	material.set_shader_parameter("ground_shade", pictures[0])
+	material.set_shader_parameter("ground_height", pictures[1])
+	material.set_shader_parameter("use_ground_set", 1.0)
+
+
 func _build_levels() -> void:
 	for level in LEVELS:
 		var spacing: float = FINEST * pow(2.0, level)
@@ -434,6 +504,7 @@ func _build_levels() -> void:
 		material.set_shader_parameter("detail_code", Vector2(MapInfo.DETAIL_SCALE, MapInfo.DETAIL_OFFSET))
 		material.set_shader_parameter("lake_y", MapInfo.LAKE_Y)
 		material.set_shader_parameter("base_elevation", MapInfo.BASE_ELEVATION)
+		_lay_ground_set(material)
 		material.set_shader_parameter("vertex_step", spacing)
 		material.set_shader_parameter("inner_box", Vector4.ZERO)
 		material.set_shader_parameter("volcano", Vector4(VOLCANO.x, VOLCANO.y, Volcano.CRATER_RADIUS, volcano_heat))
@@ -499,6 +570,7 @@ func _build_water() -> void:
 	_near_water.mesh = grid
 	_near_water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_near_water.position = Vector3(0.0, MapInfo.LAKE_Y, 0.0)
+	_near_water.add_to_group("gi_dynamic")   # its waves move: lit by SDFGI, not part of it
 	add_child(_near_water)
 	_water = MeshInstance3D.new()
 	_water.name = "Lake"
@@ -506,6 +578,7 @@ func _build_water() -> void:
 	_water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var middle := MapInfo.COARSE_ORIGIN + Vector2(MapInfo.COARSE_SIZE) * MapInfo.COARSE_SPACING * 0.5
 	_water.position = Vector3(middle.x, MapInfo.LAKE_Y, middle.y)
+	_water.add_to_group("gi_dynamic")
 	add_child(_water)
 
 
@@ -636,6 +709,7 @@ func _run_water_look() -> void:
 		look.set_shader_parameter("wave_phase", weather.wave_phase)
 		look.set_shader_parameter("tsunami", surge)
 		look.set_shader_parameter("storm", clampf(float(weather.darkness) * 1.3, 0.0, 1.0))
+		look.set_shader_parameter("rain", clampf(float(weather.precipitation), 0.0, 1.0) if str(weather.kind) != "snow" else 0.0)
 
 
 ## The seasons on the ground, wet ground in the rain, and the volcano's glow.
@@ -652,6 +726,15 @@ func _run_ground_look() -> void:
 			material.set_shader_parameter("wet", clampf(float(weather.precipitation), 0.0, 1.0) * (1.0 if weather.cold < 0.6 else 0.3))
 	if forest != null and weather != null:
 		forest.set_season(weather.autumn, weather.snow_line - MapInfo.BASE_ELEVATION, weather.cold)
+
+
+## Build 63: with effects on Medium and up the lake shows what is under it,
+## coloured by depth and bent by the ripples, with light playing on the bed
+## and rain rings (water_detail.gdshader); on Low it is drawn as before.
+func set_water_detail(on: bool) -> void:
+	for look in [_water_material, _near_water_material]:
+		if look != null:
+			look.shader = WATER_DETAIL_SHADER if on else WATER_SHADER
 
 
 ## Called by main.gd after the world has shifted (this node has already moved).

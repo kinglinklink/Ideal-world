@@ -37,6 +37,51 @@ anti_aliasing/quality/msaa_3d=2
 
 [shader_globals]
 
+tree_sway={
+"type": "float",
+"value": 0.0
+}
+tree_wind={
+"type": "vec4",
+"value": Vector4(1, 0, 3, 0.3)
+}
+grass_season={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+plant_season={
+"type": "vec4",
+"value": Vector4(0.32, 0, 0.3, 1500)
+}
+part_fine={
+"type": "float",
+"value": 0.0
+}
+part_wear={
+"type": "float",
+"value": 0.0
+}
+part_weather={
+"type": "vec4",
+"value": Vector4(0, 0, 100000, 0)
+}
+cloud_shadow={
+"type": "float",
+"value": 0.0
+}
+cloud_layer={
+"type": "vec4",
+"value": Vector4(1300, 4200, 0.3, -20.4)
+}
+cloud_motion={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+cloud_sun={
+"type": "vec3",
+"value": Vector3(0, 1, 0)
+}
+
 texture_detail={
 "type": "float",
 "value": 2.0

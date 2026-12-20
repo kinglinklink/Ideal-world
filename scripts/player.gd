@@ -7,6 +7,7 @@ extends CharacterBody3D
 ## In third person, hold the right mouse button to turn the camera.
 ## In first person the mouse always turns the camera; Esc frees the cursor.
 
+const CameraFx = preload("res://scripts/camera_fx.gd")
 const Units = preload("res://scripts/units.gd")
 const MapInfo = preload("res://scripts/map_info.gd")
 const Weather = preload("res://scripts/weather.gd")
@@ -102,6 +103,8 @@ var _step_offset := 0.0       # smooths the view after stepping up a ledge
 var _step_height := 0.55      # tallest ledge the character walks straight up, in metres
 var _pivot: Node3D
 var _camera: Camera3D
+var _kick := Vector3.ZERO      # Build 66: this frame's camera shake turn (camera_fx.gd)
+var _kicked := false
 var _model: Node3D
 var _collider: CollisionShape3D
 var _hips: Node3D             # the whole body hangs from here
@@ -122,6 +125,7 @@ var _air_blend := 0.0         # 0 on the ground, 1 in the air
 
 
 func _ready() -> void:
+	RenderingServer.frame_pre_draw.connect(_draw_kick)
 	add_to_group("player")
 	# Always at least one grid cell, and never less than a tall stair.
 	_step_height = maxf(Units.CELL * 1.05, 0.55)
@@ -299,6 +303,20 @@ func teleport(at: Vector3, heading: float) -> void:
 	_model.rotation.y = heading
 	_g_skip = true
 	_step_offset = 0.0
+
+
+## Build 66: turns the drawn view by this frame's shake, straight on the
+## rendering server, so the Camera3D node (and every ray and heading taken
+## from it) never moves. The next frame's camera update puts it back.
+func _draw_kick() -> void:
+	if _camera == null or not is_instance_valid(_camera) or not _camera.is_inside_tree() or not _camera.current:
+		return
+	if _kick == Vector3.ZERO and not _kicked:
+		return
+	var view := _camera.get_camera_transform()
+	view.basis = view.basis * Basis(Vector3.RIGHT, _kick.x) * Basis(Vector3.UP, _kick.y) * Basis(Vector3.FORWARD, _kick.z)
+	RenderingServer.camera_set_transform(_camera.get_camera_rid(), view)
+	_kicked = _kick != Vector3.ZERO
 
 
 ## The camera's orientation: -Z is where it looks, +X is to its right.
@@ -927,7 +945,12 @@ func _process(delta: float) -> void:
 		_camera.global_transform = Transform3D(seat_view.basis.orthonormalized() * turned, seat_view.origin)
 		_camera.fov = seat_view_fov
 	if camera_shake > 0.001:
-		_camera.position += Vector3(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0), randf_range(-0.5, 0.5)) * camera_shake
+		_camera.position += Vector3(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0), randf_range(-0.5, 0.5)) \
+				* camera_shake * CameraFx.shake_scale * 2.0   # Build 66: the Camera shake setting (50% is as before)
+	# Build 66: blasts, recoil and landings turn the camera a little (camera_fx.gd).
+	# Only the picture turns (_draw_kick, just before drawing): the camera node
+	# stays put, so aiming, walking and building go where you look as before.
+	_kick = CameraFx.shake_now(delta)
 	# Keep a third-person camera from dipping under the ground (but not in a
 	# cave, where the ground is overhead).
 	if not is_first_person():
