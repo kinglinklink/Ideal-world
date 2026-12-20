@@ -50,9 +50,14 @@ var mover: Node3D = null  # the flame flown past in "contrail"
 
 
 func step(main: Node, frame: int, tree: SceneTree) -> bool:
-	# Keep game time to STEP a frame.
+	# Keep game time to STEP a frame. With SHOT_FIXED set, shots.sh runs with
+	# --fixed-fps 30 and every frame is exactly STEP; otherwise the time scale
+	# follows the last frame's real length, which drifts when a frame stalls
+	# compiling shaders, so effects can linger or skip ahead.
 	var now := Time.get_ticks_usec()
-	if last_usec > 0 and frame > 12:
+	if OS.get_environment("SHOT_FIXED") != "":
+		pass
+	elif last_usec > 0 and frame > 12:
 		var real := maxf(float(now - last_usec) / 1000000.0, 0.0005)
 		Engine.time_scale = clampf(STEP / real, 0.0005, 1.0)
 	last_usec = now
