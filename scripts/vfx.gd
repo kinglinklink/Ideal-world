@@ -882,7 +882,7 @@ static func _make_burner() -> Node3D:
 static func _make_contrail() -> GPUParticles3D:
 	var particles := GPUParticles3D.new()
 	particles.name = "Contrail"
-	particles.amount = 200
+	particles.amount = 900      # 75 a second: a puff every 3 m or so at 250 m/s
 	particles.lifetime = 12.0
 	particles.local_coords = false
 	particles.fixed_fps = 30
@@ -892,9 +892,10 @@ static func _make_contrail() -> GPUParticles3D:
 	process.initial_velocity_min = 0.0
 	process.initial_velocity_max = 1.0
 	process.gravity = Vector3.ZERO
-	process.scale_min = 1.2
-	process.scale_max = 1.8
+	process.scale_min = 2.0
+	process.scale_max = 3.0
 	var growth := Curve.new()
+	growth.max_value = 4.0   # a Curve stops at 1 unless told otherwise
 	growth.add_point(Vector2(0.0, 0.3))
 	growth.add_point(Vector2(1.0, 4.0))
 	var growth_texture := CurveTexture.new()

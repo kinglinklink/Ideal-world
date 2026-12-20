@@ -260,7 +260,7 @@ func _run(main: Node, name: String, t: float) -> void:
 		"contrail":
 			# A jet crossing ahead at 250 m/s, at 9,200 m.
 			if is_instance_valid(mover):
-				var start := camera.global_position + Vector3(-500.0, -30.0, -900.0)
+				var start := camera.global_position + Vector3(-700.0, -20.0, -450.0)
 				mover.global_transform = Transform3D(Basis.looking_at(Vector3(1.0, 0.0, 0.0), Vector3.UP),
 						start + Vector3(250.0 * t, 0.0, 0.0))
 				var vfx: Script = load("res://scripts/vfx.gd")
