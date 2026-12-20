@@ -29,6 +29,7 @@ var tag := "now"
 var index := 0
 var preset := 0
 var next_at := 30
+var ready_at := -1       # the frame the set-up starts, once the game has unpaused
 var camera: Camera3D = null
 var has_camera_fx := false
 var props: Array = []
@@ -37,7 +38,18 @@ var flame_node: Node3D = null
 
 
 func step(main: Node, frame: int, tree: SceneTree) -> bool:
-	if frame == 5:
+	if frame == 3:
+		main.get_node("Menus").start_game()
+	# The game is paused until it has picked its save slot (and motion blur is
+	# off while paused): set up only after that.
+	if ready_at < 0:
+		if frame < 10 or tree.paused:
+			return false
+		ready_at = frame + 20
+		next_at = ready_at + 25
+	if frame < ready_at:
+		return false
+	if frame == ready_at:
 		has_camera_fx = ResourceLoader.exists("res://scripts/camera_fx.gd")
 		var wanted := OS.get_environment("SHOT_PRESETS")
 		if wanted != "":
@@ -50,7 +62,6 @@ func step(main: Node, frame: int, tree: SceneTree) -> bool:
 			VIEWS = VIEWS.filter(func(v: Array) -> bool: return str(v[0]) in only.split(","))
 		if not has_camera_fx:
 			VIEWS = VIEWS.filter(func(v: Array) -> bool: return not bool(v[2]))
-		main.get_node("Menus").start_game()
 		main.get_node("Weather").set_mode("clear")
 		main.get_node("Weather").year_fraction = 0.3
 		main.get_node("Player").damage_enabled = false
@@ -58,14 +69,14 @@ func step(main: Node, frame: int, tree: SceneTree) -> bool:
 		Traffic.enabled = false
 		# As if driving: motion blur is off while building (camera_fx.gd).
 		main.get_node("BuildController").set("spawned", true)
-	if frame == 10:
+	if frame == ready_at + 1:
 		camera = Camera3D.new()
 		camera.name = "ShotCamera"
 		camera.far = 60000.0
 		camera.fov = 60.0
 		main.add_child(camera)
 		main.get_node("Player").set_physics_process(false)
-	if frame < 12:
+	if frame < ready_at + 2:
 		return false
 	for layer in main.find_children("*", "CanvasLayer", true, false):
 		var canvas := layer as CanvasLayer
