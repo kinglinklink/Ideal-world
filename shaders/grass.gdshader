@@ -16,6 +16,7 @@ uniform float lake_y = -20.4;
 uniform float base_elevation = 901.0;
 uniform vec2 map_offset;          // map = world + map_offset (origin.gd)
 uniform float reach = 80.0;       // metres: blades thin out and shrink toward this
+uniform float sward = 1.0;        // Build 64: fewer blades where the native plants grow (plants.gd)
 uniform vec4 bare_box = vec4(0.0);   // map x, z min and max where nothing grows: the build pad (grass.gd)
 uniform float tree_line = 2150.0; // metres above sea level
 uniform float snow_line = 2300.0;
@@ -65,6 +66,7 @@ void vertex() {
 	// Fewer and shorter toward the end of the range, so they fade into the ground.
 	float far = smoothstep(reach * 0.45, reach, dist);
 	density *= 1.0 - far * 0.75;
+	density *= sward;
 	// None at all where nothing grows: the hash can come out exactly 0.
 	keep = step(r, density) * step(0.0001, density);
 	float tall = (0.25 + 0.45 * r2) * (0.4 + 0.6 * (1.0 - wooded)) * (1.0 - far) * keep;

@@ -16,3 +16,6 @@ tools/osm_cache/
 saves/ghosts/
 photos/
 logs/
+
+# Written by tools/make_plants.py, turned into plants/meshes/ by tools/save_plants.gd
+plants/geometry.json

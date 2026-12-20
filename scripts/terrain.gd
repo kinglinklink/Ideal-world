@@ -30,6 +30,7 @@ const MapInfo = preload("res://scripts/map_info.gd")
 const Origin = preload("res://scripts/origin.gd")
 const Units = preload("res://scripts/units.gd")
 const Grass = preload("res://scripts/grass.gd")
+const Plants = preload("res://scripts/plants.gd")
 const Forest = preload("res://scripts/forest.gd")
 const Landmarks = preload("res://scripts/landmarks.gd")
 const Towns = preload("res://scripts/towns.gd")
@@ -75,6 +76,7 @@ const MAX_HOLES := 8               # cave mouths the ground shader can open
 var world: Dictionary = {}         # world.json
 var forest: Node3D = null          # forest.gd
 var grass: Node3D = null           # grass.gd (Build 63): grass and clutter near the camera
+var plants: Node3D = null          # plants.gd (Build 64): the native grasses, wildflowers and shrubs
 var landmarks: Node3D = null       # landmarks.gd
 var towns: Node3D = null           # towns.gd
 var highways: Node3D = null        # highways.gd
@@ -140,6 +142,11 @@ func setup(player: Node3D, spawner: Node3D, noise: NoiseTexture2D) -> void:
 	add_child(grass)
 	grass.setup(self)
 	grass.set_reach(0.0)
+
+	plants = Plants.new()
+	plants.name = "Plants"
+	add_child(plants)
+	plants.setup(self)
 
 	landmarks = Landmarks.new()
 	landmarks.name = "Landmarks"
@@ -318,6 +325,34 @@ func far_woods(x: float, z: float) -> float:
 	if b & 7 != 0:
 		return 0.0
 	return float(b >> 3) / 31.0
+
+
+## The surface at a map position, from the nearest sample of the height
+## pictures (Build 64, for plants.gd): Vector2i(kind, wooded), kind 0 for
+## natural ground (1 tarmac, 2 gravel, 3 a levelled site, 4 built up,
+## WATER_KIND the lake) and wooded from 0 to 31, as the ground shader reads.
+func surface_at(x: float, z: float) -> Vector2i:
+	var data := _detail
+	var width := MapInfo.DETAIL_SIZE.x
+	var gx := (x - MapInfo.DETAIL_ORIGIN.x) / MapInfo.DETAIL_SPACING
+	var gz := (z - MapInfo.DETAIL_ORIGIN.y) / MapInfo.DETAIL_SPACING
+	if gx < 0.0 or gz < 0.0 or gx > MapInfo.DETAIL_SIZE.x - 1.001 or gz > MapInfo.DETAIL_SIZE.y - 1.001:
+		data = _coarse
+		width = MapInfo.COARSE_SIZE.x
+		gx = (x - MapInfo.COARSE_ORIGIN.x) / MapInfo.COARSE_SPACING
+		gz = (z - MapInfo.COARSE_ORIGIN.y) / MapInfo.COARSE_SPACING
+		if gx < 0.0 or gz < 0.0 or gx > MapInfo.COARSE_SIZE.x - 1.001 or gz > MapInfo.COARSE_SIZE.y - 1.001:
+			if _far.is_empty():
+				return Vector2i.ZERO
+			data = _far
+			width = MapInfo.FAR_SIZE.x
+			gx = clampf((x - MapInfo.FAR_ORIGIN.x) / MapInfo.FAR_SPACING, 0.0, MapInfo.FAR_SIZE.x - 1.001)
+			gz = clampf((z - MapInfo.FAR_ORIGIN.y) / MapInfo.FAR_SPACING, 0.0, MapInfo.FAR_SIZE.y - 1.001)
+	var index := (int(gz + 0.5) * width + int(gx + 0.5)) * 3 + 2
+	if index < 0 or index >= data.size():
+		return Vector2i.ZERO
+	var b := data[index]
+	return Vector2i(b & 7, b >> 3)
 
 
 ## The ground height under a world position.

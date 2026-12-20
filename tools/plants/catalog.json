@@ -1,0 +1,1459 @@
+{
+ "about": "One source of truth for the native plants of the Flathead (overhaul package 4b). tools/make_plants.py builds every mesh and the atlas from this. Heights and bloom months are approximate field-guide values from the brief, not checked against the Montana Field Guide. Months: 1.0 is 1 January, 5.5 mid-May, past 13 runs into the next year. Communities: prairie, dry_forest, moist_forest, subalpine, shore, wet_meadow, plus burn and avalanche for old burns and avalanche paths; each species' number is its share in that community.",
+ "communities": {
+  "prairie": {
+   "name": "Valley bunchgrass prairie",
+   "where": "Open valley floor and dry, west- and south-facing slopes, about 800 to 1,100 m",
+   "density": 1.0
+  },
+  "dry_forest": {
+   "name": "Dry forest edge",
+   "where": "Under and between ponderosa pine and Douglas-fir on warm slopes",
+   "density": 0.55
+  },
+  "moist_forest": {
+   "name": "Moist cedar-hemlock forest",
+   "where": "Shaded valley bottoms and north slopes, about 600 to 1,600 m",
+   "density": 0.22
+  },
+  "subalpine": {
+   "name": "Subalpine forest and meadow",
+   "where": "Spruce and subalpine fir up to the tree line; meadows above",
+   "density": 0.9
+  },
+  "shore": {
+   "name": "Lakeshore and streamside",
+   "where": "Along Flathead Lake, rivers and creeks",
+   "density": 0.7
+  },
+  "wet_meadow": {
+   "name": "Wet meadow and marsh",
+   "where": "Low wet ground near the lake and in valley bottoms",
+   "density": 1.0
+  },
+  "burn": {
+   "name": "Old burns and clearings",
+   "where": "Patches inside the forests",
+   "density": 0.8
+  },
+  "avalanche": {
+   "name": "Avalanche paths",
+   "where": "Steep, treeless strips below peaks",
+   "density": 0.8
+  }
+ },
+ "species": [
+  {
+   "id": "rough_fescue",
+   "name": "Rough fescue",
+   "latin": "Festuca campestris",
+   "kind": "bunchgrass",
+   "form": "tussock",
+   "height": [
+    0.4,
+    0.9
+   ],
+   "leaf": "#6b8650",
+   "flower": "#a89a6e",
+   "berry": null,
+   "bloom": [
+    6.0,
+    7.5
+   ],
+   "fruit": null,
+   "autumn": "#b39a62",
+   "winter": "cured",
+   "communities": {
+    "prairie": 42,
+    "dry_forest": 6,
+    "subalpine": 4
+   },
+   "cures": true,
+   "green_again": true,
+   "blades": 34,
+   "head": "panicle",
+   "over_cap": true,
+   "note": "The main grass of the valley: a dense round tussock",
+   "index": 0
+  },
+  {
+   "id": "idaho_fescue",
+   "name": "Idaho fescue",
+   "latin": "Festuca idahoensis",
+   "kind": "bunchgrass",
+   "form": "tussock",
+   "height": [
+    0.3,
+    0.6
+   ],
+   "leaf": "#7a9886",
+   "flower": "#a79f7c",
+   "berry": null,
+   "bloom": [
+    6.0,
+    7.3
+   ],
+   "fruit": null,
+   "autumn": "#b7a274",
+   "winter": "cured",
+   "communities": {
+    "prairie": 12,
+    "dry_forest": 10
+   },
+   "cures": true,
+   "green_again": true,
+   "blades": 40,
+   "head": "panicle",
+   "fine": true,
+   "note": "Fine blue-green tussock",
+   "index": 1
+  },
+  {
+   "id": "bluebunch_wheatgrass",
+   "name": "Bluebunch wheatgrass",
+   "latin": "Pseudoroegneria spicata",
+   "kind": "bunchgrass",
+   "form": "tussock",
+   "height": [
+    0.5,
+    1.0
+   ],
+   "leaf": "#7c9174",
+   "flower": "#9d9566",
+   "berry": null,
+   "bloom": [
+    6.0,
+    7.5
+   ],
+   "fruit": null,
+   "autumn": "#c2a36a",
+   "winter": "cured",
+   "communities": {
+    "prairie": 12,
+    "dry_forest": 6
+   },
+   "cures": true,
+   "green_again": true,
+   "blades": 22,
+   "head": "spike",
+   "upright": true,
+   "note": "Upright clump with tall, thin seed heads",
+   "index": 2
+  },
+  {
+   "id": "prairie_junegrass",
+   "name": "Prairie Junegrass",
+   "latin": "Koeleria macrantha",
+   "kind": "bunchgrass",
+   "form": "tussock",
+   "height": [
+    0.2,
+    0.5
+   ],
+   "leaf": "#71905a",
+   "flower": "#cfd2c4",
+   "berry": null,
+   "bloom": [
+    5.8,
+    7.0
+   ],
+   "fruit": null,
+   "autumn": "#bfa978",
+   "winter": "cured",
+   "communities": {
+    "prairie": 7
+   },
+   "cures": true,
+   "blades": 20,
+   "head": "silver_spike",
+   "note": "Small clump with silvery spike heads in June",
+   "index": 3
+  },
+  {
+   "id": "needle_and_thread",
+   "name": "Needle-and-thread",
+   "latin": "Hesperostipa comata",
+   "kind": "bunchgrass",
+   "form": "tussock",
+   "height": [
+    0.3,
+    0.6
+   ],
+   "leaf": "#7c8f5e",
+   "flower": "#d8cfa8",
+   "berry": null,
+   "bloom": [
+    5.8,
+    7.2
+   ],
+   "fruit": null,
+   "autumn": "#c7b27d",
+   "winter": "cured",
+   "communities": {
+    "prairie": 5
+   },
+   "cures": true,
+   "blades": 24,
+   "head": "awn",
+   "gravel": true,
+   "note": "Long curling awns that catch the light",
+   "index": 4
+  },
+  {
+   "id": "geyers_sedge",
+   "name": "Geyer's sedge",
+   "latin": "Carex geyeri",
+   "kind": "sedge",
+   "form": "tussock",
+   "height": [
+    0.2,
+    0.4
+   ],
+   "leaf": "#5f7f43",
+   "flower": "#8a7a52",
+   "berry": null,
+   "bloom": [
+    5.0,
+    6.0
+   ],
+   "fruit": null,
+   "autumn": "#9b8f55",
+   "winter": "cured",
+   "communities": {
+    "dry_forest": 20,
+    "moist_forest": 4
+   },
+   "blades": 30,
+   "head": "none",
+   "low": true,
+   "note": "Low grassy carpet under pines",
+   "index": 5
+  },
+  {
+   "id": "arrowleaf_balsamroot",
+   "name": "Arrowleaf balsamroot",
+   "latin": "Balsamorhiza sagittata",
+   "kind": "wildflower",
+   "form": "forb",
+   "height": [
+    0.6,
+    0.9
+   ],
+   "leaf": "#8e9e86",
+   "flower": "#f2c31a",
+   "berry": null,
+   "bloom": [
+    4.8,
+    6.2
+   ],
+   "fruit": null,
+   "autumn": "#a69462",
+   "winter": "dies_back",
+   "communities": {
+    "prairie": 5,
+    "dry_forest": 6
+   },
+   "leaves": "arrow",
+   "head": "daisy",
+   "heads": 6,
+   "head_size": 0.09,
+   "dark_centre": "#8a6a20",
+   "note": "Big silver arrow leaves, yellow sunflowers in May",
+   "index": 6
+  },
+  {
+   "id": "sticky_geranium",
+   "name": "Sticky geranium",
+   "latin": "Geranium viscosissimum",
+   "kind": "wildflower",
+   "form": "forb",
+   "height": [
+    0.3,
+    0.6
+   ],
+   "leaf": "#5f8a45",
+   "flower": "#c25aa8",
+   "berry": null,
+   "bloom": [
+    5.9,
+    7.6
+   ],
+   "fruit": null,
+   "autumn": "#a3452c",
+   "winter": "dies_back",
+   "communities": {
+    "prairie": 4,
+    "dry_forest": 3
+   },
+   "leaves": "palmate",
+   "head": "flat5",
+   "heads": 7,
+   "head_size": 0.035,
+   "note": "Pink-purple five-petal flowers, June to July",
+   "index": 7
+  },
+  {
+   "id": "prairie_smoke",
+   "name": "Prairie smoke",
+   "latin": "Geum triflorum",
+   "kind": "wildflower",
+   "form": "forb",
+   "height": [
+    0.2,
+    0.4
+   ],
+   "leaf": "#5c8445",
+   "flower": "#b9506a",
+   "berry": null,
+   "bloom": [
+    4.8,
+    6.2
+   ],
+   "fruit": [
+    6.0,
+    7.5
+   ],
+   "autumn": "#8a4a30",
+   "winter": "dies_back",
+   "communities": {
+    "prairie": 4
+   },
+   "leaves": "feather",
+   "head": "nodding",
+   "heads": 5,
+   "head_size": 0.03,
+   "plume": "#d9a0b4",
+   "note": "Nodding pink flowers, then feathery pink plumes",
+   "index": 8
+  },
+  {
+   "id": "silky_lupine",
+   "name": "Silky lupine",
+   "latin": "Lupinus sericeus",
+   "kind": "wildflower",
+   "form": "forb",
+   "height": [
+    0.3,
+    0.6
+   ],
+   "leaf": "#94a790",
+   "flower": "#6f5fc6",
+   "berry": null,
+   "bloom": [
+    5.9,
+    7.3
+   ],
+   "fruit": null,
+   "autumn": "#94a790",
+   "winter": "dies_back",
+   "communities": {
+    "prairie": 4,
+    "dry_forest": 2
+   },
+   "leaves": "palm",
+   "head": "spike",
+   "heads": 4,
+   "head_size": 0.12,
+   "note": "Blue-purple spikes over silvery palm leaves",
+   "index": 9
+  },
+  {
+   "id": "blanketflower",
+   "name": "Blanketflower",
+   "latin": "Gaillardia aristata",
+   "kind": "wildflower",
+   "form": "forb",
+   "height": [
+    0.3,
+    0.6
+   ],
+   "leaf": "#6d8a52",
+   "flower": "#e3a21f",
+   "berry": null,
+   "bloom": [
+    6.0,
+    9.0
+   ],
+   "fruit": null,
+   "autumn": "#6d8a52",
+   "winter": "dies_back",
+   "communities": {
+    "prairie": 3
+   },
+   "leaves": "lance",
+   "head": "daisy",
+   "heads": 5,
+   "head_size": 0.05,
+   "dark_centre": "#a3261d",
+   "red_centre": true,
+   "note": "Red-centred yellow daisies, all summer",
+   "index": 10
+  },
+  {
+   "id": "common_yarrow",
+   "name": "Common yarrow",
+   "latin": "Achillea millefolium",
+   "kind": "wildflower",
+   "form": "forb",
+   "height": [
+    0.2,
+    0.6
+   ],
+   "leaf": "#6a8a50",
+   "flower": "#f1efe4",
+   "berry": null,
+   "bloom": [
+    6.0,
+    8.8
+   ],
+   "fruit": null,
+   "autumn": "#6a8a50",
+   "winter": "dies_back",
+   "communities": {
+    "prairie": 4,
+    "dry_forest": 2,
+    "subalpine": 2,
+    "shore": 2
+   },
+   "leaves": "feather",
+   "head": "umbel",
+   "heads": 3,
+   "head_size": 0.07,
+   "note": "Flat white flower heads, feathery leaves",
+   "index": 11
+  },
+  {
+   "id": "bitterroot",
+   "name": "Bitterroot",
+   "latin": "Lewisia rediviva",
+   "kind": "wildflower",
+   "form": "forb",
+   "height": [
+    0.03,
+    0.06
+   ],
+   "leaf": "#6f8a52",
+   "flower": "#e98fb4",
+   "berry": null,
+   "bloom": [
+    5.0,
+    6.5
+   ],
+   "fruit": null,
+   "autumn": "#6f8a52",
+   "winter": "dies_back",
+   "communities": {
+    "prairie": 1
+   },
+   "leaves": "none",
+   "head": "ground_star",
+   "heads": 5,
+   "head_size": 0.05,
+   "gravel": true,
+   "note": "Pink flowers flat on bare ground, May to June; Montana's state flower",
+   "index": 12
+  },
+  {
+   "id": "pasqueflower",
+   "name": "Pasqueflower",
+   "latin": "Pulsatilla patens",
+   "kind": "wildflower",
+   "form": "forb",
+   "height": [
+    0.1,
+    0.3
+   ],
+   "leaf": "#7f9775",
+   "flower": "#a48ad1",
+   "berry": null,
+   "bloom": [
+    4.0,
+    5.2
+   ],
+   "fruit": [
+    5.2,
+    6.5
+   ],
+   "autumn": "#7f9775",
+   "winter": "dies_back",
+   "communities": {
+    "prairie": 2
+   },
+   "leaves": "feather",
+   "head": "cup",
+   "heads": 4,
+   "head_size": 0.045,
+   "plume": "#d9d2dc",
+   "note": "Pale purple cups in April, then silky seed heads",
+   "index": 13
+  },
+  {
+   "id": "harebell",
+   "name": "Harebell",
+   "latin": "Campanula rotundifolia",
+   "kind": "wildflower",
+   "form": "forb",
+   "height": [
+    0.1,
+    0.4
+   ],
+   "leaf": "#5f8a4a",
+   "flower": "#6b7fd6",
+   "berry": null,
+   "bloom": [
+    6.5,
+    9.0
+   ],
+   "fruit": null,
+   "autumn": "#5f8a4a",
+   "winter": "dies_back",
+   "communities": {
+    "prairie": 2,
+    "subalpine": 2
+   },
+   "leaves": "thin",
+   "head": "bell",
+   "heads": 5,
+   "head_size": 0.025,
+   "note": "Small nodding blue bells, summer",
+   "index": 14
+  },
+  {
+   "id": "lewis_flax",
+   "name": "Lewis flax",
+   "latin": "Linum lewisii",
+   "kind": "wildflower",
+   "form": "forb",
+   "height": [
+    0.3,
+    0.6
+   ],
+   "leaf": "#6f8f5c",
+   "flower": "#7fb3ea",
+   "berry": null,
+   "bloom": [
+    5.8,
+    7.8
+   ],
+   "fruit": null,
+   "autumn": "#6f8f5c",
+   "winter": "dies_back",
+   "communities": {
+    "prairie": 2
+   },
+   "leaves": "thin",
+   "head": "flat5",
+   "heads": 8,
+   "head_size": 0.028,
+   "note": "Sky-blue flowers on wiry stems",
+   "index": 15
+  },
+  {
+   "id": "western_blue_iris",
+   "name": "Western blue iris",
+   "latin": "Iris missouriensis",
+   "kind": "wildflower",
+   "form": "forb",
+   "height": [
+    0.3,
+    0.6
+   ],
+   "leaf": "#5d8a5a",
+   "flower": "#8d9be0",
+   "berry": null,
+   "bloom": [
+    5.0,
+    6.6
+   ],
+   "fruit": null,
+   "autumn": "#5d8a5a",
+   "winter": "dies_back",
+   "communities": {
+    "wet_meadow": 8
+   },
+   "leaves": "sword",
+   "head": "iris",
+   "heads": 3,
+   "head_size": 0.06,
+   "note": "Pale blue irises, May to June",
+   "index": 16
+  },
+  {
+   "id": "common_camas",
+   "name": "Common camas",
+   "latin": "Camassia quamash",
+   "kind": "wildflower",
+   "form": "forb",
+   "height": [
+    0.3,
+    0.6
+   ],
+   "leaf": "#5f8d55",
+   "flower": "#5b55c9",
+   "berry": null,
+   "bloom": [
+    5.0,
+    6.2
+   ],
+   "fruit": null,
+   "autumn": "#5f8d55",
+   "winter": "dies_back",
+   "communities": {
+    "wet_meadow": 22
+   },
+   "leaves": "sword",
+   "head": "spike",
+   "heads": 3,
+   "head_size": 0.1,
+   "note": "Blue-violet spikes in May; whole meadows turn blue",
+   "index": 17
+  },
+  {
+   "id": "nodding_onion",
+   "name": "Nodding onion",
+   "latin": "Allium cernuum",
+   "kind": "wildflower",
+   "form": "forb",
+   "height": [
+    0.2,
+    0.5
+   ],
+   "leaf": "#6a9361",
+   "flower": "#d48fc0",
+   "berry": null,
+   "bloom": [
+    6.5,
+    8.0
+   ],
+   "fruit": null,
+   "autumn": "#6a9361",
+   "winter": "dies_back",
+   "communities": {
+    "prairie": 1,
+    "shore": 2
+   },
+   "leaves": "sword",
+   "head": "drooping_umbel",
+   "heads": 3,
+   "head_size": 0.04,
+   "note": "Drooping pink umbels",
+   "index": 18
+  },
+  {
+   "id": "fireweed",
+   "name": "Fireweed",
+   "latin": "Chamerion angustifolium",
+   "kind": "wildflower",
+   "form": "forb",
+   "height": [
+    0.6,
+    1.5
+   ],
+   "leaf": "#4f7f40",
+   "flower": "#c8338c",
+   "berry": null,
+   "bloom": [
+    6.8,
+    8.8
+   ],
+   "fruit": null,
+   "autumn": "#a4152e",
+   "winter": "dies_back",
+   "communities": {
+    "burn": 45,
+    "subalpine": 3,
+    "moist_forest": 2
+   },
+   "leaves": "lance_stem",
+   "head": "spike",
+   "heads": 3,
+   "head_size": 0.3,
+   "note": "Tall magenta spikes, red leaves in autumn",
+   "index": 19
+  },
+  {
+   "id": "pearly_everlasting",
+   "name": "Pearly everlasting",
+   "latin": "Anaphalis margaritacea",
+   "kind": "wildflower",
+   "form": "forb",
+   "height": [
+    0.3,
+    0.6
+   ],
+   "leaf": "#94a48a",
+   "flower": "#efece0",
+   "berry": null,
+   "bloom": [
+    7.0,
+    9.0
+   ],
+   "fruit": null,
+   "autumn": "#94a48a",
+   "winter": "dies_back",
+   "communities": {
+    "burn": 10,
+    "dry_forest": 2,
+    "subalpine": 2
+   },
+   "leaves": "lance_stem",
+   "head": "umbel",
+   "heads": 3,
+   "head_size": 0.06,
+   "note": "Papery white clusters",
+   "index": 20
+  },
+  {
+   "id": "indian_paintbrush",
+   "name": "Indian paintbrush",
+   "latin": "Castilleja spp.",
+   "kind": "wildflower",
+   "form": "forb",
+   "height": [
+    0.2,
+    0.5
+   ],
+   "leaf": "#6a8650",
+   "flower": "#d6352a",
+   "berry": null,
+   "bloom": [
+    6.0,
+    8.5
+   ],
+   "fruit": null,
+   "autumn": "#6a8650",
+   "winter": "dies_back",
+   "communities": {
+    "subalpine": 10,
+    "prairie": 2
+   },
+   "leaves": "lance_stem",
+   "head": "brush",
+   "heads": 4,
+   "head_size": 0.06,
+   "mixed_colours": [
+    "#d6352a",
+    "#ee7a2a",
+    "#e05a8c"
+   ],
+   "note": "Scarlet bracts; a mix of red, orange and pink",
+   "index": 21
+  },
+  {
+   "id": "glacier_lily",
+   "name": "Glacier lily",
+   "latin": "Erythronium grandiflorum",
+   "kind": "wildflower",
+   "form": "forb",
+   "height": [
+    0.15,
+    0.3
+   ],
+   "leaf": "#5f914e",
+   "flower": "#f5d22a",
+   "berry": null,
+   "bloom": [
+    5.5,
+    7.5
+   ],
+   "fruit": null,
+   "autumn": "#5f914e",
+   "winter": "dies_back",
+   "communities": {
+    "subalpine": 12
+   },
+   "leaves": "broad_pair",
+   "head": "lily",
+   "heads": 2,
+   "head_size": 0.04,
+   "follows_snow": true,
+   "note": "Nodding yellow lilies, right behind the melting snow",
+   "index": 22
+  },
+  {
+   "id": "beargrass",
+   "name": "Beargrass",
+   "latin": "Xerophyllum tenax",
+   "kind": "wildflower",
+   "form": "beargrass",
+   "height": [
+    0.5,
+    1.5
+   ],
+   "leaf": "#5f7f4a",
+   "flower": "#f3f0df",
+   "berry": null,
+   "bloom": [
+    6.5,
+    8.0
+   ],
+   "fruit": null,
+   "autumn": "#5f7f4a",
+   "winter": "evergreen",
+   "communities": {
+    "subalpine": 18,
+    "dry_forest": 2
+   },
+   "mass_bloom": true,
+   "note": "Grassy evergreen tuft; in some years a tall stalk with a white club of flowers",
+   "index": 23
+  },
+  {
+   "id": "queens_cup",
+   "name": "Queen's cup",
+   "latin": "Clintonia uniflora",
+   "kind": "wildflower",
+   "form": "forb",
+   "height": [
+    0.1,
+    0.2
+   ],
+   "leaf": "#3f7a3c",
+   "flower": "#f6f5ef",
+   "berry": "#2b4fb0",
+   "bloom": [
+    5.8,
+    7.0
+   ],
+   "fruit": [
+    7.5,
+    9.5
+   ],
+   "autumn": "#3f7a3c",
+   "winter": "dies_back",
+   "communities": {
+    "moist_forest": 14
+   },
+   "leaves": "broad_pair",
+   "head": "cup",
+   "heads": 1,
+   "head_size": 0.035,
+   "note": "One white flower over two glossy leaves; a blue berry later",
+   "index": 24
+  },
+  {
+   "id": "subalpine_daisy",
+   "name": "Subalpine daisy",
+   "latin": "Erigeron peregrinus",
+   "kind": "wildflower",
+   "form": "forb",
+   "height": [
+    0.2,
+    0.6
+   ],
+   "leaf": "#5f8c4c",
+   "flower": "#b59ad8",
+   "berry": null,
+   "bloom": [
+    7.0,
+    8.8
+   ],
+   "fruit": null,
+   "autumn": "#5f8c4c",
+   "winter": "dies_back",
+   "communities": {
+    "subalpine": 10
+   },
+   "leaves": "lance",
+   "head": "daisy",
+   "heads": 3,
+   "head_size": 0.04,
+   "dark_centre": "#e5bf2a",
+   "note": "Lavender daisies",
+   "index": 25
+  },
+  {
+   "id": "lady_fern",
+   "name": "Lady fern",
+   "latin": "Athyrium filix-femina",
+   "kind": "fern",
+   "form": "fern",
+   "height": [
+    0.5,
+    1.0
+   ],
+   "leaf": "#5c9a45",
+   "flower": "#5c9a45",
+   "berry": null,
+   "bloom": [
+    0.0,
+    0.0
+   ],
+   "fruit": null,
+   "autumn": "#b0903f",
+   "winter": "dies_back",
+   "communities": {
+    "moist_forest": 22,
+    "shore": 3
+   },
+   "fronds": 9,
+   "note": "Arching lacy fronds in a vase shape",
+   "index": 26
+  },
+  {
+   "id": "kinnikinnick",
+   "name": "Kinnikinnick",
+   "latin": "Arctostaphylos uva-ursi",
+   "kind": "groundcover",
+   "form": "mat",
+   "height": [
+    0.05,
+    0.15
+   ],
+   "leaf": "#3f6b34",
+   "flower": "#f3d7df",
+   "berry": "#c8201e",
+   "bloom": [
+    5.0,
+    6.0
+   ],
+   "fruit": [
+    8.0,
+    15.0
+   ],
+   "autumn": "#3f6b34",
+   "winter": "evergreen",
+   "communities": {
+    "dry_forest": 14,
+    "prairie": 1
+   },
+   "leaf_shape": "small",
+   "spread": 0.8,
+   "gravel": true,
+   "note": "Mat of glossy evergreen leaves, red berries",
+   "index": 27
+  },
+  {
+   "id": "oregon_grape",
+   "name": "Oregon grape",
+   "latin": "Mahonia repens",
+   "kind": "groundcover",
+   "form": "mat",
+   "height": [
+    0.1,
+    0.3
+   ],
+   "leaf": "#3d6a3a",
+   "flower": "#f0d23a",
+   "berry": "#3a4f8f",
+   "bloom": [
+    4.8,
+    5.8
+   ],
+   "fruit": [
+    7.5,
+    10.5
+   ],
+   "autumn": "#8e2a2a",
+   "winter": "evergreen",
+   "communities": {
+    "dry_forest": 10,
+    "moist_forest": 3
+   },
+   "winter_colour": "#8e2a2a",
+   "leaf_shape": "holly",
+   "spread": 0.5,
+   "note": "Holly-like leaves, yellow flowers, blue berries, red in winter",
+   "index": 28
+  },
+  {
+   "id": "common_snowberry",
+   "name": "Common snowberry",
+   "latin": "Symphoricarpos albus",
+   "kind": "shrub",
+   "form": "shrub",
+   "height": [
+    0.6,
+    1.5
+   ],
+   "leaf": "#6b8f5c",
+   "flower": "#f1c9d6",
+   "berry": "#f4f4f0",
+   "bloom": [
+    6.0,
+    7.5
+   ],
+   "fruit": [
+    8.0,
+    15.5
+   ],
+   "autumn": "#b9a050",
+   "winter": "bare",
+   "communities": {
+    "dry_forest": 8,
+    "moist_forest": 10,
+    "shore": 8
+   },
+   "solid": true,
+   "leaf_shape": "round",
+   "stem": "#7a6a5a",
+   "note": "Thin twigs, round white berries that last into winter",
+   "index": 29
+  },
+  {
+   "id": "ninebark",
+   "name": "Ninebark",
+   "latin": "Physocarpus malvaceus",
+   "kind": "shrub",
+   "form": "shrub",
+   "height": [
+    1.0,
+    2.0
+   ],
+   "leaf": "#5e8a43",
+   "flower": "#f2efe2",
+   "berry": null,
+   "bloom": [
+    6.0,
+    7.0
+   ],
+   "fruit": null,
+   "autumn": "#b3532a",
+   "winter": "bare",
+   "communities": {
+    "dry_forest": 7
+   },
+   "solid": true,
+   "leaf_shape": "maple",
+   "stem": "#8a6e55",
+   "note": "Maple-like leaves, white flower clusters, peeling bark",
+   "index": 30
+  },
+  {
+   "id": "woods_rose",
+   "name": "Woods' rose",
+   "latin": "Rosa woodsii",
+   "kind": "shrub",
+   "form": "shrub",
+   "height": [
+    0.5,
+    1.5
+   ],
+   "leaf": "#5b8646",
+   "flower": "#ec8fb3",
+   "berry": "#c4241c",
+   "bloom": [
+    6.0,
+    7.3
+   ],
+   "fruit": [
+    8.0,
+    15.0
+   ],
+   "autumn": "#a8452e",
+   "winter": "bare",
+   "communities": {
+    "prairie": 2,
+    "dry_forest": 5,
+    "shore": 8
+   },
+   "solid": true,
+   "leaf_shape": "small",
+   "stem": "#7d3c2c",
+   "note": "Pink roses, red hips into winter",
+   "index": 31
+  },
+  {
+   "id": "white_spirea",
+   "name": "White spirea",
+   "latin": "Spiraea betulifolia",
+   "kind": "shrub",
+   "form": "shrub",
+   "height": [
+    0.3,
+    0.8
+   ],
+   "leaf": "#5f8748",
+   "flower": "#f4f1e4",
+   "berry": null,
+   "bloom": [
+    6.3,
+    7.8
+   ],
+   "fruit": null,
+   "autumn": "#c06a2c",
+   "winter": "bare",
+   "communities": {
+    "dry_forest": 6,
+    "moist_forest": 8
+   },
+   "solid": false,
+   "leaf_shape": "oval",
+   "stem": "#6e5444",
+   "note": "Flat white flower clusters",
+   "index": 32
+  },
+  {
+   "id": "shrubby_cinquefoil",
+   "name": "Shrubby cinquefoil",
+   "latin": "Dasiphora fruticosa",
+   "kind": "shrub",
+   "form": "shrub",
+   "height": [
+    0.3,
+    1.0
+   ],
+   "leaf": "#6f8a5c",
+   "flower": "#f5d132",
+   "berry": null,
+   "bloom": [
+    6.0,
+    9.0
+   ],
+   "fruit": null,
+   "autumn": "#b8963d",
+   "winter": "bare",
+   "communities": {
+    "prairie": 2,
+    "subalpine": 4
+   },
+   "solid": false,
+   "leaf_shape": "small",
+   "stem": "#7d6248",
+   "note": "Small yellow flowers all summer",
+   "index": 33
+  },
+  {
+   "id": "thinleaf_huckleberry",
+   "name": "Thinleaf huckleberry",
+   "latin": "Vaccinium membranaceum",
+   "kind": "shrub",
+   "form": "shrub",
+   "height": [
+    0.5,
+    1.5
+   ],
+   "leaf": "#5a8b3e",
+   "flower": "#f0d6d0",
+   "berry": "#4a2363",
+   "bloom": [
+    5.5,
+    6.5
+   ],
+   "fruit": [
+    7.8,
+    9.0
+   ],
+   "autumn": "#c32424",
+   "winter": "bare",
+   "communities": {
+    "moist_forest": 8,
+    "subalpine": 10
+   },
+   "solid": true,
+   "leaf_shape": "oval",
+   "stem": "#6a7a3a",
+   "note": "Purple berries in August, bright red leaves in autumn",
+   "index": 34
+  },
+  {
+   "id": "thimbleberry",
+   "name": "Thimbleberry",
+   "latin": "Rubus parviflorus",
+   "kind": "shrub",
+   "form": "shrub",
+   "height": [
+    0.5,
+    2.0
+   ],
+   "leaf": "#5f9a46",
+   "flower": "#f6f4ea",
+   "berry": "#d02a2a",
+   "bloom": [
+    6.0,
+    7.5
+   ],
+   "fruit": [
+    7.5,
+    8.8
+   ],
+   "autumn": "#c8a43a",
+   "winter": "bare",
+   "communities": {
+    "moist_forest": 8,
+    "burn": 8,
+    "shore": 3
+   },
+   "solid": true,
+   "leaf_shape": "maple",
+   "big_leaves": true,
+   "stem": "#8b7258",
+   "note": "Large soft maple-shaped leaves, white flowers, red berries",
+   "index": 35
+  },
+  {
+   "id": "sitka_alder",
+   "name": "Sitka alder",
+   "latin": "Alnus viridis",
+   "kind": "tall_shrub",
+   "form": "shrub",
+   "height": [
+    1.0,
+    3.0
+   ],
+   "leaf": "#4f7f3a",
+   "flower": "#8a7a40",
+   "berry": null,
+   "bloom": [
+    5.5,
+    6.3
+   ],
+   "fruit": null,
+   "autumn": "#a89a40",
+   "winter": "bare",
+   "communities": {
+    "subalpine": 6,
+    "avalanche": 70
+   },
+   "solid": true,
+   "leaf_shape": "oval",
+   "stem": "#6d6a60",
+   "bent": true,
+   "note": "Dense bent stems; makes the avalanche chutes green",
+   "index": 36
+  },
+  {
+   "id": "rusty_menziesia",
+   "name": "Rusty menziesia",
+   "latin": "Menziesia ferruginea",
+   "kind": "shrub",
+   "form": "shrub",
+   "height": [
+    1.0,
+    2.0
+   ],
+   "leaf": "#5a8848",
+   "flower": "#e2a07a",
+   "berry": null,
+   "bloom": [
+    6.0,
+    7.0
+   ],
+   "fruit": null,
+   "autumn": "#d2502a",
+   "winter": "bare",
+   "communities": {
+    "subalpine": 6,
+    "moist_forest": 4
+   },
+   "solid": true,
+   "leaf_shape": "oval",
+   "stem": "#7a5a44",
+   "tiered": true,
+   "note": "Tiered branches, orange-red in autumn",
+   "index": 37
+  },
+  {
+   "id": "pink_mountain_heath",
+   "name": "Pink mountain heath",
+   "latin": "Phyllodoce empetriformis",
+   "kind": "dwarf_shrub",
+   "form": "mat",
+   "height": [
+    0.1,
+    0.3
+   ],
+   "leaf": "#3f6a36",
+   "flower": "#e0609e",
+   "berry": null,
+   "bloom": [
+    6.8,
+    8.0
+   ],
+   "fruit": null,
+   "autumn": "#3f6a36",
+   "winter": "evergreen",
+   "communities": {
+    "subalpine": 8
+   },
+   "leaf_shape": "needle",
+   "spread": 0.5,
+   "note": "Heather-like mat with pink bells",
+   "index": 38
+  },
+  {
+   "id": "red_osier_dogwood",
+   "name": "Red-osier dogwood",
+   "latin": "Cornus sericea",
+   "kind": "shrub",
+   "form": "shrub",
+   "height": [
+    1.0,
+    3.0
+   ],
+   "leaf": "#5c8a48",
+   "flower": "#f2efe1",
+   "berry": "#eef0ef",
+   "bloom": [
+    5.8,
+    7.0
+   ],
+   "fruit": [
+    7.8,
+    10.0
+   ],
+   "autumn": "#8e2a4a",
+   "winter": "bare",
+   "communities": {
+    "shore": 12,
+    "wet_meadow": 4
+   },
+   "solid": true,
+   "leaf_shape": "oval",
+   "stem": "#b3262a",
+   "red_stems": true,
+   "note": "Bright red stems that show all winter",
+   "index": 39
+  },
+  {
+   "id": "willow",
+   "name": "Drummond's and sandbar willow",
+   "latin": "Salix spp.",
+   "kind": "shrub",
+   "form": "shrub",
+   "height": [
+    1.0,
+    4.0
+   ],
+   "leaf": "#6f9058",
+   "flower": "#d8d29a",
+   "berry": null,
+   "bloom": [
+    4.5,
+    5.5
+   ],
+   "fruit": null,
+   "autumn": "#c2b24a",
+   "winter": "bare",
+   "communities": {
+    "shore": 18,
+    "wet_meadow": 6
+   },
+   "solid": true,
+   "leaf_shape": "lance",
+   "stem": "#7d6040",
+   "thicket": true,
+   "note": "Dense thickets of thin stems with narrow leaves",
+   "index": 40
+  },
+  {
+   "id": "thinleaf_alder",
+   "name": "Thinleaf alder",
+   "latin": "Alnus incana",
+   "kind": "tall_shrub",
+   "form": "shrub",
+   "height": [
+    2.0,
+    5.0
+   ],
+   "leaf": "#4e7d3c",
+   "flower": "#8a7448",
+   "berry": null,
+   "bloom": [
+    4.0,
+    5.0
+   ],
+   "fruit": null,
+   "autumn": "#8f8a3a",
+   "winter": "bare",
+   "communities": {
+    "shore": 8
+   },
+   "solid": true,
+   "leaf_shape": "oval",
+   "stem": "#8a8a84",
+   "note": "Clumps of grey stems along the water",
+   "index": 41
+  },
+  {
+   "id": "chokecherry",
+   "name": "Chokecherry",
+   "latin": "Prunus virginiana",
+   "kind": "shrub",
+   "form": "shrub",
+   "height": [
+    1.0,
+    4.0
+   ],
+   "leaf": "#4f8240",
+   "flower": "#f5f2e6",
+   "berry": "#2a1420",
+   "bloom": [
+    5.0,
+    5.8
+   ],
+   "fruit": [
+    7.8,
+    9.0
+   ],
+   "autumn": "#b23a2a",
+   "winter": "bare",
+   "communities": {
+    "shore": 8,
+    "dry_forest": 3
+   },
+   "solid": true,
+   "leaf_shape": "oval",
+   "stem": "#5e4a3e",
+   "chains": true,
+   "note": "White flower chains in May, dark berries in August",
+   "index": 42
+  },
+  {
+   "id": "cattail",
+   "name": "Cattail",
+   "latin": "Typha latifolia",
+   "kind": "marsh",
+   "form": "cattail",
+   "height": [
+    1.0,
+    2.5
+   ],
+   "leaf": "#6c8f4f",
+   "flower": "#6b4428",
+   "berry": null,
+   "bloom": [
+    6.5,
+    8.0
+   ],
+   "fruit": [
+    8.0,
+    15.0
+   ],
+   "autumn": "#b39a5c",
+   "winter": "cured",
+   "communities": {
+    "wet_meadow": 20
+   },
+   "note": "Tall flat leaves and brown seed heads",
+   "index": 43
+  },
+  {
+   "id": "swordleaf_rush",
+   "name": "Swordleaf rush",
+   "latin": "Juncus ensifolius",
+   "kind": "rush",
+   "form": "rush",
+   "height": [
+    0.2,
+    0.5
+   ],
+   "leaf": "#4f7f4a",
+   "flower": "#3b2f2a",
+   "berry": null,
+   "bloom": [
+    6.5,
+    8.5
+   ],
+   "fruit": null,
+   "autumn": "#8c8a50",
+   "winter": "cured",
+   "communities": {
+    "wet_meadow": 30,
+    "shore": 6
+   },
+   "note": "Flat iris-like fans with dark flower balls",
+   "index": 44
+  }
+ ]
+}

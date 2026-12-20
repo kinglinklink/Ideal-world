@@ -70,6 +70,12 @@ func setup(ground: Node) -> void:
 	}
 
 
+## Build 64: how thick the plain sward is, 0 to 1. Where the native
+## plants grow (plants.gd, High and Ultra) the bunchgrasses take its place.
+func set_sward(share: float) -> void:
+	_grass_look.set_shader_parameter("sward", share)
+
+
 ## Sets how far the grass reaches, in metres (0 for none).
 func set_reach(metres: float) -> void:
 	reach = metres
