@@ -1,0 +1,716 @@
+{
+ "block_size_m": 0.25,
+ "format": "ideal-world-build",
+ "name": "Skimmer",
+ "parts": [
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#e8e4da",
+   "pos": [
+    128.0,
+    1.0,
+    128.0
+   ],
+   "size": [
+    3.2,
+    2.0,
+    28.0
+   ],
+   "x_axis": [
+    1,
+    0,
+    0
+   ],
+   "y_axis": [
+    0,
+    1,
+    0
+   ],
+   "z_axis": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "type": "seat",
+   "material": "cobalt_titanium",
+   "color": "#2a2d33",
+   "pos": [
+    128.0,
+    3.5,
+    120.0
+   ],
+   "size": [
+    3.0,
+    3.0,
+    3.0
+   ],
+   "x_axis": [
+    1,
+    0,
+    0
+   ],
+   "y_axis": [
+    0,
+    1,
+    0
+   ],
+   "z_axis": [
+    0,
+    0,
+    1
+   ],
+   "settings": {
+    "g_proof": true
+   }
+  },
+  {
+   "type": "aero_panel",
+   "material": "cobalt_titanium",
+   "color": "#d8dadc",
+   "pos": [
+    118.2,
+    0.6,
+    128.8
+   ],
+   "size": [
+    16.4,
+    0.125,
+    10.0
+   ],
+   "x_axis": [
+    1,
+    0,
+    0
+   ],
+   "y_axis": [
+    0,
+    1,
+    0
+   ],
+   "z_axis": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#e8e4da",
+   "pos": [
+    109.8,
+    0.6,
+    128.8
+   ],
+   "size": [
+    0.4,
+    1.2,
+    10.0
+   ],
+   "x_axis": [
+    1,
+    0,
+    0
+   ],
+   "y_axis": [
+    0,
+    1,
+    0
+   ],
+   "z_axis": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "type": "aero_panel",
+   "material": "cobalt_titanium",
+   "color": "#d8dadc",
+   "pos": [
+    137.8,
+    0.6,
+    128.8
+   ],
+   "size": [
+    16.4,
+    0.125,
+    10.0
+   ],
+   "x_axis": [
+    1,
+    0,
+    0
+   ],
+   "y_axis": [
+    0,
+    1,
+    0
+   ],
+   "z_axis": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#e8e4da",
+   "pos": [
+    146.2,
+    0.6,
+    128.8
+   ],
+   "size": [
+    0.4,
+    1.2,
+    10.0
+   ],
+   "x_axis": [
+    1,
+    0,
+    0
+   ],
+   "y_axis": [
+    0,
+    1,
+    0
+   ],
+   "z_axis": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "type": "block",
+   "material": "cobalt_titanium",
+   "color": "#e8e4da",
+   "pos": [
+    128.0,
+    6.0,
+    139.6
+   ],
+   "size": [
+    1.0,
+    8.0,
+    4.0
+   ],
+   "x_axis": [
+    1,
+    0,
+    0
+   ],
+   "y_axis": [
+    0,
+    1,
+    0
+   ],
+   "z_axis": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "type": "servo",
+   "material": "cobalt_titanium",
+   "color": "#2a2d33",
+   "pos": [
+    128.0,
+    2.5,
+    142.2
+   ],
+   "size": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "x_axis": [
+    1,
+    0,
+    0
+   ],
+   "y_axis": [
+    0,
+    1,
+    0
+   ],
+   "z_axis": [
+    0,
+    0,
+    1
+   ],
+   "settings": {
+    "default_angle": 0.0,
+    "positive_angle": 20.0,
+    "negative_angle": -20.0,
+    "speed": 90.0,
+    "easing": 600.0,
+    "max_torque": 300000.0,
+    "when_idle": "Return to default angle"
+   },
+   "links": {
+    "go_positive": {
+     "part": 18,
+     "output": "pressed"
+    },
+    "go_negative": {
+     "part": 19,
+     "output": "pressed"
+    }
+   }
+  },
+  {
+   "type": "aero_panel",
+   "material": "cobalt_titanium",
+   "color": "#d8dadc",
+   "pos": [
+    128.0,
+    6.0,
+    143.4
+   ],
+   "size": [
+    6.0,
+    0.125,
+    3.0
+   ],
+   "x_axis": [
+    0,
+    -1,
+    0
+   ],
+   "y_axis": [
+    1,
+    0,
+    0
+   ],
+   "z_axis": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "type": "servo",
+   "material": "cobalt_titanium",
+   "color": "#2a2d33",
+   "pos": [
+    129.0,
+    9.5,
+    139.6
+   ],
+   "size": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "x_axis": [
+    0,
+    -1,
+    0
+   ],
+   "y_axis": [
+    1,
+    0,
+    0
+   ],
+   "z_axis": [
+    0,
+    0,
+    1
+   ],
+   "settings": {
+    "default_angle": 0.0,
+    "positive_angle": 6.0,
+    "negative_angle": -6.0,
+    "speed": 90.0,
+    "easing": 600.0,
+    "max_torque": 300000.0,
+    "when_idle": "Return to default angle"
+   },
+   "links": {
+    "go_positive": {
+     "part": 17,
+     "output": "pressed"
+    },
+    "go_negative": {
+     "part": 16,
+     "output": "pressed"
+    }
+   }
+  },
+  {
+   "type": "aero_panel",
+   "material": "cobalt_titanium",
+   "color": "#d8dadc",
+   "pos": [
+    133.5,
+    9.5,
+    139.6
+   ],
+   "size": [
+    8.0,
+    0.125,
+    4.0
+   ],
+   "x_axis": [
+    1,
+    0,
+    0
+   ],
+   "y_axis": [
+    0,
+    1,
+    0
+   ],
+   "z_axis": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "type": "servo",
+   "material": "cobalt_titanium",
+   "color": "#2a2d33",
+   "pos": [
+    127.0,
+    9.5,
+    139.6
+   ],
+   "size": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "x_axis": [
+    0,
+    1,
+    0
+   ],
+   "y_axis": [
+    -1,
+    0,
+    0
+   ],
+   "z_axis": [
+    0,
+    0,
+    1
+   ],
+   "settings": {
+    "default_angle": -0.0,
+    "positive_angle": 6.0,
+    "negative_angle": -6.0,
+    "speed": 90.0,
+    "easing": 600.0,
+    "max_torque": 300000.0,
+    "when_idle": "Return to default angle"
+   },
+   "links": {
+    "go_positive": {
+     "part": 16,
+     "output": "pressed"
+    },
+    "go_negative": {
+     "part": 17,
+     "output": "pressed"
+    }
+   }
+  },
+  {
+   "type": "aero_panel",
+   "material": "cobalt_titanium",
+   "color": "#d8dadc",
+   "pos": [
+    122.5,
+    9.5,
+    139.6
+   ],
+   "size": [
+    8.0,
+    0.125,
+    4.0
+   ],
+   "x_axis": [
+    1,
+    0,
+    0
+   ],
+   "y_axis": [
+    0,
+    1,
+    0
+   ],
+   "z_axis": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "type": "thruster",
+   "material": "cobalt_titanium",
+   "color": "#0b0b0d",
+   "pos": [
+    125.6,
+    1.0,
+    134.4
+   ],
+   "size": [
+    1.6,
+    1.6,
+    1.6
+   ],
+   "x_axis": [
+    1,
+    0,
+    0
+   ],
+   "y_axis": [
+    0,
+    1,
+    0
+   ],
+   "z_axis": [
+    0,
+    0,
+    1
+   ],
+   "settings": {
+    "thrust": 2500.0
+   },
+   "links": {
+    "on": {
+     "part": 15,
+     "output": "pressed"
+    }
+   }
+  },
+  {
+   "type": "thruster",
+   "material": "cobalt_titanium",
+   "color": "#0b0b0d",
+   "pos": [
+    130.4,
+    1.0,
+    134.4
+   ],
+   "size": [
+    1.6,
+    1.6,
+    1.6
+   ],
+   "x_axis": [
+    1,
+    0,
+    0
+   ],
+   "y_axis": [
+    0,
+    1,
+    0
+   ],
+   "z_axis": [
+    0,
+    0,
+    1
+   ],
+   "settings": {
+    "thrust": 2500.0
+   },
+   "links": {
+    "on": {
+     "part": 15,
+     "output": "pressed"
+    }
+   }
+  },
+  {
+   "type": "input_block",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    6.0,
+    0.25,
+    4.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1,
+    0,
+    0
+   ],
+   "y_axis": [
+    0,
+    1,
+    0
+   ],
+   "z_axis": [
+    0,
+    0,
+    1
+   ],
+   "settings": {
+    "key": "K",
+    "mode": "Hold",
+    "output": "Boolean",
+    "second_key": ""
+   }
+  },
+  {
+   "type": "input_block",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    7.5,
+    0.25,
+    4.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1,
+    0,
+    0
+   ],
+   "y_axis": [
+    0,
+    1,
+    0
+   ],
+   "z_axis": [
+    0,
+    0,
+    1
+   ],
+   "settings": {
+    "key": "W",
+    "mode": "Hold",
+    "output": "Boolean",
+    "second_key": ""
+   }
+  },
+  {
+   "type": "input_block",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    9.0,
+    0.25,
+    4.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1,
+    0,
+    0
+   ],
+   "y_axis": [
+    0,
+    1,
+    0
+   ],
+   "z_axis": [
+    0,
+    0,
+    1
+   ],
+   "settings": {
+    "key": "S",
+    "mode": "Hold",
+    "output": "Boolean",
+    "second_key": ""
+   }
+  },
+  {
+   "type": "input_block",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    10.5,
+    0.25,
+    4.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1,
+    0,
+    0
+   ],
+   "y_axis": [
+    0,
+    1,
+    0
+   ],
+   "z_axis": [
+    0,
+    0,
+    1
+   ],
+   "settings": {
+    "key": "A",
+    "mode": "Hold",
+    "output": "Boolean",
+    "second_key": ""
+   }
+  },
+  {
+   "type": "input_block",
+   "material": "plastic",
+   "color": "#2a2c33",
+   "pos": [
+    12.0,
+    0.25,
+    4.5
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "x_axis": [
+    1,
+    0,
+    0
+   ],
+   "y_axis": [
+    0,
+    1,
+    0
+   ],
+   "z_axis": [
+    0,
+    0,
+    1
+   ],
+   "settings": {
+    "key": "D",
+    "mode": "Hold",
+    "output": "Boolean",
+    "second_key": ""
+   }
+  }
+ ],
+ "version": 1
+}
