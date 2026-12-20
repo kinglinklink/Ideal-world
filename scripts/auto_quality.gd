@@ -1,7 +1,10 @@
 extends Node
 ## Auto quality (Settings > Display): holds a frame rate you pick by
 ## lowering the graphics a step at a time while the game runs slow, and
-## raising them again once there is room to spare.
+## raising them again once there is room to spare. Since Build 60 the first
+## steps give up the newest effects, cheapest to lose first (motion blur,
+## depth of field, clouds, grass, bounce light, reflections), before the
+## resolution.
 ##
 ## Your own settings are the ceiling: auto mode only ever lowers things
 ## from them, never above, and never saves what it does, so turning it off
@@ -22,7 +25,14 @@ const Settings = preload("res://scripts/settings.gd")
 ## The steps, in order. Each caps settings at a value (lower is cheaper);
 ## "names" is what the settings window shows for that step.
 const STEPS := [
-	{"name": "resolution 90%, no Ultra extras", "render_scale": 90, "ultra_extras": false},
+	{"name": "no motion blur", "motion_blur": false},
+	{"name": "no depth of field", "dof": false},
+	{"name": "clouds to low", "clouds": "volumetric_low"},
+	{"name": "grass to 40 m", "grass": "short"},
+	{"name": "bounce light at half resolution", "gi": "sdfgi_half"},
+	{"name": "reflections from probes only", "reflections": "probes"},
+	{"name": "bounce light from the screen (SSIL)", "gi": "ssil"},
+	{"name": "resolution 90%, no SSIL, plainer shadows", "render_scale": 90, "gi": "off", "ultra_extras": false},
 	{"name": "no ambient occlusion", "ssao": false},
 	{"name": "resolution 80%", "render_scale": 80},
 	{"name": "no volumetric haze", "atmosphere": "medium"},
@@ -40,9 +50,13 @@ const STEPS := [
 	{"name": "resolution 50%", "render_scale": 50},
 ]
 ## Cheapest first, for the settings that are picked from a list.
-const AA_ORDER := ["off", "fxaa", "2x", "taa", "4x", "8x"]
+const AA_ORDER := ["off", "fxaa", "smaa", "2x", "taa", "4x", "8x"]
 const TEXTURE_ORDER := ["low", "medium", "high"]
 const ATMOSPHERE_ORDER := ["low", "medium", "high"]
+const ORDERS := {
+	"msaa": AA_ORDER, "texture_quality": TEXTURE_ORDER, "atmosphere": ATMOSPHERE_ORDER,
+	"gi": Settings.GI_MODES, "reflections": Settings.REFLECTIONS, "clouds": Settings.CLOUDS, "grass": Settings.GRASS,
+}
 
 const WINDOW := 1.0          # seconds a measurement covers
 const SLOW_WINDOWS := 2      # slow windows in a row before a step down
@@ -102,12 +116,9 @@ static func capped(values: Dictionary, steps: int = -1) -> Dictionary:
 static func _lower(key: String, have: Variant, cap: Variant) -> Variant:
 	if have == null:
 		return cap
-	if key == "msaa":
-		return cap if AA_ORDER.find(str(cap)) < AA_ORDER.find(str(have)) else have
-	if key == "texture_quality":
-		return cap if TEXTURE_ORDER.find(str(cap)) < TEXTURE_ORDER.find(str(have)) else have
-	if key == "atmosphere":
-		return cap if ATMOSPHERE_ORDER.find(str(cap)) < ATMOSPHERE_ORDER.find(str(have)) else have
+	if ORDERS.has(key):
+		var order: Array = ORDERS[key]
+		return cap if order.find(str(cap)) < order.find(str(have)) else have
 	if cap is bool:
 		return bool(have) and bool(cap)
 	if cap is int:
@@ -116,15 +127,21 @@ static func _lower(key: String, have: Variant, cap: Variant) -> Variant:
 
 
 ## What auto mode has lowered, for the settings window and the F3 overlay.
+## Steps that changed nothing with your settings (an effect you already had
+## off) are left out of the list and the count.
 static func status_text() -> String:
 	if not enabled:
 		return "off"
 	if level == 0:
 		return "holding %d fps at your settings" % target_fps
+	var values: Dictionary = Settings.DEFAULTS
+	if instance != null and instance.panel != null:
+		values = instance.panel.values
 	var names := PackedStringArray()
 	for i in level:
-		names.append(str(STEPS[i]["name"]))
-	return "holding %d fps, lowered %d step%s: %s" % [target_fps, level, "" if level == 1 else "s", ", ".join(names)]
+		if capped(values, i + 1) != capped(values, i):
+			names.append(str(STEPS[i]["name"]))
+	return "holding %d fps, lowered %d step%s: %s" % [target_fps, names.size(), "" if names.size() == 1 else "s", ", ".join(names)]
 
 
 ## The frame rate it aims for: the target, or less when VSync or a frame
