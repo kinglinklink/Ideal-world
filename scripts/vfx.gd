@@ -458,7 +458,7 @@ const POOLS := {
 ## Particles in one emitter of each kind.
 const AMOUNTS := {
 	"sparks": 24, "dirt": 20, "splinters": 12, "splash": 28, "chips": 12, "puff": 8, "casings": 1,
-	"burst": 32, "debris": 20, "column": 36, "dust": 10, "spray": 14, "wash": 40,
+	"burst": 32, "debris": 20, "column": 48, "dust": 10, "spray": 14, "wash": 40,
 }
 ## Every particle the pooled effects can have at once must fit in this, per
 ## level (the long-lived fires, smoke and trails of burning things, and the
@@ -1312,13 +1312,13 @@ func _build(kind: String) -> GPUParticles3D:
 			particles.explosiveness = 0.55
 			process.direction = Vector3(0.0, 1.0, 0.0)
 			process.spread = 12.0
-			gravity = Vector3(0.0, 0.8, 0.0)
-			base = [0.6, 1.1, 1.5, 3.5, 0.4]
+			gravity = Vector3(0.0, 0.5, 0.0)
+			base = [1.1, 1.9, 0.6, 1.6, 0.6]
 			process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
 			process.damping_min = 0.3
 			process.damping_max = 0.6
-			process.scale_curve = _curve(0.6, 3.5)
-			process.color_ramp = _fade_ramp(Color(0.2, 0.18, 0.16, 0.0), Color(0.22, 0.2, 0.19, 0.7), Color(0.45, 0.44, 0.43, 0.0))
+			process.scale_curve = _curve(0.7, 3.0)
+			process.color_ramp = _fade_ramp(Color(0.2, 0.18, 0.16, 0.0), Color(0.24, 0.22, 0.2, 0.85), Color(0.45, 0.44, 0.43, 0.0))
 			particles.draw_pass_1 = _mesh("soft_lit")
 			reach = 12.0
 		"dust":
