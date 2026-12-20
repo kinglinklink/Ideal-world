@@ -892,12 +892,12 @@ static func _make_contrail() -> GPUParticles3D:
 	process.initial_velocity_min = 0.0
 	process.initial_velocity_max = 1.0
 	process.gravity = Vector3.ZERO
-	process.scale_min = 2.0
-	process.scale_max = 3.0
+	process.scale_min = 6.0     # wide enough that a frame's puffs (8 m apart at 250 m/s) join up
+	process.scale_max = 8.0
 	var growth := Curve.new()
-	growth.max_value = 4.0   # a Curve stops at 1 unless told otherwise
-	growth.add_point(Vector2(0.0, 0.3))
-	growth.add_point(Vector2(1.0, 4.0))
+	growth.max_value = 3.0   # a Curve stops at 1 unless told otherwise
+	growth.add_point(Vector2(0.0, 1.0))
+	growth.add_point(Vector2(1.0, 3.0))
 	var growth_texture := CurveTexture.new()
 	growth_texture.curve = growth
 	process.scale_curve = growth_texture
