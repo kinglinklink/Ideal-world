@@ -1594,10 +1594,10 @@ static func _make_splashes() -> GPUParticles3D:
 	process.initial_velocity_min = 0.6
 	process.initial_velocity_max = 1.4
 	process.gravity = Vector3(0.0, -9.8, 0.0)
-	process.scale_min = 0.04
-	process.scale_max = 0.09
-	process.scale_curve = _curve(0.5, 1.6)
-	process.color_ramp = _fade_ramp(Color(0.85, 0.9, 0.95, 0.7), Color(0.85, 0.9, 0.95, 0.5), Color(0.85, 0.9, 0.95, 0.0))
+	process.scale_min = 0.02
+	process.scale_max = 0.05
+	process.scale_curve = _curve(0.5, 1.4)
+	process.color_ramp = _fade_ramp(Color(0.8, 0.85, 0.9, 0.35), Color(0.8, 0.85, 0.9, 0.25), Color(0.8, 0.85, 0.9, 0.0))
 	particles.process_material = process
 	particles.draw_pass_1 = _mesh("soft_lit")
 	particles.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
