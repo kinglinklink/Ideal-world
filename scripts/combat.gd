@@ -884,7 +884,10 @@ func _set_off_blasts() -> void:
 		var centre: Vector3 = blast[0]
 		var radius: float = blast[1]
 		var peak: float = BLAST_HP_PER_METRE * radius
-		_add_flash(centre, radius * 2.0)
+		# Build 65: with effects on Medium and up the blast's own burst and
+		# light take the place of the old glowing ball (Low keeps it).
+		if Vfx.level == 0:
+			_add_flash(centre, radius * 2.0)
 		Vfx.explosion(self, centre, radius)
 		_scorch_near(centre, radius)
 		Birds.startle_all(get_tree(), centre, maxf(radius * 30.0, 60.0))
