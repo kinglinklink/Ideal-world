@@ -6,18 +6,35 @@ Ideal World is a single-player 3D physics sandbox built in Godot 4. Build machin
 
 Early development. **Milestone 1: Build mode** is mostly in place, and **Milestone 2: Spawn** has its first basic version.
 
-### New in Build 68
+### New in Build 67
 
-The Rampart: a giant sports car that stands up into a combat mech. An original design (its own name, shape and colours: cobalt blue, gunmetal armour, copper trim, amber eyes), built by `tools/make_rampart.py` into `saves/Rampart.json`. Load it from the saved builds. Built on main (Build 66); Build 67 is the ground effect PR (#83), and nothing here touches the wing or lift code, so either can merge first.
+The graphics overhaul's package 7: performance. Built on Build 66, the last of the overhaul already merged. Nothing here changes how anything looks. Measured first, then the biggest cost fixed: the town on Medium now draws in a little over half the time it did.
 
-- **The car.** About 32 m long, 14 m wide (four highway lanes) and 9.6 m tall, 573 t, all cobalt-titanium armour. Four hub motors, front-wheel steering that eases off with speed, about 100 km/h in 12 s on the wheels alone; RB (Shift) lights the eight jets for a boost. RT (W) drives, the left stick (A, D) steers, LT (S) brakes and, held at a stop, backs it up. It is heavy, and its brakes are the motors' own (the strongest a motor or a brake part can be): from 100 km/h it takes about 18 s to stop, so stand it up or let go of the throttle early.
-- **Standing up.** Y (T) folds the feet down and swings the whole machine up onto them over 14 s, nose first, so it faces the way the car was going; the head is 30 m up. Y again lays it back down on its wheels. The seat turns as it goes, so you sit upright either way.
-- **On foot.** The left stick walks it (about 19 km/h; the stick turns it). RB (Shift) held is the rocket run: the jets hold it 7 m up and the stick leans it into a skim at up to 150 km/h; let go and it leans back on its jets until it is down to a walk. LB (C) held is the jump: straight up (over 50 m), or with the stick forward a long jump (over 200 m). Coming down, the jets set it on its feet at a walking pace.
-- **Weapons.** A (left mouse): 12 machine guns (4 on the hood, 4 on the forearms, 4 on the knees) and 2 heavy cannons on the forearms; as a car only the hood guns. D-pad up (G): the anti-air barrage, 24 missiles from the two shoulder racks, rippled out 8 a second, that climb away and then turn onto aircraft out to 15 km (one MiG-29 went down 12 s after the first missile left). X (R) held: the chest barrage, 8 a second from 24 tubes; D-pad down (V) lets all 24 go at once. They find ground targets ahead of it on their own. LT (Q) held raises the arms to your aim; RT (right mouse) with the arms up fires the fist missiles, 4 a fist. B (F): smoke all round. The racks reload (anti-air every 5 s, chest 4 s, fists 2 s) and never run dry. The chest fires only with the arms down, and every missile flies clear of it before it steers, so none turns back into it.
-- **Armour.** The cab is an armoured tub with armoured glass and the seat sits deep in it, so a cannon round bursting on the outside doesn't reach you. The warheads are cobalt-titanium too, so a blast close by doesn't set off the missiles still on its racks.
-- **Two new things for every build.** The **Gyro stabiliser** (Mechanical): a torque on its own body that holds a pitch and roll you give it and turns at a yaw rate you give it, with Max torque, Stiffness and Damping settings; it is what keeps the Rampart upright on two legs and does the standing up. The **Countermeasures** part has a third kind, **Smoke**: each shell lets go a flare and a chaff cloud in a thick cloud of grey smoke.
-- **Tests: tools/rampart_test.gd.** bodies, drive, change, walk, jump, raid (outside the military base with the wanted system on: in over the fence on its jets, guns and missiles into the base, out again) and planes (a MiG-29 coming for it). In the raid it took down the headquarters, a barracks and a hangar, knocked out 9 of the base's vehicles and 2 jets, and got 1.9 km away having lost 7% of its parts, with you at 65% health at the worst. Pictures: `tools/shots/rampart.gd`.
-- **Cost.** 1,257 parts, 701 of them logic (the 56 missiles bring their own seekers and fuses): see the PR for what it costs a physics tick.
+- **Plants draw one shape each (plants.gd).** The biggest cost the measuring found: in the town on Medium the native plants were 55% of each frame, nearly all of it the bunchgrasses within 40 m. Each species' mesh holds its three shapes, and every plant drew all three and hid two, so a close plant cost three times the points it showed (and a bunchgrass is 2,000 to 3,500 points). Now each species' mesh is split by shape when the game starts and each plant draws its own: a third of the points, the same plants in the same places. Town on Medium 2.8 s to 1.6 s a frame in software (44% faster), High 40%, Ultra 19%; over the forest 17% on Medium, within the noise on High and Ultra.
+- **Occlusion culling (towns.gd, caves.gd).** Every town building at least 5 m tall is also a hidden box that hides what is behind it (an occluder, set a little inside the walls), and each cave's rock hides the world outside it. Godot skips drawing what they hide. Project setting `rendering/occlusion_culling/use_occlusion_culling` is on.
+- **Draw ranges (view_distance.gd).** Any hand-made mesh that had no draw range gets one from its size (250 times its size, 500 m to 8 km), fading out over the last 10%, scaled by Settings > Display > View distance. Terrain and things that must always show are left alone. There are no imported meshes to give LODs: everything is built in code, and the only baked meshes, the plants', now draw a third of what they did (above) and turn into crossed cards past 25 m as before.
+- **Shadows.** Lamps that cast shadows were already capped at 4 (daylight.gd), and grass, clutter, plants under a metre, effects and spent cases cast none.
+- **No first-time hitches (vfx.gd).** On the title screen every effect plays once out of sight, so its shader is ready before the first shot, blast or rain shower.
+- **Which renderer.** The F3 overlay now says which graphics driver and card the game is drawing with, and the benchmark puts them in its result. project.godot sets no driver, so on Windows the game runs on Vulkan, Godot's default for a project that doesn't choose.
+- **Tools.** `tools/performance_test.gd` checks the occluders, the ranges and the warm-up; `tools/wear_cost.gd` times the part shader's wear on a wall of 2,000 parts.
+
+**What things cost, and the presets.** Measured on the cloud computer, which has no graphics card: Mesa's software Vulkan draws at 1920×1080 on the CPU, so these only compare settings with each other, and runs differ by about 5%. `BENCH_SET="key=value,..."` now changes settings on top of a preset in `tools/benchmark.gd`, which is how each was tried alone.
+
+- **In the town on Medium**, each switched off alone: grass and plants 66% of the frame before the fix above, shadows 9%; render scale 85 to 70, glow, haze, tree distance, texture quality, reflections and SSAO each within the noise.
+- **In the battle on High**, the effects: Medium effects save 11%, Low effects 26%. That's the switch if a fight feels heavy.
+- **FSR 2 at 77% against native on Ultra:** 17% faster in the battle, 2% in the town, 28% over the forest. At 1080p it's visibly softer: the grass blades blur and the build pad's fine grid lines go. So Ultra keeps native with 4x MSAA, and FSR 2 stays a choice under Display (at 1440p or 4K it would be the better trade). With no saving taken, nothing moves to SDFGI or the clouds.
+- **Wear on a 2,000-part wall:** light +1.2%, heavy nothing measurable, against the 10% allowed.
+- **The presets stay as they were.** With the plant fix every step costs clearly more than the one below it in all three scenes, Low is unchanged, and the biggest cost left (effects in a battle) already has its own setting.
+
+Median frame time, Build 67 against Build 66 (software, three scenes, `tools/benchmark.gd -- <scene> 0.6 <preset>`, `BENCH_WARM=0.7`):
+
+| Scene | Low | Medium | High | Ultra |
+|---|---:|---:|---:|---:|
+| pad_battle | 746 ms, was 704 | 2593 ms, was 2585 | 5719 ms, was 5965 | 13549 ms, was 13259 |
+| town_traffic | 419 ms, was 409 | 1587 ms, was 2836 | 2072 ms, was 3530 | 5698 ms, was 6702 |
+| jet_forest | 686 ms, was 752 | 1852 ms, was 2078 | 3600 ms, was 3454 | 9962 ms, was 10363 |
+
+**Vulkan or Direct3D 12 on Windows:** not measurable here. The game uses Vulkan (no driver is set, and Godot's default is Vulkan). To compare on your PC: `godot --path . --rendering-driver d3d12 -s tools/benchmark.gd -- town_traffic 30 high`, then the same with `vulkan`; F3 shows which one is running. If Direct3D 12 is faster on the 3070 Ti, set `rendering/rendering_device/driver.windows="d3d12"` in project.godot.
 
 ### New in Build 66
 
@@ -1495,6 +1512,7 @@ One grid cell is a 0.25 meter cube. Sizes and positions are stored as whole mult
 | `scripts/camera_fx.gd`, `scripts/motion_blur.gd` | What the camera does: colour grade, depth of field, motion blur, heat haze, sun glare and shake |
 | `shaders/motion_blur.glsl`, `shaders/heat_haze.gdshader`, `shaders/sun_glare.gdshader` | Motion blur's compute pass, the heat haze shimmer and the sun's glare |
 | `tools/camera_test.gd`, `tools/shots/camera.gd`, `tools/shots/camera_movie.gd`, `tools/motion_blur_check.gd` | Tests for the camera's effects; pictures of each; 10 s clips of a jet run and the Wolf trotting; a small scene that shows motion blur works on the renderer (CAM_SPIN=1: the camera alone moving blurs nothing) |
+| `tools/performance_test.gd`, `tools/wear_cost.gd` | Checks for the occluders in towns and caves, the draw ranges and the effects warm-up; the cost of the part shader's wear on a 2,000-part wall (off, light, heavy) |
 | `scripts/vfx.gd` | Every effect: fire, smoke, fireballs, trails, tracers, muzzle flashes, hits, explosions, dust, tyre marks, contrails and weather splashes, pooled and capped per effects level |
 | `tools/vfx_test.gd`, `tools/shots/effects.gd` | Tests for the effects' caps and budget; pictures of each effect |
 | `scripts/plants.gd`, `shaders/plant.gdshader` | The native plants: where each grows, in squares round the camera, and their seasons |
@@ -1513,7 +1531,7 @@ One grid cell is a 0.25 meter cube. Sizes and positions are stored as whole mult
 | `scripts/clouds.gd`, `shaders/clouds.gdshaderinc`, `shaders/clouds_over.gdshader` | The volumetric clouds: driven by the weather, their shadows, the fog inside them, and the pass that draws them over the land |
 | `tools/shots/clouds.gd`, `tools/shots/sdfgi_spike.gd` | Pictures of the clouds in each weather and from the air; the SDFGI spike (hills, world shifts) |
 | `CREDITS.md` | Where anything not made by the game's own code comes from, and its licence |
-| `tools/benchmark.gd` | Frame times over fixed scenes: `pad`, `f35_lake`, `viper_traffic`, `far_mountains`, and the overhaul's `town_traffic`, `jet_forest`, `pad_battle` |
+| `tools/benchmark.gd` | Frame times over fixed scenes: `pad`, `f35_lake`, `viper_traffic`, `far_mountains`, and the overhaul's `town_traffic`, `jet_forest`, `pad_battle`; `BENCH_SET="key=value,..."` changes settings on top of the preset (Build 67) |
 | `tools/graphics_test.gd`, `atmosphere_test.gd`, `quality_test.gd` | Headless tests of the graphics settings, presets, auto quality and the haze |
 | `tools/build_kit.py`, `make_f14.py`, `make_b2.py`, `make_sr71.py`, `make_j27.py`, `make_b1.py`, `make_plane.py` | Write builds from code: the F-14 (`python3 tools/make_f14.py "saves/F-14 Tomcat.json"`), its Mark 2 (`python3 tools/make_f14.py "saves/F-14 Tomcat Mark 2.json" --mk2`), the B-2 (`python3 tools/make_b2.py "saves/B-2 Spirit.json"`), the SR-71 (`python3 tools/make_sr71.py "saves/SR-71 Blackbird.json"`), the J-27 (`python3 tools/make_j27.py "saves/J-27.json"`), the B-1B (`python3 tools/make_b1.py "saves/B-1B Lancer.json"`) and the big delta plane |
 | `tools/build_shot.gd` | Pictures of a build file from six sides (add `lit` for its lights on) |

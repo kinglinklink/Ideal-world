@@ -65,6 +65,38 @@ func _scan(node: Node) -> void:
 		_scan(child)
 
 
+## Build 67 (overhaul package 7): a mesh made with no visibility range of
+## its own gets one from its size, so small things stop drawing far off: 250
+## times its size across, between 500 m and 8 km, fading out over the last
+## tenth. Particles, MultiMeshes (grass, plants and trees manage their own),
+## the ground and anything in the "always_drawn" group are left alone.
+## Returns whether it gave one.
+const AUTO_PER_METRE := 250.0
+const AUTO_NEAREST := 500.0
+const AUTO_FURTHEST := 8000.0
+
+
+func _give_range(item: GeometryInstance3D) -> bool:
+	if not (item is MeshInstance3D) or item.is_in_group("always_drawn") or not item.is_inside_tree():
+		return false
+	for group_node in get_tree().get_nodes_in_group("terrain"):
+		if (group_node as Node).is_ancestor_of(item):
+			return false
+	var box := (item as MeshInstance3D).get_aabb()
+	if box.size == Vector3.ZERO:
+		return false
+	var across := (box.size * item.global_transform.basis.get_scale().abs()).length()
+	var end := clampf(across * AUTO_PER_METRE, AUTO_NEAREST, AUTO_FURTHEST)
+	item.visibility_range_end = end
+	item.visibility_range_end_margin = end * 0.1
+	item.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+	auto_given += 1
+	return true
+
+
+static var auto_given := 0   # meshes given a range by _give_range, for the tests
+
+
 func _fit(item: GeometryInstance3D) -> void:
 	if forest != null and forest.is_ancestor_of(item):
 		return
@@ -83,7 +115,8 @@ func _fit(item: GeometryInstance3D) -> void:
 			return
 	else:
 		if item.visibility_range_end <= 0.0 and item.visibility_range_begin <= 0.0:
-			return
+			if not _give_range(item):
+				return
 		base = Vector4(item.visibility_range_begin, item.visibility_range_end,
 				item.visibility_range_begin_margin, item.visibility_range_end_margin)
 		item.set_meta(META, base)
