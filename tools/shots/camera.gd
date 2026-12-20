@@ -148,7 +148,15 @@ func _set_up(main: Node, view: Array) -> void:
 		var look := StandardMaterial3D.new()
 		look.albedo_color = Color(0.8, 0.15, 0.1)
 		box.material = look
+		# Solid, so photo mode's focus ray finds it, as it would a build or a car.
+		var solid := StaticBody3D.new()
+		var shape := CollisionShape3D.new()
+		var cube := BoxShape3D.new()
+		cube.size = box.size
+		shape.shape = cube
+		solid.add_child(shape)
 		block.mesh = box
+		block.add_child(solid)
 		main.add_child(block)
 		props.append(block)
 
