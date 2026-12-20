@@ -3,7 +3,7 @@ extends RefCounted
 ## flight from outside, and from its nose camera with the flight HUD.
 ##     xvfb-run -s "-screen 0 1280x720x24" godot --path . --rendering-driver opengl3 -s tools/shot.gd -- xq92
 ## XQ92_FILE picks another build file (default saves/XQ-92.json); XQ92_PAD=1
-## takes the pad pictures only.
+## takes the pad pictures only; XQ92_ONLY=name,name takes only those.
 
 const SaveManager = preload("res://scripts/save_manager.gd")
 const Gamepad = preload("res://scripts/gamepad.gd")
@@ -20,11 +20,13 @@ const VIEWS := [
 	["xq92_pad_above", 2.5, Vector3(-8.0, 10.0, 7.0), Vector3(0.5, 0.0, 0.0), false, "pad"],
 	["xq92_pad_low", 3.0, Vector3(6.0, 0.4, -6.5), Vector3(0.0, 0.6, 0.0), false, "pad"],
 	["xq92_pad_rear", 3.5, Vector3(-11.0, 2.5, 5.0), Vector3(0.0, 0.5, 0.0), false, "pad"],
+	["xq92_seat_check", 3.8, Vector3(-6.5, 3.0, -2.5), Vector3(-3.5, 0.5, 0.0), false, "pad"],
 	["xq92_hover", 11.0, Vector3(8.0, 4.0, -12.0), Vector3(0.0, 0.0, 0.0), false, "hover"],
 	["xq92_hover_top", 11.6, Vector3(-3.0, 9.0, -6.0), Vector3(0.0, 0.0, 0.0), false, "hover"],
 	["xq92_fly", 20.0, Vector3(4.0, 2.0, -16.0), Vector3(1.0, 0.0, 0.0), false, "fly"],
 	["xq92_fly_above", 20.6, Vector3(-10.0, 8.0, 7.0), Vector3(1.0, 0.0, 0.0), false, "fly"],
 	["xq92_hud", 22.0, "cockpit", Vector3.ZERO, true, "fly"],
+	["xq92_third", 23.0, "third", Vector3.ZERO, true, "fly"],
 ]
 const HOVER_AT := 4.0
 const FLY_AT := 14.0
@@ -37,10 +39,13 @@ var camera: Camera3D = null
 var placed := ""
 
 
+## The HUDs a pilot sees (the flight HUD, lock boxes, warnings), not the
+## build tools' help and panels.
 func _hud(main: Node, on: bool) -> void:
 	for child in main.get_children():
 		if child is CanvasLayer:
-			(child as CanvasLayer).visible = on
+			var flying := ["FlightHud", "TargetingHud", "ThreatHud"].has(str(child.name))
+			(child as CanvasLayer).visible = on and flying
 
 
 func _place(main: Node, spawner: Node, body: RigidBody3D, height: float, speed: float) -> void:
@@ -84,6 +89,12 @@ func step(main: Node, frame: int, tree: SceneTree) -> bool:
 		main.get_node("EnemyJets").clear()
 		Engine.max_physics_steps_per_frame = 120
 		return false
+	if frame == 6:
+		var layers := []
+		for child in main.get_children():
+			if child is CanvasLayer:
+				layers.append(str(child.name))
+		print("SHOT: layers ", layers)
 	if frame == 7:
 		var path := OS.get_environment("XQ92_FILE")
 		if path == "":
@@ -102,6 +113,9 @@ func step(main: Node, frame: int, tree: SceneTree) -> bool:
 		return false
 	if frame < 9:
 		return false
+	var only := OS.get_environment("XQ92_ONLY")
+	while view < VIEWS.size() and only != "" and not only.split(",").has(str(VIEWS[view][0])):
+		view += 1
 	if view >= VIEWS.size() or (pad_only and str(VIEWS[view][5]) != "pad"):
 		Gamepad.fake = {}
 		return true
@@ -129,9 +143,9 @@ func step(main: Node, frame: int, tree: SceneTree) -> bool:
 		fake["Left stick X (right +)"] = clampf(-roll * 0.03, -1.0, 1.0)
 	Gamepad.fake = fake
 	if spec[2] is String:
-		player.zoom = 0.0
+		player.zoom = 0.0 if spec[2] == "cockpit" else 8.0
 		player.yaw = 0.0
-		player.pitch = 0.0
+		player.pitch = 0.0 if spec[2] == "cockpit" else -0.25
 		_hud(main, true)
 		if camera.current:
 			camera.current = false
