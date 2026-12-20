@@ -36,6 +36,18 @@ anti_aliasing/quality/msaa_3d=2
 
 [shader_globals]
 
+tree_sway={
+"type": "float",
+"value": 0.0
+}
+tree_wind={
+"type": "vec4",
+"value": Vector4(1, 0, 3, 0.3)
+}
+grass_season={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
 part_fine={
 "type": "float",
 "value": 0.0

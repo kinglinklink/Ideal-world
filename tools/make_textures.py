@@ -25,6 +25,12 @@ finer layer of grain under it), <id>_n.jpg (its normal map) and <id>_orm.jpg
 roughness from the middle grey, blue how metal it is, from 0 to the
 material's own). The same patterns as the 256 px set, so a material looks
 like itself at every setting; the 256 px pictures stay as they are for Low.
+
+Build 63 (package 4) adds the ground's close-up set:
+
+    python tools/make_textures.py --ground
+
+(see ground() below).
 """
 
 import os
@@ -393,6 +399,49 @@ def detailed():
         print("%-16s detailed%s" % (name, "  + normals" if has_bumps else ""), flush=True)
 
 
+GROUND_OUT = os.path.join(HERE, "..", "textures", "ground")
+
+
+def ground():
+    """Build 63: the ground's close-up set (package 4), 1024 px, tiling:
+    textures/ground/shade.png holds four grey patterns in its channels (red
+    grass, green earth, blue rock, alpha sand), and height.png their heights
+    the same way, for blending by height so stones poke through earth. The
+    ground shader multiplies its own colour by them within about 150 m, so
+    the far ground and the colours stay exactly as they were."""
+    os.makedirs(GROUND_OUT, exist_ok=True)
+    set_size(1024)
+    # Grass: tufts of fine streaks, darker hollows between clumps.
+    tufts = noise(0.5, 3.0, seed=401)
+    clumps = fbm(14, 3, seed=402)
+    grass_h = 0.55 * clumps + 0.45 * tufts
+    grass_s = 0.78 + 0.35 * (grass_h - 0.5) + 0.08 * (noise(0.4, seed=403) - 0.5)
+    # Earth: crumbs and small stones.
+    near, second, owner = cells(220, seed=404)
+    stones = smooth(0.0, 0.35, 1.0 - near / 0.6) * (np.random.default_rng(405).random(owner.max() + 1)[owner] > 0.55)
+    crumbs = noise(0.7, seed=406)
+    earth_h = 0.25 + 0.5 * stones + 0.25 * crumbs
+    earth_s = 0.82 + 0.25 * (crumbs - 0.5) + 0.2 * stones - 0.1 * fbm(20, 3, seed=407)
+    # Rock: blocks with cracks between, and grain.
+    blocks, edge2, _ = cells(28, seed=408)
+    crack = 1.0 - smooth(0.0, 0.05, edge2 - blocks)
+    grain = fbm(4, 4, seed=409)
+    rock_h = 0.7 * (1.0 - crack) * (0.6 + 0.4 * grain) + 0.3 * grain
+    rock_s = 0.85 + 0.25 * (grain - 0.5) - 0.35 * crack
+    # Sand: fine grain and low ripples.
+    ripples = 0.5 + 0.5 * np.sin(2 * np.pi * (V * 11 + 0.6 * noise(60, 30, seed=410)))
+    sand_grain = noise(0.5, seed=411)
+    sand_h = 0.6 * ripples + 0.4 * sand_grain
+    sand_s = 0.9 + 0.12 * (sand_grain - 0.5) + 0.05 * (ripples - 0.5)
+    shade = np.stack([grass_s, earth_s, rock_s, sand_s], axis=-1)
+    height = np.stack([grass_h, earth_h, rock_h, sand_h], axis=-1)
+    for name, data in [("shade", shade), ("height", height)]:
+        data = np.clip(data, 0.0, 1.0)
+        Image.fromarray((data * 255.0 + 0.5).astype(np.uint8), "RGBA").save(os.path.join(GROUND_OUT, name + ".png"),
+                                                                            optimize=True)
+        print("ground %s: means %s" % (name, np.round(data.reshape(-1, 4).mean(axis=0), 3)))
+
+
 def to_linear(shade):
     return np.clip(shade, 0.0, 1.0) ** 2.2
 
@@ -425,5 +474,7 @@ def main():
 if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "--detailed":
         detailed()
+    elif len(sys.argv) > 1 and sys.argv[1] == "--ground":
+        ground()
     else:
         main()

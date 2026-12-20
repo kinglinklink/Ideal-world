@@ -245,20 +245,39 @@ func _saving() -> void:
 	# it, one on Low doesn't, and a file with no wear key at all reads as off.
 	var b61 := Settings.DEFAULTS.duplicate()
 	Settings.use_preset(b61, "ultra")
-	b61["wear"] = "off"
+	_as_before(b61, 3, 3)
 	Settings.upgrade(b61, 3, Settings.DEFAULTS.keys())
 	_check(str(b61["wear"]) == "light", "a Build 61 file on Ultra gets light wear (%s)" % b61["wear"])
 	var b61_low := Settings.DEFAULTS.duplicate()
 	Settings.use_preset(b61_low, "low")
+	_as_before(b61_low, 3, 0)
 	Settings.upgrade(b61_low, 3, Settings.DEFAULTS.keys())
 	_check(str(b61_low["wear"]) == "off", "a Build 61 file on Low keeps wear off")
 	var b61_hand := Settings.DEFAULTS.duplicate()
 	Settings.use_preset(b61_hand, "high")
-	b61_hand["wear"] = "off"
+	_as_before(b61_hand, 3, 2)
 	b61_hand["msaa"] = "4x"
 	b61_hand["quality"] = "high"
 	Settings.upgrade(b61_hand, 3, Settings.DEFAULTS.keys())
 	_check(str(b61_hand["wear"]) == "off", "a Build 61 file changed by hand keeps wear off")
+	# Build 63 puts grass on Medium and up: a Build 62 file on High gets it,
+	# one on Low doesn't, one changed by hand keeps its ground bare.
+	var b62 := Settings.DEFAULTS.duplicate()
+	Settings.use_preset(b62, "high")
+	_as_before(b62, 4, 2)
+	Settings.upgrade(b62, 4, Settings.DEFAULTS.keys())
+	_check(str(b62["grass"]) == "medium", "a Build 62 file on High gets grass to 80 m (%s)" % b62["grass"])
+	var b62_low := Settings.DEFAULTS.duplicate()
+	Settings.use_preset(b62_low, "low")
+	_as_before(b62_low, 4, 0)
+	Settings.upgrade(b62_low, 4, Settings.DEFAULTS.keys())
+	_check(str(b62_low["grass"]) == "off", "a Build 62 file on Low keeps grass off")
+	var b62_hand := Settings.DEFAULTS.duplicate()
+	Settings.use_preset(b62_hand, "ultra")
+	_as_before(b62_hand, 4, 3)
+	b62_hand["render_scale"] = 80
+	Settings.upgrade(b62_hand, 4, Settings.DEFAULTS.keys())
+	_check(str(b62_hand["grass"]) == "off", "a Build 62 file changed by hand keeps grass off")
 	# The wear switch, and a word it doesn't know reads as off.
 	MaterialLibrary.set_wear("heavy")
 	var heavy := MaterialLibrary.wear_level
@@ -433,3 +452,13 @@ func _finish() -> void:
 		file.close()
 	print("GRAPHICS: %d failures" % failures)
 	quit(1 if failures > 0 else 0)
+
+
+## Sets `values` (a preset's) back to what that preset was in a file of
+## settings_version `version`: every setting a later build raised takes the
+## value it had then (column 0 Low to 3 Ultra).
+func _as_before(values: Dictionary, version: int, column: int) -> void:
+	for step in Settings.BEFORE:
+		if int(step) > version:
+			for key in Settings.BEFORE[step]:
+				values[key] = Settings.BEFORE[step][key][column]
