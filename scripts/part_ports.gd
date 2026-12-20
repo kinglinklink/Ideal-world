@@ -53,6 +53,13 @@ const PORTS := {
 	"wheel": {"inputs": [], "outputs": SPEED_OUT},
 	"clutch": {"inputs": [["engage", "Engage", "bool"], ["amount", "Amount", "number"]], "outputs": []},
 	"brake": {"inputs": [["brake", "Brake", "bool"], ["amount", "Amount", "number"]], "outputs": []},
+	"gyro": {
+		"inputs": [
+			["on", "On (on if not linked)", "bool"], ["pitch", "Pitch to hold (°, nose up +)", "number"],
+			["roll", "Roll to hold (°, right down +)", "number"], ["yaw_rate", "Yaw rate (°/s, right +)", "number"],
+		],
+		"outputs": [["pitch", "Pitch", "number"], ["roll", "Roll", "number"], ["effort", "Effort (0 to 1)", "number"]],
+	},
 	# Fluid and engine
 	"fluid_cylinder": {
 		"inputs": [],

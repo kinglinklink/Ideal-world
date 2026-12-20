@@ -243,6 +243,7 @@ var _joints: Array = []        # {"node", "uid", "a", "b", "local"}: local is th
 var _seats: Dictionary = {}    # seat uid -> [piece, its transform inside the body, its size in metres]
 var _cameras: Dictionary = {}  # camera uid -> [the piece it rides on, its transform from that piece]
 var _thrusters: Array = []     # [piece, transform inside the body, thrust in newtons, links, flame]
+var _gyros: Array = []         # gyro stabilisers: [piece, transform inside the body, props, links]
 var _panels: Array = []        # aero panels: [piece, centre inside the body, normal inside it, area, dragless, living skin]
 var _inputs: Dictionary = {}   # input block uid -> its keys and what it is putting out
 var _mice: Dictionary = {}     # mouse click block uid -> {"button", "mode", "was_down", "latched", "pressed", "x", "y"}
@@ -695,6 +696,7 @@ func despawn() -> void:
 	_seats.clear()
 	_cameras.clear()
 	_thrusters.clear()
+	_gyros.clear()
 	_panels.clear()
 	_inputs.clear()
 	_mice.clear()
@@ -1247,6 +1249,8 @@ func _build_piece(body: RigidBody3D, piece: int, centre: Vector3) -> bool:
 		body.add_child(flame)
 		extras.append(flame)
 		_thrusters.append([piece, place, float(props.get("thrust", 1000.0)), record.get("links", {}), flame])
+	elif type == "gyro":
+		_gyros.append([piece, place, props, record.get("links", {})])
 	elif PartLibrary.is_aero_panel(type):
 		var area: float = size_m.x * size_m.z
 		if PartLibrary.is_triangle_panel(type):
@@ -3276,6 +3280,7 @@ func _physics_process(delta: float) -> void:
 	Profiler.add("drivetrain", started)
 	started = Profiler.start()
 	_run_thrusters()
+	_run_gyros()
 	_run_reload_gates(delta)
 	Profiler.add("fluids and engines", started)
 	started = Profiler.start()
@@ -3901,6 +3906,74 @@ func _run_thrusters() -> void:
 		body.apply_force(thrust_force, frame * place.origin)
 		note_force(thruster[0], thrust_force)
 	_thrusters = alive
+
+
+## Gyro stabilisers: each turns its own body toward the pitch and roll its
+## inputs ask for (degrees, 0 if not linked), level with wherever it is
+## heading, and holds it there: a spring of Stiffness N m per degree off,
+## damped by Damping N m per degree a second of turning, never more than Max
+## torque in all. About the upright it only damps the turning toward the Yaw
+## rate input (degrees a second to the right). Like a control-moment gyro
+## it needs nothing to push against, and it does nothing while Off.
+## Pitch and roll are the attitude sensor's: nose up and right side down
+## positive. Its heading is taken from its nose, or from its top when the
+## nose is near straight up or down, so it can stand a lying build up on end.
+func _run_gyros() -> void:
+	var alive: Array = []
+	for gyro in _gyros:
+		var body: RigidBody3D = _piece_body(gyro[0])
+		if body == null:
+			continue   # destroyed
+		alive.append(gyro)
+		var uid := _uid_of(gyro[0])
+		var props: Dictionary = gyro[2]
+		var links: Dictionary = gyro[3]
+		var frame: Basis = (body.global_transform.basis * (gyro[1] as Transform3D).basis).orthonormalized()
+		var forward := -frame.z
+		var right := frame.x
+		var up := frame.y
+		var pitch := rad_to_deg(asin(clampf(forward.y, -1.0, 1.0)))
+		var roll := rad_to_deg(atan2(-right.y, up.y))
+		var on: bool = _input_value(links, "on", 1.0) != 0.0
+		if not on or body.freeze:
+			_outputs[uid] = {"pitch": pitch, "roll": roll, "effort": 0.0}
+			continue
+		# Heading: the nose's way over the ground, or the top's when it is on end.
+		var heading := Vector3(forward.x, 0.0, forward.z) - Vector3(up.x, 0.0, up.z) * forward.y
+		if heading.length() < 0.001:
+			heading = Vector3.UP.cross(right)
+			heading.y = 0.0
+		heading = heading.normalized()
+		var level_right := heading.cross(Vector3.UP).normalized()
+		var want := Basis(level_right, Vector3.UP, -heading)
+		var want_pitch := deg_to_rad(clampf(_input_value(links, "pitch", 0.0), -90.0, 90.0))
+		var want_roll := deg_to_rad(clampf(_input_value(links, "roll", 0.0), -90.0, 90.0))
+		want = Basis(level_right, want_pitch) * want
+		want = Basis(-want.z, want_roll) * want
+		var turn := Quaternion((want * frame.inverse()).orthonormalized())
+		var angle := turn.get_angle()
+		var off := Vector3.ZERO
+		if angle > 0.00001:
+			if angle > PI:
+				angle -= TAU
+			off = turn.get_axis() * angle
+		off -= Vector3.UP * off.dot(Vector3.UP)   # the heading is its own business
+		var spin: Vector3 = body.angular_velocity
+		var spin_flat := spin - Vector3.UP * spin.dot(Vector3.UP)
+		var stiffness := float(props.get("stiffness", 1000.0))
+		var damping := float(props.get("damping", 1000.0))
+		var yaw_want := -deg_to_rad(_input_value(links, "yaw_rate", 0.0))
+		var torque := stiffness * rad_to_deg(1.0) * off - damping * rad_to_deg(1.0) * spin_flat \
+				+ Vector3.UP * damping * rad_to_deg(1.0) * (yaw_want - spin.dot(Vector3.UP))
+		var most := float(props.get("max_torque", 10000.0))
+		var size := torque.length()
+		if size > most:
+			torque *= most / size
+		_outputs[uid] = {"pitch": pitch, "roll": roll, "effort": minf(size / maxf(most, 0.001), 1.0)}
+		if torque.length_squared() > 0.0:
+			body.sleeping = false
+			body.apply_torque(torque)
+	_gyros = alive
 
 
 ## The glow behind a running thruster: a see-through cone trailing along +Z.
