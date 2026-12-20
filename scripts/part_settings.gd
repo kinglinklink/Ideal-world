@@ -115,6 +115,13 @@ static func _build_table() -> void:
 		_flag("engaged", "Engaged with no input", true),
 	]
 	_table["brake"] = [_number("max_torque", "Max torque", "N·m", 200.0, 0.0, 1000000.0, 1.0)]
+	# A control-moment gyro: it turns its body to the pitch and roll asked
+	# for, with nothing to push against (spawner.gd, _run_gyros).
+	_table["gyro"] = [
+		_number("max_torque", "Max torque", "N·m", 10000.0, 0.0, 10000000000.0, 1.0),
+		_number("stiffness", "Stiffness", "N·m per °", 1000.0, 0.0, 10000000000.0, 1.0),
+		_number("damping", "Damping", "N·m per °/s", 1000.0, 0.0, 10000000000.0, 1.0),
+	]
 	_table["wheel"] = [
 		_flag("free_spinning", "Spins freely on its own hub", true),
 		_number("friction", "Hub friction torque", "N·m", 0.0, 0.0, 100000.0, 0.1),
@@ -241,7 +248,7 @@ static func _build_table() -> void:
 	]
 	_table["radar"] = [_number("range", "Range", "m", 6000.0, 100.0, 100000.0, 10.0)]
 	_table["countermeasures"] = [
-		_choice("kind", "Lets go", ["Flares", "Chaff"]),
+		_choice("kind", "Lets go", ["Flares", "Chaff", "Smoke"]),
 		_number("salvo", "Per press", "", 4.0, 1.0, 50.0, 1.0),
 		_number("gap", "Between each in a salvo", "s", 0.12, 0.0, 5.0, 0.01),
 		_number("load", "Carried", "", 60.0, 1.0, 1000.0, 1.0),

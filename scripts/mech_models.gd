@@ -16,7 +16,7 @@ const Z := 2
 const IDS := [
 	"motor", "servo", "sweep_actuator", "door_hinge_servo", "hinge", "ball_joint", "bearing",
 	"piston", "solenoid", "spring", "gear", "bevel_gear", "rack", "pulley",
-	"crankshaft", "wheel", "linkage_bar", "clutch", "brake",
+	"crankshaft", "wheel", "linkage_bar", "clutch", "brake", "gyro",
 	"light_panel", "impact_detector", "explosive_block", "machine_gun", "hitscan_gun", "large_cannon", "ammo_generator",
 	"reload_gate", "ladder", "seeker", "radar", "countermeasures", "ecm_pod", "stealth_system", "hud_indicator",
 	"fluid_cylinder", "pump", "valve", "fluid_pipe", "fuel_tank", "pressure_tank",
@@ -239,6 +239,14 @@ static func build(part_id: String, options: Dictionary = {}) -> ArrayMesh:
 				Kit.add_cylinder(detail, Vector3.ZERO, Y, 0.12, 1.0)
 			if half == "top":
 				has_detail = false
+		"gyro":
+			# A drum on a square base, a spinning rotor showing through a ring,
+			# and an arrow on top pointing at its front (−Z).
+			Kit.add_box(body, Vector3(0.0, -0.375, 0.0), Vector3(1.0, 0.25, 1.0))
+			Kit.add_cylinder(body, Vector3(0.0, 0.0, 0.0), Y, 0.42, 0.5)
+			Kit.add_cylinder(detail, Vector3(0.0, 0.0, 0.0), Y, 0.46, 0.12)
+			Kit.add_box(detail, Vector3(0.0, 0.28, -0.2), Vector3(0.12, 0.06, 0.4))
+			detail_look = Kit.tinted_material(Color(0.85, 0.55, 0.2))
 		"brake":
 			# A disc on a hub, with a caliper gripping one side. The caliper
 			# stays put; the disc and hub turn with the shaft through them.

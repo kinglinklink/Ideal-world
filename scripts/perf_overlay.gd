@@ -111,6 +111,21 @@ func lines_from(totals: Dictionary, frames: int, physics_ms: float, render_ms: f
 	return per_frame
 
 
+## The renderer's driver as people know it: "Vulkan", "Direct3D 12", "Metal".
+static func driver_name() -> String:
+	var name := RenderingServer.get_current_rendering_driver_name()
+	match name:
+		"vulkan":
+			return "Vulkan"
+		"d3d12":
+			return "Direct3D 12"
+		"metal":
+			return "Metal"
+		"opengl3", "opengl3_es", "opengl3_angle":
+			return "OpenGL"
+	return name
+
+
 func _show(totals: Dictionary) -> void:
 	var frames := maxi(_frames, 1)
 	var per_frame := lines_from(totals, frames, _physics_seconds * 1000.0 / frames, _render_ms / frames)
@@ -142,6 +157,8 @@ func _show(totals: Dictionary) -> void:
 			int(Performance.get_monitor(Performance.PHYSICS_3D_ACTIVE_OBJECTS)),
 			int(Performance.get_monitor(Performance.PHYSICS_3D_COLLISION_PAIRS)),
 			int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))])
+	# Build 67: which graphics driver and card it runs on (Vulkan or Direct3D 12 on Windows).
+	lines.append("Drawing with %s on %s" % [driver_name(), RenderingServer.get_video_adapter_name()])
 	var why := cause(heaviest, counts, networks)
 	if why != "":
 		lines.append("[color=#ffb347]Heaviest: %s. %s[/color]" % [heaviest, why])

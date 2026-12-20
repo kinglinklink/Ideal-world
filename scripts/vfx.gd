@@ -58,6 +58,55 @@ func _exit_tree() -> void:
 
 func _ready() -> void:
 	_setup_weather()
+	# Build 67 (overhaul package 7): draw every effect once, tiny, while
+	# the title screen is up, so the first explosion or the first rain in
+	# play doesn't stall while its shaders are made.
+	_warm_up.call_deferred()
+
+
+var _warm_nodes: Array = []
+var warmed := false   # for the tests
+
+
+func _warm_up() -> void:
+	await get_tree().process_frame
+	var camera := get_viewport().get_camera_3d()
+	if camera == null or level == 0:
+		warmed = true
+		return
+	var keep_mode := process_mode
+	process_mode = Node.PROCESS_MODE_ALWAYS   # the title screen pauses the game
+	var ahead := camera.global_position - camera.global_basis.z * 6.0
+	for kind in POOLS:
+		_play(kind, Transform3D(Basis.IDENTITY, ahead), 0.02)
+	var flame := MeshInstance3D.new()
+	flame.mesh = _mesh("burner")
+	add_child(flame)
+	flame.global_transform = Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 0.02), ahead)
+	jet_exhaust(flame, 1.0)
+	var contrail := _make_contrail()
+	flame.add_child(contrail)
+	var trail := make_trail(0.02)
+	flame.add_child(trail)
+	_warm_nodes.append(flame)
+	_splashes.emitting = true
+	_ash.emitting = true
+	_crater(ahead, 0.01)
+	_skid(ahead, Vector3(1.0, 0.0, 0.0), 0.01)
+	for i in 4:
+		await get_tree().process_frame
+	for node in _warm_nodes:
+		if is_instance_valid(node):
+			(node as Node).queue_free()
+	_warm_nodes.clear()
+	if not _craters.is_empty():
+		(_craters.pop_back() as Node).queue_free()
+	if not _skids.is_empty():
+		((_skids.pop_back() as Array)[0] as Node).queue_free()
+	_splashes.emitting = false
+	_ash.emitting = false
+	process_mode = keep_mode
+	warmed = true
 
 
 func _process(delta: float) -> void:
@@ -100,6 +149,34 @@ static func dust_cloud(near: Node, at: Vector3, size: float = 30.0) -> void:
 	if fx == null:
 		return
 	fx.call("_add_dust", at, size, near.get_instance_id())
+
+
+## A smoke screen: a burst of thick grey smoke at `at` (world) that swells
+## and hangs for several seconds. Looks only.
+static func smoke_screen(near: Node, at: Vector3, size: float) -> void:
+	var fx := get_node_for(near)
+	if fx == null:
+		return
+	var puff := make_smoke(size)
+	puff.amount = 16
+	puff.lifetime = 9.0
+	puff.one_shot = true
+	puff.explosiveness = 0.85
+	var process: ParticleProcessMaterial = puff.process_material
+	process.spread = 180.0
+	process.initial_velocity_min = 4.0
+	process.initial_velocity_max = 12.0
+	process.gravity = Vector3(0.0, 0.4, 0.0)
+	var fade := Gradient.new()
+	fade.set_color(0, Color(0.55, 0.56, 0.58, 0.85))
+	fade.set_color(1, Color(0.6, 0.61, 0.63, 0.0))
+	var fade_texture := GradientTexture1D.new()
+	fade_texture.gradient = fade
+	process.color_ramp = fade_texture
+	fx.add_child(puff)
+	puff.global_position = at
+	puff.emitting = true
+	puff.finished.connect(puff.queue_free)
 
 
 ## Takes away the tracers and flashes `near` made (a build put back on the pad).
