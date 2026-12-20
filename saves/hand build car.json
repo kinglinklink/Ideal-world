@@ -1,0 +1,8 @@
+{
+	"block_size_m": 0.25,
+	"format": "ideal-world-build",
+	"name": "hand build car",
+	"pad_width_blocks": 512,
+	"parts": [],
+	"version": 1
+}
