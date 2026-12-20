@@ -243,6 +243,7 @@ var _joints: Array = []        # {"node", "uid", "a", "b", "local"}: local is th
 var _seats: Dictionary = {}    # seat uid -> [piece, its transform inside the body, its size in metres]
 var _cameras: Dictionary = {}  # camera uid -> [the piece it rides on, its transform from that piece]
 var _thrusters: Array = []     # [piece, transform inside the body, thrust in newtons, links, flame]
+var _gyros: Array = []         # gyro stabilisers: [piece, transform inside the body, props, links]
 var _panels: Array = []        # aero panels: [piece, centre inside the body, normal inside it, area, dragless, living skin]
 var _inputs: Dictionary = {}   # input block uid -> its keys and what it is putting out
 var _mice: Dictionary = {}     # mouse click block uid -> {"button", "mode", "was_down", "latched", "pressed", "x", "y"}
@@ -695,6 +696,7 @@ func despawn() -> void:
 	_seats.clear()
 	_cameras.clear()
 	_thrusters.clear()
+	_gyros.clear()
 	_panels.clear()
 	_inputs.clear()
 	_mice.clear()
@@ -1247,6 +1249,8 @@ func _build_piece(body: RigidBody3D, piece: int, centre: Vector3) -> bool:
 		body.add_child(flame)
 		extras.append(flame)
 		_thrusters.append([piece, place, float(props.get("thrust", 1000.0)), record.get("links", {}), flame])
+	elif type == "gyro":
+		_gyros.append([piece, place, props, record.get("links", {})])
 	elif PartLibrary.is_aero_panel(type):
 		var area: float = size_m.x * size_m.z
 		if PartLibrary.is_triangle_panel(type):
@@ -3276,6 +3280,7 @@ func _physics_process(delta: float) -> void:
 	Profiler.add("drivetrain", started)
 	started = Profiler.start()
 	_run_thrusters()
+	_run_gyros()
 	_run_reload_gates(delta)
 	Profiler.add("fluids and engines", started)
 	started = Profiler.start()
@@ -3903,6 +3908,74 @@ func _run_thrusters() -> void:
 	_thrusters = alive
 
 
+## Gyro stabilisers: each turns its own body toward the pitch and roll its
+## inputs ask for (degrees, 0 if not linked), level with wherever it is
+## heading, and holds it there: a spring of Stiffness N m per degree off,
+## damped by Damping N m per degree a second of turning, never more than Max
+## torque in all. About the upright it only damps the turning toward the Yaw
+## rate input (degrees a second to the right). Like a control-moment gyro
+## it needs nothing to push against, and it does nothing while Off.
+## Pitch and roll are the attitude sensor's: nose up and right side down
+## positive. Its heading is taken from its nose, or from its top when the
+## nose is near straight up or down, so it can stand a lying build up on end.
+func _run_gyros() -> void:
+	var alive: Array = []
+	for gyro in _gyros:
+		var body: RigidBody3D = _piece_body(gyro[0])
+		if body == null:
+			continue   # destroyed
+		alive.append(gyro)
+		var uid := _uid_of(gyro[0])
+		var props: Dictionary = gyro[2]
+		var links: Dictionary = gyro[3]
+		var frame: Basis = (body.global_transform.basis * (gyro[1] as Transform3D).basis).orthonormalized()
+		var forward := -frame.z
+		var right := frame.x
+		var up := frame.y
+		var pitch := rad_to_deg(asin(clampf(forward.y, -1.0, 1.0)))
+		var roll := rad_to_deg(atan2(-right.y, up.y))
+		var on: bool = _input_value(links, "on", 1.0) != 0.0
+		if not on or body.freeze:
+			_outputs[uid] = {"pitch": pitch, "roll": roll, "effort": 0.0}
+			continue
+		# Heading: the nose's way over the ground, or the top's when it is on end.
+		var heading := Vector3(forward.x, 0.0, forward.z) - Vector3(up.x, 0.0, up.z) * forward.y
+		if heading.length() < 0.001:
+			heading = Vector3.UP.cross(right)
+			heading.y = 0.0
+		heading = heading.normalized()
+		var level_right := heading.cross(Vector3.UP).normalized()
+		var want := Basis(level_right, Vector3.UP, -heading)
+		var want_pitch := deg_to_rad(clampf(_input_value(links, "pitch", 0.0), -90.0, 90.0))
+		var want_roll := deg_to_rad(clampf(_input_value(links, "roll", 0.0), -90.0, 90.0))
+		want = Basis(level_right, want_pitch) * want
+		want = Basis(-want.z, want_roll) * want
+		var turn := Quaternion((want * frame.inverse()).orthonormalized())
+		var angle := turn.get_angle()
+		var off := Vector3.ZERO
+		if angle > 0.00001:
+			if angle > PI:
+				angle -= TAU
+			off = turn.get_axis() * angle
+		off -= Vector3.UP * off.dot(Vector3.UP)   # the heading is its own business
+		var spin: Vector3 = body.angular_velocity
+		var spin_flat := spin - Vector3.UP * spin.dot(Vector3.UP)
+		var stiffness := float(props.get("stiffness", 1000.0))
+		var damping := float(props.get("damping", 1000.0))
+		var yaw_want := -deg_to_rad(_input_value(links, "yaw_rate", 0.0))
+		var torque := stiffness * rad_to_deg(1.0) * off - damping * rad_to_deg(1.0) * spin_flat \
+				+ Vector3.UP * damping * rad_to_deg(1.0) * (yaw_want - spin.dot(Vector3.UP))
+		var most := float(props.get("max_torque", 10000.0))
+		var size := torque.length()
+		if size > most:
+			torque *= most / size
+		_outputs[uid] = {"pitch": pitch, "roll": roll, "effort": minf(size / maxf(most, 0.001), 1.0)}
+		if torque.length_squared() > 0.0:
+			body.sleeping = false
+			body.apply_torque(torque)
+	_gyros = alive
+
+
 ## The glow behind a running thruster: a see-through cone trailing along +Z.
 func _new_flame(place: Transform3D, size_m: Vector3) -> MeshInstance3D:
 	if _flame_mesh == null:
@@ -3932,14 +4005,16 @@ func _new_flame(place: Transform3D, size_m: Vector3) -> MeshInstance3D:
 
 
 ## Lift and drag on every aero panel. Each panel takes the air's speed at its
-## own centre, including the spin of the body it is on. See aero.gd.
+## own centre, including the spin of the body it is on. See aero.gd. Wings
+## low over the ground or the water are in ground effect (_ground_effect).
 func _run_aero(delta: float) -> void:
 	# Worked out once per body, not per panel: where it is, how it moves, the
 	# wind and the air's density there (a plane is small next to how fast
 	# either changes), and the push and twist of all its panels, put on in
 	# one go. That is the same as putting each panel's force on at its place.
 	var alive: Array = []
-	var bodies: Dictionary = {}   # body -> [frame basis, mass centre offset, velocity, spin, wind, density, push, twist, active, mass]
+	var owners: Array = []        # the body of each panel in alive
+	var bodies: Dictionary = {}   # body -> [frame basis, mass centre offset, velocity, spin, wind, density, push, twist, active, mass, position]
 	var stressed := Stress.view or Stress.failure
 	var lift_slope := 4.0
 	var stall_low := deg_to_rad(Aero.STALL_ANGLE - Aero.STALL_BLEND)
@@ -3955,14 +4030,20 @@ func _run_aero(delta: float) -> void:
 		if body == null:
 			continue
 		alive.append(panel)
-		var state: Variant = bodies.get(body)
-		if state == null:
+		owners.append(body)
+		if not bodies.has(body):
 			var frame: Transform3D = body.global_transform
 			var active: bool = not ((body.freeze or body.sleeping) and body != held_body)
-			state = [frame.basis, frame.basis * body.center_of_mass, body.linear_velocity, body.angular_velocity,
+			bodies[body] = [frame.basis, frame.basis * body.center_of_mass, body.linear_velocity, body.angular_velocity,
 					Weather.wind_at(frame.origin), Aero.air_density(frame.origin.y), Vector3.ZERO, Vector3.ZERO, active,
-					body.mass]
-			bodies[body] = state
+					body.mass, frame.origin]
+	# body -> [surface height, span, aspect ratio, how flat], for the bodies
+	# whose craft is low enough to be in ground effect. Mostly empty.
+	var low: Dictionary = _ground_effect(alive, owners, bodies)
+	for index in alive.size():
+		var panel: Array = alive[index]
+		var body: RigidBody3D = owners[index]
+		var state: Array = bodies[body]
 		if not state[8]:
 			continue
 		var basis: Basis = state[0]
@@ -3977,21 +4058,41 @@ func _run_aero(delta: float) -> void:
 		var heading: Vector3 = moving / speed
 		var facing: float = heading.dot(normal)
 		var sine: float = minf(absf(facing), 1.0)
+		var angle: float = asin(sine)
+		var stalled: float
+		if panel[5]:
+			stalled = 0.0 if angle <= skin_hold else 1.0
+		else:
+			stalled = smoothstep(stall_low, stall_high, angle)
+		# Ground effect (Aero, "Ground effect"): a level panel within a span
+		# of the surface loses induced drag and gains lift.
+		var lift_gain := 1.0
+		var drag_cut := 1.0
+		if not low.is_empty():
+			var ground: Variant = low.get(body)
+			if ground != null:
+				var strength: float = smoothstep(GROUND_EFFECT_LEVEL_LOW, GROUND_EFFECT_LEVEL_HIGH, absf(normal.y)) * float(ground[3])
+				var high: float = ((state[10] as Vector3).y + arm.y - float(ground[0])) / float(ground[1])
+				if strength > 0.0 and high < Aero.GROUND_EFFECT_REACH:
+					var cut: float = Aero.ground_effect_drag_cut(high)
+					drag_cut = 1.0 - (1.0 - cut) * strength
+					lift_gain = 1.0 + (Aero.ground_effect_lift_gain(cut, float(ground[2])) - 1.0) * strength
 		var pressure: float = 0.5 * float(state[5]) * speed * speed * float(panel[3])
 		var force := Vector3.ZERO
 		if not panel[4]:
-			force = -heading * (pressure * (0.01 + 2.0 * sine * sine))
+			force = -heading * (pressure * (0.01 + 2.0 * sine * sine * lerpf(drag_cut, 1.0, stalled)))
 		var across: Vector3 = normal - heading * facing
 		if across.length_squared() > 0.00000001:
-			var angle: float = asin(sine)
+			var lift_way: Vector3 = across.normalized() * -signf(facing)
+			var gain: float = lift_gain if lift_way.y > 0.0 else 1.0
 			var coefficient: float
 			if panel[5]:
 				# A living skin: no stall (Aero.skin_lift_coefficient, inline).
-				coefficient = minf(lift_slope * angle, skin_max) if angle <= skin_hold \
+				coefficient = minf(lift_slope * angle, skin_max) * gain if angle <= skin_hold \
 						else skin_max * sin((PI / 2.0 - angle) * skin_fade)
 			else:
-				coefficient = lerpf(lift_slope * angle, sin(2.0 * angle), smoothstep(stall_low, stall_high, angle))
-			force += across.normalized() * (-signf(facing) * pressure * coefficient)
+				coefficient = lerpf(lift_slope * angle * gain, sin(2.0 * angle), stalled)
+			force += lift_way * (pressure * coefficient)
 		# A tiny, light body in a fast airflow could be thrown about by one
 		# tick's force. Never push harder than would stop it dead in two ticks.
 		if body != held_body:
@@ -4009,6 +4110,124 @@ func _run_aero(delta: float) -> void:
 			body.apply_central_force(state[6])
 			body.apply_torque(state[7])
 	_panels = alive
+
+
+# --- Ground effect ---------------------------------------------------------------
+
+const GROUND_EFFECT_LOOK := 150.0       # metres: a craft higher than this over the surface can't be in ground effect
+const GROUND_EFFECT_LEVEL_LOW := 0.5    # a panel tipped further than 60 degrees from level gets none...
+const GROUND_EFFECT_LEVEL_HIGH := 0.85  # ...and one within 32 degrees of level all of it
+const GROUND_EFFECT_ROUGH_LOW := 0.05   # the surface under the wing rising and falling by this share of the span still counts as flat...
+const GROUND_EFFECT_ROUGH_HIGH := 0.2   # ...and by this much it is too rough for any ground effect
+
+## The surface under a world position, in game metres: the ground, or the
+## water where it is the lake (waves and tsunamis included).
+func surface_height(at: Vector3) -> float:
+	var ground: float = terrain.ground_at(at)
+	if terrain.lake_at(at) or Weather.flooded(at, ground):
+		return maxf(ground, Weather.water_height(at))
+	return ground
+
+
+## The bodies of every craft low enough over the surface for ground effect:
+## body -> [surface height, wingspan, aspect ratio, flatness 0 to 1].
+##
+## A craft is all the bodies joined to each other, so a wing's ailerons count
+## as part of its span. Its span is how wide its level panels reach across
+## the way it is going, and its aspect ratio span^2 / their area. The
+## surface is read under the middle of the wing and half a span ahead,
+## behind and to each side: its average is the height ground effect counts
+## from, and the more it rises and falls (hills, a shore), the less effect.
+func _ground_effect(alive: Array, owners: Array, bodies: Dictionary) -> Dictionary:
+	if terrain == null:
+		return {}
+	var near: Array = []
+	for key in bodies:
+		var state: Array = bodies[key]
+		var at: Vector3 = state[10]
+		if state[8] and at.y - surface_height(at) < GROUND_EFFECT_LOOK:
+			near.append(key)
+	if near.is_empty():
+		return {}
+	# Which craft each body belongs to: joined through any joint.
+	var parent: Dictionary = {}
+	for joint in _joints:
+		var a: RigidBody3D = _piece_body(joint["a"])
+		var b: RigidBody3D = _piece_body(joint["b"])
+		if a == null or b == null or a == b:
+			continue
+		var root_a: RigidBody3D = _craft_root(parent, a)
+		var root_b: RigidBody3D = _craft_root(parent, b)
+		if root_a != root_b:
+			parent[root_b] = root_a
+	var crafts: Dictionary = {}   # root -> [side, ahead, lowest along side, highest, level area, a body's position]
+	for key in near:
+		var root: RigidBody3D = _craft_root(parent, key)
+		if not crafts.has(root):
+			var state: Array = bodies[key]
+			var flat_speed: Vector3 = state[2] as Vector3
+			flat_speed.y = 0.0
+			var ahead: Vector3 = flat_speed.normalized() if flat_speed.length() > 1.0 else ((state[0] as Basis) * Vector3.FORWARD * Vector3(1, 0, 1)).normalized()
+			if ahead == Vector3.ZERO:
+				ahead = Vector3.FORWARD
+			crafts[root] = [Vector3.UP.cross(ahead).normalized(), ahead, INF, -INF, 0.0, Vector3.ZERO, 0.0]
+	for index in alive.size():
+		var body: RigidBody3D = owners[index]
+		var craft: Variant = crafts.get(_craft_root(parent, body))
+		if craft == null:
+			continue
+		var panel: Array = alive[index]
+		var state: Array = bodies[body]
+		var normal: Vector3 = (state[0] as Basis) * (panel[2] as Vector3)
+		var level := absf(normal.y)
+		if level < GROUND_EFFECT_LEVEL_LOW:
+			continue
+		var at: Vector3 = (state[10] as Vector3) + (state[0] as Basis) * (panel[1] as Vector3)
+		var area := float(panel[3])
+		var half := 0.5 * sqrt(area)
+		var along: float = at.dot(craft[0])
+		craft[2] = minf(float(craft[2]), along - half)
+		craft[3] = maxf(float(craft[3]), along + half)
+		craft[4] = float(craft[4]) + area * level
+		craft[5] = (craft[5] as Vector3) + at * area
+		craft[6] = float(craft[6]) + area
+	var low: Dictionary = {}
+	for root in crafts:
+		var craft: Array = crafts[root]
+		if float(craft[4]) <= 0.0:
+			continue
+		var span: float = maxf(float(craft[3]) - float(craft[2]), 0.25)
+		var aspect: float = clampf(span * span / float(craft[4]), 0.5, 30.0)
+		var middle: Vector3 = (craft[5] as Vector3) / float(craft[6])
+		var side: Vector3 = craft[0] * (0.5 * span)
+		var ahead: Vector3 = craft[1] * (0.5 * span)
+		var lowest := INF
+		var highest := -INF
+		var total := 0.0
+		for spot in [middle, middle + side, middle - side, middle + ahead, middle - ahead]:
+			var height: float = surface_height(spot)
+			lowest = minf(lowest, height)
+			highest = maxf(highest, height)
+			total += height
+		var surface := total / 5.0
+		if middle.y - surface > span * Aero.GROUND_EFFECT_REACH + 0.5 * span:
+			continue
+		var flat := 1.0 - smoothstep(GROUND_EFFECT_ROUGH_LOW, GROUND_EFFECT_ROUGH_HIGH, (highest - lowest) / span)
+		if flat <= 0.0:
+			continue
+		craft.append([surface, span, aspect, flat])
+	for key in bodies:
+		var craft: Variant = crafts.get(_craft_root(parent, key))
+		if craft != null and (craft as Array).size() > 7:
+			low[key] = craft[7]
+	return low
+
+
+func _craft_root(parent: Dictionary, body: RigidBody3D) -> RigidBody3D:
+	var root := body
+	while parent.has(root):
+		root = parent[root]
+	return root
 
 
 # --- Reload gates -------------------------------------------------------------

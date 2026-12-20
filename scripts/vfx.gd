@@ -151,6 +151,34 @@ static func dust_cloud(near: Node, at: Vector3, size: float = 30.0) -> void:
 	fx.call("_add_dust", at, size, near.get_instance_id())
 
 
+## A smoke screen: a burst of thick grey smoke at `at` (world) that swells
+## and hangs for several seconds. Looks only.
+static func smoke_screen(near: Node, at: Vector3, size: float) -> void:
+	var fx := get_node_for(near)
+	if fx == null:
+		return
+	var puff := make_smoke(size)
+	puff.amount = 16
+	puff.lifetime = 9.0
+	puff.one_shot = true
+	puff.explosiveness = 0.85
+	var process: ParticleProcessMaterial = puff.process_material
+	process.spread = 180.0
+	process.initial_velocity_min = 4.0
+	process.initial_velocity_max = 12.0
+	process.gravity = Vector3(0.0, 0.4, 0.0)
+	var fade := Gradient.new()
+	fade.set_color(0, Color(0.55, 0.56, 0.58, 0.85))
+	fade.set_color(1, Color(0.6, 0.61, 0.63, 0.0))
+	var fade_texture := GradientTexture1D.new()
+	fade_texture.gradient = fade
+	process.color_ramp = fade_texture
+	fx.add_child(puff)
+	puff.global_position = at
+	puff.emitting = true
+	puff.finished.connect(puff.queue_free)
+
+
 ## Takes away the tracers and flashes `near` made (a build put back on the pad).
 static func clear_for(near: Node) -> void:
 	if _inst == null or not is_instance_valid(_inst):

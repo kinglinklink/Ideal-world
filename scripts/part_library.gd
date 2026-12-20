@@ -59,6 +59,7 @@ const PARTS := {
 	"linkage_bar": ["Linkage bar", "Mechanical", Vector3(1, 0.25, 0.25), 0.5, Vector3(0, 0, 0), "box"],
 	"clutch": ["Clutch", "Mechanical", Vector3(1, 0.5, 1), 0.5, Vector3(0, 0, 0), "box"],
 	"brake": ["Brake", "Mechanical", Vector3(1, 0.375, 1), 0.5, Vector3(0, 0, 0), "box"],
+	"gyro": ["Gyro stabiliser", "Mechanical", Vector3(2, 2, 2), 0.6, Vector3(0, 0, 0), "box"],
 	"light_panel": ["Light panel", "Logic", Vector3(1, 0.125, 1), 0.5, Vector3(0, 0, 0), "box"],
 	"vanish_block": ["Vanishing block", "Logic", Vector3(1, 1, 1), 1.0, Vector3(0, 0, 0), "box"],
 	"impact_detector": ["Impact detector", "Logic", Vector3(1, 1, 1), 0.4, Vector3(0, 0, 0), "box"],
