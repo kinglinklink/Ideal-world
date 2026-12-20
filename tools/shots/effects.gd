@@ -38,6 +38,7 @@ var tag := "now"
 var index := 0
 var preset := 0
 var next_at := 30
+var ready_at := -1       # the frame the set-up starts, once the game has unpaused
 var camera: Camera3D = null
 var spawned_at := -1
 var started := -1.0       # game time the effect started, below 0 before
@@ -55,7 +56,19 @@ func step(main: Node, frame: int, tree: SceneTree) -> bool:
 		var real := maxf(float(now - last_usec) / 1000000.0, 0.0005)
 		Engine.time_scale = clampf(STEP / real, 0.0005, 1.0)
 	last_usec = now
-	if frame == 5:
+	if frame == 3:
+		main.get_node("Menus").start_game()
+	# The game is paused until it has picked its save slot, and picking one
+	# sends the character back to the hangar (and stands down any build):
+	# set up only after that.
+	if ready_at < 0:
+		if frame < 10 or tree.paused:
+			return false
+		ready_at = frame + 20
+		next_at = ready_at + 25
+	if frame < ready_at:
+		return false
+	if frame == ready_at:
 		has_vfx = ResourceLoader.exists("res://scripts/vfx.gd")
 		var wanted := OS.get_environment("SHOT_PRESETS")
 		if wanted != "":
@@ -68,7 +81,6 @@ func step(main: Node, frame: int, tree: SceneTree) -> bool:
 			VIEWS = VIEWS.filter(func(v: Array) -> bool: return str(v[0]) in only.split(","))
 		if not has_vfx:
 			VIEWS = VIEWS.filter(func(v: Array) -> bool: return not bool(v[3]))
-		main.get_node("Menus").start_game()
 		main.get_node("Weather").set_mode("clear")
 		main.get_node("Weather").year_fraction = 0.3
 		main.get_node("Player").damage_enabled = false
@@ -76,14 +88,14 @@ func step(main: Node, frame: int, tree: SceneTree) -> bool:
 		Traffic.enabled = false
 		Combat.aim_at_middle = true
 		Engine.max_physics_steps_per_frame = 16
-	if frame == 10:
+	if frame == ready_at + 1:
 		camera = Camera3D.new()
 		camera.name = "ShotCamera"
 		camera.far = 60000.0
 		camera.fov = 60.0
 		main.add_child(camera)
 		main.get_node("Player").set_physics_process(false)
-	if frame < 12:
+	if frame < ready_at + 2:
 		return false
 	for layer in main.find_children("*", "CanvasLayer", true, false):
 		(layer as CanvasLayer).visible = false
@@ -146,7 +158,9 @@ func _set_up(main: Node, view: Array) -> void:
 		weather.set_mode("clear")
 		weather.precipitation = 0.0
 		weather.cloud = 0.1
-	if (str(view[0]) == "guns" or str(view[0]) == "salvo") and spawned_at < 0:
+	# The Wolf stands on the pad for every view: combat.gd sets off blasts only
+	# while a build is out, and the guns views sit in it.
+	if spawned_at < 0:
 		var grid: Node3D = main.get_node("BuildGrid")
 		DirAccess.copy_absolute(ProjectSettings.globalize_path("res://saves/Wolf.json"), SaveManager.path_for("_effects_shot"))
 		print("SHOT: loaded ", SaveManager.load_build(grid, "_effects_shot"))
@@ -162,9 +176,9 @@ func _place(main: Node, name: String) -> void:
 	var aim := Vector3.ZERO
 	match name:
 		"blast", "blast_smoke", "impacts", "dust", "rain":
-			# The meadow west of the pad, looking north-west over it.
-			eye = _ground(main, -60.0, -40.0) + Vector3(0.0, 6.0, 0.0)
-			aim = _ground(main, -85.0, -75.0) + Vector3(0.0, 2.0, 0.0)
+			# The meadow west of the pad, about 20 m from the blast, looking north-west.
+			eye = _ground(main, -71.0, -56.0) + Vector3(0.0, 4.0, 0.0)
+			aim = _ground(main, -83.0, -73.0) + Vector3(0.0, 2.5, 0.0)
 		"afterburner":
 			eye = _ground(main, -60.0, -40.0) + Vector3(0.0, 4.0, 0.0)
 			aim = _ground(main, -64.0, -52.0) + Vector3(0.0, 4.0, 0.0)

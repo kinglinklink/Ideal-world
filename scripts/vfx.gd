@@ -1300,7 +1300,7 @@ func _build(kind: String) -> GPUParticles3D:
 			particles.lifetime = 2.2
 			process.direction = Vector3(0.0, 1.0, 0.0)
 			process.spread = 70.0
-			base = [0.08, 0.2, 6.0, 14.0, 0.2]
+			base = [0.04, 0.12, 4.0, 10.0, 0.2]
 			process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
 			process.angular_velocity_min = -540.0
 			process.angular_velocity_max = 540.0
@@ -1471,7 +1471,7 @@ static func _mesh(kind: String) -> Mesh:
 			box.size = Vector3(1.0, 0.7, 0.9)
 			var look := StandardMaterial3D.new()
 			look.vertex_color_use_as_albedo = true
-			look.albedo_color = Color(1.0, 1.0, 1.0) if kind == "chunk" else Color(0.14, 0.13, 0.12)
+			look.albedo_color = Color(1.0, 1.0, 1.0) if kind == "chunk" else Color(0.34, 0.28, 0.22)
 			look.roughness = 0.95
 			box.material = look
 			mesh = box
