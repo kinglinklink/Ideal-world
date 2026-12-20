@@ -53,7 +53,13 @@ static func skin_lift_coefficient(angle: float) -> float:
 ## Lift acts at right angles to the airflow, pushing the panel away from the
 ## face the air strikes, and drag acts along the airflow. A dragless panel
 ## makes the lift and no drag at all.
-static func panel_force(moving: Vector3, normal: Vector3, area: float, dragless: bool, density: float, skin: bool = false) -> Vector3:
+##
+## Near the ground (see the ground effect below) `lift_gain` multiplies the
+## lift before the stall and `drag_cut` the angle drag (the 2 sin^2 part, the
+## wing's induced drag) before the stall; 1 and 1 away from it. A lift gain
+## only acts on lift that pushes up, away from the ground.
+static func panel_force(moving: Vector3, normal: Vector3, area: float, dragless: bool, density: float, skin: bool = false,
+		lift_gain: float = 1.0, drag_cut: float = 1.0) -> Vector3:
 	var speed: float = moving.length()
 	if speed < 0.05:
 		return Vector3.ZERO
@@ -63,12 +69,68 @@ static func panel_force(moving: Vector3, normal: Vector3, area: float, dragless:
 	var facing: float = heading.dot(normal)
 	var sine: float = minf(absf(facing), 1.0)
 	var angle: float = asin(sine)
+	# How far past the stall: 0 attached, 1 stalled (a living skin doesn't stall
+	# before SKIN_HOLD_TO).
+	var stalled: float
+	if skin:
+		stalled = 0.0 if angle <= deg_to_rad(SKIN_HOLD_TO) else 1.0
+	else:
+		stalled = smoothstep(deg_to_rad(STALL_ANGLE - STALL_BLEND), deg_to_rad(STALL_ANGLE + STALL_BLEND), angle)
 	var pressure: float = 0.5 * density * speed * speed * area
 	var force := Vector3.ZERO
 	if not dragless:
-		force = -heading * (pressure * (0.01 + 2.0 * sine * sine))
+		force = -heading * (pressure * (0.01 + 2.0 * sine * sine * lerpf(drag_cut, 1.0, stalled)))
 	var across: Vector3 = normal - heading * facing
 	if across.length() > 0.0001:
-		var coefficient: float = skin_lift_coefficient(angle) if skin else lift_coefficient(angle)
-		force += across.normalized() * (-signf(facing) * pressure * coefficient)
+		var lift_way: Vector3 = across.normalized() * -signf(facing)
+		var gain: float = lift_gain if lift_way.y > 0.0 else 1.0
+		var coefficient: float
+		if skin:
+			coefficient = skin_lift_coefficient(angle) * lerpf(gain, 1.0, stalled)
+		else:
+			coefficient = lerpf(4.0 * angle * gain, sin(2.0 * angle), stalled)
+		force += lift_way * (pressure * coefficient)
 	return force
+
+
+# --- Ground effect ------------------------------------------------------------
+# A wing close to the ground or water can't push its downwash and tip
+# vortices down as far: the ground acts as a mirror wing below it. Its induced
+# drag falls and it makes more lift at the same angle, as if its wings were
+# longer. Both fade away by about one wingspan up.
+#
+# Induced drag: McCormick's factor (Aerodynamics, Aeronautics and Flight
+# Mechanics, 1979), with h the wing's height and b its span:
+#     phi = (16 h/b)^2 / (1 + (16 h/b)^2)
+# multiplies the induced drag. Lift: the same wing with its aspect ratio
+# raised to AR / phi (the drag it loses is the drag of that longer wing),
+# through Helmbold's lift slope for a straight wing,
+#     a(AR) = 2 pi AR / (2 + sqrt(AR^2 + 4)),
+# so the lift rises by a(AR / phi) / a(AR). Short wide wings gain most,
+# long thin ones (already near 2 pi) least.
+
+const GROUND_EFFECT_REACH := 1.0       # spans: no ground effect above this
+const GROUND_EFFECT_LOWEST := 0.02     # spans: heights below this count as this
+const GROUND_EFFECT_MAX_GAIN := 1.6    # the lift never more than this many times its free-air lift
+
+
+## McCormick's induced drag factor at a height of `high` wingspans.
+static func ground_effect_drag_cut(high: float) -> float:
+	if high >= GROUND_EFFECT_REACH:
+		return 1.0
+	var ratio := 16.0 * maxf(high, GROUND_EFFECT_LOWEST)
+	return ratio * ratio / (1.0 + ratio * ratio)
+
+
+## Helmbold's lift slope, per radian, of a straight wing of this aspect ratio.
+static func finite_lift_slope(aspect: float) -> float:
+	return TAU * aspect / (2.0 + sqrt(aspect * aspect + 4.0))
+
+
+## How many times its free-air lift a wing of this aspect ratio makes in
+## ground effect with induced drag factor `drag_cut`.
+static func ground_effect_lift_gain(drag_cut: float, aspect: float) -> float:
+	if drag_cut >= 1.0:
+		return 1.0
+	var free := finite_lift_slope(aspect)
+	return minf(finite_lift_slope(aspect / maxf(drag_cut, 0.01)) / free, GROUND_EFFECT_MAX_GAIN)
