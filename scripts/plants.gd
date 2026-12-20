@@ -60,7 +60,7 @@ var species: Array = []            # rows of plants/species.json
 var _density: PackedFloat32Array   # per community
 var _members_small: Array = []     # per community: [[species index, share], ...]
 var _members_shrub: Array = []
-var _full: Array = []              # Mesh per species
+var _full: Array = []              # per species: [Mesh] for each of its three shapes (Build 67)
 var _far: Array = []
 var _look: ShaderMaterial = null
 var _tiles: Dictionary = {}        # Vector2i -> Dictionary {holder, small, near, meshes: {species: MultiMeshInstance3D}}
@@ -81,7 +81,7 @@ func setup(ground: Node) -> void:
 		_members_shrub.append([])
 	for row in species:
 		var index := int(row["index"])
-		_full.append(load("res://plants/meshes/%s.res" % row["id"]))
+		_full.append(_split_shapes(load("res://plants/meshes/%s.res" % row["id"])))
 		_far.append(load("res://plants/meshes/%s_far.res" % row["id"]))
 		var shrub := str(row["form"]) == "shrub" or str(row["kind"]) == "tall_shrub"
 		for name in row["communities"]:
@@ -181,9 +181,9 @@ func _process(_delta: float) -> void:
 		var near_now := _nearest(square, here) <= FULL_RANGE
 		if near_now != bool(tile["near"]):
 			tile["near"] = near_now
-			for index in tile["meshes"]:
-				var instance: MultiMeshInstance3D = tile["meshes"][index]
-				instance.multimesh.mesh = _full[index] if near_now else _far[index]
+			for key in tile["meshes"]:
+				var instance: MultiMeshInstance3D = tile["meshes"][key]
+				instance.multimesh.mesh = _mesh_for(key, near_now)
 	var missing: Array = wanted.keys().filter(func(s: Vector2i) -> bool: return not _tiles.has(s))
 	missing.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return _nearest(a, here) < _nearest(b, here))
 	for k in mini(missing.size(), BUILDS_PER_FRAME):
@@ -309,7 +309,7 @@ func _build(square: Vector2i, small: bool, near: bool) -> Dictionary:
 	var base_y := float(terrain.call("height_at", corner.x + TILE * 0.5, corner.y + TILE * 0.5))
 	holder.global_position = Origin.to_world(Vector3(corner.x, base_y, corner.y))
 	var settings: Array = LEVELS[level]
-	var per_species: Dictionary = {}   # species -> Array of [x, y, z, turn, scale, shape, random]
+	var per_species: Dictionary = {}   # species * 3 + shape -> Array of [x, y, z, turn, scale, shape, random]
 	var cells := int(TILE / CELL)
 	# The lie of the land at the cell corners.
 	var corners := cells + 1
@@ -366,19 +366,21 @@ func _build(square: Vector2i, small: bool, near: bool) -> Dictionary:
 						continue
 					var r := _rand(seed, counter, 5)
 					var shape := 0 if r < 0.25 else (1 if r < 0.7 else 2)
-					if not per_species.has(chosen):
-						per_species[chosen] = []
-					per_species[chosen].append([x - corner.x, ground - base_y, z - corner.y, _rand(seed, counter, 6) * TAU,
+					var key := chosen * 3 + shape
+					if not per_species.has(key):
+						per_species[key] = []
+					per_species[key].append([x - corner.x, ground - base_y, z - corner.y, _rand(seed, counter, 6) * TAU,
 							0.85 + 0.3 * _rand(seed, counter, 7), shape, _rand(seed, counter, 8)])
 	var meshes: Dictionary = {}
 	var body: StaticBody3D = null
-	for index in per_species:
+	for key in per_species:
+		var index: int = key / 3
 		var row: Dictionary = species[index]
-		var list: Array = per_species[index]
+		var list: Array = per_species[key]
 		var field := MultiMesh.new()
 		field.transform_format = MultiMesh.TRANSFORM_3D
 		field.use_custom_data = true
-		field.mesh = _full[index] if near else _far[index]
+		field.mesh = _mesh_for(key, near)
 		field.instance_count = list.size()
 		var heights_of: Array = row["height"]
 		var small_plant: bool = row["small"] or row["grass"]
@@ -409,8 +411,47 @@ func _build(square: Vector2i, small: bool, near: bool) -> Dictionary:
 		instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if bool(row["solid"]) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		instance.custom_aabb = AABB(Vector3(-2.0, -40.0, -2.0), Vector3(TILE + 4.0, 85.0, TILE + 4.0))
 		holder.add_child(instance)
-		meshes[index] = instance
+		meshes[key] = instance
 	return {"holder": holder, "small": small, "near": near, "meshes": meshes}
+
+
+## The mesh for a square's plants of one species and shape (key = species * 3
+## + shape): that shape alone close by, the crossed cards further off.
+func _mesh_for(key: int, near: bool) -> Mesh:
+	return (_full[key / 3] as Array)[key % 3] if near else _far[key / 3]
+
+
+## Splits a species' mesh (its three shapes in one, told apart by UV2.y) into
+## one mesh a shape. Before Build 67 every plant drew all three and the shader
+## hid two, so a close plant cost three times the points it showed; the
+## shader's own test still passes, so they look the same.
+static func _split_shapes(mesh: Mesh) -> Array:
+	var arrays := mesh.surface_get_arrays(0)
+	var uv2: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+	var out: Array = []
+	for shape in 3:
+		var keep := PackedInt32Array()
+		for i in uv2.size():
+			if absf(uv2[i].y - shape) < 0.5 or uv2[i].y < -0.5:
+				keep.append(i)
+		if keep.size() == uv2.size():
+			out.append(mesh)   # one shape only, or none told apart: as it was
+			continue
+		var part := []
+		part.resize(Mesh.ARRAY_MAX)
+		for slot in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2, Mesh.ARRAY_COLOR]:
+			var source = arrays[slot]
+			if source == null:
+				continue
+			var picked = source.duplicate()
+			picked.resize(keep.size())
+			for k in keep.size():
+				picked[k] = source[keep[k]]
+			part[slot] = picked
+		var split := ArrayMesh.new()
+		split.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, part)
+		out.append(split)
+	return out
 
 
 ## The species a cell picks from: each community's members weighted by
@@ -481,9 +522,10 @@ static func _rand(a: int, b: int, c: int) -> float:
 func count() -> Dictionary:
 	var counts: Dictionary = {}
 	for square in _tiles:
-		for index in _tiles[square]["meshes"]:
-			var field: MultiMesh = (_tiles[square]["meshes"][index] as MultiMeshInstance3D).multimesh
-			counts[species[index]["id"]] = int(counts.get(species[index]["id"], 0)) + field.instance_count
+		for key in _tiles[square]["meshes"]:
+			var field: MultiMesh = (_tiles[square]["meshes"][key] as MultiMeshInstance3D).multimesh
+			var id: String = species[int(key) / 3]["id"]
+			counts[id] = int(counts.get(id, 0)) + field.instance_count
 	return counts
 
 

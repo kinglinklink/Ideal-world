@@ -85,19 +85,22 @@ func _check_catalog() -> void:
 	var shapes_ok := true
 	var missing: Array = []
 	for row in plants.species:
-		var mesh: Mesh = plants._full[int(row["index"])]
+		# Build 67: one mesh a shape, each holding that shape alone.
+		var parts: Array = plants._full[int(row["index"])]
 		var far: Mesh = plants._far[int(row["index"])]
-		if mesh == null or far == null:
+		if parts.size() != 3 or far == null:
 			missing.append(row["id"])
 			continue
-		var uv2: PackedVector2Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
-		var seen := {}
-		for v in uv2:
-			seen[int(round(v.y))] = true
-		if not (seen.has(0) and seen.has(1) and seen.has(2)):
-			shapes_ok = false
+		for shape in 3:
+			var uv2: PackedVector2Array = (parts[shape] as Mesh).surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
+			for v in uv2:
+				if int(round(v.y)) != shape:
+					shapes_ok = false
+					break
+			if uv2.is_empty():
+				shapes_ok = false
 	_check(missing.is_empty(), "every species has its meshes (missing %s)" % [missing])
-	_check(shapes_ok, "every species' mesh holds its three shapes")
+	_check(shapes_ok, "every species has a mesh for each of its three shapes, holding that shape alone")
 
 
 ## The communities: one in all on natural ground, none on the lake or a
@@ -157,15 +160,19 @@ func _check_long() -> void:
 	for square in plants._tiles:
 		var tile: Dictionary = plants._tiles[square]
 		var small_total := 0
-		for index in tile["meshes"]:
+		# Keyed species * 3 + shape since Build 67: add up each species' shapes.
+		var by_species: Dictionary = {}
+		for key in tile["meshes"]:
+			var count := (tile["meshes"][key] as MultiMeshInstance3D).multimesh.instance_count
+			by_species[int(key) / 3] = int(by_species.get(int(key) / 3, 0)) + count
+			if bool(plants.species[int(key) / 3]["small"]) or bool(plants.species[int(key) / 3]["grass"]):
+				small_total += count
+		for key in tile["meshes"]:
+			var index: int = int(key) / 3
 			var row: Dictionary = plants.species[index]
-			if bool(row["small"]) or bool(row["grass"]):
-				small_total += (tile["meshes"][index] as MultiMeshInstance3D).multimesh.instance_count
-		for index in tile["meshes"]:
-			var row: Dictionary = plants.species[index]
-			var field: MultiMesh = (tile["meshes"][index] as MultiMeshInstance3D).multimesh
+			var field: MultiMesh = (tile["meshes"][key] as MultiMeshInstance3D).multimesh
 			if (bool(row["small"]) or bool(row["grass"])) and small_total > 80 and str(row["id"]) != "rough_fescue":
-				var share := float(field.instance_count) / small_total
+				var share := float(by_species[index]) / small_total
 				if share > worst:
 					worst = share
 					worst_id = str(row["id"])

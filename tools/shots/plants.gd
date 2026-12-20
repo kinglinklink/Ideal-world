@@ -190,7 +190,7 @@ func _make_lineup(main: Node) -> Node3D:
 		var field := MultiMesh.new()
 		field.transform_format = MultiMesh.TRANSFORM_3D
 		field.use_custom_data = true
-		field.mesh = plants._full[int(row["index"])]
+		field.mesh = load("res://plants/meshes/%s.res" % row["id"])   # all three shapes in one
 		field.instance_count = 3
 		for shape in 3:
 			field.set_instance_transform(shape, Transform3D(Basis(Vector3.UP, 0.4 + shape * 1.3), Vector3(width * shape, 0.0, 0.0)))

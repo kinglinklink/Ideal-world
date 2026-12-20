@@ -51,7 +51,7 @@ func _process(_delta: float) -> bool:
 		for row in ROWS:
 			for column in COLUMNS:
 				var material: String = MATERIALS[(row * COLUMNS + column) % MATERIALS.size()]
-				if grid.add_part(BuildGrid.make_record("block", Vector3i((column - COLUMNS / 2) * c + h, row * c + h, 30 * c + h),
+				if grid.add_part(BuildGrid.make_record("block", Vector3i(column * c + h, row * c + h, 30 * c + h),
 						Basis.IDENTITY, Vector3i(c, c, c), material, Color.WHITE)) != 0:
 					placed += 1
 		print("WEAR: %d blocks placed" % placed)
@@ -63,9 +63,9 @@ func _process(_delta: float) -> bool:
 		started = frame + 20
 	if frame < 30:
 		return false
-	# The wall is 12.5 m wide and 10 m tall, 7.5 m out from the grid's corner:
-	# fill the screen with it.
-	var wall_middle: Vector3 = (main.get_node("BuildGrid") as Node3D).global_position + Vector3(0.0, 5.0, 7.5)
+	# The wall is 12.5 m wide and 10 m tall, 7.5 m out from the grid's corner
+	# (the grid's cells start at its corner): fill the screen with it.
+	var wall_middle: Vector3 = (main.get_node("BuildGrid") as Node3D).global_transform * Vector3(6.25, 5.0, 7.5)
 	camera.look_at_from_position(wall_middle + Vector3(0.0, 0.0, -9.5), wall_middle, Vector3.UP)
 	for layer in main.find_children("*", "CanvasLayer", true, false):
 		(layer as CanvasLayer).visible = false

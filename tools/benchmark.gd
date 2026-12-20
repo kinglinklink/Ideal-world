@@ -10,7 +10,7 @@ extends SceneTree
 ## town_traffic (standing in Polson with busy traffic), jet_forest (the F-35
 ## held on a rail 60 m over thick forest at 150 m/s) and pad_battle (the
 ## Wolf on the pad firing its guns and a salvo at ten target cars, the
-## Apache parked beside it). preset: low, medium, high or ultra (settings.gd PRESETS); none
+## Apache parked beside it). preset: low, medium, high or ultra (settings.gd PRESETS), changed by BENCH_SET; none
 ## leaves the settings as the test runs start them. Add logic_thread to run
 ## the logic gates on their own thread (Settings > Game).
 ## Runs as fast as it can (no frame cap), so each frame carries the physics
@@ -95,6 +95,16 @@ func _process(delta: float) -> bool:
 			var values := Settings.load_settings()
 			Settings.use_preset(values, preset)
 			values["frame_mode"] = "unlimited"
+			# BENCH_SET="key=value,key=value" changes settings on top of the preset,
+			# e.g. BENCH_SET="render_scale=77,upscaler=fsr2,msaa=off".
+			for pair in OS.get_environment("BENCH_SET").split(",", false):
+				var kv := pair.split("=")
+				var value: Variant = kv[1]
+				if kv[1] == "true" or kv[1] == "false":
+					value = kv[1] == "true"
+				elif kv[1].is_valid_float():
+					value = float(kv[1])
+				values[kv[0]] = value
 			Settings.apply(values, main.get_node("Terrain").forest)
 			var hud: Node = main.get_node("Hud")
 			if hud.has_method("_on_settings_changed"):
