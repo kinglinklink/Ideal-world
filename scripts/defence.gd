@@ -17,10 +17,12 @@ extends RefCounted
 ## enemy_fire.gd reads all three.
 
 const Origin = preload("res://scripts/origin.gd")
+const Vfx = preload("res://scripts/vfx.gd")
 
 const TYPES := ["radar", "countermeasures", "ecm_pod", "stealth_system", "hud_indicator"]
 const RADAR_LOOK := 0.2      # s between radar sweeps
 const EJECT_SPEED := 30.0    # m/s a decoy leaves the dispenser
+const SMOKE_SIZE := 14.0     # m: a smoke shell's puffs, to start with (they grow)
 
 var logic: Node = null       # logic.gd
 var spawner: Node3D = null
@@ -53,7 +55,8 @@ func add(uid: int, type: String, props: Dictionary) -> Dictionary:
 					"timer": 0.0})
 		"countermeasures":
 			out = {"left": float(props.get("load", 60.0)), "firing": 0.0}
-			_dispensers.append({"uid": uid, "kind": "chaff" if str(props.get("kind", "Flares")) == "Chaff" else "flare",
+			var kind_name := str(props.get("kind", "Flares"))
+			_dispensers.append({"uid": uid, "kind": "chaff" if kind_name == "Chaff" else ("smoke" if kind_name == "Smoke" else "flare"),
 					"salvo": maxi(int(props.get("salvo", 4.0)), 1), "gap": maxf(float(props.get("gap", 0.12)), 0.0),
 					"out": out, "was_on": false, "queued": 0, "wait": 0.0})
 		"ecm_pod":
@@ -224,7 +227,14 @@ func _run_dispensers(delta: float) -> void:
 		var out_dir := -place.basis.y.normalized()
 		var side := place.basis.x.normalized() * randf_range(-0.35, 0.35)
 		var velocity: Vector3 = logic._velocity_at(body, place.origin) + (out_dir + side).normalized() * EJECT_SPEED
-		fire.drop_decoy(str(dispenser["kind"]), place.origin + out_dir * 1.5, velocity)
+		if str(dispenser["kind"]) == "smoke":
+			# A smoke shell: a flare and a chaff cloud in one, in a thick
+			# cloud of smoke that hides the build.
+			fire.drop_decoy("flare", place.origin + out_dir * 1.5, velocity)
+			fire.drop_decoy("chaff", place.origin + out_dir * 1.5, velocity * 0.5)
+			Vfx.smoke_screen(spawner, place.origin + out_dir * 6.0, SMOKE_SIZE)
+		else:
+			fire.drop_decoy(str(dispenser["kind"]), place.origin + out_dir * 1.5, velocity)
 
 
 ## Flares and chaff left on the build: [flares, chaff].
@@ -235,7 +245,7 @@ func decoys_left() -> Array:
 		var dispenser: Dictionary = item
 		if not _alive(int(dispenser["uid"])):
 			continue
-		if str(dispenser["kind"]) == "flare":
+		if str(dispenser["kind"]) == "flare" or str(dispenser["kind"]) == "smoke":
 			flares += int((dispenser["out"] as Dictionary)["left"])
 		else:
 			chaff += int((dispenser["out"] as Dictionary)["left"])
