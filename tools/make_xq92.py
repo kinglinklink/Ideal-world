@@ -252,7 +252,7 @@ for s in SIDES:
         y0, y1 = (YC, TOP) if v > 0 else (BELLY, YC)
         corner(sb(s, 0.0, W_CH, y0, y1, Z_NOSE0, Z_TIP), (-s, 0, 0), (0, -v, 0), AFT, GUN if v > 0 else PANEL)
 # An electro-optical blister on the ridge just behind the nose: the drone's
-# eye (the camera sits inside it).
+# eye (the camera sits just ahead of it).
 EYE_Z = 10.35
 ridge = TOP - HU * (EYE_Z - Z_NOSE0) / (Z_TIP - Z_NOSE0)
 part("rounded_wedge", mb(-0.10, 0.10, ridge - 0.10, ridge + 0.12, EYE_Z - 0.30, EYE_Z + 0.10),
@@ -550,11 +550,13 @@ arms.dispenser(mb(-0.55, -0.30, BELLY, BELLY + 0.25, 1.0, 1.25), "Flares", salvo
 arms.dispenser(mb(0.30, 0.55, BELLY, BELLY + 0.25, 1.0, 1.25), "Chaff", salvo=4.0, load=60.0)
 
 # ---------------------------------------------------------------------------
-# The seat (hidden in the body behind the fans), the eye in the nose
+# The seat (hidden in the body behind the fans), the eye at the nose
 # blister, and the sensors.
 SEAT = part("seat", mb(-0.30, 0.30, BELLY + 0.02, BELLY + 0.40, 1.40, 2.00), LOOK_FWD, DARK,
             settings={"g_proof": True})
-CAMERA = b.add("camera", mb(-0.0625, 0.0625, ridge + 0.02, ridge + 0.145, EYE_Z - 0.20, EYE_Z - 0.075), LOOK_FWD,
+# The camera sits just ahead of the blister, not in it: the blister's curved
+# face would show from inside as a dark streak across the view.
+CAMERA = b.add("camera", mb(-0.0625, 0.0625, ridge + 0.02, ridge + 0.145, EYE_Z + 0.115, EYE_Z + 0.24), LOOK_FWD,
                DARK, material="plastic", settings={"fov": 85.0})
 b.link(CAMERA, "seat", SEAT, "occupied")
 ATT = part("attitude_sensor", mb(-0.125, 0.125, Y_T - 0.10, Y_T + 0.15, 2.30, 2.55), LOOK_FWD, DARK)
