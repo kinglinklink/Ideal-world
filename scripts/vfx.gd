@@ -1314,7 +1314,7 @@ func _build(kind: String) -> GPUParticles3D:
 			process.direction = Vector3(0.0, 1.0, 0.0)
 			process.spread = 12.0
 			gravity = Vector3(0.0, 0.5, 0.0)
-			base = [1.8, 3.0, 0.5, 1.4, 0.8]
+			base = [0.8, 1.4, 0.5, 1.4, 0.8]
 			process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
 			process.damping_min = 0.3
 			process.damping_max = 0.6
@@ -1559,6 +1559,10 @@ static func _style_one(look: StandardMaterial3D) -> void:
 	# Low effects puts back exactly the look from before Build 65: plain
 	# unlit squares, flames no brighter than white.
 	look.albedo_texture = round_texture() if level > 0 else null
+	# A particle billboard drops each particle's own size unless told to keep
+	# it, so before this every puff was 1 m whatever its emitter asked for.
+	# Low keeps that look.
+	look.billboard_keep_scale = level > 0
 	if look.has_meta("glow"):
 		look.albedo_color = Color(2.5, 2.5, 2.5) if level > 0 else Color(1.0, 1.0, 1.0)   # brighter than white feeds the glow
 		return
@@ -1594,8 +1598,8 @@ static func _make_splashes() -> GPUParticles3D:
 	process.initial_velocity_min = 0.6
 	process.initial_velocity_max = 1.4
 	process.gravity = Vector3(0.0, -9.8, 0.0)
-	process.scale_min = 0.02
-	process.scale_max = 0.05
+	process.scale_min = 0.08
+	process.scale_max = 0.16
 	process.scale_curve = _curve(0.5, 1.4)
 	process.color_ramp = _fade_ramp(Color(0.8, 0.85, 0.9, 0.35), Color(0.8, 0.85, 0.9, 0.25), Color(0.8, 0.85, 0.9, 0.0))
 	particles.process_material = process
