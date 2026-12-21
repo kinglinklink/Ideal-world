@@ -25,6 +25,8 @@ extends SceneTree
 ##   fists into the base, fires the anti-air barrage at any jets that come,
 ##   smokes itself, turns and runs for it. How much of the base came down,
 ##   what it lost, and how far it got.
+## board: getting in and out on foot (see _board), KESTREL_TRACE to follow,
+##   KESTREL_KEYS=1 with the keyboard's Space and E for the pad's View and Y.
 ## planes: on the Wild Horse Island runway, standing, a MiG-29 coming for
 ##   it (KESTREL_JETS for more, KESTREL_JET_KIND for another kind): the
 ##   anti-air barrage and the guns against it.
@@ -401,6 +403,9 @@ func _lost() -> String:
 	return ", ".join(out)
 
 
+const CHANGE_WAIT := 20.0
+
+
 func _run(delta: float) -> bool:
 	match mode:
 		"takeoff":
@@ -431,7 +436,191 @@ func _run(delta: float) -> bool:
 			return _raid()
 		"planes":
 			return _planes()
+		"board":
+			return _board()
 	return true
+
+
+## A point in the build's own frame (a back from the nose, w out to the left,
+## h up, in metres) where it is now in the world.
+func _world_of(a: float, w: float, h: float) -> Vector3:
+	var uid := int(uids["torso"])
+	var frame: Array = spawner.part_frame(uid)
+	var p: Vector3 = Vector3(grid.get_part(uid)["pos"]) / 800.0
+	return (frame[0] as Transform3D) * (Vector3(80.0 - a, h, 64.0 - w) - p)
+
+
+## Where a world point is in the build's own frame: (a, w, h).
+func _frame_of(world: Vector3) -> Vector3:
+	var uid := int(uids["torso"])
+	var frame: Array = spawner.part_frame(uid)
+	var p: Vector3 = Vector3(grid.get_part(uid)["pos"]) / 800.0
+	var local: Vector3 = (frame[0] as Transform3D).affine_inverse() * world + p
+	return Vector3(80.0 - local.x, 64.0 - local.z, local.y)
+
+
+## Pushes the left stick so the character walks towards a world point.
+## Returns its distance across the ground from it.
+func _walk_to(target: Vector3) -> float:
+	var away: Vector3 = target - player.global_position
+	away.y = 0.0
+	if away.length() < 0.15:
+		return away.length()
+	var push := clampf(away.length() / 1.5, 0.35, 1.0)
+	var local: Vector3 = Basis(Vector3.UP, float(player.yaw)).inverse() * away.normalized() * push
+	_press("Left stick X (right +)", local.x, 0.1)
+	_press("Left stick Y (up +)", -local.z, 0.1)
+	return away.length()
+
+
+## A press of a pad button as a real pad's event: the controller's own
+## Y (sit) and View (stand up) buttons are read from events.
+func _key_event(code: Key, down: bool) -> void:
+	var key := InputEventKey.new()
+	key.keycode = code
+	key.physical_keycode = code
+	key.pressed = down
+	Input.parse_input_event(key)
+
+
+func _pad_button(button: JoyButton) -> void:
+	if OS.get_environment("KESTREL_KEYS") != "" and button in [JOY_BUTTON_BACK, JOY_BUTTON_Y]:
+		# The keyboard's own: Space stands you up (read as held, so it is
+		# let go a moment later, in _board), E sits you down.
+		var code := KEY_SPACE if button == JOY_BUTTON_BACK else KEY_E
+		_key_event(code, true)
+		marks["key_up"] = code
+		marks["key_up_at"] = clock + 0.15
+		return
+	for down in [true, false]:
+		var ev := InputEventJoypadButton.new()
+		ev.device = 0
+		ev.button_index = button
+		ev.pressed = down
+		Input.parse_input_event(ev)
+
+
+func _walk_route(route: Array) -> int:
+	var leg := int(stats.get("leg", 0))
+	if leg < route.size():
+		if _walk_to(_world_of(route[leg][0], route[leg][1], route[leg][2])) < 0.2:
+			stats["leg"] = leg + 1
+			return leg + 1
+	return leg
+
+
+## Getting in and out on foot. As a jet: off the seat (the pad's View), out
+## the canopy's doorway, along the wing root to the right intake, down and
+## back up its ladder, in again, and sit (the pad's Y). Then standing as
+## the mech: off the seat inside the cockpit, back on with Y, and down
+## again as a jet. KESTREL_TRACE prints where the character is.
+func _board() -> bool:
+	var controller: Node = main.get_node("BuildController")
+	if marks.has("key_up_at") and clock >= float(marks["key_up_at"]):
+		_key_event(int(marks["key_up"]), false)
+		marks.erase("key_up_at")
+	if OS.get_environment("KESTREL_TRACE") != "" and marks.has("key_up_at"):
+		print("KESTREL:   key %d held: seat request %s, near seat %d, focus %s" % [int(marks["key_up"]), str(controller._seat_request),
+				int(controller.near_seat_uid), str(main.get_viewport().gui_get_focus_owner())])
+	stats["trace_n"] = int(stats.get("trace_n", 0)) + 1
+	if OS.get_environment("KESTREL_TRACE") != "" and int(stats["trace_n"]) % 30 == 0:
+		var f := _frame_of(player.global_position)
+		print("KESTREL:   stage %d leg %d feet a %.2f w %.2f h %.2f floor %s ladder %s seated %s v %.2f" % [stage, int(stats.get("leg", 0)), f.x, f.y, f.z,
+				str(player.is_on_floor()), str(player._ladder != Vector3.ZERO), str(player.seated), player.velocity.length()])
+	match stage:
+		0:
+			if _in_stage() > 3.0:
+				_pad_button(JOY_BUTTON_BACK)
+				_next()
+		1:
+			if _in_stage() > 0.6:
+				var f := _frame_of(player.global_position)
+				_check(controller.seat_uid == 0 and not player.seated, "View stands you up")
+				_check(f.z > 4.9 and absf(f.y) < 1.0 and f.x > 7.8 and f.x < 11.4,
+						"you stand up inside the cockpit (a %.1f w %.1f h %.1f)" % [f.x, f.y, f.z])
+				stats.erase("leg")
+				_next()
+		2:
+			# Past the seat on its right, out the doorway, forward along the
+			# wing root beside the missile pack, and down onto the intake.
+			var route := [[11.1, -0.65, 5.15], [9.6, -0.65, 5.15], [8.6, -1.9, 5.15], [7.4, -3.55, 5.15],
+					[5.3, -3.6, 5.15], [5.3, -4.5, 4.75]]
+			var leg := _walk_route(route)
+			if leg >= route.size() or _in_stage() > 30.0:
+				var f := _frame_of(player.global_position)
+				_check(leg >= route.size(), "walks out the doorway and along the wing root to the ladder (%d of %d legs, at a %.1f w %.1f h %.1f)" % [
+						leg, route.size(), f.x, f.y, f.z])
+				_next()
+		3:
+			# Down to the ground by the ladder's foot, then up it.
+			if _in_stage() < 0.3:
+				player.teleport(_world_of(5.6, -6.0, 0.3), player.yaw)
+			elif not stats.has("on"):
+				_walk_to(_world_of(5.6, -4.0, 0.3))
+				if player._ladder != Vector3.ZERO:
+					stats["on"] = true
+			else:
+				_walk_to(_world_of(5.6, -4.0, 0.3))
+			var top_y := _world_of(5.6, -4.5, 4.75).y
+			if player.is_on_floor() and player.global_position.y > top_y - 0.3 or _in_stage() > 15.0:
+				_check(stats.has("on"), "gets on the ladder from the ground")
+				_check(player.global_position.y > top_y - 0.3, "climbs it onto the intake (feet %.1f m up of %.1f)" % [
+						player.global_position.y - _world_of(5.6, -6.0, 0.0).y, top_y - _world_of(5.6, -6.0, 0.0).y])
+				stats.erase("leg")
+				_next()
+		4:
+			if OS.get_environment("KESTREL_TRACE") != "" and int(stats["trace_n"]) % 60 == 0:
+				var here: Transform3D = player.global_transform
+				var to: Vector3 = _world_of(5.3, -3.6, 5.15) - player.global_position
+				to.y = 0.0
+				var fwd := to.normalized() * 0.05
+				var c1 := KinematicCollision3D.new()
+				var hit_f: bool = player.test_move(here, fwd, c1)
+				var c2 := KinematicCollision3D.new()
+				var hit_u: bool = player.test_move(here, Vector3(0, 0.55, 0), c2)
+				var c3 := KinematicCollision3D.new()
+				var hit_rf: bool = player.test_move(here.translated(Vector3(0, 0.55, 0)), fwd, c3)
+				print("KESTREL:   step test fwd %s %s n %s | up %s %s at %s | raised fwd %s %s" % [str(hit_f), str(c1.get_collider()) if hit_f else "", str(c1.get_normal()) if hit_f else "",
+						str(hit_u), str(c2.get_collider()) if hit_u else "", str(_frame_of(c2.get_position())) if hit_u else "", str(hit_rf), str(c3.get_collider()) if hit_rf else ""])
+			var route := [[5.3, -4.4, 4.75], [5.3, -3.6, 5.15], [7.4, -3.55, 5.15], [8.6, -1.9, 5.15],
+					[9.0, -0.65, 5.15], [10.0, -0.65, 5.15]]
+			var leg := _walk_route(route)
+			if leg >= route.size() or _in_stage() > 30.0:
+				_check(leg >= route.size(), "walks back and in at the doorway (%d of %d legs)" % [leg, route.size()])
+				_check(controller._nearest_seat() != 0, "the seat is in reach")
+				_pad_button(JOY_BUTTON_Y)
+				_next()
+		5:
+			if _in_stage() > 1.0:
+				_check(controller.seat_uid != 0 and player.seated, "Y sits you in the seat")
+				_tap("Y / Triangle")
+				_next()
+		6:
+			# Standing up as the mech, then off the seat inside the cockpit.
+			if _in_stage() > CHANGE_WAIT:
+				_check(_phase() > 0.99, "stands up as the mech (change %.2f)" % _phase())
+				_pad_button(JOY_BUTTON_BACK)
+				_next()
+		7:
+			if _in_stage() > 1.5:
+				var f := _frame_of(player.global_position)
+				var ground_h: float = player.global_position.y - float(main.get_node("Terrain").height_at(player.global_position.x, player.global_position.z))
+				_check(not player.seated and f.x > 6.0 and f.x < 12.5 and absf(f.y) < 1.4 and absf(f.z - 6.0) < 1.6,
+						"standing as the mech, you stay inside the cockpit (a %.1f w %.1f h %.1f, %.0f m up)" % [f.x, f.y, f.z, ground_h])
+				_check(controller._nearest_seat() != 0, "the seat is still in reach")
+				_pad_button(JOY_BUTTON_Y)
+				_next()
+		8:
+			if _in_stage() > 1.0:
+				_check(controller.seat_uid != 0 and player.seated, "Y sits you back in")
+				_tap("Y / Triangle")
+				_next()
+		9:
+			if _in_stage() > CHANGE_WAIT:
+				_check(_phase() < 0.02, "lies back down as a jet (change %.2f)" % _phase())
+				_check(_broken() == 0, "nothing broken: %d gone" % _broken())
+				return true
+	return false
 
 
 ## Stands up and runs (RB) for 15 s, for tuning the run.

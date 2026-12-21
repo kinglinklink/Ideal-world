@@ -253,8 +253,17 @@ SEAT = part("seat", box(10.13, 10.88, -0.25, 0.5, 5.63, 6.38), axes_from(RIGHT, 
 CANOPY = (6.6, 7.8, 11.4, 11.8)          # windscreen from, roof from, bulkhead from, to
 wedge(box(CANOPY[0], CANOPY[1], -1.3, 1.3, TOP, 7.3), DOWN, AFT, GLASS)             # the windscreen
 blk(box(CANOPY[1], CANOPY[3], -1.3, 1.3, 7.0, 7.3), GLASS)                          # the roof
+# The way in: a doorway in the canopy's right side, ahead of the seat, and
+# a ladder up the outside of the right intake. As a jet, climb the ladder,
+# walk back along the wing root past the missile pack, in at the doorway,
+# and sit. The doorway is ahead of the seat, so a round straight through it
+# passes in front of you.
+DOOR_A = (CANOPY[1], 9.4)
 for s in SIDES:
-    blk(sbox(s, 1.0, 1.3, CANOPY[1], CANOPY[2], TOP, 7.0), GLASS)
+    if s > 0:
+        blk(sbox(s, 1.0, 1.3, CANOPY[1], CANOPY[2], TOP, 7.0), GLASS)
+    else:
+        blk(sbox(s, 1.0, 1.3, DOOR_A[1], CANOPY[2], TOP, 7.0), GLASS)
 blk(box(CANOPY[2], CANOPY[3], -1.3, 1.3, TOP, 7.0), SLATE_DARK)                     # the bulkhead
 wedge(box(CANOPY[3], TORSO_A[1], -1.3, 1.3, TOP, 7.3), DOWN, FWD)                   # the spine behind it
 
@@ -370,6 +379,15 @@ for s in SIDES:
     blk(sbox(s, 3.9, INTAKE_OUT, 4.6, 10.6, 1.6, 4.75))                             # the intake
     wedge(sbox(s, 3.9, INTAKE_OUT, 3.4, 4.6, 1.6, 4.75), side(-s), AFT, GUNMETAL)  # its caret lip
     blk(sbox(s, INTAKE_OUT - 0.05, INTAKE_OUT, 5.0, 10.4, 3.9, 4.1), COPPER)
+    if s < 0:
+        # The ladder: on the right intake's outside, ahead of the nose
+        # wheel, from just off the ground up to the intake's top.
+        # A step on the intake's top, level with the wing root and 2 cm
+        # clear of it (so the arm doesn't weld to the body): you can't step
+        # up from one moving part of a build onto another, only across.
+        blk(sbox(s, 4.02, 4.6, 4.8, 5.55, 4.75, TOP), GUNMETAL)
+        LADDER = part("ladder", sbox(s, INTAKE_OUT, INTAKE_OUT + 0.25, 5.0, 6.2, 0.4, 4.95), axes_from(AFT, UP),
+                      GUNMETAL, material="aluminum")
     # The nose gear: a bracket on the intake, a steering servo hanging from
     # it, the upright, the hub motor and the tyre.
     blk(sbox(s, INTAKE_OUT, 5.6, AF - 0.6, AF + 0.6, 3.0, 3.6), GUNMETAL)
@@ -1285,7 +1303,7 @@ stab_area, stab_at = panel_centre(STAB_PANELS)
 all_area, lift_at = panel_centre(WINGS + STAB_PANELS)
 b.write(OUT)
 names = {"seat": SEAT, "gyro": GYRO, "speed": SPEED, "attitude": ATT, "speed_m": SPEED_M, "attitude_m": ATT_M,
-         "torso": TORSO, "head": HEAD, "alt": ALT, "seat_servo": SEAT_SERVO, "clock": CLOCK, "sight_jet": SIGHT_JET,
+         "torso": TORSO, "head": HEAD, "alt": ALT, "seat_servo": SEAT_SERVO, "ladder": LADDER, "clock": CLOCK, "sight_jet": SIGHT_JET,
          "pitch_rcs": PITCH_T, "yaw_rcs": YAW_T, "assist": ASSIST_T, "main_L": MAIN[0], "burner_L": BURNERS[0]}
 for s in SIDES:
     k = "L" if s > 0 else "R"
