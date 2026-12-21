@@ -204,20 +204,28 @@ YAW_HOLE = (TORSO_A[0], CHEST_A[0], -0.1, 0.1, BELLY + 0.2, CHEST_H)
 ASSIST_HOLE = (11.6, TORSO_A[1], -TORSO_W, TORSO_W, BELLY, BELLY + 0.2)
 ROLL_HOLES = sides_box(TORSO_W, 4.0, 8.0, 10.0, 4.85, TOP)
 
-TORSO = blk(box(TORSO_A[0], TORSO_A[1], -TORSO_W, TORSO_W, CHEST_H, TOP))
+# The back's top slab, with the shaft down to the cockpit cut through it
+# under the canopy (see the cockpit, below).
+SHAFT = (9.6, 11.4, -1.0, 1.0)
+TORSO = blk(box(TORSO_A[0], SHAFT[0], -TORSO_W, TORSO_W, CHEST_H, TOP))
+for s in SIDES:
+    blk(sbox(s, 1.0, TORSO_W, SHAFT[0], SHAFT[1], CHEST_H, TOP))
+blk(box(SHAFT[1], TORSO_A[1], -TORSO_W, TORSO_W, CHEST_H, TOP))
 carve((TORSO_A[0], CHEST_A[0], -TORSO_W, TORSO_W, BELLY, CHEST_H), [PITCH_HOLE, YAW_HOLE])
 for s in SIDES:
     blk(sbox(s, CHEST_W, TORSO_W, CHEST_A[0], CHEST_A[1], BELLY, CHEST_H))
-# Behind the bay, round the gyro's well.
+# Behind the bay, the cockpit's well: steel ballast at the bottom, a flat
+# gyro on it, and the seat over the gyro, deep in the body (see the cockpit).
 GYRO_A = (9.6, 11.6)
-GYRO_H = (1.6, 3.6)
+GYRO_H = (1.6, 2.4)
 blk(box(CHEST_A[1], GYRO_A[0], -TORSO_W, TORSO_W, BELLY, CHEST_H))
 carve((GYRO_A[1], TORSO_A[1], -TORSO_W, TORSO_W, BELLY, CHEST_H), [ASSIST_HOLE])
 for k_, s in enumerate(SIDES):
     carve((GYRO_A[0], GYRO_A[1]) + ((1.0, TORSO_W) if s > 0 else (-TORSO_W, -1.0)) + (BELLY, CHEST_H),
           [MAIN_HOLES[k_], BURN_HOLES[k_]])
-blk(box(GYRO_A[0], GYRO_A[1], -1.0, 1.0, BELLY, GYRO_H[0]))
-blk(box(GYRO_A[0], GYRO_A[1], -1.0, 1.0, GYRO_H[1], CHEST_H))
+# (Ballast: the gyro was a 2 m cube; flat, it lost about 23 t, put back
+# here so the balance stays as it was.)
+blk(box(GYRO_A[0], GYRO_A[1], -1.0, 1.0, BELLY, GYRO_H[0]), GUNMETAL, material="steel")
 GYRO = part("gyro", box(GYRO_A[0], GYRO_A[1], -1.0, 1.0, GYRO_H[0], GYRO_H[1]), MECH_AXES, GUNMETAL, material="steel",
             settings={"max_torque": tune("GYRO_TORQUE", 1.5e8), "stiffness": tune("GYRO_K", 1.0e7),
                       "damping": tune("GYRO_C", 8.0e6)})
@@ -243,13 +251,25 @@ for s in SIDES:
 PELVIS = blk(box(TORSO_A[1], 15.6, -0.35, 0.35, 1.7, 4.9), GUNMETAL)
 
 # The cockpit: the seat on a servo across the jet (standing, it turns back
-# so you sit upright facing the way the mech faces), under an armoured
-# canopy of tinted cobalt-titanium.
-blk(box(9.7, 11.4, 0.75, 1.0, TOP, 6.25), GUNMETAL)                                 # the pedestal
-SEAT_SERVO = servo(box(10.0, 11.0, 0.5, 0.75, 5.5, 6.5), RIGHT, ptype="servo", speed=40.0, easing=200.0,
-                   max_torque=1.0e6)
-SEAT = part("seat", box(10.13, 10.88, -0.25, 0.5, 5.63, 6.38), axes_from(RIGHT, UP), DARK, material=ARMOUR,
+# so you sit upright facing the way the mech faces), deep in the body over
+# the gyro, about 2 m from every outside surface, so a cannon round
+# bursting on the armour doesn't reach you (and a rifle round never does).
+# A shaft goes up from it to the room under the armoured canopy, with a
+# ladder on its front wall.
+SEAT_H = 2.58
+blk(box(10.2, GYRO_A[1], 0.75, 1.0, GYRO_H[1], SEAT_H + 0.62), GUNMETAL)               # the pedestal
+SEAT_SERVO = servo(box(10.47, 11.47, 0.5, 0.75, SEAT_H - 0.13, SEAT_H + 0.87), RIGHT, ptype="servo", speed=40.0,
+                   easing=200.0, max_torque=1.0e6)
+SEAT = part("seat", box(10.6, 11.35, -0.25, 0.5, SEAT_H, SEAT_H + 0.75), axes_from(RIGHT, UP), DARK, material=ARMOUR,
             settings={"g_proof": True})
+SHAFT_LADDER = part("ladder", box(GYRO_A[0], GYRO_A[0] + 0.15, -0.5, 0.5, GYRO_H[1] + 0.05, TOP), axes_from(LEFT, UP),
+                    GUNMETAL, material="aluminum")
+# Sitting that deep you'd see only the shaft, so first person looks out
+# from a camera where your eyes were, under the canopy (as a jet it looks
+# ahead; standing as the mech it looks up past the head: zoom out there).
+CAMERA = part("camera", box(10.0, 10.25, 0.0, 0.25, 6.5, 6.75), axes_from(RIGHT, UP), DARK,
+              settings={"fov": 80.0})
+b.link(CAMERA, "seat", SEAT, "occupied")
 CANOPY = (6.6, 7.8, 11.4, 11.8)          # windscreen from, roof from, bulkhead from, to
 wedge(box(CANOPY[0], CANOPY[1], -1.3, 1.3, TOP, 7.3), DOWN, AFT, GLASS)             # the windscreen
 blk(box(CANOPY[1], CANOPY[3], -1.3, 1.3, 7.0, 7.3), GLASS)                          # the roof
@@ -1302,7 +1322,7 @@ wing_area, wing_at = panel_centre(WINGS)
 stab_area, stab_at = panel_centre(STAB_PANELS)
 all_area, lift_at = panel_centre(WINGS + STAB_PANELS)
 b.write(OUT)
-names = {"seat": SEAT, "gyro": GYRO, "speed": SPEED, "attitude": ATT, "speed_m": SPEED_M, "attitude_m": ATT_M,
+names = {"seat": SEAT, "camera": CAMERA, "gyro": GYRO, "speed": SPEED, "attitude": ATT, "speed_m": SPEED_M, "attitude_m": ATT_M,
          "torso": TORSO, "head": HEAD, "alt": ALT, "seat_servo": SEAT_SERVO, "ladder": LADDER, "clock": CLOCK, "sight_jet": SIGHT_JET,
          "pitch_rcs": PITCH_T, "yaw_rcs": YAW_T, "assist": ASSIST_T, "main_L": MAIN[0], "burner_L": BURNERS[0]}
 for s in SIDES:

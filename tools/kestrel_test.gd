@@ -536,19 +536,20 @@ func _board() -> bool:
 			if _in_stage() > 0.6:
 				var f := _frame_of(player.global_position)
 				_check(controller.seat_uid == 0 and not player.seated, "View stands you up")
-				_check(f.z > 4.9 and absf(f.y) < 1.0 and f.x > 7.8 and f.x < 11.4,
-						"you stand up inside the cockpit (a %.1f w %.1f h %.1f)" % [f.x, f.y, f.z])
+				_check(f.z > 2.3 and f.z < 3.6 and absf(f.y) < 1.0 and f.x > 9.6 and f.x < 11.6,
+						"you stand up in the cockpit, down in the body (a %.1f w %.1f h %.1f)" % [f.x, f.y, f.z])
 				stats.erase("leg")
 				_next()
 		2:
-			# Past the seat on its right, out the doorway, forward along the
-			# wing root beside the missile pack, and down onto the intake.
-			var route := [[11.1, -0.65, 5.15], [9.6, -0.65, 5.15], [8.6, -1.9, 5.15], [7.4, -3.55, 5.15],
+			# Off the seat's front, up the shaft's ladder into the room under
+			# the canopy, out the doorway, forward along the wing root beside
+			# the missile pack, and down onto the intake.
+			var route := [[10.0, 0.0, 2.4], [9.0, 0.0, 5.15], [8.6, -1.9, 5.15], [7.4, -3.55, 5.15],
 					[5.3, -3.6, 5.15], [5.3, -4.5, 4.75]]
 			var leg := _walk_route(route)
 			if leg >= route.size() or _in_stage() > 30.0:
 				var f := _frame_of(player.global_position)
-				_check(leg >= route.size(), "walks out the doorway and along the wing root to the ladder (%d of %d legs, at a %.1f w %.1f h %.1f)" % [
+				_check(leg >= route.size(), "climbs the shaft, walks out the doorway and along the wing root to the ladder (%d of %d legs, at a %.1f w %.1f h %.1f)" % [
 						leg, route.size(), f.x, f.y, f.z])
 				_next()
 		3:
@@ -583,10 +584,14 @@ func _board() -> bool:
 				print("KESTREL:   step test fwd %s %s n %s | up %s %s at %s | raised fwd %s %s" % [str(hit_f), str(c1.get_collider()) if hit_f else "", str(c1.get_normal()) if hit_f else "",
 						str(hit_u), str(c2.get_collider()) if hit_u else "", str(_frame_of(c2.get_position())) if hit_u else "", str(hit_rf), str(c3.get_collider()) if hit_rf else ""])
 			var route := [[5.3, -4.4, 4.75], [5.3, -3.6, 5.15], [7.4, -3.55, 5.15], [8.6, -1.9, 5.15],
-					[9.0, -0.65, 5.15], [10.0, -0.65, 5.15]]
+					[9.0, 0.0, 5.15], [10.2, 0.0, 5.15]]
 			var leg := _walk_route(route)
-			if leg >= route.size() or _in_stage() > 30.0:
-				_check(leg >= route.size(), "walks back and in at the doorway (%d of %d legs)" % [leg, route.size()])
+			if leg >= route.size() and not stats.has("in_at"):
+				stats["in_at"] = _in_stage()
+			if leg >= route.size() and _in_stage() - float(stats.get("in_at", 1e9)) > 1.5 or _in_stage() > 30.0:
+				var f := _frame_of(player.global_position)
+				_check(leg >= route.size(), "walks back in at the doorway and drops down the shaft (%d of %d legs, at a %.1f w %.1f h %.1f, health %.0f)" % [
+						leg, route.size(), f.x, f.y, f.z, float(player.hp)])
 				_check(controller._nearest_seat() != 0, "the seat is in reach")
 				_pad_button(JOY_BUTTON_Y)
 				_next()
@@ -605,7 +610,7 @@ func _board() -> bool:
 			if _in_stage() > 1.5:
 				var f := _frame_of(player.global_position)
 				var ground_h: float = player.global_position.y - float(main.get_node("Terrain").height_at(player.global_position.x, player.global_position.z))
-				_check(not player.seated and f.x > 6.0 and f.x < 12.5 and absf(f.y) < 1.4 and absf(f.z - 6.0) < 1.6,
+				_check(not player.seated and f.x > 6.0 and f.x < 12.5 and absf(f.y) < 1.4 and f.z > 2.2 and f.z < 7.6,
 						"standing as the mech, you stay inside the cockpit (a %.1f w %.1f h %.1f, %.0f m up)" % [f.x, f.y, f.z, ground_h])
 				_check(controller._nearest_seat() != 0, "the seat is still in reach")
 				_pad_button(JOY_BUTTON_Y)
