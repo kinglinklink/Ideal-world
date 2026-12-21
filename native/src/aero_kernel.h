@@ -59,6 +59,7 @@ public:
 	double body_drag = 1.0;
 	// Ground effect constants (spawner.gd, aero.gd)
 	double ge_level_low = 0.5, ge_level_high = 0.85, ge_reach = 1.0, ge_lowest = 0.02, ge_max_gain = 1.6;
+	double ge_rough_low = 0.05, ge_rough_high = 0.2;
 	// Results of the last run()
 	std::vector<godot::Vector3> panel_force;
 	std::vector<uint8_t> panel_pushed;
@@ -100,6 +101,18 @@ public:
 	// velocity; p_flags 1 a body frozen, 2 asleep, 4 gone (not a valid node).
 	void step(double delta, const godot::PackedVector3Array &p_winds, const godot::PackedFloat64Array &p_ground,
 			const godot::PackedByteArray &p_flags, const godot::PackedVector3Array &p_states, bool p_apply, bool p_log);
+	// The same tick in parts, with the ground effect worked out here
+	// (spawner.gd _ground_effect): load() the bodies; if any craft is low,
+	// ground_begin() with the first low body of each craft (in body order)
+	// gives the five points under each craft whose surface heights
+	// ground_end() takes; then finish().
+	void load(const godot::PackedVector3Array &p_winds, const godot::PackedByteArray &p_flags,
+			const godot::PackedVector3Array &p_states);
+	// Which craft (bodies joined to each other) each body with panels is in.
+	void set_crafts(const godot::PackedInt32Array &p_craft_of, int p_count);
+	godot::PackedVector3Array ground_begin(const godot::PackedInt32Array &p_first_low);
+	void ground_end(const godot::PackedFloat64Array &p_heights);
+	void finish(double delta, bool p_apply, bool p_log);
 	// Panels that got a force in the last run, and their forces.
 	godot::PackedInt32Array pushed_panels() const;
 	godot::PackedVector3Array panel_forces() const;
@@ -116,7 +129,20 @@ protected:
 private:
 	void gather();
 	void take_inputs(const godot::PackedVector3Array &p_winds, const godot::PackedFloat64Array &p_ground);
-	void finish(double delta, bool p_apply, bool p_log);
+	struct Craft {
+		bool made = false;
+		godot::Vector3 side, ahead;
+		double low = 0.0, high = 0.0, level_area = 0.0, area = 0.0;
+		godot::Vector3 weighted;
+		bool sampled = false;
+		godot::Vector3 middle;
+		double span = 0.0, aspect = 0.0;
+		bool on = false;
+		double surface = 0.0, flat = 0.0;
+	};
+	std::vector<int32_t> craft_of;
+	std::vector<Craft> crafts;
+	std::vector<int32_t> sampled;   // crafts in ground_begin's order
 	void forces(double delta);
 	void drag(bool p_apply, bool p_log);
 	bool ground_on = false;

@@ -80,6 +80,10 @@ void AeroKernel::set_ground_constants(const PackedFloat64Array &p_constants) {
 	ge_reach = p_constants[2];
 	ge_lowest = p_constants[3];
 	ge_max_gain = p_constants[4];
+	if (p_constants.size() > 6) {
+		ge_rough_low = p_constants[5];
+		ge_rough_high = p_constants[6];
+	}
 }
 
 void AeroKernel::set_drag(const PackedInt32Array &p_body, const PackedFloat64Array &p_areas,
@@ -272,9 +276,17 @@ void AeroKernel::run(double delta, const PackedVector3Array &p_winds, const Pack
 
 void AeroKernel::step(double delta, const PackedVector3Array &p_winds, const PackedFloat64Array &p_ground,
 		const PackedByteArray &p_flags, const PackedVector3Array &p_states, bool p_apply, bool p_log) {
+	load(p_winds, p_flags, p_states);
 	take_inputs(p_winds, p_ground);
+	finish(delta, p_apply, p_log);
+}
+
+void AeroKernel::load(const PackedVector3Array &p_winds, const PackedByteArray &p_flags, const PackedVector3Array &p_states) {
+	winds.assign(p_winds.ptr(), p_winds.ptr() + p_winds.size());
+	ground_on = false;
 	for (size_t i = 0; i < bodies.size(); i++) {
 		Body &b = bodies[i];
+		b.ground = false;
 		b.push = Vector3();
 		b.twist = Vector3();
 		const uint8_t flags = i < (size_t)p_flags.size() ? p_flags[i] : 4;
@@ -296,7 +308,148 @@ void AeroKernel::step(double delta, const PackedVector3Array &p_winds, const Pac
 		// Aero.air_density
 		b.density = sea_level_air * std::exp(-g_max((double)b.origin.y + base_elevation, 0.0) / scale_height);
 	}
-	finish(delta, p_apply, p_log);
+}
+
+void AeroKernel::set_crafts(const PackedInt32Array &p_craft_of, int p_count) {
+	craft_of.assign(p_craft_of.ptr(), p_craft_of.ptr() + p_craft_of.size());
+	crafts.assign(p_count > 0 ? p_count : 0, Craft());
+}
+
+// spawner.gd _ground_effect, up to the surface heights it reads.
+PackedVector3Array AeroKernel::ground_begin(const PackedInt32Array &p_first_low) {
+	for (Craft &craft : crafts) {
+		craft = Craft();
+	}
+	sampled.clear();
+	PackedVector3Array points;
+	// A craft for each body that is the first low one of its craft.
+	for (int64_t n = 0; n < p_first_low.size(); n++) {
+		const int32_t i = p_first_low[n];
+		if (i < 0 || i >= (int32_t)craft_of.size() || i >= (int32_t)bodies.size()) {
+			continue;
+		}
+		const int32_t k = craft_of[i];
+		if (k < 0 || k >= (int32_t)crafts.size() || crafts[k].made) {
+			continue;
+		}
+		const Body &b = bodies[i];
+		Craft &craft = crafts[k];
+		craft.made = true;
+		Vector3 flat_speed = b.velocity;
+		flat_speed.y = 0.0;
+		Vector3 ahead;
+		if ((double)flat_speed.length() > 1.0) {
+			ahead = flat_speed.normalized();
+		} else {
+			ahead = (b.basis.xform(Vector3(0, 0, -1)) * Vector3(1, 0, 1)).normalized();
+		}
+		if (ahead == Vector3()) {
+			ahead = Vector3(0, 0, -1);
+		}
+		craft.side = Vector3(0, 1, 0).cross(ahead).normalized();
+		craft.ahead = ahead;
+		craft.low = INFINITY;
+		craft.high = -INFINITY;
+		craft.level_area = 0.0;
+		craft.weighted = Vector3();
+		craft.area = 0.0;
+		sampled.push_back(k);
+	}
+	if (sampled.empty()) {
+		return points;
+	}
+	// Each level panel's spread across the way the craft goes, and its area.
+	for (const Panel &panel : panels) {
+		if (panel.body < 0 || panel.body >= (int32_t)craft_of.size()) {
+			continue;
+		}
+		const int32_t k = craft_of[panel.body];
+		if (k < 0 || k >= (int32_t)crafts.size() || !crafts[k].made) {
+			continue;
+		}
+		const Body &b = bodies[panel.body];
+		Craft &craft = crafts[k];
+		const Vector3 normal = b.basis.xform(panel.normal);
+		const double level = std::fabs((double)normal.y);
+		if (level < ge_level_low) {
+			continue;
+		}
+		const Vector3 at = b.origin + b.basis.xform(panel.arm);
+		const double area = panel.area;
+		const double half = 0.5 * std::sqrt(area);
+		const double along = at.dot(craft.side);
+		craft.low = g_min(craft.low, along - half);
+		craft.high = g_max(craft.high, along + half);
+		craft.level_area = craft.level_area + area * level;
+		craft.weighted = craft.weighted + at * (real_t)area;
+		craft.area = craft.area + area;
+	}
+	// Five points under each: the middle, half a span to each side, ahead and behind.
+	std::vector<int32_t> kept;
+	for (int32_t k : sampled) {
+		Craft &craft = crafts[k];
+		if (craft.level_area <= 0.0) {
+			continue;
+		}
+		craft.sampled = true;
+		craft.span = g_max(craft.high - craft.low, 0.25);
+		const double aspect = craft.span * craft.span / craft.level_area;
+		craft.aspect = aspect < 0.5 ? 0.5 : (aspect > 30.0 ? 30.0 : aspect);
+		craft.middle = craft.weighted / (real_t)craft.area;
+		const Vector3 side = craft.side * (real_t)(0.5 * craft.span);
+		const Vector3 ahead = craft.ahead * (real_t)(0.5 * craft.span);
+		points.push_back(craft.middle);
+		points.push_back(craft.middle + side);
+		points.push_back(craft.middle - side);
+		points.push_back(craft.middle + ahead);
+		points.push_back(craft.middle - ahead);
+		kept.push_back(k);
+	}
+	sampled = kept;
+	return points;
+}
+
+void AeroKernel::ground_end(const PackedFloat64Array &p_heights) {
+	for (size_t n = 0; n < sampled.size(); n++) {
+		Craft &craft = crafts[sampled[n]];
+		if ((int64_t)(n * 5 + 4) >= p_heights.size()) {
+			continue;
+		}
+		double lowest = INFINITY;
+		double highest = -INFINITY;
+		double total = 0.0;
+		for (int s = 0; s < 5; s++) {
+			const double height = p_heights[n * 5 + s];
+			lowest = g_min(lowest, height);
+			highest = g_max(highest, height);
+			total += height;
+		}
+		const double surface = total / 5.0;
+		if ((double)craft.middle.y - surface > craft.span * ge_reach + 0.5 * craft.span) {
+			continue;
+		}
+		const double flat = 1.0 - g_smoothstep(ge_rough_low, ge_rough_high, (highest - lowest) / craft.span);
+		if (flat <= 0.0) {
+			continue;
+		}
+		craft.on = true;
+		craft.surface = surface;
+		craft.flat = flat;
+	}
+	for (size_t i = 0; i < bodies.size() && i < craft_of.size(); i++) {
+		const int32_t k = craft_of[i];
+		Body &b = bodies[i];
+		if (k >= 0 && k < (int32_t)crafts.size() && crafts[k].on) {
+			b.ground = true;
+			b.surface = crafts[k].surface;
+			b.span = crafts[k].span;
+			b.aspect = crafts[k].aspect;
+			b.flat = crafts[k].flat;
+			ground_on = true;
+		} else {
+			b.ground = false;
+		}
+	}
 }
 
 void AeroKernel::finish(double delta, bool p_apply, bool p_log) {
@@ -425,6 +578,11 @@ void AeroKernel::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("set_ground_constants", "constants"), &AeroKernel::set_ground_constants);
 	ClassDB::bind_method(D_METHOD("run", "delta", "winds", "ground", "apply", "log"), &AeroKernel::run);
 	ClassDB::bind_method(D_METHOD("step", "delta", "winds", "ground", "flags", "states", "apply", "log"), &AeroKernel::step);
+	ClassDB::bind_method(D_METHOD("load", "winds", "flags", "states"), &AeroKernel::load);
+	ClassDB::bind_method(D_METHOD("set_crafts", "craft_of", "count"), &AeroKernel::set_crafts);
+	ClassDB::bind_method(D_METHOD("ground_begin", "first_low"), &AeroKernel::ground_begin);
+	ClassDB::bind_method(D_METHOD("ground_end", "heights"), &AeroKernel::ground_end);
+	ClassDB::bind_method(D_METHOD("finish", "delta", "apply", "log"), &AeroKernel::finish);
 	ClassDB::bind_method(D_METHOD("pushed_panels"), &AeroKernel::pushed_panels);
 	ClassDB::bind_method(D_METHOD("panel_forces"), &AeroKernel::panel_forces);
 	ClassDB::bind_method(D_METHOD("body_pushes"), &AeroKernel::body_pushes);

@@ -256,6 +256,7 @@ var _air_aero_count := 0       # how many of _air_bodies have panels
 var _air_owners: Array = []    # the body of each panel in _panels
 var _air_uids: Array = []      # the piece of each panel in _panels
 var _air_ordnance: Array = []  # bodies whose drag stays in GDScript (_ordnance_drag)
+var _air_craft_of := PackedInt32Array()   # per body with panels: which craft (bodies joined to each other) it is in
 var _air_record: Dictionary = {}   # with the cross-check on: what the GDScript did this tick
 var _inputs: Dictionary = {}   # input block uid -> its keys and what it is putting out
 var _mice: Dictionary = {}     # mouse click block uid -> {"button", "mode", "was_down", "latched", "pressed", "x", "y"}
@@ -4546,7 +4547,7 @@ func _remake_payload(gate: Dictionary, gate_body: RigidBody3D) -> Array:
 
 ## What the kernel was set up for: when any of it changes, it is set up again.
 func _air_kernel_key() -> Array:
-	return [generation, _air_version, _bodies.size(), _pieces.size(), _panels.size(), _drag.size()]
+	return [generation, _air_version, _bodies.size(), _pieces.size(), _panels.size(), _drag.size(), _joints.size()]
 
 
 func _set_up_air_kernel() -> void:
@@ -4618,8 +4619,28 @@ func _set_up_air_kernel() -> void:
 			(PI / 2.0) / (PI / 2.0 - skin_hold), Aero.SEA_LEVEL_AIR, MapInfo.BASE_ELEVATION, Aero.AIR_SCALE_HEIGHT])
 	_air_kernel.setup(rids, centres, masses, panel_body, arms, normals, areas, flags, constants)
 	_air_kernel.set_ground_constants(PackedFloat64Array([GROUND_EFFECT_LEVEL_LOW, GROUND_EFFECT_LEVEL_HIGH,
-			Aero.GROUND_EFFECT_REACH, Aero.GROUND_EFFECT_LOWEST, Aero.GROUND_EFFECT_MAX_GAIN]))
+			Aero.GROUND_EFFECT_REACH, Aero.GROUND_EFFECT_LOWEST, Aero.GROUND_EFFECT_MAX_GAIN,
+			GROUND_EFFECT_ROUGH_LOW, GROUND_EFFECT_ROUGH_HIGH]))
 	_air_kernel.set_drag(drag_body, drag_areas, drag_points, BODY_DRAG)
+	# Which craft each body with panels is in, joined as _ground_effect joins them.
+	var parent: Dictionary = {}
+	for joint in _joints:
+		var a: RigidBody3D = _piece_body(joint["a"])
+		var b: RigidBody3D = _piece_body(joint["b"])
+		if a == null or b == null or a == b:
+			continue
+		var root_a: RigidBody3D = _craft_root(parent, a)
+		var root_b: RigidBody3D = _craft_root(parent, b)
+		if root_a != root_b:
+			parent[root_b] = root_a
+	var craft_ids: Dictionary = {}
+	_air_craft_of = PackedInt32Array()
+	for i in _air_aero_count:
+		var root: RigidBody3D = _craft_root(parent, _air_bodies[i])
+		if not craft_ids.has(root):
+			craft_ids[root] = craft_ids.size()
+		_air_craft_of.append(craft_ids[root])
+	_air_kernel.set_crafts(_air_craft_of, craft_ids.size())
 	_air_key = _air_kernel_key()
 
 
@@ -4636,7 +4657,6 @@ func _air_kernel_tick(delta: float, apply: bool, log: bool) -> void:
 	flags.resize(count)
 	var states := PackedVector3Array()
 	states.resize(count * 6)
-	var near := false
 	for i in count:
 		var item: Variant = _air_bodies[i]
 		if not is_instance_valid(item):
@@ -4645,7 +4665,6 @@ func _air_kernel_tick(delta: float, apply: bool, log: bool) -> void:
 		var body: RigidBody3D = item
 		var frame: Transform3D = body.global_transform
 		var at := frame.origin
-		var asleep := body.freeze or body.sleeping
 		winds[i] = Weather.wind_at(at)
 		flags[i] = (1 if body.freeze else 0) | (2 if body.sleeping else 0)
 		var base := i * 6
@@ -4655,35 +4674,35 @@ func _air_kernel_tick(delta: float, apply: bool, log: bool) -> void:
 		states[base + 3] = at
 		states[base + 4] = body.linear_velocity
 		states[base + 5] = body.angular_velocity
-		if not near and i < _air_aero_count and terrain != null and not asleep \
-				and at.y - surface_height(at) < GROUND_EFFECT_LOOK:
-			near = true
-	var ground := PackedFloat64Array()
-	if near:
-		# Low over the ground or the water: the ground effect is worked out
-		# the GDScript way, from the same state _run_aero gathers.
-		var bodies: Dictionary = {}
-		for body in _air_owners:
-			if not bodies.has(body):
-				var frame: Transform3D = (body as RigidBody3D).global_transform
-				var active: bool = not ((body.freeze or body.sleeping) and body != held_body)
-				bodies[body] = [frame.basis, frame.basis * body.center_of_mass, body.linear_velocity, body.angular_velocity,
-						Weather.wind_at(frame.origin), Aero.air_density(frame.origin.y), Vector3.ZERO, Vector3.ZERO, active,
-						body.mass, frame.origin]
-		var low: Dictionary = _ground_effect(_panels, _air_owners, bodies)
-		if not low.is_empty():
-			ground.resize(count * 5)
-			for i in _air_aero_count:
-				var found: Variant = low.get(_air_bodies[i])
-				if found != null:
-					ground[i * 5] = 1.0
-					ground[i * 5 + 1] = float(found[0])
-					ground[i * 5 + 2] = float(found[1])
-					ground[i * 5 + 3] = float(found[2])
-					ground[i * 5 + 4] = float(found[3])
-	if log and not ground.is_empty():
-		Native.cross_ground_ticks += 1
-	_air_kernel.step(delta, winds, ground, flags, states, apply, log)
+	_air_kernel.load(winds, flags, states)
+	# Ground effect (as _ground_effect): a craft is low when the first of its
+	# awake bodies, in order, that is within GROUND_EFFECT_LOOK of the
+	# surface is; the kernel works out each low craft's wings and asks for
+	# the surface under five points.
+	if terrain != null:
+		var first_low := PackedInt32Array()
+		var made: Dictionary = {}
+		for i in _air_aero_count:
+			if flags[i] != 0:
+				continue
+			var craft: int = _air_craft_of[i]
+			if made.has(craft):
+				continue
+			var at: Vector3 = states[i * 6 + 3]
+			if at.y - surface_height(at) < GROUND_EFFECT_LOOK:
+				made[craft] = true
+				first_low.append(i)
+		if not first_low.is_empty():
+			var points: PackedVector3Array = _air_kernel.ground_begin(first_low)
+			if not points.is_empty():
+				var heights := PackedFloat64Array()
+				heights.resize(points.size())
+				for n in points.size():
+					heights[n] = surface_height(points[n])
+				_air_kernel.ground_end(heights)
+				if log:
+					Native.cross_ground_ticks += 1
+	_air_kernel.finish(delta, apply, log)
 
 
 ## One tick of the wings and drag the native way.
