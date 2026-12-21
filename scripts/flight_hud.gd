@@ -48,6 +48,10 @@ const GLIDE := 3.0             # degrees
 const LOC_FULL := 2.5          # degrees either side for a full bar
 const GS_FULL := 0.7
 const TOUCHDOWN := 300.0       # metres in from the threshold
+## The readings and the drawing are refreshed at most this many times a
+## second (Build 69): gathering them walks every part of the build, which
+## cost 3.1 ms a frame in the F-35.
+const RATE := 30.0
 const FLYING_TYPES := ["thruster", "nozzle", "propeller", "aero_panel", "aero_panel_skin", "aero_panel_triangle",
 		"aero_panel_triangle_skin", "rotor"]
 
@@ -67,6 +71,8 @@ var _wheel_moved: Dictionary = {}  # wheel uid -> true once it has been drawn up
 var _read := {}                    # this frame's numbers, for _draw and the test
 var _last_velocity := Vector3.ZERO
 var _vertical_speed := 0.0
+var _since := INF                  # seconds into the current refresh's slot
+var _elapsed := 0.0                # seconds since the readings were last taken
 
 
 func _ready() -> void:
@@ -124,6 +130,7 @@ func _process(delta: float) -> void:
 		if was:
 			_canvas.queue_redraw()
 		_owner_checked = null
+		_since = INF
 		return
 	var vehicle: Node = controller.seat_owner()
 	if vehicle == null:
@@ -131,17 +138,29 @@ func _process(delta: float) -> void:
 	if vehicle != _owner_checked:
 		_owner_checked = vehicle
 		_flies = _build_flies(vehicle)
+		_since = INF
 		_wheel_rest.clear()
 		_wheel_moved.clear()
 	if not _flies:
 		if was:
 			_canvas.queue_redraw()
 		return
+	# Between refreshes the readings and the picture stay as they are.
+	_since += delta
+	_elapsed += delta
+	if was and _since < 1.0 / RATE:
+		_active = true
+		return
 	var uid: int = controller.seat_uid
 	var frame: Array = vehicle.seat_frame(uid)
 	if frame.is_empty():
 		return
 	_active = true
+	delta = minf(_elapsed, 1.0) if was else delta
+	_elapsed = 0.0
+	# The leftover carries into the next slot, so a frame rate a little over
+	# 30 still refreshes 30 times a second, not 15.
+	_since = 0.0 if not was or _since >= 2.0 / RATE else _since - 1.0 / RATE
 	var seat: Transform3D = frame[0]
 	var basis := seat.basis.orthonormalized()
 	var velocity: Vector3 = vehicle.seat_velocity(uid)

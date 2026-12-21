@@ -46,6 +46,7 @@ const MAX_SHARE := 0.4             # no species more than this of a patch (but r
 const BUILDS_PER_FRAME := 1
 const SHORE_RISE := 14.0           # metres above the lake that count as the shore (forest.gd)
 const PAD := 128.0
+const REPICK := 2.0                # metres the eye moves before the squares are picked again (Build 69)
 
 const COMMUNITIES := ["prairie", "dry_forest", "moist_forest", "subalpine", "shore", "wet_meadow", "burn", "avalanche"]
 enum { PRAIRIE, DRY, MOIST, SUBALPINE, SHORE, WET, BURN, AVALANCHE }
@@ -68,6 +69,10 @@ var _pad_box := Rect2()
 var _year := 0
 var _last_fraction := -1.0
 var _shape_cache: Dictionary = {}
+var _picked_at := Vector2(INF, INF)  # where the eye was when the squares were last picked
+var _picked_reach := -1.0
+var _wanted: Dictionary = {}      # square -> small plants too, as last picked
+var _missing: Array = []           # squares wanted but not built yet, nearest first
 
 
 func setup(ground: Node) -> void:
@@ -144,6 +149,8 @@ func set_level(grass: String) -> void:
 	for square in _tiles.keys():
 		(_tiles[square]["holder"] as Node).queue_free()
 	_tiles.clear()
+	_picked_reach = -1.0
+	_missing.clear()
 	set_process(level != "off")
 
 
@@ -161,6 +168,13 @@ func _process(_delta: float) -> void:
 	if height_above > reach * 1.5:
 		reach = 0.0   # flying: too small to see
 	var here := Vector2(eye.x, eye.z)
+	# The squares only change once the eye has moved a few metres (or the
+	# reach has changed); until then, only the ones still to build are built.
+	if reach == _picked_reach and here.distance_to(_picked_at) < REPICK:
+		_build_missing(here)
+		return
+	_picked_at = here
+	_picked_reach = reach
 	var centre := Vector2i(floori(eye.x / TILE), floori(eye.z / TILE))
 	var span := int(ceil(reach / TILE)) + 1
 	var wanted: Dictionary = {}
@@ -184,11 +198,21 @@ func _process(_delta: float) -> void:
 			for key in tile["meshes"]:
 				var instance: MultiMeshInstance3D = tile["meshes"][key]
 				instance.multimesh.mesh = _mesh_for(key, near_now)
-	var missing: Array = wanted.keys().filter(func(s: Vector2i) -> bool: return not _tiles.has(s))
-	missing.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return _nearest(a, here) < _nearest(b, here))
-	for k in mini(missing.size(), BUILDS_PER_FRAME):
-		var square: Vector2i = missing[k]
-		_tiles[square] = _build(square, bool(wanted[square]), _nearest(square, here) <= FULL_RANGE)
+	_wanted = wanted
+	_missing = wanted.keys().filter(func(s: Vector2i) -> bool: return not _tiles.has(s))
+	_missing.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return _nearest(a, here) < _nearest(b, here))
+	_build_missing(here)
+
+
+## Builds the next of the squares still to build, nearest first.
+func _build_missing(here: Vector2) -> void:
+	var built := 0
+	while built < BUILDS_PER_FRAME and not _missing.is_empty():
+		var square: Vector2i = _missing.pop_front()
+		if _tiles.has(square) or not _wanted.has(square):
+			continue
+		_tiles[square] = _build(square, bool(_wanted[square]), _nearest(square, here) <= FULL_RANGE)
+		built += 1
 
 
 ## The nearest a square comes to a point, in metres (map x, z).
