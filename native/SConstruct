@@ -1,0 +1,11 @@
+#!/usr/bin/env python
+# Builds the native sim kernel (a GDExtension) against Godot 4.6's API.
+# Use tools/build_native.sh, which fetches godot-cpp and builds Linux and Windows.
+env = SConscript("godot-cpp/SConstruct", {"api_version": "4.6"})
+env.Append(CPPPATH=["src/"])
+sources = Glob("src/*.cpp")
+library = env.SharedLibrary(
+    "bin/libiw_native{}{}".format(env["suffix"], env["SHLIBSUFFIX"]),
+    source=sources,
+)
+Default(library)

@@ -1,0 +1,10 @@
+# Fetched by tools/build_native.sh
+godot-cpp/
+# Build leftovers (the libraries in bin/ are kept, so no one needs a compiler to play)
+*.os
+*.o
+*.obj
+.sconsign.dblite
+bin/*.exp
+bin/*.lib
+bin/*.a

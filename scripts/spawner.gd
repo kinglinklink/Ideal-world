@@ -34,6 +34,7 @@ const MapInfo = preload("res://scripts/map_info.gd")
 const Stress = preload("res://scripts/stress.gd")
 const Weather = preload("res://scripts/weather.gd")
 const Profiler = preload("res://scripts/profiler.gd")
+const Native = preload("res://scripts/native.gd")
 
 ## Emitted when a part's health runs out and it is removed.
 signal part_destroyed(uid: int, type: String, at: Vector3, props: Dictionary)
@@ -245,6 +246,17 @@ var _cameras: Dictionary = {}  # camera uid -> [the piece it rides on, its trans
 var _thrusters: Array = []     # [piece, transform inside the body, thrust in newtons, links, flame]
 var _gyros: Array = []         # gyro stabilisers: [piece, transform inside the body, props, links]
 var _panels: Array = []        # aero panels: [piece, centre inside the body, normal inside it, area, dragless, living skin]
+# The native wings and body drag (Build 70, native.gd): an AeroKernel set up
+# for the bodies and panels as they stand, set up again when they change.
+var _air_kernel: Object = null
+var _air_key: Array = []       # what the kernel was set up for (see _air_kernel_key)
+var _air_version := 0          # goes up whenever a body's pieces, mass or centre change
+var _air_bodies: Array = []    # the kernel's bodies: those with panels (in _run_aero's order), then those with drag
+var _air_aero_count := 0       # how many of _air_bodies have panels
+var _air_owners: Array = []    # the body of each panel in _panels
+var _air_uids: Array = []      # the piece of each panel in _panels
+var _air_ordnance: Array = []  # bodies whose drag stays in GDScript (_ordnance_drag)
+var _air_record: Dictionary = {}   # with the cross-check on: what the GDScript did this tick
 var _inputs: Dictionary = {}   # input block uid -> its keys and what it is putting out
 var _mice: Dictionary = {}     # mouse click block uid -> {"button", "mode", "was_down", "latched", "pressed", "x", "y"}
 var _pads: Dictionary = {}     # controller input block uid -> its settings and state; see _new_pad_state
@@ -1265,6 +1277,7 @@ func _build_piece(body: RigidBody3D, piece: int, centre: Vector3) -> bool:
 ## Brings a body's mass, centre of mass and friction in line with the pieces
 ## it now holds.
 func _refresh_body(body: RigidBody3D) -> void:
+	_air_version += 1
 	var pieces: Array = _body_pieces.get(body, [])
 	var mass := 0.0
 	var moment := Vector3.ZERO
@@ -1402,9 +1415,13 @@ func _run_body_drag() -> void:
 				force = minf(absf(force), spawned_body.mass * absf(speed) * 240.0 * 0.5) * signf(force)
 			spawned_body.apply_force(-direction * force, arm)
 			_note_air(spawned_body, -direction * force, arm)
+			if not _air_record.is_empty():
+				(_air_record["drag"] as Array).append([spawned_body, -direction * force, arm])
 			pushed = true
 		if pushed:
 			spawned_body.sleeping = false
+			if not _air_record.is_empty():
+				(_air_record["woken"] as Array).append(spawned_body)
 
 
 ## A dropped bomb's or fired missile's drag: as for any body, but the three
@@ -3286,8 +3303,17 @@ func _physics_process(delta: float) -> void:
 	started = Profiler.start()
 	if held_body != null:
 		air_ticks += 1
-	_run_aero(delta)
-	_run_body_drag()
+	# The native kernel does the wings and the drag (not with a body held on
+	# the test stand, whose readings add up every force in order: that stays
+	# the GDScript way).
+	if held_body == null and Native.active():
+		if Native.cross_check:
+			_cross_check_air(delta)
+		else:
+			_run_air_native(delta)
+	else:
+		_run_aero(delta)
+		_run_body_drag()
 	Profiler.add("aero and drag", started)
 	started = Profiler.start()
 	_run_buoyancy(delta)
@@ -4101,10 +4127,14 @@ func _run_aero(delta: float) -> void:
 		state[7] = (state[7] as Vector3) + from_mass_centre.cross(force)
 		if stressed:
 			applied[panel[0]] = (applied.get(panel[0], Vector3.ZERO) as Vector3) + force
+		if not _air_record.is_empty():
+			(_air_record["panels"] as Array).append([panel[0], force])
 		if held_body != null:
 			_note_air(body, force, arm)
 	for key in bodies:
 		var state: Array = bodies[key]
+		if not _air_record.is_empty():
+			(_air_record["pushes"] as Dictionary)[key] = [state[6], state[7]]
 		if state[8] and (state[6] as Vector3) != Vector3.ZERO:
 			var body: RigidBody3D = key
 			body.apply_central_force(state[6])
@@ -4506,3 +4536,243 @@ func _remake_payload(gate: Dictionary, gate_body: RigidBody3D) -> Array:
 	gate_body.sleeping = false
 	parts_added.emit(made)
 	return made
+
+
+# --- The native wings and drag (Build 70) -----------------------------------------
+# The same sums as _run_aero and _run_body_drag, in C++ (native/src/aero_kernel.cpp):
+# each body read once from the physics server, the forces put back there in
+# the same order. The wind at each body and the ground effect are worked
+# out here, as before, and handed in each tick.
+
+## What the kernel was set up for: when any of it changes, it is set up again.
+func _air_kernel_key() -> Array:
+	return [generation, _air_version, _bodies.size(), _pieces.size(), _panels.size(), _drag.size()]
+
+
+func _set_up_air_kernel() -> void:
+	_air_kernel = Native.make("AeroKernel")
+	_air_bodies = []
+	_air_owners = []
+	_air_uids = []
+	_air_ordnance = []
+	var index_of: Dictionary = {}
+	var alive: Array = []
+	var panel_body := PackedInt32Array()
+	var arms := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var areas := PackedFloat64Array()
+	var flags := PackedInt32Array()
+	for panel in _panels:
+		var entry: Variant = _pieces.get(panel[0])
+		if entry == null:
+			continue   # destroyed
+		var body: RigidBody3D = entry["body"]
+		if body == null:
+			continue
+		alive.append(panel)
+		if not index_of.has(body):
+			index_of[body] = _air_bodies.size()
+			_air_bodies.append(body)
+		_air_owners.append(body)
+		_air_uids.append(panel[0])
+		panel_body.append(index_of[body])
+		arms.append(panel[1])
+		normals.append(panel[2])
+		areas.append(float(panel[3]))
+		flags.append((1 if panel[4] else 0) | (2 if panel[5] else 0))
+	_panels = alive
+	_air_aero_count = _air_bodies.size()
+	var drag_body := PackedInt32Array()
+	var drag_areas := PackedFloat64Array()
+	var drag_points := PackedVector3Array()
+	for item in _bodies:
+		if not is_instance_valid(item):
+			continue
+		var body: RigidBody3D = item
+		if not _drag.has(body):
+			continue
+		if is_ordnance(body):
+			_air_ordnance.append(body)
+			continue
+		if not index_of.has(body):
+			index_of[body] = _air_bodies.size()
+			_air_bodies.append(body)
+		drag_body.append(index_of[body])
+		var axes: Array = _drag[body]["axes"]
+		for axis in 3:
+			var pair: Array = axes[axis]
+			var point: Vector3 = pair[1]
+			point[axis] = body.center_of_mass[axis]
+			drag_areas.append(float(pair[0]))
+			drag_points.append(point)
+	var rids: Array[RID] = []
+	var centres := PackedVector3Array()
+	var masses := PackedFloat64Array()
+	for body in _air_bodies:
+		rids.append((body as RigidBody3D).get_rid())
+		centres.append((body as RigidBody3D).center_of_mass)
+		masses.append((body as RigidBody3D).mass)
+	var skin_hold := deg_to_rad(Aero.SKIN_HOLD_TO)
+	var constants := PackedFloat64Array([4.0, deg_to_rad(Aero.STALL_ANGLE - Aero.STALL_BLEND),
+			deg_to_rad(Aero.STALL_ANGLE + Aero.STALL_BLEND), Aero.SKIN_CL_MAX, skin_hold,
+			(PI / 2.0) / (PI / 2.0 - skin_hold), Aero.SEA_LEVEL_AIR, MapInfo.BASE_ELEVATION, Aero.AIR_SCALE_HEIGHT])
+	_air_kernel.setup(rids, centres, masses, panel_body, arms, normals, areas, flags, constants)
+	_air_kernel.set_ground_constants(PackedFloat64Array([GROUND_EFFECT_LEVEL_LOW, GROUND_EFFECT_LEVEL_HIGH,
+			Aero.GROUND_EFFECT_REACH, Aero.GROUND_EFFECT_LOWEST, Aero.GROUND_EFFECT_MAX_GAIN]))
+	_air_kernel.set_drag(drag_body, drag_areas, drag_points, BODY_DRAG)
+	_air_key = _air_kernel_key()
+
+
+## Reads each of the kernel's bodies from its node (what the GDScript
+## reads: a node can lag its physics body by a tick, one just made or just
+## gone to sleep), with the wind at it and its ground effect (5 per body:
+## on, surface height, span, aspect ratio, flatness) as _run_aero works them
+## out, and runs the kernel.
+func _air_kernel_tick(delta: float, apply: bool, log: bool) -> void:
+	var count := _air_bodies.size()
+	var winds := PackedVector3Array()
+	winds.resize(count)
+	var flags := PackedByteArray()
+	flags.resize(count)
+	var states := PackedVector3Array()
+	states.resize(count * 6)
+	var near := false
+	for i in count:
+		var item: Variant = _air_bodies[i]
+		if not is_instance_valid(item):
+			flags[i] = 4
+			continue
+		var body: RigidBody3D = item
+		var frame: Transform3D = body.global_transform
+		var at := frame.origin
+		var asleep := body.freeze or body.sleeping
+		winds[i] = Weather.wind_at(at)
+		flags[i] = (1 if body.freeze else 0) | (2 if body.sleeping else 0)
+		var base := i * 6
+		states[base] = frame.basis.x
+		states[base + 1] = frame.basis.y
+		states[base + 2] = frame.basis.z
+		states[base + 3] = at
+		states[base + 4] = body.linear_velocity
+		states[base + 5] = body.angular_velocity
+		if not near and i < _air_aero_count and terrain != null and not asleep \
+				and at.y - surface_height(at) < GROUND_EFFECT_LOOK:
+			near = true
+	var ground := PackedFloat64Array()
+	if near:
+		# Low over the ground or the water: the ground effect is worked out
+		# the GDScript way, from the same state _run_aero gathers.
+		var bodies: Dictionary = {}
+		for body in _air_owners:
+			if not bodies.has(body):
+				var frame: Transform3D = (body as RigidBody3D).global_transform
+				var active: bool = not ((body.freeze or body.sleeping) and body != held_body)
+				bodies[body] = [frame.basis, frame.basis * body.center_of_mass, body.linear_velocity, body.angular_velocity,
+						Weather.wind_at(frame.origin), Aero.air_density(frame.origin.y), Vector3.ZERO, Vector3.ZERO, active,
+						body.mass, frame.origin]
+		var low: Dictionary = _ground_effect(_panels, _air_owners, bodies)
+		if not low.is_empty():
+			ground.resize(count * 5)
+			for i in _air_aero_count:
+				var found: Variant = low.get(_air_bodies[i])
+				if found != null:
+					ground[i * 5] = 1.0
+					ground[i * 5 + 1] = float(found[0])
+					ground[i * 5 + 2] = float(found[1])
+					ground[i * 5 + 3] = float(found[2])
+					ground[i * 5 + 4] = float(found[3])
+	if log and not ground.is_empty():
+		Native.cross_ground_ticks += 1
+	_air_kernel.step(delta, winds, ground, flags, states, apply, log)
+
+
+## One tick of the wings and drag the native way.
+func _run_air_native(delta: float) -> void:
+	if _air_kernel == null or _air_key != _air_kernel_key():
+		_set_up_air_kernel()
+	var stressed := Stress.view or Stress.failure
+	_air_kernel_tick(delta, true, false)
+	if stressed:
+		var pushed: PackedInt32Array = _air_kernel.pushed_panels()
+		var forces: PackedVector3Array = _air_kernel.panel_forces()
+		for n in pushed.size():
+			var piece: int = _air_uids[pushed[n]]
+			applied[piece] = (applied.get(piece, Vector3.ZERO) as Vector3) + forces[n]
+	for i in _air_kernel.woken_bodies():
+		(_air_bodies[i] as RigidBody3D).sleeping = false
+	_run_ordnance_drag()
+
+
+## The drag on dropped bombs and fired missiles, as _run_body_drag does it.
+func _run_ordnance_drag() -> void:
+	for item in _air_ordnance:
+		if not is_instance_valid(item):
+			continue
+		var body: RigidBody3D = item
+		if (body.freeze and body != held_body) or not _drag.has(body):
+			continue
+		var frame: Transform3D = body.global_transform
+		_ordnance_drag(body, _drag[body]["axes"], frame, Aero.air_density(frame.origin.y), Weather.wind_at(frame.origin))
+
+
+## Both ways in one tick (Native.cross_check): the kernel works its forces
+## out without putting them on, then the GDScript runs as always, noting what
+## it did; the two are compared to the last bit.
+func _cross_check_air(delta: float) -> void:
+	if _air_kernel == null or _air_key != _air_kernel_key():
+		_set_up_air_kernel()
+	_air_kernel_tick(delta, false, true)
+	var pushes: PackedVector3Array = _air_kernel.body_pushes()
+	var pushed: PackedInt32Array = _air_kernel.pushed_panels()
+	var forces: PackedVector3Array = _air_kernel.panel_forces()
+	var drags: PackedVector3Array = _air_kernel.drag_pushes()
+	var drag_bodies: PackedInt32Array = _air_kernel.drag_push_bodies()
+	var woken: PackedInt32Array = _air_kernel.woken_bodies()
+	_air_record = {"pushes": {}, "panels": [], "drag": [], "woken": []}
+	_run_aero(delta)
+	_run_body_drag()
+	var record := _air_record
+	_air_record = {}
+	Native.cross_ticks += 1
+	var tick := Engine.get_physics_frames()
+	# The wings: every body's push and twist, every panel's force.
+	var gd_pushes: Dictionary = record["pushes"]
+	for i in _air_aero_count:
+		var body: Variant = _air_bodies[i]
+		var want: Array = gd_pushes.get(body, [Vector3.ZERO, Vector3.ZERO])
+		if pushes[i * 2] != want[0] or pushes[i * 2 + 1] != want[1]:
+			Native.note_difference("tick %d, wings, body %d: GDScript %s %s, native %s %s" % [tick, i, want[0], want[1],
+					pushes[i * 2], pushes[i * 2 + 1]])
+	var gd_panels: Array = record["panels"]
+	if gd_panels.size() != pushed.size():
+		Native.note_difference("tick %d, wings: GDScript pushed %d panels, native %d" % [tick, gd_panels.size(), pushed.size()])
+	else:
+		for n in pushed.size():
+			var item: Array = gd_panels[n]
+			if int(item[0]) != int(_air_uids[pushed[n]]) or (item[1] as Vector3) != forces[n]:
+				Native.note_difference("tick %d, wings, panel %d: GDScript %s, native %s" % [tick, int(item[0]), item[1], forces[n]])
+				break
+	# The drag: every push in order (bombs and missiles left out: they
+	# stay the GDScript way), and the bodies it woke.
+	var gd_drag: Array = []
+	for item in record["drag"]:
+		if not _air_ordnance.has(item[0]):
+			gd_drag.append(item)
+	if gd_drag.size() * 2 != drags.size():
+		Native.note_difference("tick %d, drag: GDScript %d pushes, native %d" % [tick, gd_drag.size(), drags.size() / 2])
+	else:
+		for n in gd_drag.size():
+			var item: Array = gd_drag[n]
+			if item[0] != _air_bodies[drag_bodies[n]] or (item[1] as Vector3) != drags[n * 2] or (item[2] as Vector3) != drags[n * 2 + 1]:
+				Native.note_difference("tick %d, drag push %d: GDScript %s at %s, native %s at %s" % [tick, n, item[1], item[2],
+						drags[n * 2], drags[n * 2 + 1]])
+				break
+	var gd_woken: Array = []
+	for item in record["woken"]:
+		if not _air_ordnance.has(item):
+			gd_woken.append(item)
+	var native_woken: Array = []
+	for i in woken:
+		native_woken.append(_air_bodies[i])
+	if gd_woken != native_woken:
+		Native.note_difference("tick %d, drag: GDScript woke %d bodies, native %d" % [tick, gd_woken.size(), native_woken.size()])

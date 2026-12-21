@@ -82,6 +82,7 @@ const Stress = preload("res://scripts/stress.gd")
 const Player = preload("res://scripts/player.gd")
 const Disasters = preload("res://scripts/disasters.gd")
 const Traffic = preload("res://scripts/traffic.gd")
+const Native = preload("res://scripts/native.gd")
 const Logic = preload("res://scripts/logic.gd")
 const Blimps = preload("res://scripts/blimps.gd")
 const GroundTargets = preload("res://scripts/ground_targets.gd")
@@ -146,6 +147,7 @@ const DEFAULTS := {
 	"traffic": true,
 	"high_traffic": false,
 	"logic_thread": false,
+	"native_kernel": true,
 	"blimps": true,
 	"ground_targets": true,
 	"enemy_jets": true,
@@ -432,6 +434,7 @@ static func apply(chosen: Dictionary, forest: Node) -> void:
 	Birds.max_birds = int(values["birds"])
 	Traffic.busy = bool(values["high_traffic"])
 	Logic.own_thread = bool(values["logic_thread"])
+	Native.enabled = bool(values.get("native_kernel", true))
 	Blimps.enabled = bool(values["blimps"])
 	GroundTargets.enabled = bool(values["ground_targets"])
 	EnemyJets.enabled = bool(values["enemy_jets"])

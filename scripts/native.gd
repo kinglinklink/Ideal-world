@@ -1,0 +1,62 @@
+extends RefCounted
+## The native sim kernel (native/, a GDExtension in C++): the one place that
+## checks whether its library loaded and holds the switch (Build 70).
+##
+## The library does some of the physics tick's sums in C++: the logic gates
+## (GateVM), the wings and the body drag (AeroKernel). It gives exactly what
+## the GDScript gives, to the last bit (the same sums in the same order), and
+## the GDScript stays as the yardstick: with `enabled` off, or with no
+## library (a load failure, or a platform it wasn't built for), everything
+## runs the GDScript way, as before. The game never names a native class
+## where the parser would see it, so it runs without the library.
+##
+## Settings > Game > "Native physics kernel" switches it (on by default when
+## the library is there). `cross_check` runs both ways every tick, compares
+## them and uses the GDScript's answer (tools/native_match_test.gd).
+
+## Settings > Game: use the library when it is there.
+static var enabled := true
+## Both ways every tick, compared; the GDScript's forces are the ones used.
+static var cross_check := false
+## What the cross-check found: ticks compared, differences, the first one.
+static var cross_ticks := 0
+static var cross_differences := 0
+static var cross_first := ""
+static var cross_ground_ticks := 0   # ticks compared with some wing in ground effect
+
+static var _checked := false
+static var _loaded := false
+
+
+## True when the library loaded and has both classes.
+static func loaded() -> bool:
+	if not _checked:
+		_checked = true
+		_loaded = ClassDB.class_exists("GateVM") and ClassDB.class_exists("AeroKernel")
+	return _loaded
+
+
+## True when the native path should run: the library is there and switched on.
+static func active() -> bool:
+	return enabled and loaded()
+
+
+## A new native object of the class named (GateVM or AeroKernel), or null.
+static func make(class_title: String) -> Object:
+	if not loaded():
+		return null
+	return ClassDB.instantiate(class_title)
+
+
+## Notes a difference the cross-check found.
+static func note_difference(text: String) -> void:
+	cross_differences += 1
+	if cross_first == "":
+		cross_first = text
+
+
+static func reset_check() -> void:
+	cross_ticks = 0
+	cross_differences = 0
+	cross_first = ""
+	cross_ground_ticks = 0

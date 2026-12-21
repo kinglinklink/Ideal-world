@@ -1,0 +1,3 @@
+{
+  "enabled_classes": ["Object", "RefCounted", "Node", "Node3D", "RigidBody3D", "PhysicsServer3D", "PhysicsDirectBodyState3D", "Time", "OS", "Engine"]
+}

@@ -1,0 +1,436 @@
+#include "aero_kernel.h"
+
+#include <godot_cpp/classes/physics_server3d.hpp>
+#include <godot_cpp/classes/physics_direct_body_state3d.hpp>
+#include <godot_cpp/classes/time.hpp>
+#include <godot_cpp/core/class_db.hpp>
+
+#include <cmath>
+
+using namespace godot;
+
+namespace iw {
+
+static inline double g_smoothstep(double from, double to, double s) {
+	double t = (s - from) / (to - from);
+	t = t < 0.0 ? 0.0 : (t > 1.0 ? 1.0 : t);
+	return t * t * (3.0 - 2.0 * t);
+}
+static inline double g_lerp(double a, double b, double t) { return a + (b - a) * t; }
+static inline double g_sign(double v) { return v > 0.0 ? 1.0 : (v < 0.0 ? -1.0 : 0.0); }
+static inline double g_min(double a, double b) { return a < b ? a : b; }
+static inline double g_max(double a, double b) { return a > b ? a : b; }
+static const double G_PI = 3.1415926535897932384626433833;
+static const double G_TAU = 6.2831853071795864769252867666;
+
+// aero.gd's ground effect sums.
+static inline double finite_lift_slope(double aspect) {
+	return G_TAU * aspect / (2.0 + std::sqrt(aspect * aspect + 4.0));
+}
+
+void AeroKernel::setup(const TypedArray<RID> &p_rids, const PackedVector3Array &p_centres, const PackedFloat64Array &p_masses,
+		const PackedInt32Array &p_panel_body, const PackedVector3Array &p_arms, const PackedVector3Array &p_normals,
+		const PackedFloat64Array &p_areas, const PackedInt32Array &p_flags, const PackedFloat64Array &p_constants) {
+	bodies.clear();
+	for (int64_t i = 0; i < p_rids.size(); i++) {
+		Body b;
+		b.rid = p_rids[i];
+		b.local_centre = p_centres[i];
+		b.mass = p_masses[i];
+		b.density = 0.0;
+		b.active = true;
+		b.has_panels = false;
+		b.ground = false;
+		b.surface = b.span = b.aspect = b.flat = 0.0;
+		bodies.push_back(b);
+	}
+	panels.clear();
+	for (int64_t i = 0; i < p_panel_body.size(); i++) {
+		Panel p;
+		p.body = p_panel_body[i];
+		p.arm = p_arms[i];
+		p.normal = p_normals[i];
+		p.area = p_areas[i];
+		p.no_drag = (p_flags[i] & 1) != 0;
+		p.skin = (p_flags[i] & 2) != 0;
+		panels.push_back(p);
+		if (p.body >= 0 && p.body < (int32_t)bodies.size()) {
+			bodies[p.body].has_panels = true;
+		}
+	}
+	// lift slope, stall low, stall high, skin max, skin hold, skin fade, sea-level air, base elevation, scale height
+	lift_slope = p_constants[0];
+	stall_low = p_constants[1];
+	stall_high = p_constants[2];
+	skin_max = p_constants[3];
+	skin_hold = p_constants[4];
+	skin_fade = p_constants[5];
+	sea_level_air = p_constants[6];
+	base_elevation = p_constants[7];
+	scale_height = p_constants[8];
+	drags.clear();
+	panel_force.assign(panels.size(), Vector3());
+	panel_pushed.assign(panels.size(), 0);
+}
+
+void AeroKernel::set_ground_constants(const PackedFloat64Array &p_constants) {
+	// level low, level high, reach, lowest, max gain
+	ge_level_low = p_constants[0];
+	ge_level_high = p_constants[1];
+	ge_reach = p_constants[2];
+	ge_lowest = p_constants[3];
+	ge_max_gain = p_constants[4];
+}
+
+void AeroKernel::set_drag(const PackedInt32Array &p_body, const PackedFloat64Array &p_areas,
+		const PackedVector3Array &p_points, double p_body_drag) {
+	drags.clear();
+	body_drag = p_body_drag;
+	for (int64_t i = 0; i < p_body.size(); i++) {
+		Drag d;
+		d.body = p_body[i];
+		for (int axis = 0; axis < 3; axis++) {
+			d.area[axis] = p_areas[i * 3 + axis];
+			d.point[axis] = p_points[i * 3 + axis];
+		}
+		drags.push_back(d);
+	}
+}
+
+void AeroKernel::gather() {
+	PhysicsServer3D *server = PhysicsServer3D::get_singleton();
+	for (size_t bi = 0; bi < bodies.size(); bi++) {
+		Body &b = bodies[bi];
+		b.push = Vector3();
+		b.twist = Vector3();
+		PhysicsDirectBodyState3D *state = server->body_get_direct_state(b.rid);
+		if (state == nullptr) {
+			b.active = false;
+			b.valid = false;
+			continue;
+		}
+		b.valid = true;
+		const Transform3D frame = state->get_transform();
+		b.basis = frame.basis;
+		b.origin = frame.origin;
+		b.centre = frame.basis.xform(b.local_centre);
+		b.velocity = state->get_linear_velocity();
+		b.spin = state->get_angular_velocity();
+		b.wind = bi < winds.size() ? winds[bi] : Vector3();
+		// Aero.air_density
+		b.density = sea_level_air * std::exp(-g_max((double)frame.origin.y + base_elevation, 0.0) / scale_height);
+		const PhysicsServer3D::BodyMode mode = server->body_get_mode(b.rid);
+		b.frozen = mode == PhysicsServer3D::BODY_MODE_STATIC || mode == PhysicsServer3D::BODY_MODE_KINEMATIC;
+		b.active = !(b.frozen || state->is_sleeping());
+	}
+}
+
+void AeroKernel::forces(double delta) {
+	for (size_t pi = 0; pi < panels.size(); pi++) {
+		const Panel &panel = panels[pi];
+		panel_pushed[pi] = 0;
+		Body &b = bodies[panel.body];
+		if (!b.active) {
+			continue;
+		}
+		const Vector3 arm = b.basis.xform(panel.arm);
+		const Vector3 from_mass_centre = arm - b.centre;
+		const Vector3 moving = b.velocity + b.spin.cross(from_mass_centre) - b.wind;
+		const double speed = moving.length();
+		if (speed < 0.05) {
+			continue;
+		}
+		const Vector3 normal = b.basis.xform(panel.normal);
+		const Vector3 heading = moving / (real_t)speed;
+		const double facing = heading.dot(normal);
+		const double sine = g_min(std::fabs(facing), 1.0);
+		const double angle = std::asin(sine);
+		double stalled;
+		if (panel.skin) {
+			stalled = angle <= skin_hold ? 0.0 : 1.0;
+		} else {
+			stalled = g_smoothstep(stall_low, stall_high, angle);
+		}
+		double lift_gain = 1.0;
+		double drag_cut = 1.0;
+		if (ground_on && b.ground) {
+			const double strength = g_smoothstep(ge_level_low, ge_level_high, std::fabs((double)normal.y)) * b.flat;
+			const double high = ((double)b.origin.y + (double)arm.y - b.surface) / b.span;
+			if (strength > 0.0 && high < ge_reach) {
+				// Aero.ground_effect_drag_cut
+				double cut = 1.0;
+				if (!(high >= ge_reach)) {
+					const double ratio = 16.0 * g_max(high, ge_lowest);
+					cut = ratio * ratio / (1.0 + ratio * ratio);
+				}
+				drag_cut = 1.0 - (1.0 - cut) * strength;
+				// Aero.ground_effect_lift_gain
+				double gain_free = 1.0;
+				if (!(cut >= 1.0)) {
+					const double free = finite_lift_slope(b.aspect);
+					gain_free = g_min(finite_lift_slope(b.aspect / g_max(cut, 0.01)) / free, ge_max_gain);
+				}
+				lift_gain = 1.0 + (gain_free - 1.0) * strength;
+			}
+		}
+		const double pressure = 0.5 * b.density * speed * speed * panel.area;
+		Vector3 force;
+		if (!panel.no_drag) {
+			force = -heading * (real_t)(pressure * (0.01 + 2.0 * sine * sine * g_lerp(drag_cut, 1.0, stalled)));
+		}
+		const Vector3 across = normal - heading * (real_t)facing;
+		if ((double)across.length_squared() > 0.00000001) {
+			const Vector3 lift_way = across.normalized() * (real_t)(-g_sign(facing));
+			const double gain = lift_way.y > 0.0 ? lift_gain : 1.0;
+			double coefficient;
+			if (panel.skin) {
+				coefficient = angle <= skin_hold ? g_min(lift_slope * angle, skin_max) * gain
+												 : skin_max * std::sin((G_PI / 2.0 - angle) * skin_fade);
+			} else {
+				coefficient = g_lerp(lift_slope * angle * gain, std::sin(2.0 * angle), stalled);
+			}
+			force += lift_way * (real_t)(pressure * coefficient);
+		}
+		force = force.limit_length((real_t)(0.5 * b.mass * speed / delta));
+		b.push += force;
+		b.twist += from_mass_centre.cross(force);
+		panel_force[pi] = force;
+		panel_pushed[pi] = 1;
+	}
+}
+
+// spawner.gd _run_body_drag, for the bodies that aren't ordnance.
+void AeroKernel::drag(bool p_apply, bool p_log) {
+	PhysicsServer3D *server = PhysicsServer3D::get_singleton();
+	woken.clear();
+	drag_log.clear();
+	drag_log_body.clear();
+	for (const Drag &d : drags) {
+		const Body &b = bodies[d.body];
+		if (!b.valid || b.frozen) {
+			continue;
+		}
+		const Vector3 centre = b.basis.xform(b.local_centre);
+		bool pushed = false;
+		for (int axis = 0; axis < 3; axis++) {
+			const double area = d.area[axis];
+			if (area <= 0.0) {
+				continue;
+			}
+			const Vector3 arm = b.basis.xform(d.point[axis]);
+			const Vector3 direction = b.basis.get_column(axis).normalized();
+			// Spawner.velocity_at
+			const Vector3 from_mass_centre = arm - centre;
+			const Vector3 velocity = b.velocity + b.spin.cross(from_mass_centre);
+			const double speed = (velocity - b.wind).dot(direction);
+			if (std::fabs(speed) < 0.5) {
+				continue;
+			}
+			double force = 0.5 * b.density * body_drag * area * speed * std::fabs(speed);
+			force = g_min(std::fabs(force), b.mass * std::fabs(speed) * 240.0 * 0.5) * g_sign(force);
+			const Vector3 push = -direction * (real_t)force;
+			if (p_apply) {
+				server->body_apply_force(b.rid, push, arm);
+			}
+			if (p_log) {
+				drag_log.push_back(push);
+				drag_log.push_back(arm);
+				drag_log_body.push_back(d.body);
+			}
+			pushed = true;
+		}
+		if (pushed) {
+			woken.push_back(d.body);
+		}
+	}
+}
+
+void AeroKernel::take_inputs(const PackedVector3Array &p_winds, const PackedFloat64Array &p_ground) {
+	winds.assign(p_winds.ptr(), p_winds.ptr() + p_winds.size());
+	ground_on = false;
+	for (size_t i = 0; i < bodies.size(); i++) {
+		Body &b = bodies[i];
+		if ((int64_t)(i * 5 + 4) < p_ground.size() && p_ground[i * 5] != 0.0) {
+			b.ground = true;
+			b.surface = p_ground[i * 5 + 1];
+			b.span = p_ground[i * 5 + 2];
+			b.aspect = p_ground[i * 5 + 3];
+			b.flat = p_ground[i * 5 + 4];
+			ground_on = true;
+		} else {
+			b.ground = false;
+		}
+	}
+}
+
+void AeroKernel::run(double delta, const PackedVector3Array &p_winds, const PackedFloat64Array &p_ground,
+		bool p_apply, bool p_log) {
+	take_inputs(p_winds, p_ground);
+	gather();
+	finish(delta, p_apply, p_log);
+}
+
+void AeroKernel::step(double delta, const PackedVector3Array &p_winds, const PackedFloat64Array &p_ground,
+		const PackedByteArray &p_flags, const PackedVector3Array &p_states, bool p_apply, bool p_log) {
+	take_inputs(p_winds, p_ground);
+	for (size_t i = 0; i < bodies.size(); i++) {
+		Body &b = bodies[i];
+		b.push = Vector3();
+		b.twist = Vector3();
+		const uint8_t flags = i < (size_t)p_flags.size() ? p_flags[i] : 4;
+		if ((flags & 4) != 0 || (int64_t)(i * 6 + 5) >= p_states.size()) {
+			b.valid = false;
+			b.active = false;
+			continue;
+		}
+		b.valid = true;
+		b.frozen = (flags & 1) != 0;
+		// spawner.gd: not ((body.freeze or body.sleeping) and body != held_body)
+		b.active = !(b.frozen || (flags & 2) != 0);
+		b.basis = Basis(p_states[i * 6], p_states[i * 6 + 1], p_states[i * 6 + 2]);   // columns x, y, z
+		b.origin = p_states[i * 6 + 3];
+		b.velocity = p_states[i * 6 + 4];
+		b.spin = p_states[i * 6 + 5];
+		b.centre = b.basis.xform(b.local_centre);
+		b.wind = i < winds.size() ? winds[i] : Vector3();
+		// Aero.air_density
+		b.density = sea_level_air * std::exp(-g_max((double)b.origin.y + base_elevation, 0.0) / scale_height);
+	}
+	finish(delta, p_apply, p_log);
+}
+
+void AeroKernel::finish(double delta, bool p_apply, bool p_log) {
+	forces(delta);
+	if (p_apply) {
+		PhysicsServer3D *server = PhysicsServer3D::get_singleton();
+		for (const Body &b : bodies) {
+			if (b.active && b.has_panels && b.push != Vector3()) {
+				server->body_apply_central_force(b.rid, b.push);
+				server->body_apply_torque(b.rid, b.twist);
+			}
+		}
+	}
+	drag(p_apply, p_log);
+}
+
+PackedInt32Array AeroKernel::pushed_panels() const {
+	PackedInt32Array out;
+	for (size_t i = 0; i < panels.size(); i++) {
+		if (panel_pushed[i]) {
+			out.push_back((int32_t)i);
+		}
+	}
+	return out;
+}
+
+PackedVector3Array AeroKernel::panel_forces() const {
+	PackedVector3Array out;
+	for (size_t i = 0; i < panels.size(); i++) {
+		if (panel_pushed[i]) {
+			out.push_back(panel_force[i]);
+		}
+	}
+	return out;
+}
+
+PackedVector3Array AeroKernel::body_pushes() const {
+	PackedVector3Array out;
+	out.resize(bodies.size() * 2);
+	for (size_t i = 0; i < bodies.size(); i++) {
+		out.set(i * 2, bodies[i].push);
+		out.set(i * 2 + 1, bodies[i].twist);
+	}
+	return out;
+}
+
+PackedInt32Array AeroKernel::woken_bodies() const {
+	PackedInt32Array out;
+	for (int32_t i : woken) {
+		out.push_back(i);
+	}
+	return out;
+}
+
+PackedVector3Array AeroKernel::drag_pushes() const {
+	PackedVector3Array out;
+	for (const Vector3 &v : drag_log) {
+		out.push_back(v);
+	}
+	return out;
+}
+
+PackedInt32Array AeroKernel::drag_push_bodies() const {
+	PackedInt32Array out;
+	for (int32_t i : drag_log_body) {
+		out.push_back(i);
+	}
+	return out;
+}
+
+PackedVector3Array AeroKernel::compute(double delta) {
+	gather();
+	forces(delta);
+	PackedVector3Array out;
+	out.resize(bodies.size() * 2);
+	for (size_t i = 0; i < bodies.size(); i++) {
+		out.set(i * 2, bodies[i].push);
+		out.set(i * 2 + 1, bodies[i].twist);
+	}
+	return out;
+}
+
+Array AeroKernel::debug_body(int i) {
+	gather();
+	Body &b = bodies[i];
+	Array out;
+	out.push_back(Transform3D(b.basis, b.origin));
+	out.push_back(b.centre);
+	out.push_back(b.velocity);
+	out.push_back(b.spin);
+	out.push_back(b.wind);
+	out.push_back(b.density);
+	out.push_back(b.active);
+	out.push_back(b.mass);
+	return out;
+}
+
+void AeroKernel::tick(double delta) {
+	gather();
+	forces(delta);
+	PhysicsServer3D *server = PhysicsServer3D::get_singleton();
+	for (const Body &b : bodies) {
+		if (b.active && b.push != Vector3()) {
+			server->body_apply_central_force(b.rid, b.push);
+			server->body_apply_torque(b.rid, b.twist);
+		}
+	}
+}
+
+double AeroKernel::run_ticks(int ticks, double delta) {
+	const uint64_t started = Time::get_singleton()->get_ticks_usec();
+	for (int t = 0; t < ticks; t++) {
+		tick(delta);
+	}
+	return double(Time::get_singleton()->get_ticks_usec() - started) / 1000.0;
+}
+
+void AeroKernel::_bind_methods() {
+	ClassDB::bind_method(D_METHOD("setup", "rids", "centres", "masses", "panel_body", "arms", "normals", "areas", "flags", "constants"), &AeroKernel::setup);
+	ClassDB::bind_method(D_METHOD("compute", "delta"), &AeroKernel::compute);
+	ClassDB::bind_method(D_METHOD("debug_body", "i"), &AeroKernel::debug_body);
+	ClassDB::bind_method(D_METHOD("set_winds", "winds"), &AeroKernel::set_winds);
+	ClassDB::bind_method(D_METHOD("tick", "delta"), &AeroKernel::tick);
+	ClassDB::bind_method(D_METHOD("run_ticks", "ticks", "delta"), &AeroKernel::run_ticks);
+	ClassDB::bind_method(D_METHOD("set_drag", "body", "areas", "points", "body_drag"), &AeroKernel::set_drag);
+	ClassDB::bind_method(D_METHOD("set_ground_constants", "constants"), &AeroKernel::set_ground_constants);
+	ClassDB::bind_method(D_METHOD("run", "delta", "winds", "ground", "apply", "log"), &AeroKernel::run);
+	ClassDB::bind_method(D_METHOD("step", "delta", "winds", "ground", "flags", "states", "apply", "log"), &AeroKernel::step);
+	ClassDB::bind_method(D_METHOD("pushed_panels"), &AeroKernel::pushed_panels);
+	ClassDB::bind_method(D_METHOD("panel_forces"), &AeroKernel::panel_forces);
+	ClassDB::bind_method(D_METHOD("body_pushes"), &AeroKernel::body_pushes);
+	ClassDB::bind_method(D_METHOD("woken_bodies"), &AeroKernel::woken_bodies);
+	ClassDB::bind_method(D_METHOD("drag_pushes"), &AeroKernel::drag_pushes);
+	ClassDB::bind_method(D_METHOD("drag_push_bodies"), &AeroKernel::drag_push_bodies);
+}
+
+} // namespace iw
