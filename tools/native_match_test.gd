@@ -118,6 +118,9 @@ func _process(delta: float) -> bool:
 		main.get_node("Player").damage_enabled = false
 		logic = main.get_node("Logic")
 	if frame == 10:
+		if spawner.all_records().is_empty():
+			print("NATIVE MATCH: SKIP %s (%s): it has no parts" % [file.get_file(), how])
+			return true
 		if how != "ground" and not _flies():
 			print("NATIVE MATCH: SKIP %s (%s): nothing on it flies" % [file.get_file(), how])
 			return true
