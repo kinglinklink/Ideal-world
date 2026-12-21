@@ -6,6 +6,26 @@ Ideal World is a single-player 3D physics sandbox built in Godot 4. Build machin
 
 Early development. **Milestone 1: Build mode** is mostly in place, and **Milestone 2: Spawn** has its first basic version.
 
+### New in Build 69
+
+Native sim kernel, phase A: the quick wins in GDScript (native/BRIEF.md, on the native-kernel-prototype branch). No native code yet, and nothing here changes the physics.
+
+- **Hold the frame rate under load (Settings > Game, off by default).** Up to 8 physics steps can run in one frame to catch up with real time. When a frame runs long, the next one runs more steps and takes longer still, so a heavy scene falls off a cliff. With this on, at most 5 steps run a frame: the world slows down a little for a moment instead (settings.gd, `hold_frame_rate`). Try it in the heavy scenes on your PC.
+- **Flight HUD at 30 a second (flight_hud.gd).** Its readings walk every part of the build, which cost 3.1 ms a frame in the F-35. They're now taken, and the HUD redrawn, at most 30 times a second; the time left over carries into the next slot, so 45 fps still refreshes 30 times and not 22. Sitting down or changing builds refreshes it at once.
+- **Plants only picked again after the eye moves (plants.gd).** Which squares of plants are wanted was worked out every frame (2.3 ms in f35_lake). Now it's worked out again only once the camera has moved 2 m, or the grass setting or the reach changed (flying high); in between, the squares still to build go on being built one a frame, nearest first.
+- **Tests.** `flight_hud_test.gd` counts the refreshes (at most 30 a second); `plants_test.gd` checks a 1 m move picks nothing again and a 60 m move builds every square wanted there and no other; `graphics_test.gd` checks the switch sets 5 steps and back to 8.
+- **Not done: background AI rates.** The brief's fourth quick win (traffic, town traffic and enemies deciding 30 to 60 times a second instead of every tick) changes traffic.gd and traffic_driver.gd, so it waits for your say-so.
+
+Frame times headless on the cloud computer (`tools/benchmark.gd -- <scene> 12 high`, mean ms a frame; main measured twice, in this session and earlier, to show the noise):
+
+| Scene | Main (Build 68) | Build 69 | Build 69, holding the frame rate |
+|---|---:|---:|---:|
+| f35_lake | 71.9 (77.9) | 66.2 | 42.5 (5 steps a frame) |
+| viper_traffic | 51.9 (49.8) | 46.3 | 34.0 (4.8 steps a frame) |
+| pad_battle | 143.1 (149.5) | 117.8 | 90.5 (5 steps a frame) |
+
+Runs here differ by about 10%, so the HUD and plants fixes show as a few ms at best; pad_battle's drop is mostly noise in the gates (Build 69 doesn't touch them). Holding the frame rate gives a higher frame rate by running fewer steps a frame: the world runs at about 5/8 speed while a scene is that heavy.
+
 ### New in Build 67
 
 The graphics overhaul's package 7: performance. Built on Build 66, the last of the overhaul already merged. Nothing here changes how anything looks. Measured first, then the biggest cost fixed: the town on Medium now draws in a little over half the time it did.
