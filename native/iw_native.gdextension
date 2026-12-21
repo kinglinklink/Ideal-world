@@ -1,0 +1,9 @@
+[configuration]
+entry_symbol = "iw_native_init"
+compatibility_minimum = "4.6"
+
+[libraries]
+linux.release.x86_64 = "res://native/bin/libiw_native.linux.template_release.x86_64.so"
+linux.debug.x86_64 = "res://native/bin/libiw_native.linux.template_release.x86_64.so"
+windows.release.x86_64 = "res://native/bin/libiw_native.windows.template_release.x86_64.dll"
+windows.debug.x86_64 = "res://native/bin/libiw_native.windows.template_release.x86_64.dll"
