@@ -6,6 +6,29 @@ Ideal World is a single-player 3D physics sandbox built in Godot 4. Build machin
 
 Early development. **Milestone 1: Build mode** is mostly in place, and **Milestone 2: Spawn** has its first basic version.
 
+### New in Build 70
+
+Native sim kernel, phase B: the foundations (native/BRIEF.md). Comes after Build 69 (phase A). Three of the physics tick's jobs now run in C++, in a GDExtension in `native/`. They give exactly what the GDScript gives, to the last bit, and the GDScript stays as the yardstick.
+
+- **The extension.** `native/` holds the C++ (`native/src`) and the built libraries for Linux and Windows (`native/bin`), so you need no compiler. `tools/build_native.sh` rebuilds both (scons, g++, MinGW, and godot-cpp, which it fetches). The Windows DLL needs only KERNEL32 and msvcrt. **It hasn't been run on Windows yet**: open the project once in the editor so Godot picks up `native/iw_native.gdextension`, then try `godot --path . -s tools/native_match_test.gd -- 6` on your PC.
+- **The switch (scripts/native.gd).** This is the one place that checks for the library. Settings > Game > "Native physics kernel" is on by default when the library is there. Off, or with no library, everything runs the GDScript way, exactly as before; no GDScript names a native class where the parser would see it.
+- **The gates (logic.gd, `GateVM`).** The compiled gate program (Build 59's registers) runs in C++. While it runs, the gates' memories (latches, timers, PWM and PID) live in the VM and go back to the `_state` dictionaries before anything reads or changes them: the cross-check, a teleport, a part destroyed or added, the old path.
+- **The wings and body drag (spawner.gd, `AeroKernel`).** These are `_run_aero` and `_run_body_drag`, with ground effect (the crafts, their level panels, spans and flatness; only the surface heights under each low craft are read in GDScript), the wind at each body, and each panel's force for the stress model. Each body's state is read from its node, not the physics server: a node can trail its body by a tick (one just made or just gone to sleep), and the GDScript reads the node. The forces go on through the physics server in the same order as before. Dropped bombs and missiles keep the GDScript drag, and a body held on the test stand keeps the GDScript way altogether (its readings add up every force in order).
+- **The cross-check.** `Native.cross_check` runs both ways every tick: the kernel works its forces out without putting them on, then the GDScript runs as always, and every body's push and twist, every panel's force, every drag push and the bodies it woke are compared. The gates use `Logic.cross_check` as before (old way against native).
+- **tools/native_match_test.gd.** Every save in `saves/` is driven on the pad, flown from 900 m at 160 m/s if anything on it flies, and the Skimmer, Dart, F-35, Super Mustang and B-2 also go 12 m over the lake (ground effect). Each runs 6 s with scripted stick, triggers and buttons, and halfway a sixth of the gates and a fifth of the panels are destroyed. All 50 runs: 1448 ticks each, 0 gate and 0 air differences. A deliberate one-in-a-trillion error in the wing sums was caught, so the test does see small differences.
+
+Frame times headless on the cloud computer (`tools/benchmark.gd -- <scene> 12 high`), main (Build 68) against Build 70, three runs each, taken in turn in one session. Mean ms a frame, then what the profiler puts on the wings and drag and on logic (gates, sensors, seekers), ms a frame:
+
+| Scene | Main | Build 70 | Wings and drag | Logic |
+|---|---:|---:|---:|---:|
+| f35_lake | 71.7 | 57.9 (19% less) | 11.2 to 2.1 | 12.2 to 8.4 |
+| viper_traffic | 45.8 | 41.2 | 3.4 to 1.6 | 2.0 to 1.6 |
+| pad_battle | 143.6 | 131.9 | 10.4 to 5.6 | 33.0 to 27.7 |
+
+Runs here differ by about 10%, so look at the wings and logic columns more than the totals. What's left of "logic" in pad_battle is mostly the seekers and sensors (phase D), and the drivetrain and Jolt are untouched until phases C and F.
+
+**What didn't help.** Reading the bodies from the physics server, as the prototype did, isn't exact: a missile just let go, or a body that has just gone to sleep, has a node one tick behind its body, and that was enough for a difference. Reading the nodes costs about 0.1 ms a tick for the F-35's 36 bodies. Ground effect done in GDScript cost 0.65 ms a tick low over the lake, more than all the rest of the wings, so it moved into the kernel too.
+
 ### New in Build 67
 
 The graphics overhaul's package 7: performance. Built on Build 66, the last of the overhaul already merged. Nothing here changes how anything looks. Measured first, then the biggest cost fixed: the town on Medium now draws in a little over half the time it did.
@@ -1431,6 +1454,9 @@ One grid cell is a 0.25 meter cube. Sizes and positions are stored as whole mult
 | `scripts/build_controller.gd` | The five build tools, sitting, and switching between building and spawned |
 | `scripts/gamepad.gd` | Reading Xbox and PlayStation controllers: names of every control, dead zones and curves |
 | `scripts/spawner.gd` | Spawn: welds the build into rigid bodies, runs the machines, and handles part health |
+| `scripts/native.gd` | The native sim kernel's switch: whether its library loaded, Settings > Game "Native physics kernel", the cross-check |
+| `native/` | The native sim kernel (C++ GDExtension): `src/gate_vm.cpp` (logic gates), `src/aero_kernel.cpp` (wings, ground effect, body drag), `bin/` (built for Linux and Windows), `BRIEF.md` (the plan, phase by phase) |
+| `tools/build_native.sh`, `tools/native_match_test.gd` | Builds the kernel for Linux and Windows; checks it gives exactly what the GDScript gives on every save |
 | `scripts/combat.gd` | Guns, cannon shells, ammo generators and explosives |
 | `scripts/part_library.gd` | Part shapes: meshes, collision, volume |
 | `scripts/mech_models.gd` | Display models for the mechanical parts |
