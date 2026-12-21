@@ -15,6 +15,10 @@ extends SceneTree
 ## planes: on the Wild Horse Island runway, standing, a MiG-29 coming for
 ##   it (RAMPART_JETS for more, RAMPART_JET_KIND for another kind): the
 ##   anti-air barrage and the guns against it.
+## board: getting in on foot: stands up from the seat (the pad's View), walks
+##   out the cab's doorway, along the right front fender, down and back up
+##   its ladder, in again, and sits (the pad's Y). RAMPART_TRACE prints where
+##   the character is as it goes.
 ## Prints RAMPART: ok / FAIL lines, and a log line every half second
 ## (RAMPART_LOGDT sets how often). RAMPART_FILE / RAMPART_NAMES point it at
 ## another build.
@@ -405,7 +409,120 @@ func _run(delta: float) -> bool:
 			return _raid()
 		"planes":
 			return _planes()
+		"board":
+			return _board()
 	return true
+
+
+## A point in the build's own frame (a back from the nose, w out to the left,
+## h up, in metres) where it is now in the world.
+func _world_of(a: float, w: float, h: float) -> Vector3:
+	var uid := int(uids["torso"])
+	var frame: Array = spawner.part_frame(uid)
+	var p: Vector3 = Vector3(grid.get_part(uid)["pos"]) / 800.0
+	return (frame[0] as Transform3D) * (Vector3(80.0 - a, h, 64.0 - w) - p)
+
+
+## Where a world point is in the build's own frame: (a, w, h).
+func _frame_of(world: Vector3) -> Vector3:
+	var uid := int(uids["torso"])
+	var frame: Array = spawner.part_frame(uid)
+	var p: Vector3 = Vector3(grid.get_part(uid)["pos"]) / 800.0
+	var local: Vector3 = (frame[0] as Transform3D).affine_inverse() * world + p
+	return Vector3(80.0 - local.x, 64.0 - local.z, local.y)
+
+
+## Pushes the left stick so the character walks towards a world point.
+## Returns its distance across the ground from it.
+func _walk_to(target: Vector3) -> float:
+	var away: Vector3 = target - player.global_position
+	away.y = 0.0
+	if away.length() < 0.15:
+		return away.length()
+	# Slow down near it, as a player would, so as not to overshoot a doorway.
+	var push := clampf(away.length() / 1.5, 0.35, 1.0)
+	var local: Vector3 = Basis(Vector3.UP, float(player.yaw)).inverse() * away.normalized() * push
+	_press("Left stick X (right +)", local.x, 0.1)
+	_press("Left stick Y (up +)", -local.z, 0.1)
+	return away.length()
+
+
+## A press of a pad button as a real pad's event: the controller's own
+## Y (sit) and View (stand up) buttons are read from events.
+func _pad_button(button: JoyButton) -> void:
+	for down in [true, false]:
+		var ev := InputEventJoypadButton.new()
+		ev.device = 0
+		ev.button_index = button
+		ev.pressed = down
+		Input.parse_input_event(ev)
+
+
+## Getting in on foot: off the seat, out the door, down the ladder; then
+## back up the ladder, along the fender, in at the door, and sit with Y.
+func _board() -> bool:
+	var controller: Node = main.get_node("BuildController")
+	if OS.get_environment("RAMPART_TRACE") != "" and Engine.get_physics_frames() % 30 == 0:
+		var f := _frame_of(player.global_position)
+		print("RAMPART:   stage %d feet a %.2f w %.2f h %.2f floor %s ladder %s" % [stage, f.x, f.y, f.z, str(player.is_on_floor()), str(player._ladder != Vector3.ZERO)])
+	match stage:
+		0:
+			if _in_stage() > 3.0:
+				_pad_button(JOY_BUTTON_BACK)
+				_next()
+		1:
+			if _in_stage() > 0.6:
+				_check(controller.seat_uid == 0 and not player.seated, "View stands you up")
+				var feet: Vector3 = player.global_position
+				_check(feet.y > _world_of(10.0, 0.0, 5.4).y, "you stand up inside the cab (feet %.1f m up)" % (feet.y - _world_of(10.0, 0.0, 0.0).y))
+				_next()
+		2:
+			# Walk out: to the doorway, through it, along the fender to its front.
+			var route := [_world_of(9.5, -1.4, 5.6), _world_of(9.5, -3.4, 5.9), _world_of(9.4, -5.2, 5.9),
+					_world_of(4.4, -6.0, 5.9)]
+			var leg := int(stats.get("leg", 0))
+			if leg < route.size():
+				if _walk_to(route[leg]) < 0.2:
+					stats["leg"] = leg + 1
+			if leg >= route.size() or _in_stage() > 25.0:
+				var feet: Vector3 = player.global_position
+				_check(leg >= route.size(), "walks out the door onto the fender (%d of %d legs, feet %.1f m up)" % [leg, route.size(), feet.y - _world_of(4.4, -6.0, 0.0).y])
+				_next()
+		3:
+			# Down the ladder: face it from the top and pull back.
+			var below := _world_of(1.4, -6.0, 0.0)
+			if _in_stage() < 0.3:
+				player.teleport(_world_of(1.6, -6.0, 0.0) + Vector3(0, 0.3, 0), player.yaw)
+			elif not stats.has("on"):
+				_walk_to(_world_of(3.0, -6.0, 0.0))
+				if player._ladder != Vector3.ZERO:
+					stats["on"] = true
+			else:
+				_walk_to(_world_of(3.0, -6.0, 0.0))
+			var top_y := _world_of(2.4, -6.0, 6.0).y
+			stats["high"] = maxf(float(stats.get("high", -1000.0)), player.global_position.y)
+			if player.is_on_floor() and player.global_position.y > top_y - 0.5 or _in_stage() > 15.0:
+				_check(stats.has("on"), "gets on the ladder at the fender's front")
+				_check(player.global_position.y > top_y - 0.5, "climbs it onto the fender (feet %.1f m up of %.1f)" % [player.global_position.y - below.y, top_y - below.y])
+				_next()
+		4:
+			var route := [_world_of(5.0, -6.0, 5.9), _world_of(9.5, -4.4, 5.9), _world_of(9.5, -3.4, 5.9),
+					_world_of(10.0, -1.4, 5.6)]
+			var leg := int(stats.get("leg", 0))
+			if leg < route.size():
+				if _walk_to(route[leg]) < 0.2:
+					stats["leg"] = leg + 1
+			if leg >= route.size() or _in_stage() > 25.0:
+				_check(leg >= route.size(), "walks back along the fender and in at the door (%d of %d legs)" % [leg, route.size()])
+				_check(controller.near_seat_uid != 0 or controller._nearest_seat() != 0, "the seat is in reach")
+				_pad_button(JOY_BUTTON_Y)
+				_next()
+		5:
+			if _in_stage() > 1.0:
+				_check(controller.seat_uid != 0 and player.seated, "Y sits you in the seat")
+				_check(_broken() == 0, "nothing broken: %d gone" % _broken())
+				return true
+	return false
 
 
 ## Stands up and runs (RB) for 15 s, for tuning the run.
