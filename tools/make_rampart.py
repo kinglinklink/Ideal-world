@@ -192,12 +192,30 @@ SEAT = part("seat", box(10.53, 11.28, -0.25, 0.5, 6.08, 6.83), axes_from(RIGHT, 
 wedge(box(8.0, 9.0, -2.6, 2.6, 5.9, 9.4), DOWN, AFT, GLASS, material=ARMOUR)        # the windscreen
 blk(box(12.0, 12.4, -2.6, 2.6, 5.6, 9.4), GUNMETAL)                                 # the back of the cab
 blk(box(9.0, 12.4, -TORSO_W, TORSO_W, 9.4, 9.6), COBALT)                            # the roof
+# The way in: a doorway in the cab's right side, ahead of the seat, onto
+# the right front fender; a ladder up the front of that fender. Walk in,
+# stand beside the seat and sit. The doorway is ahead of the seat, so a
+# round straight through it passes in front of you.
+DOOR_A = (9.0, 10.0)
+DOOR_TOP = 7.8
 for s in SIDES:
-    blk(sbox(s, 2.6, 3.1, 8.0, 12.4, 5.6, 9.4), COBALT)                             # the tub's sides
-    part("block", sbox(s, 3.1, TORSO_W, 9.0, 11.0, 6.6, 9.4), IDENTITY, GLASS, material=ARMOUR)   # side glass
+    if s > 0:
+        blk(sbox(s, 2.6, 3.1, 8.0, 12.4, 5.6, 9.4), COBALT)                         # the tub's sides
+        part("block", sbox(s, 3.1, TORSO_W, 9.0, 11.0, 6.6, 9.4), IDENTITY, GLASS, material=ARMOUR)   # side glass
+        blk(sbox(s, 3.1, TORSO_W, 9.0, 11.0, 5.6, 6.6), COBALT)
+    else:
+        blk(sbox(s, 2.6, 3.1, 8.0, DOOR_A[0], 5.6, 9.4), COBALT)                    # the tub's side, round the door
+        blk(sbox(s, 2.6, 3.1, DOOR_A[0], DOOR_A[1], DOOR_TOP, 9.4), COBALT)
+        blk(sbox(s, 2.6, 3.1, DOOR_A[1], 12.4, 5.6, 9.4), COBALT)
+        part("block", sbox(s, 3.1, TORSO_W, DOOR_A[0], DOOR_A[1], DOOR_TOP, 9.4), IDENTITY, GLASS, material=ARMOUR)
+        part("block", sbox(s, 3.1, TORSO_W, DOOR_A[1], 11.0, 6.6, 9.4), IDENTITY, GLASS, material=ARMOUR)
+        blk(sbox(s, 3.1, TORSO_W, DOOR_A[1], 11.0, 5.6, 6.6), COBALT)
+        # The doorstep: level with the fender, out to just short of it, so
+        # you step across and not down into the gap between them.
+        blk(sbox(s, 2.6, ARM_IN - 0.02, DOOR_A[0], DOOR_A[1], 5.6, 5.9), COBALT)
+        wedge(sbox(s, 1.6, 2.6, DOOR_A[0], DOOR_A[1], 5.6, 5.9), DOWN, side(s))       # a ramp up to it, inside
     blk(sbox(s, 3.1, TORSO_W, 8.0, 9.0, 5.6, 9.4), COBALT)
     blk(sbox(s, 3.1, TORSO_W, 11.0, 12.4, 5.6, 9.4), COBALT)
-    blk(sbox(s, 3.1, TORSO_W, 9.0, 11.0, 5.6, 6.6), COBALT)
     blk(sbox(s, 2.6, TORSO_W, 8.0, 9.0, 9.4, 9.6), COBALT)                          # the roof's front corners
 
 # ---------------------------------------------------------------------------
@@ -275,6 +293,10 @@ for s in SIDES:
     upper = blk(sbox(s, ARM_IN, 3.9, 2.6, 11.6, 1.6, 5.0), COBALT_DARK)              # the arm's beam
     blk(sbox(s, ARM_IN, 7.0, 4.0, 10.0, 5.0, 5.9), COBALT)                          # the fender (the shoulder)
     blk(sbox(s, ARM_IN, 7.0, 2.6, 4.0, 1.6, 5.9), COBALT)                           # ahead of the wheel
+    if s < 0:
+        # The ladder up to the fender, on the front of it.
+        LADDER = part("ladder", sbox(s, 5.4, 6.6, 2.35, 2.6, 0.8, 6.0), axes_from(side(s), UP), GUNMETAL,
+                      material="steel")
     wedge(sbox(s, ARM_IN, 7.0, 2.6, 4.0, 5.9, 6.3), DOWN, AFT)
     blk(sbox(s, 3.85, 4.75, AF - 0.6, AF + 0.6, 4.05, 5.0), GUNMETAL)               # the steering's bracket
     # The steering: a servo hanging from the bracket, the upright under it,
@@ -1030,7 +1052,7 @@ total = sum(mass_of(p_) for p_ in b.parts)
 b.parts[HOVER_GATE]["settings"]["value"] = round(total * 9.81 / TOTAL_THRUST, 3)
 b.write(OUT)
 names = {"seat": SEAT, "gyro": GYRO, "speed": SPEED, "attitude": ATT, "speed_m": SPEED_M, "attitude_m": ATT_M, "torso": TORSO, "head": HEAD,
-         "seat_servo": SEAT_SERVO, "clock": CLOCK}
+         "seat_servo": SEAT_SERVO, "clock": CLOCK, "ladder": LADDER}
 for s in SIDES:
     k = "L" if s > 0 else "R"
     for j, v in LEGS[s].items():
