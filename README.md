@@ -6,9 +6,9 @@ Ideal World is a single-player 3D physics sandbox built in Godot 4. Build machin
 
 Early development. **Milestone 1: Build mode** is mostly in place, and **Milestone 2: Spawn** has its first basic version.
 
-### New in Build 70
+### New in Build 71
 
-Native sim kernel, phase B: the foundations (native/BRIEF.md). Comes after Build 69 (phase A). Three of the physics tick's jobs now run in C++, in a GDExtension in `native/`. They give exactly what the GDScript gives, to the last bit, and the GDScript stays as the yardstick.
+Native sim kernel, phase B: the foundations (native/BRIEF.md). Comes after Build 70 (phase A, PR #88). Three of the physics tick's jobs now run in C++, in a GDExtension in `native/`. They give exactly what the GDScript gives, to the last bit, and the GDScript stays as the yardstick.
 
 - **The extension.** `native/` holds the C++ (`native/src`) and the built libraries for Linux and Windows (`native/bin`), so you need no compiler. `tools/build_native.sh` rebuilds both (scons, g++, MinGW, and godot-cpp, which it fetches). The Windows DLL needs only KERNEL32 and msvcrt. **It hasn't been run on Windows yet**: open the project once in the editor so Godot picks up `native/iw_native.gdextension`, then try `godot --path . -s tools/native_match_test.gd -- 6` on your PC.
 - **The switch (scripts/native.gd).** This is the one place that checks for the library. Settings > Game > "Native physics kernel" is on by default when the library is there. Off, or with no library, everything runs the GDScript way, exactly as before; no GDScript names a native class where the parser would see it.
@@ -17,9 +17,9 @@ Native sim kernel, phase B: the foundations (native/BRIEF.md). Comes after Build
 - **The cross-check.** `Native.cross_check` runs both ways every tick: the kernel works its forces out without putting them on, then the GDScript runs as always, and every body's push and twist, every panel's force, every drag push and the bodies it woke are compared. The gates use `Logic.cross_check` as before (old way against native).
 - **tools/native_match_test.gd.** Every save in `saves/` is driven on the pad, flown from 900 m at 160 m/s if anything on it flies, and the Skimmer, Dart, F-35, Super Mustang and B-2 also go 12 m over the lake (ground effect). Each runs 6 s with scripted stick, triggers and buttons, and halfway a sixth of the gates and a fifth of the panels are destroyed. All 50 runs: 1448 ticks each, 0 gate and 0 air differences. A deliberate one-in-a-trillion error in the wing sums was caught, so the test does see small differences.
 
-Frame times headless on the cloud computer (`tools/benchmark.gd -- <scene> 12 high`), main (Build 68) against Build 70, three runs each, taken in turn in one session. Mean ms a frame, then what the profiler puts on the wings and drag and on logic (gates, sensors, seekers), ms a frame:
+Frame times headless on the cloud computer (`tools/benchmark.gd -- <scene> 12 high`), main (Build 68) against Build 71, three runs each, taken in turn in one session. Mean ms a frame, then what the profiler puts on the wings and drag and on logic (gates, sensors, seekers), ms a frame:
 
-| Scene | Main | Build 70 | Wings and drag | Logic |
+| Scene | Main (Build 68) | Build 71 | Wings and drag | Logic |
 |---|---:|---:|---:|---:|
 | f35_lake | 71.7 | 57.9 (19% less) | 11.2 to 2.1 | 12.2 to 8.4 |
 | viper_traffic | 45.8 | 41.2 | 3.4 to 1.6 | 2.0 to 1.6 |
@@ -28,6 +28,60 @@ Frame times headless on the cloud computer (`tools/benchmark.gd -- <scene> 12 hi
 Runs here differ by about 10%, so look at the wings and logic columns more than the totals. What's left of "logic" in pad_battle is mostly the seekers and sensors (phase D), and the drivetrain and Jolt are untouched until phases C and F.
 
 **What didn't help.** Reading the bodies from the physics server, as the prototype did, isn't exact: a missile just let go, or a body that has just gone to sleep, has a node one tick behind its body, and that was enough for a difference. Reading the nodes costs about 0.1 ms a tick for the F-35's 36 bodies. Ground effect done in GDScript cost 0.65 ms a tick low over the lake, more than all the rest of the wings, so it moved into the kernel too.
+
+### New in Build 69
+
+Getting into the Rampart, and its controls in one table. Built on main (Build 68).
+
+- **A way in.** In Build 68 the seat sat deep in a closed armoured cab, more than 2.5 m from anywhere you could stand, so on foot Y found no seat to sit in, and the Rampart's controller binds (which only work from the seat) never came on. Now there is a ladder up the front of the right front fender and a doorway in the right side of the cab, just ahead of the seat, with a doorstep level with the fender and a ramp down inside. Park it as a car, climb the ladder, walk back along the fender, step in, and press Y (E) beside the seat. View stands you up on the seat; walk out the same way.
+- **Armour.** The doorway is 1 m wide and 1.9 m tall. Its nearest edge is about 2.8 m from the seat, so a round straight through it passes ahead of you, and the left side of the cab stays closed.
+- **The controls,** below. They were in the Build 68 notes, which a later merge left out of this file; those notes are back too.
+- **Test.** `rampart_test.gd board`: stands up from the seat with the pad's View button, walks out the door, along the fender, down and back up the ladder, in at the door, and sits with the pad's Y button.
+- **Cost.** 6 parts more: 1,263, 701 of them logic.
+
+#### Rampart controls
+
+Sit in the seat first (Y on foot, beside it). As a car:
+
+| Controller | Keyboard / mouse | |
+| --- | --- | --- |
+| RT | W | Drive |
+| LT | S | Brake; held at a stop, back up |
+| Left stick | A D | Steer |
+| RB (held) | Shift | Jets: a boost |
+| Y / Triangle | T | Stand up into the mech (and lay it back down) |
+| A / Cross | Left mouse button | The hood's machine guns |
+| B / Circle | F | Smoke all round |
+
+On foot, as the mech:
+
+| Controller | Keyboard / mouse | |
+| --- | --- | --- |
+| Left stick | W S A D | Walk; the stick turns it |
+| RB (held) | Shift | Rocket run |
+| LB (held) | C | Jump: straight up, or with the stick forward a long jump |
+| A / Cross | Left mouse button | All 12 machine guns and the 2 heavy cannons |
+| LT (held) | Q | Raise the arms to your aim |
+| RT, arms up | Right mouse button | Fist missiles |
+| X / Square (held) | R | Chest barrage, rippled |
+| D-pad down | V | Chest barrage, all 24 at once |
+| D-pad up | G | Anti-air barrage |
+| B / Circle | F | Smoke all round |
+| Y / Triangle | T | Lie back down as a car |
+| View | Space | Stand up from the seat |
+
+### New in Build 68
+
+The Rampart: a giant sports car that stands up into a combat mech. An original design (its own name, shape and colours: cobalt blue, gunmetal armour, copper trim, amber eyes), built by `tools/make_rampart.py` into `saves/Rampart.json`. Load it from the saved builds. Built on main (Build 66); Build 67 is the ground effect PR (#83), and nothing here touches the wing or lift code, so either can merge first.
+
+- **The car.** About 32 m long, 14 m wide (four highway lanes) and 9.6 m tall, 573 t, all cobalt-titanium armour. Four hub motors, front-wheel steering that eases off with speed, about 100 km/h in 12 s on the wheels alone; RB (Shift) lights the eight jets for a boost. RT (W) drives, the left stick (A, D) steers, LT (S) brakes and, held at a stop, backs it up. It is heavy, and its brakes are the motors' own (the strongest a motor or a brake part can be): from 100 km/h it takes about 18 s to stop, so stand it up or let go of the throttle early.
+- **Standing up.** Y (T) folds the feet down and swings the whole machine up onto them over 14 s, nose first, so it faces the way the car was going; the head is 30 m up. Y again lays it back down on its wheels. The seat turns as it goes, so you sit upright either way.
+- **On foot.** The left stick walks it (about 19 km/h; the stick turns it). RB (Shift) held is the rocket run: the jets hold it 7 m up and the stick leans it into a skim at up to 150 km/h; let go and it leans back on its jets until it is down to a walk. LB (C) held is the jump: straight up (over 50 m), or with the stick forward a long jump (over 200 m). Coming down, the jets set it on its feet at a walking pace.
+- **Weapons.** A (left mouse): 12 machine guns (4 on the hood, 4 on the forearms, 4 on the knees) and 2 heavy cannons on the forearms; as a car only the hood guns. D-pad up (G): the anti-air barrage, 24 missiles from the two shoulder racks, rippled out 8 a second, that climb away and then turn onto aircraft out to 15 km (one MiG-29 went down 12 s after the first missile left). X (R) held: the chest barrage, 8 a second from 24 tubes; D-pad down (V) lets all 24 go at once. They find ground targets ahead of it on their own. LT (Q) held raises the arms to your aim; RT (right mouse) with the arms up fires the fist missiles, 4 a fist. B (F): smoke all round. The racks reload (anti-air every 5 s, chest 4 s, fists 2 s) and never run dry. The chest fires only with the arms down, and every missile flies clear of it before it steers, so none turns back into it.
+- **Armour.** The cab is an armoured tub with armoured glass and the seat sits deep in it, so a cannon round bursting on the outside doesn't reach you. The warheads are cobalt-titanium too, so a blast close by doesn't set off the missiles still on its racks.
+- **Two new things for every build.** The **Gyro stabiliser** (Mechanical): a torque on its own body that holds a pitch and roll you give it and turns at a yaw rate you give it, with Max torque, Stiffness and Damping settings; it is what keeps the Rampart upright on two legs and does the standing up. The **Countermeasures** part has a third kind, **Smoke**: each shell lets go a flare and a chaff cloud in a thick cloud of grey smoke.
+- **Tests: tools/rampart_test.gd.** bodies, drive, change, walk, jump, raid (outside the military base with the wanted system on: in over the fence on its jets, guns and missiles into the base, out again) and planes (a MiG-29 coming for it). In the raid it took down the headquarters, a barracks and a hangar, knocked out 9 of the base's vehicles and 2 jets, and got 1.9 km away having lost 7% of its parts, with you at 65% health at the worst. Pictures: `tools/shots/rampart.gd`.
+- **Cost.** 1,257 parts, 701 of them logic (the 56 missiles bring their own seekers and fuses): see the PR for what it costs a physics tick.
 
 ### New in Build 67
 
