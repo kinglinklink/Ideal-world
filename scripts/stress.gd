@@ -154,7 +154,12 @@ func run(alive_time: float) -> void:
 ## ratios and the counts, then the GDScript's (each body checked both ways
 ## as well); the parts doomed, the motion, ratios, counts and reasons compared.
 func _cross_check_run(interval: float, applied: Dictionary) -> Array:
-	var motion := _motion.duplicate()
+	# Only the live bodies' motion is copied and compared: a destroyed
+	# body's key can't be copied faithfully (its hash changes once it is gone).
+	var motion := {}
+	for item in spawner.all_bodies():
+		if is_instance_valid(item) and _motion.has(item):
+			motion[item] = _motion[item]
 	var ratio := _ratio.duplicate()
 	var over := _over.duplicate()
 	var why := _why.duplicate()
@@ -164,9 +169,13 @@ func _cross_check_run(interval: float, applied: Dictionary) -> Array:
 	var doomed: Array = []
 	_run_bodies_gd(interval, applied, doomed)
 	Native.cross_stress_runs += 1
-	if native_doomed != doomed or motion != _motion or ratio != _ratio or over != _over or why != _why:
+	var same_motion := true
+	for item in spawner.all_bodies():
+		if is_instance_valid(item) and motion.get(item) != _motion.get(item):
+			same_motion = false
+	if native_doomed != doomed or not same_motion or ratio != _ratio or over != _over or why != _why:
 		Native.note_difference("tick %d, stress loop: GDScript doomed %s, native %s; motion %s, ratios %s, counts %s" % [
-				Engine.get_physics_frames(), doomed, native_doomed, "same" if motion == _motion else "differ",
+				Engine.get_physics_frames(), doomed, native_doomed, "same" if same_motion else "differ",
 				"same" if ratio == _ratio else "differ", "same" if over == _over else "differ"])
 	return doomed
 
