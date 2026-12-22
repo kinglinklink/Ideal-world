@@ -10,6 +10,8 @@
 #include <godot_cpp/variant/basis.hpp>
 #include <godot_cpp/variant/transform3d.hpp>
 
+#include <godot_cpp/variant/utility_functions.hpp>
+
 #include <cmath>
 
 using namespace godot;
@@ -296,7 +298,7 @@ int64_t DriveKernel::run_turners(double p_delta, int64_t p_ticks, int64_t p_occu
 		Vector3 axis = a_frame.xform(t.axis).normalized();
 		Vector3 from = a_frame.xform(t.from);
 		Vector3 to = b_body->get_global_transform().basis.xform(t.to);
-		double wrapped = std::atan2((double)axis.dot(from.cross(to)), (double)from.dot(to));
+		double wrapped = UtilityFunctions::atan2((double)axis.dot(from.cross(to)), (double)from.dot(to));
 		t.angle = t.angle + Math::wrapf(wrapped - t.last, -D_PI, D_PI);
 		t.last = wrapped;
 		t.spin = (double)(b_body->get_angular_velocity() - a_body->get_angular_velocity()).dot(axis);
@@ -412,7 +414,7 @@ int64_t DriveKernel::run_turners(double p_delta, int64_t p_ticks, int64_t p_occu
 				double thr = t.p[0];
 				double rod = t.p[1];
 				double turned = Math::fposmod(angle, D_TAU);
-				double reach = thr * std::cos(turned) + std::sqrt(g_max(rod * rod - std::pow(thr * std::sin(turned), 2.0), 0.0));
+				double reach = thr * UtilityFunctions::cos(turned) + std::sqrt(g_max(rod * rod - UtilityFunctions::pow(thr * UtilityFunctions::sin(turned), 2.0), 0.0));
 				Outs &o = begin_outs(t.uid);
 				put(o, O_ANGLE, Math::rad_to_deg(angle));
 				put(o, O_SPEED, rpm);

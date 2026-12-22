@@ -1509,7 +1509,7 @@ One grid cell is a 0.25 meter cube. Sizes and positions are stored as whole mult
 | `scripts/gamepad.gd` | Reading Xbox and PlayStation controllers: names of every control, dead zones and curves |
 | `scripts/spawner.gd` | Spawn: welds the build into rigid bodies, runs the machines, and handles part health |
 | `scripts/native.gd` | The native sim kernel's switch: whether its library loaded, Settings > Game "Native physics kernel", the cross-check |
-| `native/` | The native sim kernel (C++ GDExtension): `src/gate_vm.cpp` (logic gates), `src/aero_kernel.cpp` (wings, ground effect, body drag), `bin/` (built for Linux and Windows), `BRIEF.md` (the plan, phase by phase) |
+| `native/` | The native sim kernel (C++ GDExtension): `src/gate_vm.cpp` (logic gates), `src/aero_kernel.cpp` (wings, ground effect, body drag), `src/drive_kernel.cpp` (turning and sliding joints, waiting reload gates and rockets), `bin/` (built for Linux and Windows), `BRIEF.md` (the plan, phase by phase) |
 | `tools/build_native.sh`, `tools/native_match_test.gd` | Builds the kernel for Linux and Windows; checks it gives exactly what the GDScript gives on every save |
 | `scripts/combat.gd` | Guns, cannon shells, ammo generators and explosives |
 | `scripts/part_library.gd` | Part shapes: meshes, collision, volume |
