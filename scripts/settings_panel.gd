@@ -383,6 +383,7 @@ func _build() -> void:
 	_check(world, "enemy_jets", "Enemy jets: MiG-29s and Su-47s that dogfight you when you fly")
 	_check(world, "enemy_fire", "Enemies fire back: jets, SAM sites, tanks and armoured carriers shoot at you")
 	_check(world, "logic_thread", "Logic gates on their own thread (to try: a little faster on many cores, but gates react 1/240 s later)")
+	_check(world, "hold_frame_rate", "Hold the frame rate under load (at most 5 physics steps a frame, not 8: the world slows a little instead)")
 	var events_row := _row(world, "Event distance")
 	_events = OptionButton.new()
 	_events.focus_mode = Control.FOCUS_NONE

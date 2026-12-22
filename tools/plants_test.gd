@@ -7,7 +7,8 @@ extends SceneTree
 ## off draws none, Short only grasses and the bigger shrubs, Long
 ## everything; no species is more than about 40% of a square but rough
 ## fescue on the prairie; nothing grows on the build pad; shrubs over a
-## metre are solid and nothing else is. Prints PLANTS: ok / FAIL lines and
+## metre are solid and nothing else is; the squares are picked again only
+## once the eye has moved a few metres (Build 69). Prints PLANTS: ok / FAIL lines and
 ## PLANTS: N failures.
 
 const Settings = preload("res://scripts/settings.gd")
@@ -71,6 +72,7 @@ func _process(_delta: float) -> bool:
 			return false
 		set_meta("short_done", true)
 		_check_short()
+		_check_repick()
 		return _done()
 	return false
 
@@ -207,3 +209,29 @@ func _check_short() -> void:
 			grass_short += int(counts.get(row["id"], 0))
 	var grass_long := int(get_meta("grass_long", 0))
 	_check(grass_short <= grass_long * 1.25 + 50, "short: the grasses at their own share, not every plant as grass (%d, %d with everything)" % [grass_short, grass_long])
+
+
+## Build 69: the squares are only picked again once the eye has moved a
+## few metres; moved further, the new squares are picked and built.
+func _check_repick() -> void:
+	var before: Vector2 = plants._picked_at
+	var squares_before: Array = plants._tiles.keys()
+	camera.global_position += Vector3(1.0, 0.0, 0.0)
+	plants._process(0.0)
+	_check(plants._picked_at == before and plants._tiles.keys() == squares_before, "moved 1 m: the same squares, not picked again")
+	camera.global_position += Vector3(60.0, 0.0, 0.0)
+	plants._process(0.0)
+	_check(plants._picked_at != before, "moved 60 m: picked again")
+	for i in 400:
+		if plants._missing.is_empty():
+			break
+		plants._process(0.0)
+	var here: Vector2 = plants._picked_at
+	var wrong := 0
+	for square in plants._wanted:
+		if not plants._tiles.has(square):
+			wrong += 1
+	for square in plants._tiles:
+		if not plants._wanted.has(square):
+			wrong += 1
+	_check(wrong == 0 and not plants._tiles.is_empty(), "moved 60 m: every square wanted there is built and no other (%d squares, %d wrong, at %s)" % [plants._tiles.size(), wrong, here])
