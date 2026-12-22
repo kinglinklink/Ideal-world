@@ -30,6 +30,8 @@ extends Node3D
 ##                   An explosive destroyed by anything goes off one tick later,
 ##                   so chains of them ripple outward.
 
+const Native = preload("res://scripts/native.gd")
+const Origin = preload("res://scripts/origin.gd")
 const HitMarks = preload("res://scripts/hit_marks.gd")
 const Vfx = preload("res://scripts/vfx.gd")
 const CameraFx = preload("res://scripts/camera_fx.gd")
@@ -869,6 +871,21 @@ func _cast(from: Vector3, to: Vector3) -> Dictionary:
 ## Where a straight line first goes under the ground, or empty. Steps along
 ## it every few metres, then narrows the crossing down.
 func _ground_hit(from: Vector3, to: Vector3) -> Array:
+	# The same walk in C++ (native.gd's TerrainKernel, Build 75).
+	var native: Variant = terrain.get("_native")
+	if native != null and Native.enabled:
+		if not Native.cross_check:
+			return (native as Object).ground_hit(from, to, Origin.offset)
+		var mine := _ground_hit_gd(from, to)
+		var native_says: Array = (native as Object).ground_hit(from, to, Origin.offset)
+		Native.cross_ground_hits += 1
+		if str(native_says) != str(mine) or (not mine.is_empty() and native_says[0] != mine[0]):
+			Native.note_difference("ground hit %s to %s: native %s, GDScript %s" % [from, to, native_says, mine])
+		return mine
+	return _ground_hit_gd(from, to)
+
+
+func _ground_hit_gd(from: Vector3, to: Vector3) -> Array:
 	var length := from.distance_to(to)
 	if length < 0.001:
 		return []

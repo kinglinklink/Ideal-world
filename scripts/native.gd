@@ -43,6 +43,8 @@ static var cross_detectors := 0      # impact detector ticks compared
 static var cross_lamps := 0          # traffic cars' lamps compared (Build 75)
 static var cross_highway := 0        # highway rail cars' ticks compared
 static var cross_town := 0           # town rail cars' ticks compared
+static var cross_heights := 0        # ground heights and lake lookups compared
+static var cross_ground_hits := 0    # shots and aims along the ground compared
 
 static var _checked := false
 static var _loaded := false
@@ -54,7 +56,8 @@ static func loaded() -> bool:
 		_checked = true
 		_loaded = ClassDB.class_exists("GateVM") and ClassDB.class_exists("AeroKernel") \
 				and ClassDB.class_exists("DriveKernel") and ClassDB.class_exists("SeekKernel") \
-				and ClassDB.class_exists("StressKernel") and ClassDB.class_exists("WorldKernel")
+				and ClassDB.class_exists("StressKernel") and ClassDB.class_exists("WorldKernel") \
+				and ClassDB.class_exists("TerrainKernel")
 	return _loaded
 
 
@@ -96,3 +99,5 @@ static func reset_check() -> void:
 	cross_lamps = 0
 	cross_highway = 0
 	cross_town = 0
+	cross_heights = 0
+	cross_ground_hits = 0

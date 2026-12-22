@@ -3,6 +3,7 @@
 #include "drive_kernel.h"
 #include "seek_kernel.h"
 #include "stress_kernel.h"
+#include "terrain_kernel.h"
 #include "world_kernel.h"
 
 #include <gdextension_interface.h>
@@ -21,6 +22,7 @@ void initialize_iw_native(ModuleInitializationLevel p_level) {
 	GDREGISTER_CLASS(iw::DriveKernel);
 	GDREGISTER_CLASS(iw::SeekKernel);
 	GDREGISTER_CLASS(iw::StressKernel);
+	GDREGISTER_CLASS(iw::TerrainKernel);
 	GDREGISTER_CLASS(iw::WorldKernel);
 }
 
