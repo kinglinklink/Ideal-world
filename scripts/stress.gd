@@ -29,6 +29,7 @@ extends Node
 const MaterialLibrary = preload("res://scripts/material_library.gd")
 const PartLibrary = preload("res://scripts/part_library.gd")
 const FailureLog = preload("res://scripts/failure_log.gd")
+const Native = preload("res://scripts/native.gd")
 
 const EVERY := 4                 # physics ticks between checks (60 per second)
 const BREAK_CHECKS := 2          # checks in a row past the limit before a part breaks
@@ -63,6 +64,9 @@ var _over: Dictionary = {}       # piece -> checks in a row past the limit
 var _coloured: Dictionary = {}   # MeshInstance3D -> true while it shows a stress colour
 var _bands: Array = []           # a glowing material per colour band
 var _why: Dictionary = {}        # piece -> [stress Pa, limit Pa] when it was found overloaded
+var _kernel: Object = null       # the native check (Build 73, StressKernel), or null
+var _applied_keys := PackedInt64Array()      # this check's applied forces, in the dictionary's order
+var _applied_values := PackedVector3Array()
 
 
 static func strength_of(material: String) -> float:
@@ -114,6 +118,13 @@ func run(alive_time: float) -> void:
 	# the accelerations are averaged over the same ticks.
 	for key in applied:
 		applied[key] = (applied[key] as Vector3) / float(EVERY)
+	if Native.active():
+		if _kernel == null:
+			_kernel = Native.make("StressKernel")
+		_applied_keys = PackedInt64Array(applied.keys())
+		_applied_values = PackedVector3Array(applied.values())
+	else:
+		_kernel = null
 	var doomed: Array = []
 	for item in spawner.all_bodies():
 		var body: RigidBody3D = item
@@ -337,6 +348,7 @@ func _pack(tree: Dictionary) -> void:
 	tree["limits"] = limits
 	tree["mass"] = total
 	tree["mass_changes"] = spawner.mass_changes
+	tree["order_ids"] = PackedInt64Array(order)
 
 
 ## A binary heap of [key, ...] arrays with the largest key on top.
@@ -404,6 +416,50 @@ func _check_body(body: RigidBody3D, tree: Dictionary, acceleration: Vector3, spi
 	var mass: float = tree["mass"]
 	if mass <= 0.0 or count == 0:
 		return
+	if _kernel != null:
+		# The native check: the same sums in the same order (Build 73).
+		var frame := PackedVector3Array([to_local.x, to_local.y, to_local.z, spin, accel, turn_rate, gravity, centre])
+		var from_world := body.global_transform.affine_inverse()
+		var ratio := _ratio
+		var over := _over
+		if Native.cross_check:
+			ratio = _ratio.duplicate()
+			over = _over.duplicate()
+		var found: Array = _kernel.check_body(body.get_rid(), frame, from_world, tree["order_ids"], masses, middles, ups,
+				faces, up_faces, areas, moduli, limits, slot, mass, _applied_keys, _applied_values,
+				float(Engine.physics_ticks_per_second), BREAK_CHECKS, ratio, over)
+		if not Native.cross_check:
+			if int(found[0]) >= 0:
+				doomed.append(int(found[0]))
+				_why[int(found[0])] = [found[1], found[2]]
+			return
+		var doomed_before := doomed.size()
+		_check_body_gd(body, tree, spin, accel, turn_rate, gravity, centre, to_local, applied, doomed)
+		Native.cross_stress += 1
+		var want := int(doomed[doomed_before]) if doomed.size() > doomed_before else -1
+		if want != int(found[0]) or ratio != _ratio or over != _over \
+				or (want >= 0 and _why[want] != [found[1], found[2]]):
+			Native.note_difference("tick %d, stress in a body of %d parts: GDScript breaks %d, native %d; ratios %s" % [
+					Engine.get_physics_frames(), count, want, int(found[0]), "same" if ratio == _ratio else "differ"])
+		return
+	_check_body_gd(body, tree, spin, accel, turn_rate, gravity, centre, to_local, applied, doomed)
+
+
+## The check the GDScript way: kept as the yardstick for the native one.
+func _check_body_gd(body: RigidBody3D, tree: Dictionary, spin: Vector3, accel: Vector3, turn_rate: Vector3,
+		gravity: Vector3, centre: Vector3, to_local: Basis, applied: Dictionary, doomed: Array) -> void:
+	var order: Array = tree["order"]
+	var slot: Dictionary = tree["slot"]
+	var masses: PackedFloat64Array = tree["masses"]
+	var middles: PackedVector3Array = tree["middles"]
+	var ups: PackedInt32Array = tree["ups"]
+	var faces: PackedVector3Array = tree["faces"]
+	var up_faces: PackedVector3Array = tree["up_faces"]
+	var areas: PackedFloat64Array = tree["areas"]
+	var moduli: PackedFloat64Array = tree["moduli"]
+	var limits: PackedFloat64Array = tree["limits"]
+	var count := order.size()
+	var mass: float = tree["mass"]
 	# Each part's own load, in the body's space.
 	var own := PackedVector3Array()
 	own.resize(count)
