@@ -494,7 +494,7 @@ func _run(which: String, delta: float) -> bool:
 			Gamepad.fake = {LT: 1.0}
 			if OS.get_environment("VIPER_TRACE") != "" and int(clock * 240.0) % 60 == 0:
 				var line := "VIPER: motors sign %d known %s |" % [spawner._turn_sign, str(spawner._turn_sign_known)]
-				for turner in spawner._turners:
+				for turner in spawner.turners():
 					for key in ["motor_FL", "motor_FR", "motor_RL", "motor_RR"]:
 						if int(uids.get(key, -1)) == int(turner["uid"]):
 							line += " %s on %s asked %.1f grip %.0f spin %.1f" % [key, str(turner["motor_on"]), float(turner["asked"]), float(turner["grip"]), float(turner["spin"])]

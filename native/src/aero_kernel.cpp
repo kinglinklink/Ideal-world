@@ -5,6 +5,8 @@
 #include <godot_cpp/classes/time.hpp>
 #include <godot_cpp/core/class_db.hpp>
 
+#include <godot_cpp/variant/utility_functions.hpp>
+
 #include <cmath>
 
 using namespace godot;
@@ -122,7 +124,7 @@ void AeroKernel::gather() {
 		b.spin = state->get_angular_velocity();
 		b.wind = bi < winds.size() ? winds[bi] : Vector3();
 		// Aero.air_density
-		b.density = sea_level_air * std::exp(-g_max((double)frame.origin.y + base_elevation, 0.0) / scale_height);
+		b.density = sea_level_air * UtilityFunctions::exp(-g_max((double)frame.origin.y + base_elevation, 0.0) / scale_height);
 		const PhysicsServer3D::BodyMode mode = server->body_get_mode(b.rid);
 		b.frozen = mode == PhysicsServer3D::BODY_MODE_STATIC || mode == PhysicsServer3D::BODY_MODE_KINEMATIC;
 		b.active = !(b.frozen || state->is_sleeping());
@@ -189,9 +191,9 @@ void AeroKernel::forces(double delta) {
 			double coefficient;
 			if (panel.skin) {
 				coefficient = angle <= skin_hold ? g_min(lift_slope * angle, skin_max) * gain
-												 : skin_max * std::sin((G_PI / 2.0 - angle) * skin_fade);
+												 : skin_max * UtilityFunctions::sin((G_PI / 2.0 - angle) * skin_fade);
 			} else {
-				coefficient = g_lerp(lift_slope * angle * gain, std::sin(2.0 * angle), stalled);
+				coefficient = g_lerp(lift_slope * angle * gain, UtilityFunctions::sin(2.0 * angle), stalled);
 			}
 			force += lift_way * (real_t)(pressure * coefficient);
 		}
@@ -306,7 +308,7 @@ void AeroKernel::load(const PackedVector3Array &p_winds, const PackedByteArray &
 		b.centre = b.basis.xform(b.local_centre);
 		b.wind = i < winds.size() ? winds[i] : Vector3();
 		// Aero.air_density
-		b.density = sea_level_air * std::exp(-g_max((double)b.origin.y + base_elevation, 0.0) / scale_height);
+		b.density = sea_level_air * UtilityFunctions::exp(-g_max((double)b.origin.y + base_elevation, 0.0) / scale_height);
 	}
 }
 

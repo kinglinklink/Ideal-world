@@ -203,7 +203,7 @@ func _angle(name: String) -> String:
 
 func _length(name: String) -> String:
 	var uid := int(uids.get(name, 0))
-	for item in spawner._sliders:
+	for item in spawner.sliders():
 		if int(item["uid"]) == uid:
 			return "%4.1f" % ((float(item["start"]) + float(item["setpoint"])) / Units.CELL)
 	return "  - "
@@ -347,7 +347,7 @@ func _process(delta: float) -> bool:
 			rb.linear_velocity = forward * start_speed
 	if frame >= 9 and frame <= 400 and frame % 4 == 0 and OS.get_environment("F14_GEAR") != "":
 		var line := "F14: f%d main y %.3f vy %.2f |" % [frame, main_body.global_position.y, main_body.linear_velocity.y]
-		for item in spawner._sliders:
+		for item in spawner.sliders():
 			var sl: Dictionary = item
 			line += " s%d set %.3f ask %.2f" % [int(sl["uid"]), float(sl["setpoint"]), float(sl["asked"])]
 		for body in spawner.all_bodies():

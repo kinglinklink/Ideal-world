@@ -3,7 +3,9 @@ extends RefCounted
 ## checks whether its library loaded and holds the switch (Build 70).
 ##
 ## The library does some of the physics tick's sums in C++: the logic gates
-## (GateVM), the wings and the body drag (AeroKernel). It gives exactly what
+## (GateVM), the wings and the body drag (AeroKernel), and since Build 72 the
+## drivetrain: turning and sliding joints, waiting reload gates and rockets
+## (DriveKernel). It gives exactly what
 ## the GDScript gives, to the last bit (the same sums in the same order), and
 ## the GDScript stays as the yardstick: with `enabled` off, or with no
 ## library (a load failure, or a platform it wasn't built for), everything
@@ -23,6 +25,8 @@ static var cross_ticks := 0
 static var cross_differences := 0
 static var cross_first := ""
 static var cross_ground_ticks := 0   # ticks compared with some wing in ground effect
+static var cross_drive_ticks := 0    # ticks the drivetrain was compared
+static var cross_held := 0           # reload gates and rockets the kernel would have held, compared
 
 static var _checked := false
 static var _loaded := false
@@ -32,7 +36,8 @@ static var _loaded := false
 static func loaded() -> bool:
 	if not _checked:
 		_checked = true
-		_loaded = ClassDB.class_exists("GateVM") and ClassDB.class_exists("AeroKernel")
+		_loaded = ClassDB.class_exists("GateVM") and ClassDB.class_exists("AeroKernel") \
+				and ClassDB.class_exists("DriveKernel")
 	return _loaded
 
 
@@ -60,3 +65,5 @@ static func reset_check() -> void:
 	cross_differences = 0
 	cross_first = ""
 	cross_ground_ticks = 0
+	cross_drive_ticks = 0
+	cross_held = 0

@@ -64,6 +64,8 @@ const DESIGN_RPM := 12000.0
 const SPOOL_TIME := 2.5           # seconds for a jet's spool to come most of the way up to speed
 const AIR_PER_JET_FUEL := 15.0
 
+const Native = preload("res://scripts/native.gd")
+
 var spawner: Node3D = null    # spawner.gd
 
 var _generation := -1
@@ -701,43 +703,70 @@ func _start_rocket(uid: int, record: Dictionary, props: Dictionary) -> void:
 
 
 func _run_rockets(delta: float) -> void:
+	# The native kernel does the tick of every rocket that is only waiting
+	# (unlit, Ignite off) and hands the rest back to _run_rocket (Build 72).
+	if Native.active() and spawner.has_method("_drive_ready"):
+		spawner._drive_ready()
+		var kernel: Object = spawner.get("_drive_kernel")
+		if not Native.cross_check:
+			kernel.run_rockets(delta, int(spawner.occupied_seat), self, true)
+			return
+		var sorted: PackedInt32Array = kernel.run_rockets(delta, int(spawner.occupied_seat), self, false)
+		var native_outs: Dictionary = kernel.pass_outputs()
+		var uids: Array = _rockets.keys()
+		for key in _rockets:
+			_run_rocket(key, delta)
+		if sorted.size() != uids.size():
+			Native.note_difference("rockets: %d in the kernel, %d in the GDScript" % [sorted.size(), uids.size()])
+			return
+		for n in uids.size():
+			if sorted[n] == 1:
+				Native.cross_held += 1
+			if sorted[n] == 1 and spawner.outputs_of(int(uids[n])) != native_outs.get(int(uids[n])):
+				Native.note_difference("tick %d, rocket %d: the kernel would hold it, the GDScript gave %s" % [
+						Engine.get_physics_frames(), int(uids[n]), spawner.outputs_of(int(uids[n]))])
+		return
 	for key in _rockets:
-		var uid: int = key
-		var rocket: Dictionary = _rockets[uid]
-		var record: Dictionary = spawner.record_of(uid)
-		if record.is_empty():
-			continue
-		if not bool(rocket["lit"]) and spawner.input_value(record.get("links", {}), "ignite", 0.0) != 0.0:
-			rocket["lit"] = true
-			rocket["flame"] = spawner.attach_extra(uid, Callable(spawner, "_new_flame"))
-			if is_instance_valid(rocket["flame"]):
-				# Build 65: white smoke behind it while it burns (vfx.gd).
-				var size_m: Vector3 = Units.to_metres(record["size"] as Vector3i)
-				rocket["trail"] = Vfx.add_rocket_trail(rocket["flame"], minf(size_m.x, size_m.y) * 1.5)
-		var burning: bool = bool(rocket["lit"]) and (bool(rocket["ideal"]) or float(rocket["left"]) > 0.0)
+		_run_rocket(key, delta)
+
+
+## One rocket's tick (see _run_rockets).
+func _run_rocket(uid: int, delta: float) -> void:
+	var rocket: Dictionary = _rockets[uid]
+	var record: Dictionary = spawner.record_of(uid)
+	if record.is_empty():
+		return
+	if not bool(rocket["lit"]) and spawner.input_value(record.get("links", {}), "ignite", 0.0) != 0.0:
+		rocket["lit"] = true
+		rocket["flame"] = spawner.attach_extra(uid, Callable(spawner, "_new_flame"))
 		if is_instance_valid(rocket["flame"]):
-			var flame: Node3D = rocket["flame"]
-			flame.visible = burning
-		if not burning and rocket.get("trail") != null:
-			Vfx.release_trail(rocket["trail"])   # its smoke stays where it is
-			rocket["trail"] = null
-		var thrust: float = rocket["thrust"] if burning else 0.0
-		spawner.set_outputs(uid, {"thrust": thrust})
-		var mass: float = float(rocket["shell"]) + float(rocket["propellant"]) * clampf(float(rocket["left"]) / float(rocket["burn"]), 0.0, 1.0)
-		if absf(mass - float(rocket["shown"])) > 0.5:
-			rocket["shown"] = mass
-			spawner.set_part_mass(uid, mass)
-		if not burning:
-			continue
-		if not bool(rocket["ideal"]):
-			rocket["left"] = float(rocket["left"]) - delta
-		var frame_and_body: Array = spawner.part_frame(uid)
-		if frame_and_body.is_empty():
-			continue
-		var frame: Transform3D = frame_and_body[0]
-		var body: RigidBody3D = frame_and_body[1]
-		if body.freeze:
-			continue
-		body.sleeping = false
-		body.apply_force(-frame.basis.z.normalized() * thrust, frame.origin - body.global_position)
-		spawner.note_force(uid * 8, -frame.basis.z.normalized() * thrust)
+			# Build 65: white smoke behind it while it burns (vfx.gd).
+			var size_m: Vector3 = Units.to_metres(record["size"] as Vector3i)
+			rocket["trail"] = Vfx.add_rocket_trail(rocket["flame"], minf(size_m.x, size_m.y) * 1.5)
+	var burning: bool = bool(rocket["lit"]) and (bool(rocket["ideal"]) or float(rocket["left"]) > 0.0)
+	if is_instance_valid(rocket["flame"]):
+		var flame: Node3D = rocket["flame"]
+		flame.visible = burning
+	if not burning and rocket.get("trail") != null:
+		Vfx.release_trail(rocket["trail"])   # its smoke stays where it is
+		rocket["trail"] = null
+	var thrust: float = rocket["thrust"] if burning else 0.0
+	spawner.set_outputs(uid, {"thrust": thrust})
+	var mass: float = float(rocket["shell"]) + float(rocket["propellant"]) * clampf(float(rocket["left"]) / float(rocket["burn"]), 0.0, 1.0)
+	if absf(mass - float(rocket["shown"])) > 0.5:
+		rocket["shown"] = mass
+		spawner.set_part_mass(uid, mass)
+	if not burning:
+		return
+	if not bool(rocket["ideal"]):
+		rocket["left"] = float(rocket["left"]) - delta
+	var frame_and_body: Array = spawner.part_frame(uid)
+	if frame_and_body.is_empty():
+		return
+	var frame: Transform3D = frame_and_body[0]
+	var body: RigidBody3D = frame_and_body[1]
+	if body.freeze:
+		return
+	body.sleeping = false
+	body.apply_force(-frame.basis.z.normalized() * thrust, frame.origin - body.global_position)
+	spawner.note_force(uid * 8, -frame.basis.z.normalized() * thrust)
