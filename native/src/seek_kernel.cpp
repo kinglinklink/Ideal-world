@@ -3,6 +3,11 @@
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/core/math.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
+#include <godot_cpp/classes/rigid_body3d.hpp>
+#include <godot_cpp/variant/vector2.hpp>
+
+#include <algorithm>
+#include <utility>
 
 #include <cmath>
 
@@ -47,9 +52,12 @@ static inline double off_nose(const Vector3 &p_nose, const Vector3 &p_from, cons
 }
 
 void SeekKernel::set_targets(bool p_ground, const PackedVector3Array &p_positions, const PackedVector3Array &p_axes,
-		const PackedFloat64Array &p_radii, const PackedFloat64Array &p_half_lengths, const PackedInt64Array &p_ids) {
-	std::vector<Target> &list = lists[p_ground ? 1 : 0];
+		const PackedFloat64Array &p_radii, const PackedFloat64Array &p_half_lengths, const PackedInt64Array &p_ids,
+		const PackedVector3Array &p_velocities, const PackedFloat64Array &p_healths) {
+	int which = p_ground ? 1 : 0;
+	std::vector<Target> &list = lists[which];
 	list.clear();
+	by_id[which].clear();
 	for (int64_t i = 0; i < p_ids.size(); i++) {
 		Target t;
 		t.position = p_positions[i];
@@ -57,7 +65,10 @@ void SeekKernel::set_targets(bool p_ground, const PackedVector3Array &p_position
 		t.radius = p_radii[i];
 		t.half_length = p_half_lengths[i];
 		t.id = p_ids[i];
+		t.velocity = i < p_velocities.size() ? p_velocities[i] : Vector3();
+		t.health = i < p_healths.size() ? p_healths[i] : 0.0;
 		list.push_back(t);
+		by_id[which][t.id] = i;
 	}
 }
 
@@ -93,6 +104,36 @@ int64_t SeekKernel::choose(bool p_ground, const Vector3 &p_nose, const Vector3 &
 	return best;
 }
 
+int64_t SeekKernel::choose_in(int p_list, const Vector3 &p_nose, const Vector3 &p_from, double p_all_round,
+		double p_cone, double p_range, bool p_dropped, bool p_spread,
+		const std::unordered_map<int64_t, int64_t> &p_claims) const {
+	int64_t best = -1;
+	double best_score = INFINITY;
+	for (const Target &t : lists[p_list]) {
+		double how_far = surface_distance(t, p_from);
+		double score = 0.0;
+		if (how_far <= p_all_round) {
+			score = -100000.0 + how_far / 10.0;
+		} else {
+			double angle = off_nose(p_nose, p_from, t);
+			if (angle > p_cone || how_far > p_range) {
+				continue;
+			}
+			score = Math::rad_to_deg(angle);
+		}
+		if (p_dropped && p_spread) {
+			int64_t key = p_list == 1 ? t.id + ((int64_t)1 << 40) : t.id;
+			auto found = p_claims.find(key);
+			score += 1000000.0 * (double)(found == p_claims.end() ? 0 : found->second);
+		}
+		if (score < best_score) {
+			best_score = score;
+			best = t.id;
+		}
+	}
+	return best;
+}
+
 bool SeekKernel::any_in_sight(bool p_ground, const Vector3 &p_nose, const Vector3 &p_from, double p_all_round,
 		double p_range, double p_cone) const {
 	for (const Target &t : lists[p_ground ? 1 : 0]) {
@@ -107,8 +148,317 @@ bool SeekKernel::any_in_sight(bool p_ground, const Vector3 &p_nose, const Vector
 	return false;
 }
 
+
+namespace {
+const double GRAVITY = 9.81;
+const double STEER_TIME = 0.6;
+
+struct Keys {
+	Variant uid = String("uid"), out = String("out"), target = String("target"), dropped = String("dropped"),
+			since = String("since"), ground = String("ground"), fallback = String("fallback"),
+			all_round = String("all_round"), range = String("range"), cone = String("cone"), steer = String("steer"),
+			turn_g = String("turn_g"), delay = String("delay"), fuse = String("fuse"), spread = String("spread"),
+			aim = String("aim"), body = String("body"), place = String("place"), links = String("links"),
+			on = String("on"), locked = String("locked"), bearing = String("bearing"), elevation = String("elevation"),
+			distance = String("distance"), closing = String("closing"), health = String("health"), near = String("near"),
+			point = String("point"), position = String("position");
+};
+const Keys &keys() {
+	static Keys k;
+	return k;
+}
+
+inline int64_t claim_key(bool p_ground, int64_t p_id) { return p_ground ? p_id + ((int64_t)1 << 40) : p_id; }
+
+// logic.gd _velocity_at
+inline Vector3 velocity_at(RigidBody3D *p_body, const Vector3 &p_point) {
+	Vector3 centre = p_body->get_global_transform().xform(p_body->get_center_of_mass());
+	return p_body->get_linear_velocity() + p_body->get_angular_velocity().cross(p_point - centre);
+}
+
+inline void zero_out(Dictionary &p_out) {
+	Array k = p_out.keys();
+	for (int64_t i = 0; i < k.size(); i++) {
+		p_out[k[i]] = 0.0;
+	}
+}
+} // namespace
+
+// logic.gd _steer: the push and the spin a homing seeker puts on its body.
+static void steer(RigidBody3D *p_body, const Vector3 &p_from, const Vector3 &p_nose, const Vector3 &p_velocity,
+		const Vector3 &p_target_at, const Vector3 &p_target_velocity, double p_closing, double p_turn_g, bool p_lead_nose,
+		bool p_apply, PackedVector3Array &p_log, Array &p_bodies) {
+	double time_to_go = g_clamp((double)(p_target_at - p_from).length() / g_max(p_closing, 50.0), 0.0, 10.0);
+	Vector3 want = (p_target_at + p_target_velocity * (real_t)time_to_go - p_from).normalized();
+	double speed = (double)p_velocity.length();
+	bool pushed = false;
+	Vector3 force;
+	if (speed > 1.0) {
+		Vector3 heading = p_velocity / (real_t)speed;
+		Vector3 push = (want * (real_t)speed - p_velocity) / (real_t)STEER_TIME;
+		push -= heading * (real_t)(double)push.dot(heading);
+		Vector3 down = Vector3(0.0, (real_t)(-GRAVITY), 0.0);
+		push -= down - heading * (real_t)(double)down.dot(heading);
+		force = push.limit_length((real_t)(p_turn_g * GRAVITY)) * (real_t)p_body->get_mass();
+		pushed = true;
+		if (p_apply) {
+			p_body->apply_central_force(force);
+		}
+	}
+	Vector3 facing = speed < 20.0 ? want : p_velocity / (real_t)speed;
+	if (p_lead_nose && speed >= 20.0) {
+		Vector3 past = want * (real_t)2.0 - p_velocity / (real_t)speed;
+		if ((double)past.length_squared() > 0.0001) {
+			facing = past.normalized();
+		}
+	}
+	Vector3 axis = p_nose.cross(facing);
+	double angle = UtilityFunctions::atan2((double)axis.length(), (double)p_nose.dot(facing));
+	Vector3 spin;
+	if ((double)axis.length_squared() > 1e-10) {
+		spin = axis.normalized() * (real_t)(angle * 12.0 < 25.0 ? angle * 12.0 : 25.0);
+	}
+	if (p_apply) {
+		p_body->set_sleeping(false);
+		p_body->set_angular_velocity(spin);
+	} else {
+		p_bodies.push_back(p_body);
+		p_log.push_back(Vector3(pushed ? 1.0 : 0.0, 0.0, 0.0));
+		p_log.push_back(force);
+		p_log.push_back(spin);
+	}
+}
+
+bool SeekKernel::run_seekers(const Array &p_seekers, const Dictionary &p_records, const Dictionary &p_dead,
+		const Dictionary &p_pieces, const Dictionary &p_payload_safe, int64_t p_pieces_per_part,
+		Object *p_spawner, Object *p_logic, Object *p_defence, double p_delta, bool p_apply) {
+	const Keys &K = keys();
+	steer_log.clear();
+	steer_bodies.clear();
+	// What the seekers already let go are after, for the others to split from.
+	std::unordered_map<int64_t, int64_t> claims;
+	int64_t count = p_seekers.size();
+	for (int64_t i = 0; i < count; i++) {
+		Dictionary seeker = p_seekers[i];
+		if ((bool)seeker[K.dropped] && (int64_t)seeker[K.target] >= 0) {
+			claims[claim_key((bool)seeker[K.ground], (int64_t)seeker[K.target])] += 1;
+		}
+	}
+	bool gone = false;
+	const Vector3 inf = Vector3(INFINITY, INFINITY, INFINITY);
+	Vector3 aim_point = inf;
+	bool aim_read = false;
+	bool contacts_read = false;
+	Array contacts;
+	for (int64_t i = 0; i < count; i++) {
+		Dictionary seeker = p_seekers[i];
+		int64_t uid = seeker[K.uid];
+		bool ground = seeker[K.ground];
+		// spawner.record_of and part_frame
+		if (!p_records.has(uid) || p_dead.has(uid)) {
+			gone = true;
+			continue;
+		}
+		Dictionary record = p_records[uid];
+		int64_t piece = uid * p_pieces_per_part;
+		if (!p_pieces.has(piece)) {
+			gone = true;
+			continue;
+		}
+		Dictionary entry = p_pieces[piece];
+		RigidBody3D *body = Object::cast_to<RigidBody3D>((Object *)entry[K.body]);
+		Transform3D place = entry[K.place];
+		Transform3D frame = body->get_global_transform() * place;
+		Dictionary out = seeker[K.out];
+		bool was_dropped = seeker[K.dropped];
+		bool dropped = p_payload_safe.has(uid) && to_double(p_payload_safe[uid]) != INFINITY;
+		seeker[K.dropped] = dropped;
+		if (dropped) {
+			seeker[K.since] = to_double(seeker[K.since]) + p_delta;
+		}
+		int64_t old = seeker[K.target];
+		// spawner.input_value(record.get("links", {}), "on", 1.0)
+		double on = 1.0;
+		if (record.has(K.links)) {
+			Dictionary links = record[K.links];
+			if (links.has(K.on)) {
+				on = to_double(p_spawner->call("input_value", links, "on", 1.0));
+			}
+		}
+		if (on == 0.0) {
+			if (was_dropped && old >= 0) {
+				claims[claim_key(ground, old)] -= 1;
+			}
+			seeker[K.target] = (int64_t)-1;
+			zero_out(out);
+			continue;
+		}
+		Vector3 from = frame.origin;
+		Vector3 nose = -frame.basis.get_column(2).normalized();
+		bool guided = seeker[K.aim];
+		Vector3 look = nose;
+		if (guided) {
+			if (!aim_read) {
+				aim_read = true;
+				Dictionary aim = p_logic->call("_build_aim");
+				if (!aim.is_empty()) {
+					aim_point = aim[K.point];
+				}
+			}
+			if (aim_point != inf && (double)from.distance_to(aim_point) > 1.0) {
+				look = (aim_point - from).normalized();
+			}
+		}
+		double reach = to_double(seeker[K.range]);
+		double cone = to_double(seeker[K.cone]);
+		double all_round = to_double(seeker[K.all_round]);
+		int64_t steer_mode = seeker[K.steer];
+		bool steering = steer_mode == 1 || (steer_mode == 0 && dropped);
+		int list = ground ? 1 : 0;
+		const Target *current = nullptr;
+		{
+			auto found = by_id[list].find(old);
+			if (found != by_id[list].end()) {
+				current = &lists[list][found->second];
+			}
+		}
+		bool keep = false;
+		if (current) {
+			double how_far = surface_distance(*current, from);
+			keep = how_far <= all_round * 1.1 || (how_far <= reach * 1.1
+					&& off_nose(steering ? nose : look, from, *current)
+					<= (steering ? g_max(cone * 1.25, Math::deg_to_rad(75.0)) : cone * 1.25));
+		}
+		if ((bool)seeker[K.fallback] && keep && ground && any_in_sight(false, look, from, all_round, reach, cone)) {
+			keep = false;
+		}
+		if (dropped && !was_dropped) {
+			keep = false;
+		}
+		if (!keep) {
+			if (was_dropped && old >= 0 && by_id[list].count(old)) {
+				claims[claim_key(ground, old)] -= 1;
+			}
+			int64_t best = -1;
+			bool fallback = seeker[K.fallback];
+			bool kinds[2] = { false, true };
+			int first_kind = fallback ? 0 : (ground ? 1 : 0);
+			int kind_count = fallback ? 2 : 1;
+			bool spread = seeker[K.spread];
+			for (int k = 0; k < kind_count; k++) {
+				bool kind = fallback ? kinds[k] : (first_kind == 1);
+				best = choose_in(kind ? 1 : 0, look, from, all_round, cone, reach, dropped, spread, claims);
+				ground = kind;
+				if (best >= 0) {
+					break;
+				}
+			}
+			if (best < 0 && p_defence != nullptr && !guided) {
+				// logic.gd _radar_cued, with defence.gd radar_cue.
+				if (!contacts_read) {
+					contacts_read = true;
+					contacts = p_defence->call("contacts");
+				}
+				for (int k = 0; k < kind_count; k++) {
+					bool kind = fallback ? kinds[k] : (first_kind == 1);
+					std::vector<std::pair<double, int64_t>> cued;
+					for (int64_t c = 0; c < contacts.size(); c++) {
+						Dictionary contact = contacts[c];
+						if ((bool)contact[K.ground] != kind) {
+							continue;
+						}
+						double distance = (double)from.distance_to((Vector3)contact[K.position]);
+						if (distance <= reach) {
+							cued.push_back({ distance, (int64_t)contact[String("id")] });
+						}
+					}
+					std::sort(cued.begin(), cued.end());
+					int64_t first = -1;
+					best = -1;
+					bool found_free = false;
+					for (auto &item : cued) {
+						int64_t id = item.second;
+						if (!by_id[kind ? 1 : 0].count(id)) {
+							continue;
+						}
+						if (first < 0) {
+							first = id;
+						}
+						auto cl = claims.find(claim_key(kind, id));
+						if (!dropped || cl == claims.end() || cl->second == 0) {
+							best = id;
+							found_free = true;
+							break;
+						}
+					}
+					if (!found_free) {
+						best = first;
+					}
+					ground = kind;
+					if (best >= 0) {
+						break;
+					}
+				}
+			}
+			seeker[K.ground] = ground;
+			seeker[K.target] = best;
+			if (dropped && best >= 0) {
+				claims[claim_key(ground, best)] += 1;
+			}
+			list = ground ? 1 : 0;
+			current = nullptr;
+			auto found = by_id[list].find(best);
+			if (found != by_id[list].end()) {
+				current = &lists[list][found->second];
+			}
+		}
+		double turn_g = to_double(seeker[K.turn_g]);
+		if (!current) {
+			zero_out(out);
+			if (guided && steering && dropped && aim_point != inf && to_double(seeker[K.since]) >= to_double(seeker[K.delay])) {
+				Vector3 velocity_now = velocity_at(body, from);
+				Vector3 line = (aim_point - from).normalized();
+				steer(body, from, nose, velocity_now, aim_point, Vector3(), (double)velocity_now.dot(line), turn_g, true,
+						p_apply, steer_log, steer_bodies);
+			}
+			continue;
+		}
+		Vector3 target_at = current->position;
+		Vector3 target_velocity = current->velocity;
+		Vector3 own_velocity = velocity_at(body, from);
+		Vector3 to = target_at - from;
+		double distance = (double)to.length();
+		Vector3 local = frame.basis.orthonormalized().inverse().xform(to);
+		double surface = surface_distance(*current, from);
+		double closing = -(double)(to / (real_t)g_max(distance, 0.001)).dot(target_velocity - own_velocity);
+		out[K.locked] = 1.0;
+		out[K.bearing] = Math::rad_to_deg(UtilityFunctions::atan2((double)local.x, (double)-local.z));
+		out[K.elevation] = Math::rad_to_deg(UtilityFunctions::atan2((double)local.y, (double)Vector2(local.x, local.z).length()));
+		out[K.distance] = surface;
+		out[K.closing] = closing;
+		out[K.health] = current->health;
+		bool armed = dropped || steer_mode != 0;
+		double fuse = to_double(seeker[K.fuse]);
+		out[K.near] = (armed && fuse > 0.0 && surface <= fuse) ? 1.0 : 0.0;
+		if (steering && (!dropped || to_double(seeker[K.since]) >= to_double(seeker[K.delay]))) {
+			steer(body, from, nose, own_velocity, target_at, target_velocity, closing, turn_g, guided,
+					p_apply, steer_log, steer_bodies);
+		}
+	}
+	return gone;
+}
+
+Array SeekKernel::steer_actions() const {
+	Array result;
+	result.push_back(steer_bodies);
+	result.push_back(steer_log);
+	return result;
+}
+
 void SeekKernel::_bind_methods() {
-	ClassDB::bind_method(D_METHOD("set_targets", "ground", "positions", "axes", "radii", "half_lengths", "ids"), &SeekKernel::set_targets);
+	ClassDB::bind_method(D_METHOD("set_targets", "ground", "positions", "axes", "radii", "half_lengths", "ids", "velocities", "healths"), &SeekKernel::set_targets);
+	ClassDB::bind_method(D_METHOD("run_seekers", "seekers", "records", "dead", "pieces", "payload_safe", "pieces_per_part", "spawner", "logic", "defence", "delta", "apply"), &SeekKernel::run_seekers);
+	ClassDB::bind_method(D_METHOD("steer_actions"), &SeekKernel::steer_actions);
 	ClassDB::bind_method(D_METHOD("target_count", "ground"), &SeekKernel::target_count);
 	ClassDB::bind_method(D_METHOD("choose", "ground", "nose", "from", "all_round", "cone", "range", "dropped", "spread", "claims"), &SeekKernel::choose);
 	ClassDB::bind_method(D_METHOD("any_in_sight", "ground", "nose", "from", "all_round", "range", "cone"), &SeekKernel::any_in_sight);

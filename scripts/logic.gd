@@ -94,6 +94,8 @@ var _bindings: Array = []      # per entry in _compiled: what each input reads, 
 ## live in it; _memory_to_dicts puts them back in the _state dictionaries
 ## before anything reads or changes those.
 var _vm: Object = null
+## With the seekers' cross-check on: the pushes _steer would put on, noted, not put on.
+var _steer_log = null
 var _vm_owns := false          # the VM holds the newest memories, not _state
 
 
@@ -1198,6 +1200,8 @@ func _seek_kernel() -> Object:
 			var radii := PackedFloat64Array()
 			var halves := PackedFloat64Array()
 			var ids := PackedInt64Array()
+			var velocities := PackedVector3Array()
+			var healths := PackedFloat64Array()
 			for item in list:
 				var target: Dictionary = item
 				positions.append(target["position"])
@@ -1205,7 +1209,9 @@ func _seek_kernel() -> Object:
 				radii.append(float(target["radius"]))
 				halves.append(float(target["half_length"]))
 				ids.append(int(target["id"]))
-			_seek.set_targets(ground, positions, axes, radii, halves, ids)
+				velocities.append(target["velocity"])
+				healths.append(float(target["health"]))
+			_seek.set_targets(ground, positions, axes, radii, halves, ids, velocities, healths)
 	return _seek
 
 
@@ -1234,7 +1240,80 @@ static func _surface_distance(target: Dictionary, point: Vector3) -> float:
 	return maxf(point.distance_to(middle + axis * along) - float(target["radius"]), 0.0)
 
 
+## The seekers' tick: the native kernel does all of it (Build 74) when the
+## library is there, the GDScript way (_run_seekers_gd) otherwise.
 func _run_seekers(delta: float) -> void:
+	var kernel := _seek_kernel()
+	if kernel == null:
+		_run_seekers_gd(delta)
+		return
+	if Native.cross_check:
+		_cross_check_seekers(delta, kernel)
+		return
+	var gone: bool = kernel.run_seekers(_seekers, spawner._records, spawner._dead, spawner._pieces,
+			spawner._payload_safe, spawner.PIECES, spawner, self, defence, delta, true)
+	if gone and Engine.get_physics_frames() % 60 == 0:
+		_seekers = _seekers.filter(func(entry: Dictionary) -> bool:
+			return not spawner.record_of(int(entry["uid"])).is_empty())
+
+
+## Both ways on the same tick: the kernel works on copies of the seekers and
+## notes its pushes instead of putting them on, the GDScript runs as always,
+## and every seeker, every output and every push are compared.
+func _cross_check_seekers(delta: float, kernel: Object) -> void:
+	var copies: Array = []
+	for item in _seekers:
+		var copy: Dictionary = (item as Dictionary).duplicate()
+		copy["out"] = ((item as Dictionary)["out"] as Dictionary).duplicate()
+		copies.append(copy)
+	kernel.run_seekers(copies, spawner._records, spawner._dead, spawner._pieces,
+			spawner._payload_safe, spawner.PIECES, spawner, self, defence, delta, false)
+	var actions: Array = kernel.steer_actions()
+	_steer_log = []
+	_run_seekers_gd(delta)
+	var gd_log: Array = _steer_log
+	_steer_log = null
+	Native.cross_seek_ticks += 1
+	var tick := Engine.get_physics_frames()
+	# The GDScript may have dropped the seekers whose parts are gone (once a
+	# second): those changed nothing, so compare the rest by part.
+	var by_uid: Dictionary = {}
+	for item in copies:
+		by_uid[int((item as Dictionary)["uid"])] = item
+	for n in _seekers.size():
+		var want: Dictionary = _seekers[n]
+		var got: Dictionary = by_uid.get(int(want["uid"]), {})
+		if got.is_empty():
+			Native.note_difference("tick %d, seeker %d: missing from the native run" % [tick, int(want["uid"])])
+			continue
+		for key in ["target", "dropped", "since", "ground"]:
+			if typeof(want[key]) != typeof(got[key]) or want[key] != got[key]:
+				Native.note_difference("tick %d, seeker %d %s: GDScript %s, native %s" % [tick, int(want["uid"]), key,
+						var_to_str(want[key]), var_to_str(got[key])])
+		var want_out: Dictionary = want["out"]
+		var got_out: Dictionary = got["out"]
+		if want_out.keys() != got_out.keys():
+			Native.note_difference("tick %d, seeker %d output names differ" % [tick, int(want["uid"])])
+			continue
+		for key in want_out:
+			if typeof(want_out[key]) != typeof(got_out[key]) or want_out[key] != got_out[key]:
+				Native.note_difference("tick %d, seeker %d output %s: GDScript %s, native %s" % [tick, int(want["uid"]), key,
+						var_to_str(want_out[key]), var_to_str(got_out[key])])
+	var bodies: Array = actions[0]
+	var flat: PackedVector3Array = actions[1]
+	if bodies.size() != gd_log.size():
+		Native.note_difference("tick %d: %d seeker pushes GDScript, %d native" % [tick, gd_log.size(), bodies.size()])
+		return
+	for n in bodies.size():
+		var entry: Array = gd_log[n]
+		Native.cross_seek_pushes += 1
+		if entry[0] != bodies[n] or Vector3(1.0 if entry[1] else 0.0, 0.0, 0.0) != flat[n * 3] \
+				or entry[2] != flat[n * 3 + 1] or entry[3] != flat[n * 3 + 2]:
+			Native.note_difference("tick %d: seeker push %d differs: GDScript %s, native %s %s %s" % [tick, n,
+					var_to_str(entry.slice(1)), flat[n * 3], flat[n * 3 + 1], flat[n * 3 + 2]])
+
+
+func _run_seekers_gd(delta: float) -> void:
 	var lists := {false: _targets(false), true: _targets(true)}
 	var ids := {false: {}, true: {}}
 	for ground in [false, true]:
@@ -1479,13 +1558,17 @@ func _steer(body: RigidBody3D, from: Vector3, nose: Vector3, velocity: Vector3, 
 	var time_to_go := clampf((target_at - from).length() / maxf(closing, 50.0), 0.0, 10.0)
 	var want := (target_at + (target["velocity"] as Vector3) * time_to_go - from).normalized()
 	var speed := velocity.length()
+	var force := Vector3.ZERO
+	var pushed := false
 	if speed > 1.0:
 		var heading := velocity / speed
 		var push := (want * speed - velocity) / STEER_TIME
 		push -= heading * push.dot(heading)
 		var down := Vector3(0.0, -GRAVITY, 0.0)
 		push -= down - heading * down.dot(heading)
-		body.apply_central_force(push.limit_length(turn_g * GRAVITY) * body.mass)
+		force = push.limit_length(turn_g * GRAVITY) * body.mass
+		pushed = true
+		body.apply_central_force(force)
 	# Point along the velocity, or at the aim point while still slow. With
 	# lead_nose (a seeker guided by your aim), point past the aim line by as
 	# much as the flight is off it, so a burning rocket pushes the flight
@@ -1501,6 +1584,10 @@ func _steer(body: RigidBody3D, from: Vector3, nose: Vector3, velocity: Vector3, 
 	var spin := Vector3.ZERO
 	if axis.length_squared() > 1e-10:
 		spin = axis.normalized() * minf(angle * 12.0, 25.0)
+	if _steer_log != null:
+		# The cross-check (_cross_check_seekers) notes the push and the spin
+		# to compare with the native run's, which put nothing on.
+		_steer_log.append([body, pushed, force, spin])
 	body.sleeping = false
 	body.angular_velocity = spin
 
