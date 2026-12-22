@@ -127,6 +127,18 @@ static func wind_at(world: Vector3) -> Vector3:
 	return instance._wind_at(world)
 
 
+## What wind_at works from, for the native kernel to work the same wind out
+## (aero_kernel.cpp wind_at): [has an instance, tunnel_radius,
+## tunnel_centre, tunnel_air, Origin.offset, the wind speed (the override
+## or the weather's own), gust, wind_angle, the weather's clock, sources].
+static func native_state() -> Array:
+	if instance == null:
+		return [false, tunnel_radius, tunnel_centre, tunnel_air, Origin.offset, 0.0, 0.0, 0.0, 0.0, []]
+	var base: float = instance.wind_override if instance.wind_override >= 0.0 else instance.wind_speed
+	return [true, tunnel_radius, tunnel_centre, tunnel_air, Origin.offset, base, instance.gust,
+			instance.wind_angle, instance._time, instance.sources]
+
+
 ## True while no tsunami is running: the lake is no higher anywhere than its
 ## waves.
 static func calm_water() -> bool:

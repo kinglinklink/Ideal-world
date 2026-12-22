@@ -111,6 +111,13 @@ public:
 	// Which craft (bodies joined to each other) each body with panels is in.
 	void set_crafts(const godot::PackedInt32Array &p_craft_of, int p_count);
 	godot::PackedVector3Array ground_begin(const godot::PackedInt32Array &p_first_low);
+	// The same as the GDScript's loop before load() (spawner.gd
+	// _air_kernel_tick): each body read from its node, the wind at it
+	// (weather.gd wind_at, with Weather.native_state()), then load(); and
+	// with terrain, the first low body of each craft, as the GDScript picks
+	// them, for ground_begin (empty when none is low).
+	godot::PackedInt32Array load_nodes(const godot::Array &p_bodies, const godot::Array &p_weather,
+			godot::Object *p_spawner, bool p_terrain, int64_t p_aero_count, double p_look);
 	void ground_end(const godot::PackedFloat64Array &p_heights);
 	void finish(double delta, bool p_apply, bool p_log);
 	// Panels that got a force in the last run, and their forces.

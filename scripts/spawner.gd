@@ -4722,48 +4722,16 @@ func _set_up_air_kernel() -> void:
 ## on, surface height, span, aspect ratio, flatness) as _run_aero works them
 ## out, and runs the kernel.
 func _air_kernel_tick(delta: float, apply: bool, log: bool) -> void:
-	var count := _air_bodies.size()
-	var winds := PackedVector3Array()
-	winds.resize(count)
-	var flags := PackedByteArray()
-	flags.resize(count)
-	var states := PackedVector3Array()
-	states.resize(count * 6)
-	for i in count:
-		var item: Variant = _air_bodies[i]
-		if not is_instance_valid(item):
-			flags[i] = 4
-			continue
-		var body: RigidBody3D = item
-		var frame: Transform3D = body.global_transform
-		var at := frame.origin
-		winds[i] = Weather.wind_at(at)
-		flags[i] = (1 if body.freeze else 0) | (2 if body.sleeping else 0)
-		var base := i * 6
-		states[base] = frame.basis.x
-		states[base + 1] = frame.basis.y
-		states[base + 2] = frame.basis.z
-		states[base + 3] = at
-		states[base + 4] = body.linear_velocity
-		states[base + 5] = body.angular_velocity
-	_air_kernel.load(winds, flags, states)
+	# The kernel reads the bodies from their nodes and the wind at each
+	# (Weather.native_state()), and with terrain picks the first low body of
+	# each craft, asking surface_height as the GDScript did (Build 74).
+	var first_low: PackedInt32Array = _air_kernel.load_nodes(_air_bodies, Weather.native_state(), self,
+			terrain != null, _air_aero_count, GROUND_EFFECT_LOOK)
 	# Ground effect (as _ground_effect): a craft is low when the first of its
 	# awake bodies, in order, that is within GROUND_EFFECT_LOOK of the
 	# surface is; the kernel works out each low craft's wings and asks for
 	# the surface under five points.
 	if terrain != null:
-		var first_low := PackedInt32Array()
-		var made: Dictionary = {}
-		for i in _air_aero_count:
-			if flags[i] != 0:
-				continue
-			var craft: int = _air_craft_of[i]
-			if made.has(craft):
-				continue
-			var at: Vector3 = states[i * 6 + 3]
-			if at.y - surface_height(at) < GROUND_EFFECT_LOOK:
-				made[craft] = true
-				first_low.append(i)
 		if not first_low.is_empty():
 			var points: PackedVector3Array = _air_kernel.ground_begin(first_low)
 			if not points.is_empty():
