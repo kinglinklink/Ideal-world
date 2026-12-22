@@ -6,6 +6,7 @@
 #include <godot_cpp/variant/transform3d.hpp>
 
 #include <cmath>
+#include <algorithm>
 #include <vector>
 
 using namespace godot;
@@ -18,7 +19,6 @@ Array StressKernel::check_body(const RID &p_body, const PackedVector3Array &p_fr
 		const PackedVector3Array &p_faces, const PackedVector3Array &p_up_faces,
 		const PackedFloat64Array &p_areas, const PackedFloat64Array &p_moduli,
 		const PackedFloat64Array &p_limits, const Dictionary &p_slot, double p_mass,
-		const PackedInt64Array &p_applied_keys, const PackedVector3Array &p_applied_values,
 		double p_per_second, int64_t p_break_checks, Dictionary p_ratio, Dictionary p_over) {
 	Array result;
 	result.push_back(-1);
@@ -53,14 +53,20 @@ Array StressKernel::check_body(const RID &p_body, const PackedVector3Array &p_fr
 		own[i] = part_load;
 		total += part_load;
 	}
-	for (int64_t k = 0; k < p_applied_keys.size(); k++) {
-		Variant i = p_slot.get(p_applied_keys[k], Variant());
-		if (i.get_type() != Variant::NIL) {
-			Vector3 push = to_local.xform(p_applied_values[k]);
-			int64_t n = i;
-			own[n] += push;
-			total += push;
+	// The forces put on directly, in the order the GDScript meets them
+	// (spawner.applied's order), on the parts of this body.
+	std::vector<std::pair<int32_t, int32_t>> pushes;   // index in applied, part
+	for (int64_t i = 0; i < count; i++) {
+		auto found = applied_of.find(order[i]);
+		if (found != applied_of.end()) {
+			pushes.push_back({ found->second, (int32_t)i });
 		}
+	}
+	std::sort(pushes.begin(), pushes.end());
+	for (const auto &item : pushes) {
+		Vector3 push = to_local.xform(applied[item.first]);
+		own[item.second] += push;
+		total += push;
 	}
 	// The contacts, on the part nearest each.
 	PhysicsDirectBodyState3D *state = PhysicsServer3D::get_singleton()->body_get_direct_state(p_body);
@@ -132,9 +138,18 @@ Array StressKernel::check_body(const RID &p_body, const PackedVector3Array &p_fr
 	return result;
 }
 
+void StressKernel::set_applied(const PackedInt64Array &p_keys, const PackedVector3Array &p_values) {
+	applied.assign(p_values.ptr(), p_values.ptr() + p_values.size());
+	applied_of.clear();
+	for (int64_t k = 0; k < p_keys.size(); k++) {
+		applied_of[p_keys[k]] = (int32_t)k;
+	}
+}
+
 void StressKernel::_bind_methods() {
+	ClassDB::bind_method(D_METHOD("set_applied", "keys", "values"), &StressKernel::set_applied);
 	ClassDB::bind_method(D_METHOD("check_body", "body", "frame", "from_world", "order", "masses", "middles", "ups", "faces", "up_faces",
-								 "areas", "moduli", "limits", "slot", "mass", "applied_keys", "applied_values", "per_second",
+								 "areas", "moduli", "limits", "slot", "mass", "per_second",
 								 "break_checks", "ratio", "over"),
 			&StressKernel::check_body);
 }

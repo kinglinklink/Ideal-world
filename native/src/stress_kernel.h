@@ -16,12 +16,18 @@
 #include <godot_cpp/variant/transform3d.hpp>
 #include <godot_cpp/variant/vector3.hpp>
 
+#include <unordered_map>
+#include <vector>
+
 namespace iw {
 
 class StressKernel : public godot::RefCounted {
 	GDCLASS(StressKernel, godot::RefCounted)
 
 public:
+	std::vector<godot::Vector3> applied;
+	std::unordered_map<int64_t, int32_t> applied_of;   // piece -> index in applied
+
 	// frame: to_local's three columns, then spin, accel, turn rate, gravity
 	// and the centre of mass, all in the body's space (8 vectors); from_world
 	// is the node's global transform inverted, for the contacts.
@@ -36,8 +42,10 @@ public:
 			const godot::PackedVector3Array &p_faces, const godot::PackedVector3Array &p_up_faces,
 			const godot::PackedFloat64Array &p_areas, const godot::PackedFloat64Array &p_moduli,
 			const godot::PackedFloat64Array &p_limits, const godot::Dictionary &p_slot, double p_mass,
-			const godot::PackedInt64Array &p_applied_keys, const godot::PackedVector3Array &p_applied_values,
 			double p_per_second, int64_t p_break_checks, godot::Dictionary p_ratio, godot::Dictionary p_over);
+
+	// This check's applied forces (spawner.applied), in the dictionary's order.
+	void set_applied(const godot::PackedInt64Array &p_keys, const godot::PackedVector3Array &p_values);
 
 protected:
 	static void _bind_methods();
