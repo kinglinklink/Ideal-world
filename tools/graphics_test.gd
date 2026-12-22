@@ -186,6 +186,12 @@ func _live_settings() -> void:
 	_check(is_equal_approx(probe.visibility_range_end, 500.0) and is_equal_approx(probe.visibility_range_end_margin, 50.0),
 			"view distance 50%%: a 1 km range drawn to %.0f m" % probe.visibility_range_end)
 	_check(Engine.physics_ticks_per_second == 240, "physics still 240 steps a second")
+	_check(Engine.max_physics_steps_per_frame == 8, "up to 8 physics steps a frame by default")
+	_change("hold_frame_rate", true)
+	_check(Engine.max_physics_steps_per_frame == 5, "holding the frame rate: at most 5 physics steps a frame")
+	_change("hold_frame_rate", false)
+	_check(Engine.max_physics_steps_per_frame == 8 and Engine.physics_ticks_per_second == 240,
+			"not holding it: 8 again, still 240 steps a second")
 
 
 func _saving() -> void:

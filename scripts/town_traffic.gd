@@ -1006,8 +1006,15 @@ func _place_rail(car: Dictionary, shifted: bool) -> void:
 ## Moves a car one tick. False when it should go.
 func _move(car: Dictionary, delta: float, shifted: bool, here: Vector3, turn: int) -> bool:
 	if car.has("driver"):
+		# The driver steers and works the pedals 60 times a second (Build 69,
+		# staggered by car); the car's own physics runs every tick.
+		var owed := float(car.get("drive_owed", 0.0)) + delta
+		if turn % Traffic.DRIVE_EVERY != 0:
+			car["drive_owed"] = owed
+			return true
+		car["drive_owed"] = 0.0
 		var driver: RefCounted = car["driver"]
-		if not driver.drive_town(delta, car["path"], car["along"], float(car["target"])):
+		if not driver.drive_town(owed, car["path"], car["along"], float(car["target"])):
 			return false
 		if driver.wrecked:
 			return true
