@@ -148,12 +148,15 @@ const DEFAULTS := {
 	"high_traffic": false,
 	"logic_thread": false,
 	"native_kernel": true,
+	"hold_frame_rate": false,
 	"blimps": true,
 	"ground_targets": true,
 	"enemy_jets": true,
 	"enemy_fire": true,
 	"event_distance": 15,
 }
+const FREE_STEPS := 8   # physics steps a frame may catch up (project.godot's default)
+const HELD_STEPS := 5   # with "Hold the frame rate under load"
 const EVENT_DISTANCES := [5, 15, 30, 50]
 const MSAA := ["off", "fxaa", "smaa", "2x", "4x", "8x", "taa"]
 const UPSCALERS := ["bilinear", "fsr1", "fsr2"]
@@ -435,6 +438,11 @@ static func apply(chosen: Dictionary, forest: Node) -> void:
 	Traffic.busy = bool(values["high_traffic"])
 	Logic.own_thread = bool(values["logic_thread"])
 	Native.enabled = bool(values.get("native_kernel", true))
+	# Hold the frame rate under load (Build 69): a long frame makes the next
+	# one run more physics steps, so past a point the frame rate falls away.
+	# With this on, at most 5 steps a frame (not 8): the world runs a little
+	# slower for a moment instead.
+	Engine.max_physics_steps_per_frame = HELD_STEPS if bool(values.get("hold_frame_rate", false)) else FREE_STEPS
 	Blimps.enabled = bool(values["blimps"])
 	GroundTargets.enabled = bool(values["ground_targets"])
 	EnemyJets.enabled = bool(values["enemy_jets"])

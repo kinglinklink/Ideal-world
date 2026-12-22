@@ -55,6 +55,10 @@ const HIGHWAY_FAR := 2200.0     # and at the furthest (BUSY_FAR with high traffi
 const BUSY_FAR := 1500.0
 const HIGHWAY_DROP := 2800.0
 const THINK := 0.1              # seconds between highway drivers' decisions
+## A real (built and driven) car's driver steers and works the pedals every
+## this many physics ticks, 60 times a second (Build 69); the car's motors,
+## brakes and springs still run every tick on what it last set.
+const DRIVE_EVERY := 4
 const LORRY_SHARE := 0.15
 const MAX_REAL := 8             # highway cars real at once (built of parts, driven)
 const REAL_NEAR := 190.0        # metres from you at which a highway car becomes real
@@ -187,7 +191,13 @@ func _physics_tick(delta: float) -> void:
 	for index in range(_fast.size() - 1, -1, -1):
 		var car: Dictionary = _fast[index]
 		if car.has("driver"):
-			if not _drive_real(car, delta):
+			# Staggered, so the real cars don't all decide on the same tick.
+			var owed := float(car.get("drive_owed", 0.0)) + delta
+			if (tick + index) % DRIVE_EVERY != 0:
+				car["drive_owed"] = owed
+				continue
+			car["drive_owed"] = 0.0
+			if not _drive_real(car, owed):
 				_drop_fast(index)
 			continue
 		var step := _step(car, delta, tick + index, shifted, 2)
