@@ -6,6 +6,29 @@ Ideal World is a single-player 3D physics sandbox built in Godot 4. Build machin
 
 Early development. **Milestone 1: Build mode** is mostly in place, and **Milestone 2: Spawn** has its first basic version.
 
+### New in Build 72
+
+Native sim kernel, phase C: the drivetrain (native/BRIEF.md). Comes after Build 71 (phase B). The joints that turn and slide now run in C++ too, in a third class, `DriveKernel`, with the same rule as before: exactly what the GDScript gives, to the last bit, with the GDScript kept as the yardstick.
+
+- **Turning joints (spawner.gd `_run_turners`).** Motors, servos, clutches, brakes, cranks, hinges, wheels and bearings. Each machine's joints are compiled once into flat arrays (their settings, links and state), and each tick the kernel measures every joint from its bodies' nodes, works out what its motor should do, and puts the joint settings, wakes and outputs on in the order the GDScript does. A link to another joint's output reads this tick's value, as before.
+- **Sliding joints (`_run_sliders`).** Pistons, solenoids, springs (and their drawn coils), load cells and fluid cylinders. A cylinder still asks engines.gd for its push, called from C++ in the same order.
+- **Reload gates and solid rockets (`_run_gate`, engines.gd `_run_rocket`).** The kernel does the tick of every gate that is loaded with Release off and every rocket that is unlit with Ignite off, which is nearly all of them nearly all the time. The first one that has something to do (a release, a reload, an ignition), and every one after it that tick, goes to the GDScript, in order.
+- **Buoyancy.** With no tsunami, a body higher than the highest the waves can reach skips the wave sums. That is the answer the sums would give, so nothing changes (Weather.wave_reach). This one is GDScript, so it helps with the kernel off too.
+- **The kernel's state.** While it runs, each joint's angle, speed and setpoints live in the kernel and go back into the joint dictionaries whenever something reads them: `spawner.turners()` and the new `spawner.sliders()` (the inspector, the test stand and the tests use these), the cross-check, or the switch going off.
+- **Sine, cosine, exp and atan2** in the C++ now go through Godot's own functions, so the Windows DLL gets the same bits as the GDScript there, whatever C library it was built with.
+- **The cross-check** compares every joint setting, wake, force and coil placement in order, every output and every joint's state. `tools/native_match_test.gd` now also breaks a quarter of the turning joints halfway. All 50 runs: 1448 ticks each, 0 differences, with tens of thousands of waiting gates and rockets compared as well. A deliberate one-in-a-trillion error in a piston's speed was caught.
+
+Frame times headless on the cloud computer (`tools/benchmark.gd -- <scene> 12 high`), main (Build 69) against Build 71 (phase B) and Build 72, two runs each (seven of f35_lake for Builds 71 and 72), taken in turn in one session. Mean ms a frame, then what the profiler puts on each job, ms a frame: 
+| Scene | Main (Build 69) | Build 71 | Build 72 | Drivetrain | Buoyancy | Gates, rockets, thrusters |
+|---|---:|---:|---:|---:|---:|---:|
+| pad_battle | 116.8 | 119.4 | 93.7 (22% less than 71) | 16.5 to 4.3 | 4.0 to 1.6 | 7.8 to 4.8 |
+| viper_traffic | 39.6 | 31.4 | 27.5 (12% less) | 3.6 to 1.0 | same | same |
+| f35_lake | 69.8 | 52 to 92 | 52 to 87 | 4.4 to 1.3 | same | same |
+
+The last three columns are Build 71 to Build 72. In f35_lake the stress model swings from 4 to 41 ms a frame from one run to the next on both builds (the flight differs a little with the frame timing), and that swamps the 3 ms the drivetrain saves, so the total there says little either way.
+
+**What didn't help, or was left.** Gears, belts and racks (`_run_gears`) stay in GDScript: each push changes the speeds the next gear pair reads from the physics server, so the kernel would have to call the server pair by pair anyway, and they cost under 0.5 ms a frame. Thrusters and gyros stay too, at about 0.2 ms a frame each. Working out every reload gate and rocket in C++, the busy ones too, would have meant porting the payload code (new bodies, flames, smoke); the busy ones are a few ticks in thousands, so they go back to the GDScript.
+
 ### New in Build 71
 
 Native sim kernel, phase B: the foundations (native/BRIEF.md). Comes after Build 70 (phase A, PR #88). Three of the physics tick's jobs now run in C++, in a GDExtension in `native/`. They give exactly what the GDScript gives, to the last bit, and the GDScript stays as the yardstick.
