@@ -8,58 +8,18 @@ Early development. **Milestone 1: Build mode** is mostly in place, and **Milesto
 
 ### New in Build 69
 
-Getting into the Rampart, and its controls in one table. Built on main (Build 68).
+The Kestrel: a stealth fighter that stands up into a combat mech, the Rampart's flight-born sibling. An original design, loosely in the spirit of a twin-tailed stealth fighter (a chined nose, caret intakes, a diamond wing, twin canted fins, flat nozzles), in its own name, shape and colours: dark slate, cobalt trim, copper edges, a smoked gold canopy and amber eyes, with no real aircraft's outline or markings. Built by `tools/make_kestrel.py` into `saves/Kestrel.json`; load it from the saved builds. Made only from part types already in the game, and nothing in the engine changes. Built on main (Build 68).
 
-- **A way in.** In Build 68 the seat sat deep in a closed armoured cab, more than 2.5 m from anywhere you could stand, so on foot Y found no seat to sit in, and the Rampart's controller binds (which only work from the seat) never came on. Now there is a ladder up the front of the right front fender and a doorway in the right side of the cab, just ahead of the seat, with a doorstep level with the fender and a ramp down inside. Park it as a car, climb the ladder, walk back along the fender, step in, and press Y (E) beside the seat. View stands you up on the seat; walk out the same way.
-- **Armour.** The doorway is 1 m wide and 1.9 m tall. Its nearest edge is about 2.8 m from the seat, so a round straight through it passes ahead of you, and the left side of the cab stays closed.
-- **The controls,** below. They were in the Build 68 notes, which a later merge left out of this file; those notes are back too.
-- **Test.** `rampart_test.gd board`: stands up from the seat with the pad's View button, walks out the door, along the fender, down and back up the ladder, in at the door, and sits with the pad's Y button.
-- **Cost.** 6 parts more: 1,263, 701 of them logic.
-
-#### Rampart controls
-
-Sit in the seat first (Y on foot, beside it). As a car:
-
-| Controller | Keyboard / mouse | |
-| --- | --- | --- |
-| RT | W | Drive |
-| LT | S | Brake; held at a stop, back up |
-| Left stick | A D | Steer |
-| RB (held) | Shift | Jets: a boost |
-| Y / Triangle | T | Stand up into the mech (and lay it back down) |
-| A / Cross | Left mouse button | The hood's machine guns |
-| B / Circle | F | Smoke all round |
-
-On foot, as the mech:
-
-| Controller | Keyboard / mouse | |
-| --- | --- | --- |
-| Left stick | W S A D | Walk; the stick turns it |
-| RB (held) | Shift | Rocket run |
-| LB (held) | C | Jump: straight up, or with the stick forward a long jump |
-| A / Cross | Left mouse button | All 12 machine guns and the 2 heavy cannons |
-| LT (held) | Q | Raise the arms to your aim |
-| RT, arms up | Right mouse button | Fist missiles |
-| X / Square (held) | R | Chest barrage, rippled |
-| D-pad down | V | Chest barrage, all 24 at once |
-| D-pad up | G | Anti-air barrage |
-| B / Circle | F | Smoke all round |
-| Y / Triangle | T | Lie back down as a car |
-| View | Space | Stand up from the seat |
-
-### New in Build 68
-
-The Rampart: a giant sports car that stands up into a combat mech. An original design (its own name, shape and colours: cobalt blue, gunmetal armour, copper trim, amber eyes), built by `tools/make_rampart.py` into `saves/Rampart.json`. Load it from the saved builds. Built on main (Build 66); Build 67 is the ground effect PR (#83), and nothing here touches the wing or lift code, so either can merge first.
-
-- **The car.** About 32 m long, 14 m wide (four highway lanes) and 9.6 m tall, 573 t, all cobalt-titanium armour. Four hub motors, front-wheel steering that eases off with speed, about 100 km/h in 12 s on the wheels alone; RB (Shift) lights the eight jets for a boost. RT (W) drives, the left stick (A, D) steers, LT (S) brakes and, held at a stop, backs it up. It is heavy, and its brakes are the motors' own (the strongest a motor or a brake part can be): from 100 km/h it takes about 18 s to stop, so stand it up or let go of the throttle early.
-- **Standing up.** Y (T) folds the feet down and swings the whole machine up onto them over 14 s, nose first, so it faces the way the car was going; the head is 30 m up. Y again lays it back down on its wheels. The seat turns as it goes, so you sit upright either way.
-- **On foot.** The left stick walks it (about 19 km/h; the stick turns it). RB (Shift) held is the rocket run: the jets hold it 7 m up and the stick leans it into a skim at up to 150 km/h; let go and it leans back on its jets until it is down to a walk. LB (C) held is the jump: straight up (over 50 m), or with the stick forward a long jump (over 200 m). Coming down, the jets set it on its feet at a walking pace.
-- **Weapons.** A (left mouse): 12 machine guns (4 on the hood, 4 on the forearms, 4 on the knees) and 2 heavy cannons on the forearms; as a car only the hood guns. D-pad up (G): the anti-air barrage, 24 missiles from the two shoulder racks, rippled out 8 a second, that climb away and then turn onto aircraft out to 15 km (one MiG-29 went down 12 s after the first missile left). X (R) held: the chest barrage, 8 a second from 24 tubes; D-pad down (V) lets all 24 go at once. They find ground targets ahead of it on their own. LT (Q) held raises the arms to your aim; RT (right mouse) with the arms up fires the fist missiles, 4 a fist. B (F): smoke all round. The racks reload (anti-air every 5 s, chest 4 s, fists 2 s) and never run dry. The chest fires only with the arms down, and every missile flies clear of it before it steers, so none turns back into it.
-- **Armour.** The cab is an armoured tub with armoured glass and the seat sits deep in it, so a cannon round bursting on the outside doesn't reach you. The warheads are cobalt-titanium too, so a blast close by doesn't set off the missiles still on its racks.
-- **Two new things for every build.** The **Gyro stabiliser** (Mechanical): a torque on its own body that holds a pitch and roll you give it and turns at a yaw rate you give it, with Max torque, Stiffness and Damping settings; it is what keeps the Rampart upright on two legs and does the standing up. The **Countermeasures** part has a third kind, **Smoke**: each shell lets go a flare and a chaff cloud in a thick cloud of grey smoke.
-- **Tests: tools/rampart_test.gd.** bodies, drive, change, walk, jump, raid (outside the military base with the wanted system on: in over the fence on its jets, guns and missiles into the base, out again) and planes (a MiG-29 coming for it). In the raid it took down the headquarters, a barracks and a hangar, knocked out 9 of the base's vehicles and 2 jets, and got 1.9 km away having lost 7% of its parts, with you at 65% health at the worst. Pictures: `tools/shots/rampart.gd`.
-- **Cost.** 1,257 parts, 701 of them logic (the 56 missiles bring their own seekers and fuses): see the PR for what it costs a physics tick.
-
+- **The jet.** About 32 m long and 23 m across, 327 t, cobalt-titanium armour. RT (K) is the throttle and M a cruise setting; LT (Shift) the afterburner. The left stick (W, A, S, D) pitches and rolls; the D-pad left and right (Z, X) yaw. A flight controller made of the game's sensors and PIDs flies it: the stick asks for a pitch, roll or yaw rate, it holds the nose under 25° angle of attack, and hidden reaction jets and a hidden main engine do the work (as on the F-35), with the nozzles' flames showing. On the ground it taxis on small wheels, steers with the stick and stops with the throttle shut; it lifts off at about 140 m/s in under 400 m of runway.
+- **As fast as the Dart, as nimble as an F-35.** Measured in game on the same courses: top speed 1,139 m/s on the Dart's course (the Dart: 1,134), 1,000 m/s in 11 to 12 s from 300 (the Dart: 11.7 s). On the F-35's bench at 250 m/s: 20 °/s turn, 71° in 4 s at 12 g (F-35: 18 °/s, 57°); at 600 m/s 19 °/s; pitch 50 °/s (F-35 40), roll 197 °/s (F-35 106), yaw 17 °/s (F-35 15).
+- **Changing.** Y (T) changes it. On the ground the jet stands up onto its tail and unfolds into a mech about 31 m tall (the head 30 m up), and Y again lays it back down onto its wheels. In the air it swings upright in about 2 s and its jets set it down on its feet; a jump with Y at the top lays it flat into a jet again with its engines lit.
+- **The mech.** Everything the Rampart does: the left stick walks it (20 km/h); RB (Shift) is the rocket run (about 110 km/h, 150 at the end); LB (C) the jump, about 87 m straight up or 340 m long; LT (Q) raises the arms to your aim, RT (right mouse) fires the fists' missiles.
+- **An armoured cockpit, deep in the body.** The seat sits about 2 m inside the armour on every side, over a flat gyro and steel ballast, with a shaft and ladder up to the room under the canopy. A cannon round bursting on the outside used to land a metre from you; now it lands about 2 m away: rifle fire didn't reach you once in the test raids, and a 30 mm round does at most about half what it did. In five test raids on the military base the guns took 14 to 77 of your health in each (before: 110 to 160). First person looks out from a camera under the canopy where your eyes were: ahead as a jet, straight up when standing as the mech (zoom out there).
+- **Getting in and out.** A ladder up the outside of the right intake, a step from the intake onto the wing root, and a doorway in the right side of the canopy. As a jet, climb the ladder, walk back along the wing root past the missile pack, step in at the doorway, drop down the shaft and press Y (E) beside the seat; View (Space) stands you up again, and the shaft's ladder takes you back up. Standing as the mech the cockpit is 21 m up: off the seat you stay inside it and Y (E) sits you back down, so lay it down as a jet before you climb out.
+- **Weapons.** A (left mouse): the 4 nose guns as a jet; standing, the 4 forearm guns, 2 forearm cannons and 4 knee guns. D-pad up (G): the anti-air barrage, 24 missiles from the two packs on its back (as a jet over the nose, standing straight up), 8 a second, that turn onto aircraft all round; the afterburner holds off for 5 s while they go. X (R) held: the chest barrage, 8 a second from 24 tubes (as a jet out of its belly, more than 30 m up); D-pad down (V) lets all 24 go. B (F): smoke, flares and chaff. The racks reload as the Rampart's do.
+- **Made safe against itself.** The anti-air missiles blow themselves up 19 s after launch if they hit nothing (a fast jet would otherwise run into one coasting ahead of it), and their contact fuse trips at 300 g (swinging round onto a target behind read as a hit and set them off beside the jet). The nose guns fire only as a jet: standing they point at the sky, and rounds fired down past them hit its own missiles.
+- **Tests: tools/kestrel_test.gd.** Mech: bodies, drive, change, walk, run, jump, raid, planes; board (in and out on foot, with the controller or, with KESTREL_KEYS=1, the keyboard). Jet: takeoff, top, bench, airchange, dogfight (two MiG-29s down in 7 to 9 s, no damage) and strike (a pass over the military base and away). See the PR for every result and what is still weak.
+- **Cost.** 1,457 parts, 806 of them logic; about 6 to 9 ms a physics tick alone, more in a fight.
 
 ### New in Build 67
 
