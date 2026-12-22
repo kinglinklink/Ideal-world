@@ -45,6 +45,8 @@ static var cross_highway := 0        # highway rail cars' ticks compared
 static var cross_town := 0           # town rail cars' ticks compared
 static var cross_heights := 0        # ground heights and lake lookups compared
 static var cross_ground_hits := 0    # shots and aims along the ground compared
+static var cross_ground := 0         # ground target vehicles' drives compared
+static var cross_ground_lists := 0   # ground target lists compared
 
 static var _checked := false
 static var _loaded := false
@@ -101,3 +103,5 @@ static func reset_check() -> void:
 	cross_town = 0
 	cross_heights = 0
 	cross_ground_hits = 0
+	cross_ground = 0
+	cross_ground_lists = 0

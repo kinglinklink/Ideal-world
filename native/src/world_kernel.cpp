@@ -1,10 +1,13 @@
 #include "world_kernel.h"
+#include "terrain_kernel.h"
 
 #include <godot_cpp/classes/node.hpp>
 #include <godot_cpp/classes/node3d.hpp>
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/core/math.hpp>
 #include <godot_cpp/variant/basis.hpp>
+#include <godot_cpp/variant/rect2.hpp>
+#include <godot_cpp/variant/vector2.hpp>
 #include <godot_cpp/variant/packed_float32_array.hpp>
 #include <godot_cpp/variant/packed_vector3_array.hpp>
 #include <godot_cpp/variant/transform3d.hpp>
@@ -689,6 +692,299 @@ Array WorldKernel::check_town_car(Dictionary p_car, const Array &p_segs, double 
 	return out;
 }
 
+namespace {
+
+struct GroundNames {
+	Variant at = String("at"), id = String("id"), dead = String("dead"), key = String("key"), kind = String("kind");
+	Variant stance = String("stance"), body = String("body"), heading = String("heading"), pause = String("pause");
+	Variant goal = String("goal"), detour = String("detour"), detour_side = String("detour_side"), speed = String("speed");
+	Variant velocity = String("velocity"), lean_timer = String("lean_timer"), basis = String("basis");
+	Variant health = String("health");
+	Variant k_id = String("id"), k_name = String("name"), k_position = String("position"), k_velocity = String("velocity");
+	Variant k_health = String("health"), k_max_health = String("max_health"), k_radius = String("radius");
+	Variant k_half_length = String("half_length"), k_axis = String("axis");
+	String soldier = "soldier", patrol_boat = "patrol_boat", frigate = "frigate", hold = "hold", wander = "wander", chase = "chase";
+	StringName stance_m = "stance", run = "_run", orders = "_orders", pick_goal = "_pick_goal", fight = "_fight";
+	StringName randf = "randf", randf_range = "randf_range";
+};
+
+const GroundNames &gnames() {
+	static GroundNames n;
+	return n;
+}
+
+// ground_targets.gd's constants.
+constexpr int64_t FAR_STEP = 4;
+constexpr double GT_FAR = 2500.0;
+constexpr double STEEP = 0.3;
+constexpr double TURN_RATE = 25.0;
+constexpr double PURSUE_SPEED = 1.4;
+constexpr double BOAT_DRAFT = 0.6;
+constexpr double LAKE_Y = -20.40;   // map_info.gd
+constexpr double GD_PI = 3.1415926535897932384626433833;
+
+// One call of _run's own, made or (checking) noted.
+struct Ground {
+	bool apply = true;
+	String call;
+	Variant placed;
+	const TerrainKernel *terrain = nullptr;
+	Object *rng = nullptr;
+	Object *owner = nullptr;
+	Dictionary kinds;
+	Rect2 bounds;
+	Vector3 offset;
+
+	bool stop(const char *p_what) {
+		if (apply) {
+			return false;
+		}
+		if (call.is_empty()) {
+			call = p_what;
+		}
+		return true;
+	}
+	double randf() {
+		return rng->call(gnames().randf);
+	}
+	double randf_range(double a, double b) {
+		return rng->call(gnames().randf_range, a, b);
+	}
+};
+
+bool is_boat(const String &p_kind) {
+	const GroundNames &n = gnames();
+	return p_kind == n.patrol_boat || p_kind == n.frigate;
+}
+
+// _drivable and _sailable (as _passable picks).
+bool passable(const Ground &p_g, const String &p_kind, const Vector2 &p_spot) {
+	if (!p_g.bounds.has_point(p_spot)) {
+		return false;
+	}
+	const TerrainKernel *t = p_g.terrain;
+	if (is_boat(p_kind)) {
+		return t->is_lake(p_spot.x, p_spot.y) && t->height_at(p_spot.x, p_spot.y) < LAKE_Y - 4.0;
+	}
+	double height = t->height_at(p_spot.x, p_spot.y);
+	if (height < LAKE_Y + 1.0 || t->is_lake(p_spot.x, p_spot.y)) {
+		return false;
+	}
+	double dx = t->height_at(double(p_spot.x) + 6.0, p_spot.y) - t->height_at(double(p_spot.x) - 6.0, p_spot.y);
+	double dz = t->height_at(p_spot.x, double(p_spot.y) + 6.0) - t->height_at(p_spot.x, double(p_spot.y) - 6.0);
+	return double(Vector2(dx, dz).length()) / 12.0 < STEEP;
+}
+
+// _lean.
+void lean(Ground &p_g, Dictionary p_vehicle, const Array &p_spec, const String &p_kind) {
+	const GroundNames &n = gnames();
+	double heading = p_vehicle[n.heading];
+	if (is_boat(p_kind)) {
+		p_vehicle[n.basis] = Basis::from_euler(Vector3(0.0, real_t(-heading), 0.0));
+		return;
+	}
+	Vector3 at = p_vehicle[n.at];
+	double half_length = double(p_spec[1]) * 0.5;
+	double half_width = double(p_spec[2]) * 0.5;
+	Vector2 forward(std::sin(heading), -std::cos(heading));
+	Vector2 right(std::cos(heading), std::sin(heading));
+	const TerrainKernel *t = p_g.terrain;
+	double front = t->height_at(double(at.x) + double(forward.x) * half_length, double(at.z) + double(forward.y) * half_length);
+	double back = t->height_at(double(at.x) - double(forward.x) * half_length, double(at.z) - double(forward.y) * half_length);
+	double left = t->height_at(double(at.x) - double(right.x) * half_width, double(at.z) - double(right.y) * half_width);
+	double right_h = t->height_at(double(at.x) + double(right.x) * half_width, double(at.z) + double(right.y) * half_width);
+	Vector3 along = Vector3(double(forward.x) * half_length * 2.0, front - back, double(forward.y) * half_length * 2.0).normalized();
+	Vector3 across = Vector3(double(right.x) * half_width * 2.0, right_h - left, double(right.y) * half_width * 2.0).normalized();
+	Vector3 up = across.cross(along).normalized();
+	Vector3 back_axis = (-along - up * (-along).dot(up)).normalized();
+	p_vehicle[n.basis] = Basis(up.cross(back_axis), up, back_axis);
+}
+
+// _place (with _transform_of).
+void place(Ground &p_g, Dictionary p_vehicle) {
+	const GroundNames &n = gnames();
+	double heading = p_vehicle[n.heading];
+	Basis lean_basis = p_vehicle[n.basis];
+	Vector3 old_forward = -lean_basis.get_column(2);
+	double old_heading = std::atan2(double(old_forward.x), -double(old_forward.z));
+	Basis basis = Basis(Vector3(0, 1, 0), real_t(-(heading - old_heading))) * lean_basis;
+	Vector3 at = p_vehicle[n.at];
+	Transform3D made(basis.orthonormalized(), at - p_g.offset);
+	if (!p_g.apply) {
+		p_g.placed = made;
+		return;
+	}
+	Node3D *body = Object::cast_to<Node3D>(p_vehicle[n.body].get_validated_object());
+	body->set_global_transform(made);
+}
+
+// _run after _orders: the drive for a living vehicle. False when checking
+// stopped at a call.
+bool drive_vehicle(Ground &p_g, Dictionary p_vehicle, double p_delta, const String &p_order) {
+	const GroundNames &n = gnames();
+	String kind = p_vehicle[n.kind];
+	Array spec = p_g.kinds[kind];
+	Vector3 at = p_vehicle[n.at];
+	double heading = p_vehicle[n.heading];
+	double want = 0.0;
+	if (p_order == n.hold) {
+		p_vehicle[n.pause] = 0.0;
+	} else if (p_order == n.wander && double(p_vehicle[n.pause]) > 0.0) {
+		p_vehicle[n.pause] = double(p_vehicle[n.pause]) - p_delta;
+	} else {
+		Vector2 goal = p_vehicle[n.goal];
+		Vector2 to_goal = goal - Vector2(at.x, at.z);
+		if (p_order == n.wander && double(to_goal.length()) < 12.0) {
+			if (p_g.stop("_pick_goal")) {
+				return false;
+			}
+			p_g.owner->call(n.pick_goal, p_vehicle);
+			if (p_g.randf() < 0.5) {
+				p_vehicle[n.pause] = p_g.randf_range(4.0, 20.0);
+			}
+			to_goal = Vector2(p_vehicle[n.goal]) - Vector2(at.x, at.z);
+		}
+		double aim_heading = std::atan2(double(to_goal.x), -double(to_goal.y));
+		if (double(p_vehicle[n.detour]) > 0.0) {
+			p_vehicle[n.detour] = double(p_vehicle[n.detour]) - p_delta;
+			aim_heading += GD_PI * 0.5 * double(p_vehicle[n.detour_side]);
+		}
+		double turn = Math::wrapf(aim_heading - heading, -GD_PI, GD_PI);
+		double rate = Math::deg_to_rad(TURN_RATE * (kind == n.soldier ? 2.0 : 1.0)) * p_delta;
+		heading += clampd(turn, -rate, rate);
+		p_vehicle[n.heading] = heading;
+		want = double(spec[5]) * clampd(1.0 - std::fabs(turn) / GD_PI * 1.5, 0.2, 1.0);
+		if (p_order == n.chase) {
+			want *= PURSUE_SPEED * clampd(double(to_goal.length()) / 30.0, 0.0, 1.0);
+		}
+		Vector2 forward(std::sin(heading), -std::cos(heading));
+		if (!passable(p_g, kind, Vector2(at.x, at.z) + forward * real_t(double(spec[1]) + 6.0))) {
+			want = 0.0;
+			if (p_order == n.wander) {
+				if (p_g.stop("_pick_goal")) {
+					return false;
+				}
+				p_g.owner->call(n.pick_goal, p_vehicle);
+				p_vehicle[n.heading] = heading + GD_PI * 0.5 * (p_g.randf() < 0.5 ? 1.0 : -1.0);
+			} else if (double(p_vehicle[n.detour]) <= 0.0) {
+				if (p_g.stop("randf")) {
+					return false;
+				}
+				p_vehicle[n.detour] = p_g.randf_range(2.0, 4.0);
+				p_vehicle[n.detour_side] = p_g.randf() < 0.5 ? 1.0 : -1.0;
+			}
+		}
+	}
+	p_vehicle[n.speed] = Math::move_toward(double(p_vehicle[n.speed]), want, 2.0 * p_delta);
+	double speed = p_vehicle[n.speed];
+	Vector3 step = Vector3(std::sin(heading), 0.0, -std::cos(heading)) * real_t(speed) * real_t(p_delta);
+	at += step;
+	double ground = is_boat(kind) ? LAKE_Y - BOAT_DRAFT : p_g.terrain->height_at(at.x, at.z);
+	double climb = (ground - double(at.y)) / maxd(p_delta, 0.0001);
+	at.y = ground;
+	p_vehicle[n.at] = at;
+	p_vehicle[n.velocity] = Vector3(double(step.x) / maxd(p_delta, 0.0001), clampd(climb, -20.0, 20.0),
+			double(step.z) / maxd(p_delta, 0.0001));
+	p_vehicle[n.lean_timer] = double(p_vehicle[n.lean_timer]) - p_delta;
+	if (double(p_vehicle[n.lean_timer]) <= 0.0) {
+		p_vehicle[n.lean_timer] = 0.2;
+		lean(p_g, p_vehicle, spec, kind);
+	}
+	place(p_g, p_vehicle);
+	return true;
+}
+
+void ground_setup(Ground &p_g, const Vector3 &p_offset, Object *p_terrain, const Array &p_consts) {
+	p_g.offset = p_offset;
+	p_g.terrain = Object::cast_to<TerrainKernel>(p_terrain);
+	p_g.kinds = p_consts[0];
+	p_g.bounds = p_consts[1];
+}
+
+} // namespace
+
+void WorldKernel::run_ground(const Array &p_vehicles, double p_delta, int64_t p_step, const Vector3 &p_here,
+		const Dictionary &p_aim, const Vector3 &p_offset, Object *p_terrain, Object *p_wanted, Object *p_rng,
+		const Array &p_consts, Object *p_owner) {
+	const GroundNames &n = gnames();
+	Ground g;
+	ground_setup(g, p_offset, p_terrain, p_consts);
+	g.rng = p_rng;
+	g.owner = p_owner;
+	bool wanted_on = p_wanted != nullptr && bool(p_consts[2]);
+	Dictionary classes = p_consts[3];
+	Vector2 here_flat(p_here.x, p_here.z);
+	for (int64_t i = 0; i < p_vehicles.size(); i++) {
+		Dictionary vehicle = p_vehicles[i];
+		Vector3 at = vehicle[n.at];
+		bool far = double(Vector2(at.x, at.z).distance_to(here_flat)) > GT_FAR;
+		int64_t slot = int64_t(vehicle[n.id]) % FAR_STEP;
+		if (far && p_step % FAR_STEP != slot) {
+			continue;
+		}
+		if (wanted_on && !bool(vehicle[n.dead])) {
+			String kind = vehicle[n.kind];
+			vehicle[n.stance] = p_wanted->call(n.stance_m, String(vehicle[n.key]), String(classes[kind]), at);
+		} else {
+			vehicle.erase(n.stance);
+		}
+		double delta = p_delta * double(far ? FAR_STEP : 1);
+		// _run: a wreck's in the GDScript; a living one's orders, then the drive.
+		Node3D *body = Object::cast_to<Node3D>(vehicle[n.body].get_validated_object());
+		if (body != nullptr) {
+			if (bool(vehicle[n.dead])) {
+				p_owner->call(n.run, vehicle, delta);
+			} else {
+				String order = p_owner->call(n.orders, vehicle);
+				drive_vehicle(g, vehicle, delta, order);
+			}
+		}
+		if (!bool(vehicle[n.dead]) && !p_aim.is_empty()) {
+			p_owner->call(n.fight, vehicle, p_aim, delta);
+		}
+	}
+}
+
+Array WorldKernel::check_ground_vehicle(Dictionary p_vehicle, double p_delta, const String &p_order, const Vector3 &p_offset,
+		Object *p_terrain, const Array &p_consts) {
+	Ground g;
+	ground_setup(g, p_offset, p_terrain, p_consts);
+	g.apply = false;
+	drive_vehicle(g, p_vehicle, p_delta, p_order);
+	Array out;
+	out.append(g.call);
+	out.append(g.placed);
+	return out;
+}
+
+Array WorldKernel::ground_list(const Array &p_vehicles, const Dictionary &p_kinds) {
+	const GroundNames &n = gnames();
+	Array list;
+	for (int64_t i = 0; i < p_vehicles.size(); i++) {
+		Dictionary vehicle = p_vehicles[i];
+		String kind = vehicle[n.kind];
+		if (bool(vehicle[n.dead]) || kind == n.soldier) {
+			continue;
+		}
+		// _target_of.
+		Array spec = p_kinds[kind];
+		Node3D *body = Object::cast_to<Node3D>(vehicle[n.body].get_validated_object());
+		Basis basis = body->get_global_transform().basis;
+		Dictionary target;
+		target[n.k_id] = vehicle[n.id];
+		target[n.k_name] = spec[0];
+		target[n.k_position] = body->get_global_position() + basis.get_column(1) * real_t(double(spec[3])) * real_t(0.5);
+		target[n.k_velocity] = vehicle[n.velocity];
+		target[n.k_health] = vehicle[n.health];
+		target[n.k_max_health] = spec[4];
+		target[n.k_radius] = double(spec[2]) * 0.5;
+		target[n.k_half_length] = double(spec[1]) * 0.5;
+		target[n.k_axis] = -basis.get_column(2);
+		list.append(target);
+	}
+	return list;
+}
+
 void WorldKernel::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("run_lamps", "cars", "fast", "highways", "here", "night", "delta", "sorting", "apply", "owner"),
 			&WorldKernel::run_lamps);
@@ -696,6 +992,12 @@ void WorldKernel::_bind_methods() {
 			&WorldKernel::run_highway);
 	ClassDB::bind_method(D_METHOD("check_highway_car", "car", "delta", "turn", "shifted", "have_player", "player", "offset", "highways"),
 			&WorldKernel::check_highway_car);
+	ClassDB::bind_method(D_METHOD("run_ground", "vehicles", "delta", "step", "here", "aim", "offset", "terrain", "wanted", "rng",
+								 "consts", "owner"),
+			&WorldKernel::run_ground);
+	ClassDB::bind_method(D_METHOD("check_ground_vehicle", "vehicle", "delta", "order", "offset", "terrain", "consts"),
+			&WorldKernel::check_ground_vehicle);
+	ClassDB::bind_method(D_METHOD("ground_list", "vehicles", "kinds"), &WorldKernel::ground_list);
 	ClassDB::bind_method(D_METHOD("run_town", "cars", "segs", "delta", "shifted", "here", "tick", "owner"), &WorldKernel::run_town);
 	ClassDB::bind_method(D_METHOD("check_town_car", "car", "segs", "delta", "shifted", "here", "turn"), &WorldKernel::check_town_car);
 }

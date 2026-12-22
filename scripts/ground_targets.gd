@@ -36,6 +36,7 @@ const Profiler = preload("res://scripts/profiler.gd")
 const Vfx = preload("res://scripts/vfx.gd")
 const EnemyFire = preload("res://scripts/enemy_fire.gd")
 const Wanted = preload("res://scripts/wanted.gd")
+const Native = preload("res://scripts/native.gd")
 
 const MAX_SITES := 3
 const SITE_NEAR := 2000.0      # m from you: new sites appear between these
@@ -131,6 +132,9 @@ var _avoid: Array = []             # [map Vector2, metres kept clear]
 var _towns: Array = []             # map Vector2 of every town (police patrols)
 var _materials: Dictionary = {}    # shared looks, by name
 var _meshes: Dictionary = {}
+var _kernel: Object = null         # native.gd's WorldKernel (Build 75)
+var _gt_call := ""                 # the cross-check: the first call or random number _drive_vehicle took
+var _gt_placed: Variant = null     # the cross-check: what _place set, before any such call
 
 
 func setup() -> void:
@@ -449,6 +453,22 @@ func debug_units() -> Array:
 ## middle), "velocity", "health", "max_health", "radius", "half_length",
 ## "axis" (world, its nose way)}.
 func ground_targets() -> Array:
+	var terrain_kernel: Variant = terrain.get("_native") if terrain != null else null
+	if terrain_kernel != null and Native.active():
+		if _kernel == null:
+			_kernel = Native.make("WorldKernel")
+		var made: Array = _kernel.ground_list(_vehicles, KINDS)
+		if not Native.cross_check:
+			return made
+		var mine := _ground_targets_gd()
+		Native.cross_ground_lists += 1
+		if str(made) != str(mine) or made != mine:
+			Native.note_difference("ground targets: native %s, GDScript %s" % [str(made), str(mine)])
+		return mine
+	return _ground_targets_gd()
+
+
+func _ground_targets_gd() -> Array:
 	var list: Array = []
 	for vehicle in _vehicles:
 		if not bool(vehicle["dead"]) and str(vehicle["kind"]) != "soldier":
@@ -507,6 +527,15 @@ func _physics_tick(delta: float) -> void:
 			_patrols(here)
 	var here_flat := Vector2(here.x, here.z)
 	var aim: Dictionary = fire.target() if fire != null else {}
+	var terrain_kernel: Variant = terrain.get("_native")
+	if terrain_kernel != null and Native.active() and not Native.cross_check:
+		# The same loop in C++ (native.gd): it calls back here as the GDScript does.
+		if _kernel == null:
+			_kernel = Native.make("WorldKernel")
+		_kernel.run_ground(_vehicles, delta, _step, here, aim, Origin.offset, terrain_kernel, wanted, _random,
+				[KINDS, _bounds, wanted != null and Wanted.enabled, CLASSES], self)
+		_tidy_convoys(here)
+		return
 	for vehicle in _vehicles:
 		var at: Vector3 = vehicle["at"]
 		var far := Vector2(at.x, at.z).distance_to(here_flat) > FAR
@@ -724,11 +753,39 @@ func _run(vehicle: Dictionary, delta: float) -> void:
 				vehicle["at"] = sunk
 				_place(vehicle)
 		return
+	var order := _orders(vehicle)
+	var terrain_kernel: Variant = terrain.get("_native")
+	if Native.cross_check and terrain_kernel != null and Native.loaded():
+		if _kernel == null:
+			_kernel = Native.make("WorldKernel")
+		var copy := vehicle.duplicate()
+		var native_says: Array = _kernel.check_ground_vehicle(copy, delta, order, Origin.offset, terrain_kernel,
+				[KINDS, _bounds])
+		_gt_call = ""
+		_gt_placed = null
+		_drive_vehicle(vehicle, delta, order)
+		Native.cross_ground += 1
+		var mine := [_gt_call, _gt_placed]
+		var same: bool = native_says[0] == mine[0]
+		if same and _gt_call == "":
+			same = native_says[1] == mine[1]
+			for key in ["at", "heading", "speed", "velocity", "pause", "detour", "lean_timer", "basis", "goal"]:
+				if vehicle.get(key) != copy.get(key):
+					same = false
+		if not same:
+			Native.note_difference("ground vehicle %s: native %s, GDScript %s" % [str(vehicle.get("id")),
+					str(native_says), str(mine)])
+		return
+	_drive_vehicle(vehicle, delta, order)
+
+
+## _run for a living vehicle, after its orders: the drive (Build 75: split
+## off, so the native kernel can be checked against it).
+func _drive_vehicle(vehicle: Dictionary, delta: float, order: String) -> void:
 	var spec: Array = KINDS[vehicle["kind"]]
 	var at: Vector3 = vehicle["at"]
 	var heading: float = vehicle["heading"]
 	var want := 0.0
-	var order := _orders(vehicle)
 	if order == "hold":
 		vehicle["pause"] = 0.0
 	elif order == "wander" and float(vehicle["pause"]) > 0.0:
@@ -737,6 +794,7 @@ func _run(vehicle: Dictionary, delta: float) -> void:
 		var goal: Vector2 = vehicle["goal"]
 		var to_goal := goal - Vector2(at.x, at.z)
 		if order == "wander" and to_goal.length() < 12.0:
+			_note_call("_pick_goal")
 			_pick_goal(vehicle)
 			if _random.randf() < 0.5:
 				vehicle["pause"] = _random.randf_range(4.0, 20.0)
@@ -758,9 +816,11 @@ func _run(vehicle: Dictionary, delta: float) -> void:
 		if not _passable(str(vehicle["kind"]), Vector2(at.x, at.z) + forward * (float(spec[1]) + 6.0)):
 			want = 0.0
 			if order == "wander":
+				_note_call("_pick_goal")
 				_pick_goal(vehicle)
 				vehicle["heading"] = heading + PI * 0.5 * (1.0 if _random.randf() < 0.5 else -1.0)
 			elif float(vehicle["detour"]) <= 0.0:
+				_note_call("randf")
 				vehicle["detour"] = _random.randf_range(2.0, 4.0)
 				vehicle["detour_side"] = 1.0 if _random.randf() < 0.5 else -1.0
 	vehicle["speed"] = move_toward(float(vehicle["speed"]), want, 2.0 * delta)
@@ -865,7 +925,16 @@ func _lean(vehicle: Dictionary) -> void:
 
 
 func _place(vehicle: Dictionary) -> void:
-	(vehicle["body"] as AnimatableBody3D).global_transform = _transform_of(vehicle)
+	var made := _transform_of(vehicle)
+	(vehicle["body"] as AnimatableBody3D).global_transform = made
+	if _gt_call == "" and _gt_placed == null:
+		_gt_placed = made
+
+
+## The cross-check's note of the first call _drive_vehicle makes.
+func _note_call(what: String) -> void:
+	if _gt_call == "":
+		_gt_call = what
 
 
 ## Where a vehicle is (world): at its spot, leaning to the ground and facing

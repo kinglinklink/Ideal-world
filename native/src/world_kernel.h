@@ -6,6 +6,7 @@
 #include <godot_cpp/classes/ref_counted.hpp>
 #include <godot_cpp/variant/array.hpp>
 #include <godot_cpp/variant/dictionary.hpp>
+#include <godot_cpp/variant/string.hpp>
 #include <godot_cpp/variant/string_name.hpp>
 #include <godot_cpp/variant/vector3.hpp>
 
@@ -54,6 +55,26 @@ public:
 	// the call ("" none), the transform _place_rail would set or null].
 	godot::Array check_town_car(godot::Dictionary p_car, const godot::Array &p_segs, double p_delta, bool p_shifted,
 			const godot::Vector3 &p_here, int64_t p_turn);
+
+	// ground_targets.gd _physics_tick's loop over the vehicles: the far ones
+	// every FAR_STEP ticks, each one's stance from p_wanted (or none), _run
+	// here (with p_owner's _orders, _pick_goal and its random numbers, and a
+	// wreck's own _run) and p_owner._fight. p_terrain is terrain.gd's
+	// TerrainKernel. p_consts: [kinds, bounds (Rect2), wanted on].
+	void run_ground(const godot::Array &p_vehicles, double p_delta, int64_t p_step, const godot::Vector3 &p_here,
+			const godot::Dictionary &p_aim, const godot::Vector3 &p_offset, godot::Object *p_terrain, godot::Object *p_wanted,
+			godot::Object *p_rng, const godot::Array &p_consts, godot::Object *p_owner);
+
+	// The cross-check of one living vehicle: _drive (the part of _run after
+	// _orders gave p_order) on p_vehicle (a copy), up to any call into
+	// ground_targets.gd or its random numbers. Returns [the call ("" none),
+	// the transform _place would set or null].
+	godot::Array check_ground_vehicle(godot::Dictionary p_vehicle, double p_delta, const godot::String &p_order,
+			const godot::Vector3 &p_offset, godot::Object *p_terrain, const godot::Array &p_consts);
+
+	// ground_targets.gd ground_targets(): each living vehicle but soldiers as
+	// _target_of gives it.
+	godot::Array ground_list(const godot::Array &p_vehicles, const godot::Dictionary &p_kinds);
 
 protected:
 	static void _bind_methods();
