@@ -123,6 +123,56 @@ func run(alive_time: float) -> void:
 	else:
 		_kernel = null
 	var doomed: Array = []
+	if _kernel != null:
+		if Native.cross_check:
+			doomed = _cross_check_run(interval, applied)
+		else:
+			# The native loop over the bodies (Build 74), as below.
+			doomed = _kernel.run_bodies(spawner.all_bodies(), spawner._body_pieces, spawner._payload_safe, _motion, _trees,
+					self, int(spawner.mass_changes), interval, float(Engine.physics_ticks_per_second), BREAK_CHECKS,
+					_ratio, _over, _why)
+	else:
+		_run_bodies_gd(interval, applied, doomed)
+	applied.clear()
+	if view:
+		_colour()
+	elif not _coloured.is_empty():
+		_uncolour()
+	if failure and alive_time > GRACE and not doomed.is_empty():
+		var uids: Dictionary = {}
+		for piece in doomed:
+			uids[int(piece) >> 3] = piece   # a part's pieces are numbered uid x 8 + 0, 1, 2 ...
+			if uids.size() >= MAX_BREAKS:
+				break
+		for uid in uids:
+			_note_break(int(uid), int(uids[uid]))
+			spawner.destroy_part(int(uid))
+	_why.clear()
+
+
+## Both ways on one check: the kernel's loop on copies of the motion, the
+## ratios and the counts, then the GDScript's (each body checked both ways
+## as well); the parts doomed, the motion, ratios, counts and reasons compared.
+func _cross_check_run(interval: float, applied: Dictionary) -> Array:
+	var motion := _motion.duplicate()
+	var ratio := _ratio.duplicate()
+	var over := _over.duplicate()
+	var why := _why.duplicate()
+	var native_doomed: Array = _kernel.run_bodies(spawner.all_bodies(), spawner._body_pieces, spawner._payload_safe, motion,
+			_trees, self, int(spawner.mass_changes), interval, float(Engine.physics_ticks_per_second), BREAK_CHECKS,
+			ratio, over, why)
+	var doomed: Array = []
+	_run_bodies_gd(interval, applied, doomed)
+	Native.cross_stress_runs += 1
+	if native_doomed != doomed or motion != _motion or ratio != _ratio or over != _over or why != _why:
+		Native.note_difference("tick %d, stress loop: GDScript doomed %s, native %s; motion %s, ratios %s, counts %s" % [
+				Engine.get_physics_frames(), doomed, native_doomed, "same" if motion == _motion else "differ",
+				"same" if ratio == _ratio else "differ", "same" if over == _over else "differ"])
+	return doomed
+
+
+## The loop over the bodies the GDScript way.
+func _run_bodies_gd(interval: float, applied: Dictionary, doomed: Array) -> void:
 	for item in spawner.all_bodies():
 		var body: RigidBody3D = item
 		if not is_instance_valid(body) or body.freeze:
@@ -141,21 +191,6 @@ func run(alive_time: float) -> void:
 		var tree: Dictionary = _tree_for(body, pieces)
 		_check_body(body, tree, (velocity - (previous[0] as Vector3)) / interval,
 				(spin - (previous[1] as Vector3)) / interval, applied, doomed)
-	applied.clear()
-	if view:
-		_colour()
-	elif not _coloured.is_empty():
-		_uncolour()
-	if failure and alive_time > GRACE and not doomed.is_empty():
-		var uids: Dictionary = {}
-		for piece in doomed:
-			uids[int(piece) >> 3] = piece   # a part's pieces are numbered uid x 8 + 0, 1, 2 ...
-			if uids.size() >= MAX_BREAKS:
-				break
-		for uid in uids:
-			_note_break(int(uid), int(uids[uid]))
-			spawner.destroy_part(int(uid))
-	_why.clear()
 
 
 ## A line for the failure log: which part broke, the stress at its joint,
@@ -402,14 +437,8 @@ func _check_body(body: RigidBody3D, tree: Dictionary, acceleration: Vector3, spi
 	var limits: PackedFloat64Array = tree["limits"]
 	var count := order.size()
 	if int(tree["mass_changes"]) != int(spawner.mass_changes):
-		# A tank drained or an ammo store filled: weigh the parts again.
-		var weighed := 0.0
-		for i in count:
-			masses[i] = spawner.mass_of_piece(order[i])
-			weighed += masses[i]
-		tree["masses"] = masses
-		tree["mass"] = weighed
-		tree["mass_changes"] = spawner.mass_changes
+		_reweigh(tree)
+		masses = tree["masses"]
 	var mass: float = tree["mass"]
 	if mass <= 0.0 or count == 0:
 		return
@@ -439,6 +468,19 @@ func _check_body(body: RigidBody3D, tree: Dictionary, acceleration: Vector3, spi
 					Engine.get_physics_frames(), count, want, int(found[0]), "same" if ratio == _ratio else "differ"])
 		return
 	_check_body_gd(body, tree, spin, accel, turn_rate, gravity, centre, to_local, applied, doomed)
+
+
+## A tank drained or an ammo store filled: weigh the tree's parts again.
+func _reweigh(tree: Dictionary) -> void:
+	var order: Array = tree["order"]
+	var masses: PackedFloat64Array = tree["masses"]
+	var weighed := 0.0
+	for i in order.size():
+		masses[i] = spawner.mass_of_piece(order[i])
+		weighed += masses[i]
+	tree["masses"] = masses
+	tree["mass"] = weighed
+	tree["mass_changes"] = spawner.mass_changes
 
 
 ## The check the GDScript way: kept as the yardstick for the native one.
