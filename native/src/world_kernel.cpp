@@ -213,6 +213,10 @@ double clampd(double v, double lo, double hi) {
 	return v < lo ? lo : (v > hi ? hi : v);   // Godot's clampf
 }
 
+double lerpd(double a, double b, double t) {
+	return a + (b - a) * t;   // Godot's lerpf
+}
+
 // One road of highways.gd's, read once.
 struct Road {
 	bool read = false;
@@ -1255,6 +1259,155 @@ Array WorldKernel::check_boat(Dictionary p_boat, double p_delta, bool p_blocked,
 	return out;
 }
 
+namespace {
+
+struct BlimpNames {
+	Variant body = String("body"), kind = String("kind"), at = String("at"), heading = String("heading");
+	Variant falling = String("falling"), target = String("target"), height = String("height"), climb = String("climb");
+	Variant velocity = String("velocity"), pitch = String("pitch"), roll = String("roll"), id = String("id");
+	Variant health = String("health");
+	StringName fall = "_fall", pick_target = "_pick_target", drop = "_drop";
+};
+
+const BlimpNames &blnames() {
+	static BlimpNames n;
+	return n;
+}
+
+// blimps.gd's constants.
+constexpr double CLEARANCE = 200.0;
+constexpr double BLIMP_TURN_RATE = 3.0;
+constexpr double CLIMB_RATE = 4.0;
+
+struct Blimps {
+	bool apply = true;
+	String call;
+	Variant placed;
+	const TerrainKernel *terrain = nullptr;
+	Vector3 offset;
+	Dictionary kinds;
+	Object *owner = nullptr;
+
+	double ground(const Vector2 &p_spot) const {   // blimps.gd _ground
+		return maxd(terrain->height_at(p_spot.x, p_spot.y), LAKE_Y);
+	}
+};
+
+// blimps.gd _run for a blimp aloft. False only when checking stopped at a call.
+bool run_blimp(Blimps &p_b, Dictionary p_blimp, double p_delta) {
+	const BlimpNames &n = blnames();
+	Array spec = p_b.kinds[p_blimp[n.kind]];
+	Vector3 at = p_blimp[n.at];
+	double heading = p_blimp[n.heading];
+	Vector2 target = p_blimp[n.target];
+	Vector2 to_target = target - Vector2(at.x, at.z);
+	if (double(to_target.length()) < 200.0) {
+		if (!p_b.apply) {
+			p_b.call = "_pick_target";
+			return false;
+		}
+		p_b.owner->call(n.pick_target, p_blimp);
+		to_target = Vector2(p_blimp[n.target]) - Vector2(at.x, at.z);
+	}
+	double want_heading = std::atan2(double(to_target.x), -double(to_target.y));
+	double turn = Math::wrapf(want_heading - heading, -GD_PI, GD_PI);
+	double rate = Math::deg_to_rad(BLIMP_TURN_RATE) * p_delta;
+	heading += clampd(turn, -rate, rate);
+	p_blimp[n.heading] = heading;
+	Vector3 forward(std::sin(heading), 0.0, -std::cos(heading));
+	double speed = spec[4];
+	double ground = p_b.ground(Vector2(at.x, at.z));
+	const double aheads[3] = { 150.0, 400.0, 800.0 };
+	for (double ahead : aheads) {
+		Vector3 spot = Vector3(at.x, 0.0, at.z) + forward * real_t(ahead);
+		ground = maxd(ground, p_b.ground(Vector2(spot.x, spot.z)));
+	}
+	double want_y = maxd(ground + CLEARANCE, p_b.ground(Vector2(at.x, at.z)) + double(p_blimp[n.height]));
+	double climb = clampd((want_y - double(at.y)) * 0.1, -CLIMB_RATE, CLIMB_RATE);
+	p_blimp[n.climb] = Math::move_toward(double(p_blimp[n.climb]), climb, 1.0 * p_delta);
+	Vector3 velocity = forward * real_t(speed) + Vector3(0.0, real_t(double(p_blimp[n.climb])), 0.0);
+	at += velocity * real_t(p_delta);
+	p_blimp[n.at] = at;
+	p_blimp[n.velocity] = velocity;
+	p_blimp[n.pitch] = lerpd(double(p_blimp[n.pitch]), std::atan2(double(p_blimp[n.climb]), speed), 0.02);
+	p_blimp[n.roll] = lerpd(double(p_blimp[n.roll]), clampd(turn, -0.3, 0.3) * 0.3, 0.02);
+	Transform3D made(Basis::from_euler(Vector3(double(p_blimp[n.pitch]), -heading, double(p_blimp[n.roll]))), at - p_b.offset);
+	if (p_b.apply) {
+		Object::cast_to<Node3D>(p_blimp[n.body].get_validated_object())->set_global_transform(made);
+	} else {
+		p_b.placed = made;
+	}
+	return true;
+}
+
+} // namespace
+
+void WorldKernel::run_blimps(const Array &p_blimps, double p_delta, const Vector3 &p_offset, Object *p_terrain,
+		const Dictionary &p_kinds, Object *p_owner) {
+	const BlimpNames &n = blnames();
+	Blimps b;
+	b.terrain = Object::cast_to<TerrainKernel>(p_terrain);
+	b.offset = p_offset;
+	b.kinds = p_kinds;
+	b.owner = p_owner;
+	for (int64_t index = p_blimps.size() - 1; index >= 0; index--) {
+		Dictionary blimp = p_blimps[index];
+		bool kept;
+		if (Object::cast_to<Node3D>(blimp[n.body].get_validated_object()) == nullptr) {
+			kept = false;
+		} else if (bool(blimp[n.falling])) {
+			kept = p_owner->call(n.fall, blimp, p_delta);
+		} else {
+			kept = run_blimp(b, blimp, p_delta);
+		}
+		if (!kept) {
+			p_owner->call(n.drop, index);
+		}
+	}
+}
+
+Array WorldKernel::check_blimp(Dictionary p_blimp, double p_delta, const Vector3 &p_offset, Object *p_terrain,
+		const Dictionary &p_kinds) {
+	Blimps b;
+	b.terrain = Object::cast_to<TerrainKernel>(p_terrain);
+	b.offset = p_offset;
+	b.kinds = p_kinds;
+	b.apply = false;
+	run_blimp(b, p_blimp, p_delta);
+	Array out;
+	out.append(b.call);
+	out.append(b.placed);
+	return out;
+}
+
+Array WorldKernel::blimp_list(const Array &p_blimps, const Dictionary &p_kinds) {
+	const BlimpNames &n = blnames();
+	const GroundNames &g = gnames();
+	Array list;
+	for (int64_t i = 0; i < p_blimps.size(); i++) {
+		Dictionary blimp = p_blimps[i];
+		if (bool(blimp[n.falling])) {
+			continue;
+		}
+		// _target_of.
+		Array spec = p_kinds[blimp[n.kind]];
+		Node3D *body = Object::cast_to<Node3D>(blimp[n.body].get_validated_object());
+		Transform3D xform = body->get_global_transform();
+		Dictionary target;
+		target[g.k_id] = blimp[n.id];
+		target[g.k_name] = spec[0];
+		target[g.k_position] = body->get_global_position();
+		target[g.k_velocity] = blimp[n.velocity];
+		target[g.k_health] = blimp[n.health];
+		target[g.k_max_health] = spec[3];
+		target[g.k_radius] = double(spec[2]) * 0.5;
+		target[g.k_half_length] = double(spec[1]) * 0.5;
+		target[g.k_axis] = -xform.basis.get_column(2);
+		list.append(target);
+	}
+	return list;
+}
+
 void WorldKernel::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("run_lamps", "cars", "fast", "highways", "here", "night", "delta", "sorting", "apply", "owner"),
 			&WorldKernel::run_lamps);
@@ -1274,6 +1427,9 @@ void WorldKernel::_bind_methods() {
 			&WorldKernel::run_boats);
 	ClassDB::bind_method(D_METHOD("check_boat", "boat", "delta", "blocked", "offset", "terrain", "waves", "kinds"),
 			&WorldKernel::check_boat);
+	ClassDB::bind_method(D_METHOD("run_blimps", "blimps", "delta", "offset", "terrain", "kinds", "owner"), &WorldKernel::run_blimps);
+	ClassDB::bind_method(D_METHOD("check_blimp", "blimp", "delta", "offset", "terrain", "kinds"), &WorldKernel::check_blimp);
+	ClassDB::bind_method(D_METHOD("blimp_list", "blimps", "kinds"), &WorldKernel::blimp_list);
 	ClassDB::bind_method(D_METHOD("run_town", "cars", "segs", "delta", "shifted", "here", "tick", "owner"), &WorldKernel::run_town);
 	ClassDB::bind_method(D_METHOD("check_town_car", "car", "segs", "delta", "shifted", "here", "turn"), &WorldKernel::check_town_car);
 }

@@ -49,6 +49,8 @@ static var cross_ground := 0         # ground target vehicles' drives compared
 static var cross_ground_lists := 0   # ground target lists compared
 static var cross_boats := 0          # boats' ticks compared
 static var cross_water := 0          # water heights compared
+static var cross_blimps := 0         # blimps' ticks compared
+static var cross_blimp_lists := 0    # blimp target lists compared
 
 static var _checked := false
 static var _loaded := false
@@ -109,3 +111,5 @@ static func reset_check() -> void:
 	cross_ground_lists = 0
 	cross_boats = 0
 	cross_water = 0
+	cross_blimps = 0
+	cross_blimp_lists = 0

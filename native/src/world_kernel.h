@@ -97,6 +97,20 @@ public:
 	godot::Array check_boat(godot::Dictionary p_boat, double p_delta, bool p_blocked, const godot::Vector3 &p_offset,
 			godot::Object *p_terrain, const godot::Array &p_waves, const godot::Dictionary &p_kinds);
 
+	// blimps.gd _physics_tick's loop over the blimps, from the last: _run
+	// here (a falling one's by p_owner._fall), with p_owner._pick_target
+	// where it runs; a blimp that is gone is p_owner._drop'ped.
+	void run_blimps(const godot::Array &p_blimps, double p_delta, const godot::Vector3 &p_offset, godot::Object *p_terrain,
+			const godot::Dictionary &p_kinds, godot::Object *p_owner);
+
+	// The cross-check of one blimp aloft: _run on p_blimp (a copy) up to any
+	// call into blimps.gd. Returns [the call ("" none), the transform or null].
+	godot::Array check_blimp(godot::Dictionary p_blimp, double p_delta, const godot::Vector3 &p_offset, godot::Object *p_terrain,
+			const godot::Dictionary &p_kinds);
+
+	// blimps.gd air_targets(): each blimp still flying as _target_of gives it.
+	godot::Array blimp_list(const godot::Array &p_blimps, const godot::Dictionary &p_kinds);
+
 protected:
 	static void _bind_methods();
 };
