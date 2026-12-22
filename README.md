@@ -29,6 +29,28 @@ Runs here differ by about 10%, so look at the wings and logic columns more than 
 
 **What didn't help.** Reading the bodies from the physics server, as the prototype did, isn't exact: a missile just let go, or a body that has just gone to sleep, has a node one tick behind its body, and that was enough for a difference. Reading the nodes costs about 0.1 ms a tick for the F-35's 36 bodies. Ground effect done in GDScript cost 0.65 ms a tick low over the lake, more than all the rest of the wings, so it moved into the kernel too.
 
+### New in Build 70
+
+Native sim kernel, phase A: the quick wins in GDScript (native/BRIEF.md, on the native-kernel-prototype branch). No native code yet. Nothing here changes the physics of your own build; the real traffic cars steer a little less often.
+
+- **Hold the frame rate under load (Settings > Game, off by default).** Up to 8 physics steps can run in one frame to catch up with real time. When a frame runs long, the next one runs more steps and takes longer still, so a heavy scene falls off a cliff. With this on, at most 5 steps run a frame: the world slows down a little for a moment instead (settings.gd, `hold_frame_rate`). Try it in the heavy scenes on your PC.
+- **Flight HUD at 30 a second (flight_hud.gd).** Its readings walk every part of the build, which cost 3.1 ms a frame in the F-35. They're now taken, and the HUD redrawn, at most 30 times a second; the time left over carries into the next slot, so 45 fps still refreshes 30 times and not 22. Sitting down or changing builds refreshes it at once.
+- **Plants only picked again after the eye moves (plants.gd).** Which squares of plants are wanted was worked out every frame (2.3 ms in f35_lake). Now it's worked out again only once the camera has moved 2 m, or the grass setting or the reach changed (flying high); in between, the squares still to build go on being built one a frame, nearest first.
+- **Tests.** `flight_hud_test.gd` counts the refreshes (at most 30 a second); `plants_test.gd` checks a 1 m move picks nothing again and a 60 m move builds every square wanted there and no other; `graphics_test.gd` checks the switch sets 5 steps and back to 8.
+- **Real traffic cars steer 60 times a second (traffic.gd, town_traffic.gd).** The highway and town cars that are real builds had their drivers (traffic_driver.gd, town_driver.gd) steer and work the pedals every physics tick. Now each does it every 4th tick, staggered across the cars, with the time since; the cars' motors, brakes and springs still run every tick on what the driver last set. In viper_traffic the highway cars went from 4.6 to 3.7 ms a frame and town traffic from 4.1 to 3.6 (three runs each). They keep their lanes as well as before (0.16 m out on average in `traffic_test near`, the same as main). The enemy jets and ground targets are left as they are: they cost about 0.02 ms a tick here, and their moving is part of their deciding.
+
+Frame times headless on the cloud computer (`tools/benchmark.gd -- <scene> 12 high`, mean ms a frame; main measured twice, in this session and earlier, to show the noise):
+
+| Scene | Main (Build 68) | Build 70 | Build 70, holding the frame rate |
+|---|---:|---:|---:|
+| f35_lake | 71.9 (77.9) | 66.2 | 42.5 (5 steps a frame) |
+| viper_traffic | 51.9 (49.8) | 46.3 | 34.0 (4.8 steps a frame) |
+| pad_battle | 143.1 (149.5) | 117.8 | 90.5 (5 steps a frame) |
+
+viper_traffic again after the traffic change, three runs each, main against Build 70: 46.0 against 42.4 ms a frame on average.
+
+Runs here differ by about 10%, so the HUD and plants fixes show as a few ms at best; pad_battle's drop is mostly noise in the gates (Build 70 doesn't touch them). Holding the frame rate gives a higher frame rate by running fewer steps a frame: the world runs at about 5/8 speed while a scene is that heavy.
+
 ### New in Build 69
 
 Getting into the Rampart, and its controls in one table. Built on main (Build 68).

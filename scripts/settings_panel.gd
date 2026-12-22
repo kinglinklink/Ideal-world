@@ -388,6 +388,7 @@ func _build() -> void:
 	if not Native.loaded():
 		native_box.disabled = true
 		native_box.text += "  (its library didn't load: the GDScript way)"
+	_check(world, "hold_frame_rate", "Hold the frame rate under load (at most 5 physics steps a frame, not 8: the world slows a little instead)")
 	var events_row := _row(world, "Event distance")
 	_events = OptionButton.new()
 	_events.focus_mode = Control.FOCUS_NONE

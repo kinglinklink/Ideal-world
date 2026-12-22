@@ -5,6 +5,7 @@ extends SceneTree
 ##   - on foot the HUD is off; sat in the build on a runway it is on, reading
 ##     the runway's heading, level pitch and bank, gear down and the throttle;
 ##   - at full throttle the throttle reads full and the speed climbs;
+##   - the readings are refreshed at most 30 times a second (Build 69);
 ##   - H hides and shows it; Shift+H switches simple and full;
 ##   - the ILS: on a 3° approach to Glacier Park International the bars are
 ##     centred, off to the side or high they show which way to fly, beyond
@@ -29,6 +30,11 @@ var failures := 0
 var file := "res://saves/F-35 Lightning II.json"
 var start_speed := 0.0
 var runway_heading := 0.0
+var counting := false      # counting the HUD's refreshes (Build 69)
+var count_time := 0.0
+var count_frames := 0
+var refreshes := 0
+var last_read: Dictionary = {}
 
 
 func _initialize() -> void:
@@ -63,6 +69,12 @@ func _process(delta: float) -> bool:
 		_check_lights()
 	if frame < 12:
 		return false
+	if counting:
+		count_time += delta
+		count_frames += 1
+		if not is_same(hud.reading(), last_read):
+			refreshes += 1
+			last_read = hud.reading()
 	if wait > 0.0:
 		wait -= delta
 		return false
@@ -91,8 +103,15 @@ func _process(delta: float) -> bool:
 			_check(float(r["throttle"]) >= 0.0, "throttle shown")
 			start_speed = float(r["speed"])
 			Gamepad.fake = {"RT / R2 trigger": 1.0}
+			last_read = hud.reading()
+			counting = true
 			wait = 4.0
 		3:
+			counting = false
+			var per_second := refreshes / maxf(count_time, 0.001)
+			print("HUD: %d refreshes in %d frames over %.2f s (%.1f a second)" % [refreshes, count_frames, count_time, per_second])
+			_check(per_second <= FlightHud.RATE + 1.0, "refreshed at most %d times a second" % int(FlightHud.RATE))
+			_check(refreshes >= mini(count_frames - 1, int(count_time * FlightHud.RATE * 0.75)), "refreshed every frame, or close to %d times a second" % int(FlightHud.RATE))
 			var r: Dictionary = hud.reading()
 			print("HUD: after 4 s of full throttle: speed %.1f m/s, throttle %.2f, aoa %.1f, mach %.3f" % [r["speed"], r["throttle"], r["aoa"], r["mach"]])
 			_check(float(r["throttle"]) > 0.9, "throttle reads full")
