@@ -163,17 +163,26 @@ func _process(delta: float) -> bool:
 		panels.sort()
 		for index in range(0, panels.size(), maxi(panels.size() / 5, 1)):
 			picked.append(panels[index])
+		# And some of the turning joints (motors, servos, wheels, hinges).
+		var joints: Array = []
+		for item in spawner.turners():
+			joints.append(int(item["uid"]))
+		joints.sort()
+		for index in range(0, joints.size(), maxi(joints.size() / 4, 1)):
+			picked.append(joints[index])
 		for uid in picked:
 			if not spawner.record_of(int(uid)).is_empty():
 				spawner.destroy_part(int(uid))
 	if clock >= seconds:
 		var gates := (logic.get("_gates") as Array).size()
-		var ok := Logic.cross_differences == 0 and Native.cross_differences == 0 and Native.cross_ticks > 0
-		print("NATIVE MATCH: %s %s (%s): %d gates, %d gate ticks and %d air ticks compared (%d in ground effect), %d gate and %d air differences%s%s" % [
-				"PASS" if ok else "FAIL", file.get_file(), how, gates, Logic.cross_ticks, Native.cross_ticks, Native.cross_ground_ticks,
+		var ok := Logic.cross_differences == 0 and Native.cross_differences == 0 and Native.cross_ticks > 0 \
+				and Native.cross_drive_ticks > 0
+		print("NATIVE MATCH: %s %s (%s): %d gates, %d joints, %d gate ticks, %d air ticks (%d in ground effect) and %d drivetrain ticks compared, %d gate and %d air and drivetrain differences%s%s" % [
+				"PASS" if ok else "FAIL", file.get_file(), how, gates, spawner.turners().size(), Logic.cross_ticks,
+				Native.cross_ticks, Native.cross_ground_ticks, Native.cross_drive_ticks,
 				Logic.cross_differences, Native.cross_differences,
 				"" if Logic.cross_first == "" else "; first gate: " + Logic.cross_first.left(400),
-				"" if Native.cross_first == "" else "; first air: " + Native.cross_first.left(400)])
+				"" if Native.cross_first == "" else "; first native: " + Native.cross_first.left(400)])
 		return true
 	return false
 

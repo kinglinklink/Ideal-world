@@ -23,6 +23,7 @@ static var cross_ticks := 0
 static var cross_differences := 0
 static var cross_first := ""
 static var cross_ground_ticks := 0   # ticks compared with some wing in ground effect
+static var cross_drive_ticks := 0    # ticks the drivetrain was compared
 
 static var _checked := false
 static var _loaded := false
@@ -32,7 +33,8 @@ static var _loaded := false
 static func loaded() -> bool:
 	if not _checked:
 		_checked = true
-		_loaded = ClassDB.class_exists("GateVM") and ClassDB.class_exists("AeroKernel")
+		_loaded = ClassDB.class_exists("GateVM") and ClassDB.class_exists("AeroKernel") \
+				and ClassDB.class_exists("DriveKernel")
 	return _loaded
 
 
@@ -60,3 +62,4 @@ static func reset_check() -> void:
 	cross_differences = 0
 	cross_first = ""
 	cross_ground_ticks = 0
+	cross_drive_ticks = 0

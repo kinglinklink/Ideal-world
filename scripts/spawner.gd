@@ -258,6 +258,11 @@ var _air_uids: Array = []      # the piece of each panel in _panels
 var _air_ordnance: Array = []  # bodies whose drag stays in GDScript (_ordnance_drag)
 var _air_craft_of := PackedInt32Array()   # per body with panels: which craft (bodies joined to each other) it is in
 var _air_record: Dictionary = {}   # with the cross-check on: what the GDScript did this tick
+var _drive_kernel: Object = null   # the native drivetrain (DriveKernel), or null
+var _drive_key: Array = []         # what it was set up for (see _drive_kernel_key)
+var _drive_turners: Array = []     # the kernel's turning joints, in _turners' order
+var _drive_stale := false          # the kernel has moved on from the _turners dictionaries
+var _drive_record: Array = []      # with the cross-check on: the GDScript's joint settings and wakes
 var _inputs: Dictionary = {}   # input block uid -> its keys and what it is putting out
 var _mice: Dictionary = {}     # mouse click block uid -> {"button", "mode", "was_down", "latched", "pressed", "x", "y"}
 var _pads: Dictionary = {}     # controller input block uid -> its settings and state; see _new_pad_state
@@ -2269,9 +2274,14 @@ func _set_turner_motor(turner: Dictionary, on: bool, wanted_spin: float, max_tor
 	if max_torque != float(turner["grip"]):
 		joint.set_param(HingeJoint3D.PARAM_MOTOR_MAX_IMPULSE,
 				max_torque / float(Engine.physics_ticks_per_second))
+		if not _drive_record.is_empty():
+			_drive_record.append([0, joint.get_instance_id(), HingeJoint3D.PARAM_MOTOR_MAX_IMPULSE,
+					max_torque / float(Engine.physics_ticks_per_second)])
 		turner["grip"] = max_torque
 	if on != motor_on:
 		joint.set_flag(HingeJoint3D.FLAG_ENABLE_MOTOR, on)
+		if not _drive_record.is_empty():
+			_drive_record.append([1, joint.get_instance_id(), HingeJoint3D.FLAG_ENABLE_MOTOR, 1.0 if on else 0.0])
 		turner["motor_on"] = on
 		if on:
 			asked = INF   # the joint still holds the speed it was last told while off: tell it again
@@ -2280,6 +2290,8 @@ func _set_turner_motor(turner: Dictionary, on: bool, wanted_spin: float, max_tor
 		return
 	if wanted_spin != asked:
 		joint.set_param(HingeJoint3D.PARAM_MOTOR_TARGET_VELOCITY, _turn_sign * wanted_spin)
+		if not _drive_record.is_empty():
+			_drive_record.append([0, joint.get_instance_id(), HingeJoint3D.PARAM_MOTOR_TARGET_VELOCITY, _turn_sign * wanted_spin])
 	turner["asked"] = wanted_spin
 	# A body at rest goes to sleep, and a sleeping body ignores its motor.
 	if absf(wanted_spin - spin) > 0.005:
@@ -2288,6 +2300,8 @@ func _set_turner_motor(turner: Dictionary, on: bool, wanted_spin: float, max_tor
 
 
 func _wake(body: RigidBody3D) -> void:
+	if not _drive_record.is_empty() and body != null:
+		_drive_record.append([2, body.get_instance_id(), 0, 0.0])
 	if body != null and not body.freeze:
 		body.sleeping = false
 
@@ -3126,6 +3140,7 @@ func part_position(uid: int) -> Variant:
 ## Every turning joint (see _add_turner), for the inspector and the test
 ## stand to read; not to be changed.
 func turners() -> Array:
+	_drive_to_dicts()
 	return _turners
 
 
@@ -3292,7 +3307,15 @@ func _physics_process(delta: float) -> void:
 	_update_inputs()
 	Profiler.add("logic", started)
 	started = Profiler.start()
-	_run_turners(delta)
+	if Native.active():
+		if Native.cross_check:
+			_cross_check_turners(delta)
+		else:
+			_run_turners_native(delta)
+	else:
+		if _drive_kernel != null:
+			_drop_drive_kernel()
+		_run_turners(delta)
 	_run_sliders(delta)
 	_run_gears()
 	Profiler.add("drivetrain", started)
@@ -4795,3 +4818,226 @@ func _cross_check_air(delta: float) -> void:
 		native_woken.append(_air_bodies[i])
 	if gd_woken != native_woken:
 		Native.note_difference("tick %d, drag: GDScript woke %d bodies, native %d" % [tick, gd_woken.size(), native_woken.size()])
+
+
+# --- The drivetrain the native way (phase C) -----------------------------------
+# The turning joints (_run_turners) worked out by the native DriveKernel: each
+# joint compiled once into flat arrays, then every tick the same sums in the
+# same order, with the joint settings, wakes and outputs put on in the order
+# the GDScript puts them. The kernel holds the joints' state (angle, speed,
+# setpoints, what the motor was told) while it runs; _drive_to_dicts copies it
+# back into the _turners dictionaries for anything that reads them.
+
+const TURNER_ROLES := {"motor": 1, "servo": 2, "clutch": 3, "brake": 4, "crank": 5, "hinge": 6}
+const TURNER_PORTS := ["speed", "counterclockwise", "clockwise", "brake", "go_positive", "go_negative",
+		"angle", "engage", "amount"]
+
+
+func _drive_kernel_key() -> Array:
+	return [generation, _air_version, _bodies.size(), _pieces.size(), _turners.size()]
+
+
+## Copies the kernel's joint state back into the _turners dictionaries.
+func _drive_to_dicts() -> void:
+	if _drive_kernel == null or not _drive_stale:
+		return
+	_drive_stale = false
+	var state: PackedFloat64Array = _drive_kernel.turner_state()
+	for n in _drive_turners.size():
+		var turner: Dictionary = _drive_turners[n]
+		turner["angle"] = state[n * 9]
+		turner["last"] = state[n * 9 + 1]
+		turner["spin"] = state[n * 9 + 2]
+		turner["rate"] = state[n * 9 + 3]
+		turner["setpoint"] = state[n * 9 + 4]
+		turner["hold"] = state[n * 9 + 5]
+		turner["asked"] = state[n * 9 + 6]
+		turner["motor_on"] = state[n * 9 + 7] != 0.0
+		turner["grip"] = state[n * 9 + 8]
+	var sign: PackedFloat64Array = _drive_kernel.turn_sign_state()
+	_turn_sign = sign[0]
+	_turn_sign_known = sign[1] != 0.0
+	_turn_votes = int(sign[2])
+
+
+## The kernel's index for a link, adding it to the link table.
+func _drive_link(links: Dictionary, port: String, table: Array) -> int:
+	if not links.has(port):
+		return -1
+	var link: Dictionary = links[port]
+	var source := int(link.get("uid", 0))
+	var output := str(link.get("output", ""))
+	var kind := 0
+	var constant := 0.0
+	if _records.has(source):
+		var record: Dictionary = _records[source]
+		var type: String = record["type"]
+		if type == "input_block":
+			kind = 1
+		elif type == "mouse_click":
+			kind = 2
+		elif type == "gamepad_input":
+			kind = 3
+		elif PartLibrary.is_seat(type):
+			kind = 4
+		if type == "number_gate":
+			var props: Dictionary = record.get("props", {})
+			if str(props.get("operation", "")) == "Constant":
+				kind |= 16
+				constant = float(props.get("value", 0.0))
+	# Plain arrays: a packed array in an Array is a copy, so append to it there would be lost.
+	(table[0] as Array).append(source)
+	(table[1] as Array).append(output)
+	(table[2] as Array).append(kind)
+	(table[3] as Array).append(constant)
+	return (table[0] as Array).size() - 1
+
+
+## Compiles the turning joints for the kernel, with their state as it stands.
+func _set_up_drive_kernel() -> void:
+	_drive_to_dicts()
+	if _drive_kernel == null:
+		_drive_kernel = Native.make("DriveKernel")
+	# A joint with a side gone would be dropped on this tick's pass.
+	var alive: Array = []
+	for item in _turners:
+		if _piece_body(item["a"]) != null and _piece_body(item["b"]) != null:
+			alive.append(item)
+	_turners = alive
+	_drive_turners = alive.duplicate()
+	var table: Array = [[], [], [], []]
+	var uids := PackedInt64Array()
+	var roles := PackedInt32Array()
+	var joints: Array = []
+	var a_bodies: Array = []
+	var b_bodies: Array = []
+	var vectors := PackedVector3Array()
+	var params := PackedFloat64Array()
+	var link_index := PackedInt32Array()
+	var state := PackedFloat64Array()
+	for item in alive:
+		var turner: Dictionary = item
+		var role: String = turner["role"]
+		var props: Dictionary = turner["props"]
+		var links: Dictionary = turner["links"]
+		uids.append(int(turner["uid"]))
+		roles.append(int(TURNER_ROLES.get(role, 0)))
+		joints.append(turner["joint"])
+		a_bodies.append(_piece_body(turner["a"]))
+		b_bodies.append(_piece_body(turner["b"]))
+		vectors.append(turner["axis"])
+		vectors.append(turner["from"])
+		vectors.append(turner["to"])
+		var p: Array = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+		if role == "motor":
+			p[0] = float(props.get("max_speed", 600.0))
+			p[1] = float(props.get("acceleration", 600.0))
+			p[2] = float(props.get("max_torque", 100.0))
+			p[3] = 1.0 if str(props.get("when_idle", "Hold still")) == "Spin freely" else 0.0
+			p[4] = 1.0 if str(props.get("speed_input", "Target speed")) == "Torque (a throttle)" else 0.0
+		elif role == "servo":
+			p[0] = deg_to_rad(float(props.get("default_angle", 0.0)))
+			p[1] = deg_to_rad(float(props.get("positive_angle", 90.0)))
+			p[2] = deg_to_rad(float(props.get("negative_angle", -90.0)))
+			p[3] = 1.0 if str(props.get("when_idle", "Return to default angle")) == "Hold position" else 0.0
+			p[4] = deg_to_rad(float(props.get("speed", 90.0)))
+			p[5] = deg_to_rad(float(props.get("easing", 360.0)))
+			p[6] = float(props.get("max_torque", 100.0))
+		elif role == "clutch":
+			p[0] = 1.0 if bool(props.get("engaged", true)) else 0.0
+			p[1] = float(props.get("max_torque", 200.0))
+		elif role == "brake":
+			p[0] = float(props.get("max_torque", 200.0))
+		elif role == "crank":
+			var throw: float = maxf(float(props.get("throw_radius", 0.35)), 0.0)
+			p[0] = throw
+			p[1] = maxf(float(props.get("rod_length", 1.5)), throw)
+		for value in p:
+			params.append(value)
+		for port in TURNER_PORTS:
+			link_index.append(_drive_link(links, port, table))
+		state.append(turner["angle"])
+		state.append(turner["last"])
+		state.append(turner["spin"])
+		state.append(turner["rate"])
+		state.append(turner["setpoint"])
+		state.append(turner["hold"])
+		state.append(turner["asked"])
+		state.append(1.0 if bool(turner["motor_on"]) else 0.0)
+		state.append(turner["grip"])
+	_drive_kernel.set_tables(_records, _dead, _inputs, _mice, _pads, _outputs)
+	_drive_kernel.set_links(PackedInt64Array(table[0]), PackedStringArray(table[1]), PackedInt32Array(table[2]),
+			PackedFloat64Array(table[3]))
+	_drive_kernel.set_turners(uids, roles, joints, a_bodies, b_bodies, vectors, params, link_index, state)
+	_drive_kernel.set_turn_sign(_turn_sign, _turn_sign_known, _turn_votes)
+	_drive_key = _drive_kernel_key()
+
+
+## Puts the kernel down (the switch went off): its state back into the dictionaries.
+func _drop_drive_kernel() -> void:
+	_drive_to_dicts()
+	_drive_kernel = null
+	_drive_key = []
+	_drive_turners = []
+
+
+## The turning joints the native way.
+func _run_turners_native(delta: float) -> void:
+	if _drive_kernel == null or _drive_key != _drive_kernel_key():
+		_set_up_drive_kernel()
+	var dropped: int = _drive_kernel.run_turners(delta, Engine.physics_ticks_per_second, occupied_seat, true, false)
+	_drive_stale = true
+	if dropped > 0:
+		_drive_key = []   # built again next tick, without the joints that lost a side
+
+
+## Both ways in one tick: the kernel works the joints out without putting
+## anything on, the GDScript runs as always noting every joint setting and
+## wake, and the two are compared to the last bit: settings, wakes, outputs
+## and every joint's state.
+func _cross_check_turners(delta: float) -> void:
+	_drive_to_dicts()
+	if _drive_kernel == null or _drive_key != _drive_kernel_key():
+		_set_up_drive_kernel()
+	var dropped: int = _drive_kernel.run_turners(delta, Engine.physics_ticks_per_second, occupied_seat, false, true)
+	var acts: Array = _drive_kernel.actions()
+	var outs: Dictionary = _drive_kernel.turner_outputs()
+	_drive_record = [null]
+	_run_turners(delta)
+	var record := _drive_record.slice(1)
+	_drive_record = []
+	Native.cross_drive_ticks += 1
+	if dropped > 0:
+		_drive_key = []
+		return
+	var tick := Engine.get_physics_frames()
+	if record.size() != acts.size():
+		Native.note_difference("tick %d, turning joints: GDScript %d settings and wakes, native %d" % [tick, record.size(), acts.size()])
+	else:
+		for n in acts.size():
+			var want: Array = record[n]
+			var got: Array = acts[n]
+			if int(want[0]) != int(got[0]) or int(want[1]) != int(got[1]) or int(want[2]) != int(got[2]) \
+					or float(want[3]) != float(got[3]):
+				Native.note_difference("tick %d, turning joints, setting %d: GDScript %s, native %s" % [tick, n, want, got])
+				break
+	for uid in outs:
+		if not _outputs.has(uid) or _outputs[uid] != outs[uid]:
+			Native.note_difference("tick %d, turning joint %d outputs: GDScript %s, native %s" % [tick, uid,
+					_outputs.get(uid), outs[uid]])
+	var state: PackedFloat64Array = _drive_kernel.turner_state()
+	var fields := ["angle", "last", "spin", "rate", "setpoint", "hold", "asked", "motor_on", "grip"]
+	for n in _drive_turners.size():
+		var turner: Dictionary = _drive_turners[n]
+		for f in fields.size():
+			var want: float = (1.0 if turner["motor_on"] else 0.0) if f == 7 else float(turner[fields[f]])
+			if want != state[n * 9 + f]:
+				Native.note_difference("tick %d, turning joint %d %s: GDScript %s, native %s" % [tick, int(turner["uid"]),
+						fields[f], want, state[n * 9 + f]])
+	var sign: PackedFloat64Array = _drive_kernel.turn_sign_state()
+	if sign[0] != _turn_sign or (sign[1] != 0.0) != _turn_sign_known or int(sign[2]) != _turn_votes:
+		Native.note_difference("tick %d, turning joints: motor sign GDScript %s, native %s" % [tick,
+				[_turn_sign, _turn_sign_known, _turn_votes], sign])
+	_drive_stale = false
+	if Native.cross_differences > 0:
+		_drive_key = []   # start again from the GDScript's state
