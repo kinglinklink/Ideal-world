@@ -178,7 +178,7 @@ func _process(delta: float) -> bool:
 		var ok := Logic.cross_differences == 0 and Native.cross_differences == 0 and Native.cross_ticks > 0 \
 				and Native.cross_drive_ticks > 0
 		print("NATIVE MATCH: %s %s (%s): %d gates, %d joints, %d gate ticks, %d air ticks (%d in ground effect) and %d drivetrain ticks compared, %d gate and %d air and drivetrain differences%s%s" % [
-				"PASS" if ok else "FAIL", file.get_file(), how, gates, spawner.turners().size(), Logic.cross_ticks,
+				"PASS" if ok else "FAIL", file.get_file(), how, gates, spawner.turners().size() + spawner.sliders().size(), Logic.cross_ticks,
 				Native.cross_ticks, Native.cross_ground_ticks, Native.cross_drive_ticks,
 				Logic.cross_differences, Native.cross_differences,
 				"" if Logic.cross_first == "" else "; first gate: " + Logic.cross_first.left(400),

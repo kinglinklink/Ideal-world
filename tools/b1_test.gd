@@ -173,7 +173,7 @@ func _angle(name: String) -> String:
 
 func _length(name: String) -> String:
 	var uid := int(uids.get(name, 0))
-	for item in spawner._sliders:
+	for item in spawner.sliders():
 		if int(item["uid"]) == uid:
 			return "%4.1f" % ((float(item["start"]) + float(item["setpoint"])) / Units.CELL)
 	return "  - "
@@ -440,7 +440,7 @@ func _process(delta: float) -> bool:
 	if OS.get_environment("B1_STRESS") != "" and fmod(clock, 1.0) < delta:
 		_stress_report()
 	if OS.get_environment("B1_PIVOT") != "" and fmod(clock, 1.0) < delta:
-		for turner in spawner._turners:
+		for turner in spawner.turners():
 			if int(turner["uid"]) == int(uids.get("pivot_L", 0)):
 				print("B1:   pivot angle %.1f setpoint %.1f rate %.2f spin %.2f asked %.2f grip %.0f" % [rad_to_deg(float(turner["angle"])),
 						rad_to_deg(float(turner["setpoint"])), float(turner["rate"]), float(turner["spin"]),

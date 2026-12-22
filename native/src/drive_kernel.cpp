@@ -1,6 +1,8 @@
 #include "drive_kernel.h"
 
+#include <godot_cpp/classes/generic6_dof_joint3d.hpp>
 #include <godot_cpp/classes/hinge_joint3d.hpp>
+#include <godot_cpp/classes/node3d.hpp>
 #include <godot_cpp/classes/rigid_body3d.hpp>
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/core/math.hpp>
@@ -40,7 +42,7 @@ static inline double to_double(const Variant &v) {
 	}
 }
 
-static const char *OUT_NAMES[DriveKernel::OUTS] = { "shaft_speed", "angle", "speed", "position", "near_top" };
+static const char *OUT_NAMES[DriveKernel::OUTS] = { "shaft_speed", "angle", "speed", "position", "near_top", "length", "pressure", "state" };
 
 static inline Object *object_of(uint64_t p_id) {
 	if (p_id == 0) {
@@ -82,7 +84,6 @@ void DriveKernel::set_turners(const PackedInt64Array &p_uids, const PackedInt32A
 		const Array &p_a, const Array &p_b, const PackedVector3Array &p_vectors,
 		const PackedFloat64Array &p_params, const PackedInt32Array &p_links, const PackedFloat64Array &p_state) {
 	turners.clear();
-	turner_of.clear();
 	for (int64_t i = 0; i < p_uids.size(); i++) {
 		Turner t;
 		t.uid = p_uids[i];
@@ -109,9 +110,6 @@ void DriveKernel::set_turners(const PackedInt64Array &p_uids, const PackedInt32A
 		t.asked = s[6];
 		t.motor_on = s[7] != 0.0;
 		t.grip = s[8];
-		t.out_keys = 0;
-		t.written_tick = -1;
-		turner_of[t.uid] = (int32_t)turners.size();
 		turners.push_back(t);
 	}
 }
@@ -181,17 +179,15 @@ double DriveKernel::input(int32_t p_link, int64_t p_occupied_seat) const {
 		default:
 			break;
 	}
-	auto found = turner_of.find(l.source);
-	if (found != turner_of.end()) {
-		const Turner &t = turners[found->second];
-		if (t.written_tick == tick_count) {
-			for (int k = 0; k < OUTS; k++) {
-				if ((t.out_keys & (1 << k)) && l.port == String(OUT_NAMES[k])) {
-					return t.out[k];
-				}
+	auto found = outs_of.find(l.source);
+	if (found != outs_of.end()) {
+		const Outs &o = outs[found->second];
+		for (int k = 0; k < OUTS; k++) {
+			if ((o.keys & (1 << k)) && l.port == String(OUT_NAMES[k])) {
+				return o.out[k];
 			}
-			return 0.0;
 		}
+		return 0.0;
 	}
 	Variant reported = outputs.get(l.source, Variant());
 	if (reported.get_type() == Variant::DICTIONARY) {
@@ -204,13 +200,34 @@ double DriveKernel::input(int32_t p_link, int64_t p_occupied_seat) const {
 	return 0.0;
 }
 
-void DriveKernel::wake(uint64_t p_body) {
+void DriveKernel::act(int p_kind, uint64_t p_object, int64_t p_what, double p_value) {
 	Act a;
-	a.kind = A_WAKE;
-	a.object = p_body;
-	a.what = 0;
-	a.value = 0.0;
+	a.kind = p_kind;
+	a.object = p_object;
+	a.what = p_what;
+	a.value = p_value;
 	acts.push_back(a);
+}
+
+DriveKernel::Outs &DriveKernel::begin_outs(int64_t p_uid) {
+	auto found = outs_of.find(p_uid);
+	if (found != outs_of.end()) {
+		Outs &o = outs[found->second];
+		o.keys = 0;
+		return o;
+	}
+	Outs o;
+	o.uid = p_uid;
+	o.keys = 0;
+	outs_of[p_uid] = (int32_t)outs.size();
+	outs.push_back(o);
+	return outs.back();
+}
+
+void DriveKernel::begin_pass() {
+	acts.clear();
+	outs.clear();
+	outs_of.clear();
 }
 
 // spawner.gd _set_turner_motor.
@@ -233,11 +250,11 @@ void DriveKernel::set_motor(Turner &t, bool p_on, double p_wanted, double p_max_
 		}
 	}
 	if (p_max_torque != t.grip) {
-		acts.push_back({ A_PARAM, t.joint, (int64_t)HingeJoint3D::PARAM_MOTOR_MAX_IMPULSE, p_max_torque / (double)p_ticks });
+		act(A_PARAM, t.joint, (int64_t)HingeJoint3D::PARAM_MOTOR_MAX_IMPULSE, p_max_torque / (double)p_ticks);
 		t.grip = p_max_torque;
 	}
 	if (p_on != motor_on) {
-		acts.push_back({ A_FLAG, t.joint, (int64_t)HingeJoint3D::FLAG_ENABLE_MOTOR, p_on ? 1.0 : 0.0 });
+		act(A_FLAG, t.joint, (int64_t)HingeJoint3D::FLAG_ENABLE_MOTOR, p_on ? 1.0 : 0.0);
 		t.motor_on = p_on;
 		if (p_on) {
 			asked = INFINITY;
@@ -248,26 +265,23 @@ void DriveKernel::set_motor(Turner &t, bool p_on, double p_wanted, double p_max_
 		return;
 	}
 	if (p_wanted != asked) {
-		acts.push_back({ A_PARAM, t.joint, (int64_t)HingeJoint3D::PARAM_MOTOR_TARGET_VELOCITY, turn_sign * p_wanted });
+		act(A_PARAM, t.joint, (int64_t)HingeJoint3D::PARAM_MOTOR_TARGET_VELOCITY, turn_sign * p_wanted);
 	}
 	t.asked = p_wanted;
 	if (std::fabs(p_wanted - spin) > 0.005) {
-		wake(t.a);
-		wake(t.b);
+		act(A_WAKE, t.a);
+		act(A_WAKE, t.b);
 	}
 }
 
-static inline void put(DriveKernel::Turner &t, int p_key, double p_value) {
-	t.out_keys |= 1 << p_key;
-	t.out[p_key] = p_value;
+static inline void put(DriveKernel::Outs &o, int p_key, double p_value) {
+	o.keys |= 1 << p_key;
+	o.out[p_key] = p_value;
 }
 
 int64_t DriveKernel::run_turners(double p_delta, int64_t p_ticks, int64_t p_occupied_seat, bool p_apply, bool p_log) {
-	tick_count++;
-	acts.clear();
+	begin_pass();
 	int64_t dropped = 0;
-	std::vector<int32_t> wrote;
-	wrote.reserve(turners.size());
 	for (size_t i = 0; i < turners.size(); i++) {
 		Turner &t = turners[i];
 		RigidBody3D *a_body = Object::cast_to<RigidBody3D>(object_of(t.a));
@@ -289,8 +303,6 @@ int64_t DriveKernel::run_turners(double p_delta, int64_t p_ticks, int64_t p_occu
 		const double angle = t.angle;
 		const double spin = t.spin;
 		const double rpm = spin * 60.0 / D_TAU;
-		t.out_keys = 0;
-		bool writes = true;
 #define IN(port) (t.link[port] >= 0 ? input(t.link[port], p_occupied_seat) : 0.0)
 #define HAS(port) (t.link[port] >= 0)
 		switch (t.role) {
@@ -322,7 +334,7 @@ int64_t DriveKernel::run_turners(double p_delta, int64_t p_ticks, int64_t p_occu
 					t.rate = rate;
 					set_motor(t, true, rate, max_torque, p_ticks);
 				}
-				put(t, O_SHAFT_SPEED, rpm);
+				put(begin_outs(t.uid), O_SHAFT_SPEED, rpm);
 			} break;
 			case SERVO: {
 				bool go_positive = IN(P_POSITIVE) != 0.0;
@@ -369,7 +381,7 @@ int64_t DriveKernel::run_turners(double p_delta, int64_t p_ticks, int64_t p_occu
 				}
 				double wanted = (double)ey + SERVO_GAIN * ((double)ex - angle) / p_delta;
 				set_motor(t, true, wanted, t.p[6], p_ticks);
-				put(t, O_ANGLE, Math::rad_to_deg(angle));
+				put(begin_outs(t.uid), O_ANGLE, Math::rad_to_deg(angle));
 			} break;
 			case CLUTCH: {
 				bool engaged = t.p[0] != 0.0;
@@ -384,7 +396,6 @@ int64_t DriveKernel::run_turners(double p_delta, int64_t p_ticks, int64_t p_occu
 					}
 				}
 				set_motor(t, engaged, 0.0, t.p[1] * share, p_ticks);
-				writes = false;
 			} break;
 			case BRAKE: {
 				bool braking = IN(P_BRAKE) != 0.0;
@@ -394,73 +405,100 @@ int64_t DriveKernel::run_turners(double p_delta, int64_t p_ticks, int64_t p_occu
 					braking = squeeze > 0.0;
 				}
 				set_motor(t, braking, 0.0, t.p[0] * squeeze, p_ticks);
-				put(t, O_SPEED, rpm);
+				put(begin_outs(t.uid), O_SPEED, rpm);
 			} break;
 			case CRANK: {
 				double thr = t.p[0];
 				double rod = t.p[1];
 				double turned = Math::fposmod(angle, D_TAU);
 				double reach = thr * std::cos(turned) + std::sqrt(g_max(rod * rod - std::pow(thr * std::sin(turned), 2.0), 0.0));
-				put(t, O_ANGLE, Math::rad_to_deg(angle));
-				put(t, O_SPEED, rpm);
-				put(t, O_POSITION, reach);
-				put(t, O_NEAR_TOP, (turned < Math::deg_to_rad(15.0) || turned > D_TAU - Math::deg_to_rad(15.0)) ? 1.0 : 0.0);
+				Outs &o = begin_outs(t.uid);
+				put(o, O_ANGLE, Math::rad_to_deg(angle));
+				put(o, O_SPEED, rpm);
+				put(o, O_POSITION, reach);
+				put(o, O_NEAR_TOP, (turned < Math::deg_to_rad(15.0) || turned > D_TAU - Math::deg_to_rad(15.0)) ? 1.0 : 0.0);
 			} break;
 			case HINGE:
-				put(t, O_ANGLE, Math::rad_to_deg(angle));
+				put(begin_outs(t.uid), O_ANGLE, Math::rad_to_deg(angle));
 				break;
 			default:
-				put(t, O_SPEED, rpm);
+				put(begin_outs(t.uid), O_SPEED, rpm);
 				break;
 		}
 #undef IN
 #undef HAS
-		if (writes) {
-			t.written_tick = tick_count;
-			wrote.push_back((int32_t)i);
-		}
 	}
-	if (p_apply) {
-		for (const Act &a : acts) {
-			Object *o = object_of(a.object);
-			if (o == nullptr) {
-				continue;
-			}
-			if (a.kind == A_WAKE) {
-				RigidBody3D *body = Object::cast_to<RigidBody3D>(o);
-				if (body != nullptr && !body->is_freeze_enabled()) {
-					body->set_sleeping(false);
-				}
-			} else {
-				HingeJoint3D *joint = Object::cast_to<HingeJoint3D>(o);
-				if (joint == nullptr) {
-					continue;
-				}
-				if (a.kind == A_PARAM) {
-					joint->set_param((HingeJoint3D::Param)a.what, a.value);
-				} else {
-					joint->set_flag((HingeJoint3D::Flag)a.what, a.value != 0.0);
-				}
-			}
-		}
-		for (int32_t i : wrote) {
-			write_outputs(turners[i]);
-		}
-	}
+	finish_pass(p_apply);
 	if (!p_log && !p_apply) {
 		acts.clear();
 	}
 	return dropped;
 }
 
-void DriveKernel::write_outputs(const Turner &t) {
-	Dictionary d;
-	for (int k = 0; k < OUTS; k++) {
-		if (t.out_keys & (1 << k)) {
-			d[String(OUT_NAMES[k])] = t.out[k];
+// Puts this pass's settings, wakes, forces and outputs on, in order.
+void DriveKernel::finish_pass(bool p_apply) {
+	if (!p_apply) {
+		return;
+	}
+	for (const Act &a : acts) {
+		Object *o = object_of(a.object);
+		if (o == nullptr) {
+			continue;
+		}
+		switch (a.kind) {
+			case A_WAKE: {
+				RigidBody3D *body = Object::cast_to<RigidBody3D>(o);
+				if (body != nullptr && !body->is_freeze_enabled()) {
+					body->set_sleeping(false);
+				}
+			} break;
+			case A_UNSLEEP: {
+				RigidBody3D *body = Object::cast_to<RigidBody3D>(o);
+				if (body != nullptr) {
+					body->set_sleeping(false);
+				}
+			} break;
+			case A_FORCE: {
+				RigidBody3D *body = Object::cast_to<RigidBody3D>(o);
+				if (body != nullptr) {
+					body->apply_force(a.v1, a.v2);
+				}
+			} break;
+			case A_PARAM:
+			case A_FLAG: {
+				HingeJoint3D *joint = Object::cast_to<HingeJoint3D>(o);
+				if (joint == nullptr) {
+					break;
+				}
+				if (a.kind == A_PARAM) {
+					joint->set_param((HingeJoint3D::Param)a.what, a.value);
+				} else {
+					joint->set_flag((HingeJoint3D::Flag)a.what, a.value != 0.0);
+				}
+			} break;
+			case A_PARAM_X: {
+				Generic6DOFJoint3D *joint = Object::cast_to<Generic6DOFJoint3D>(o);
+				if (joint != nullptr) {
+					joint->set_param_x((Generic6DOFJoint3D::Param)a.what, a.value);
+				}
+			} break;
+			case A_TRANSFORM: {
+				Node3D *node = Object::cast_to<Node3D>(o);
+				if (node != nullptr) {
+					node->set_transform(a.t);
+				}
+			} break;
 		}
 	}
-	outputs[t.uid] = d;
+	for (const Outs &o : outs) {
+		Dictionary d;
+		for (int k = 0; k < OUTS; k++) {
+			if (o.keys & (1 << k)) {
+				d[String(OUT_NAMES[k])] = o.out[k];
+			}
+		}
+		outputs[o.uid] = d;
+	}
 }
 
 Array DriveKernel::actions() const {
@@ -469,28 +507,400 @@ Array DriveKernel::actions() const {
 		Array item;
 		item.push_back(a.kind);
 		item.push_back((int64_t)a.object);
-		item.push_back(a.what);
-		item.push_back(a.value);
+		if (a.kind == A_FORCE) {
+			item.push_back(a.v1);
+			item.push_back(a.v2);
+		} else if (a.kind == A_TRANSFORM) {
+			item.push_back(a.t);
+		} else {
+			item.push_back(a.what);
+			item.push_back(a.value);
+		}
 		out.push_back(item);
 	}
 	return out;
 }
 
-Dictionary DriveKernel::turner_outputs() const {
+Dictionary DriveKernel::pass_outputs() const {
 	Dictionary out;
-	for (const Turner &t : turners) {
-		if (t.written_tick != tick_count) {
-			continue;
-		}
+	for (const Outs &o : outs) {
 		Dictionary d;
 		for (int k = 0; k < OUTS; k++) {
-			if (t.out_keys & (1 << k)) {
-				d[String(OUT_NAMES[k])] = t.out[k];
+			if (o.keys & (1 << k)) {
+				d[String(OUT_NAMES[k])] = o.out[k];
 			}
 		}
-		out[t.uid] = d;
+		out[o.uid] = d;
 	}
 	return out;
+}
+
+
+void DriveKernel::set_engines(Object *p_engines, double p_cell) {
+	engines = p_engines;
+	engines_id = p_engines ? (uint64_t)p_engines->get_instance_id() : 0;
+	cell = p_cell;
+}
+
+static const int SLIDER_PARAMS = 13;
+
+void DriveKernel::set_sliders(const PackedInt64Array &p_uids, const PackedInt32Array &p_roles, const Array &p_joints,
+		const Array &p_a, const Array &p_b, const Array &p_coils, const PackedVector3Array &p_vectors,
+		const Array &p_places, const PackedFloat64Array &p_params, const PackedInt32Array &p_links,
+		const PackedFloat64Array &p_state) {
+	sliders.clear();
+	for (int64_t i = 0; i < p_uids.size(); i++) {
+		Slider s;
+		s.uid = p_uids[i];
+		s.role = p_roles[i];
+		s.joint = id_of(p_joints[i]);
+		s.a = id_of(p_a[i]);
+		s.b = id_of(p_b[i]);
+		s.coils = id_of(p_coils[i]);
+		s.axis = p_vectors[i * 4];
+		s.anchor_a = p_vectors[i * 4 + 1];
+		s.anchor_b = p_vectors[i * 4 + 2];
+		s.coils_size = p_vectors[i * 4 + 3];
+		s.coils_place = p_places[i];
+		const double *q = p_params.ptr() + i * SLIDER_PARAMS;
+		s.start = q[0];
+		s.longest = q[1];
+		s.built = q[2];
+		s.area = q[3];
+		s.speed = q[4];
+		s.easing = q[5];
+		s.target_length = q[6];
+		s.idle_hold = q[7] != 0.0;
+		s.stiffness = q[8];
+		s.damping = q[9];
+		s.rest = q[10];
+		s.sensing = q[11] != 0.0;
+		s.hydraulic = q[12] != 0.0;
+		for (int k = 0; k < SLIDER_PORTS; k++) {
+			s.link[k] = p_links[i * SLIDER_PORTS + k];
+		}
+		const double *st = p_state.ptr() + i * 5;
+		s.asked = st[0];
+		s.rate = st[1];
+		s.setpoint = st[2];
+		s.hold = st[3];
+		s.limit = st[4];
+		sliders.push_back(s);
+	}
+}
+
+PackedFloat64Array DriveKernel::slider_state() const {
+	PackedFloat64Array out;
+	out.resize(sliders.size() * 5);
+	double *w = out.ptrw();
+	for (size_t i = 0; i < sliders.size(); i++) {
+		const Slider &s = sliders[i];
+		w[i * 5 + 0] = s.asked;
+		w[i * 5 + 1] = s.rate;
+		w[i * 5 + 2] = s.setpoint;
+		w[i * 5 + 3] = s.hold;
+		w[i * 5 + 4] = s.limit;
+	}
+	return out;
+}
+
+void DriveKernel::set_slide_sign(double p_sign, bool p_known, int64_t p_votes) {
+	slide_sign = p_sign;
+	slide_sign_known = p_known;
+	slide_votes = p_votes;
+}
+
+PackedFloat64Array DriveKernel::slide_sign_state() const {
+	PackedFloat64Array out;
+	out.push_back(slide_sign);
+	out.push_back(slide_sign_known ? 1.0 : 0.0);
+	out.push_back((double)slide_votes);
+	return out;
+}
+
+// spawner.gd _set_slider_motor.
+void DriveKernel::set_slider_motor(Slider &s, double p_wanted, double p_moving) {
+	double asked = s.asked;
+	if (!slide_sign_known && std::fabs(asked) > 0.02) {
+		if (std::fabs(p_moving - asked) < 0.25 * std::fabs(asked)) {
+			slide_votes += 1;
+		} else if (std::fabs(p_moving + asked) < 0.25 * std::fabs(asked)) {
+			slide_votes -= 1;
+		}
+		if (slide_votes >= 3) {
+			slide_sign_known = true;
+		} else if (slide_votes <= -3) {
+			slide_sign = -slide_sign;
+			slide_sign_known = true;
+			asked = INFINITY;
+		}
+	}
+	if (p_wanted != asked) {
+		act(A_PARAM_X, s.joint, (int64_t)Generic6DOFJoint3D::PARAM_LINEAR_MOTOR_TARGET_VELOCITY, slide_sign * p_wanted);
+	}
+	s.asked = p_wanted;
+	if (std::fabs(p_wanted - p_moving) > 0.001) {
+		act(A_WAKE, s.a);
+		act(A_WAKE, s.b);
+	}
+}
+
+// spawner.gd velocity_at.
+static inline Vector3 velocity_at(RigidBody3D *p_body, const Vector3 &p_arm) {
+	Vector3 from_mass_centre = p_arm - p_body->get_global_transform().basis.xform(p_body->get_center_of_mass());
+	return p_body->get_linear_velocity() + p_body->get_angular_velocity().cross(from_mass_centre);
+}
+
+static inline double ease_toward(double setpoint, double rate, double target, double top_speed, double easing,
+		double delta, real_t &r_x, real_t &r_y) {
+	double error = target - setpoint;
+	double approach = top_speed;
+	if (easing > 0.0) {
+		approach = g_min(top_speed, std::sqrt(2.0 * easing * std::fabs(error)));
+		rate = Math::move_toward(rate, g_sign(error) * approach, easing * delta);
+	} else {
+		rate = g_sign(error) * approach;
+	}
+	if (std::fabs(error) <= std::fabs(rate) * delta) {
+		r_x = (real_t)target;
+		r_y = (real_t)0.0;
+	} else {
+		r_x = (real_t)(setpoint + rate * delta);
+		r_y = (real_t)rate;
+	}
+	return 0.0;
+}
+
+int64_t DriveKernel::run_sliders(double p_delta, int64_t p_ticks, int64_t p_occupied_seat, bool p_apply, bool p_log) {
+	begin_pass();
+	int64_t dropped = 0;
+	Object *eng = engines_id != 0 ? object_of(engines_id) : nullptr;
+	for (size_t i = 0; i < sliders.size(); i++) {
+		Slider &s = sliders[i];
+		RigidBody3D *a_body = Object::cast_to<RigidBody3D>(object_of(s.a));
+		RigidBody3D *b_body = Object::cast_to<RigidBody3D>(object_of(s.b));
+		if (a_body == nullptr || b_body == nullptr) {
+			dropped++;
+			continue;
+		}
+		Transform3D a_frame = a_body->get_global_transform();
+		Vector3 axis = a_frame.basis.xform(s.axis).normalized();
+		Vector3 point_a = a_body->get_global_transform().xform(s.anchor_a);
+		Vector3 point_b = b_body->get_global_transform().xform(s.anchor_b);
+		double out = (double)(point_b - point_a).dot(axis);
+		Vector3 speed_b = velocity_at(b_body, point_b - b_body->get_global_position());
+		Vector3 speed_a = velocity_at(a_body, point_a - a_body->get_global_position());
+		double moving = (double)(speed_b - speed_a).dot(axis);
+
+		if (s.role == S_SPRING) {
+			// _run_spring
+			double length = s.built + out;
+			double stiffness = s.stiffness;
+			double damping = s.damping;
+			double looseness = 0.0;
+			if (!a_body->is_freeze_enabled()) {
+				looseness += 1.0 / (double)a_body->get_mass();
+			}
+			if (!b_body->is_freeze_enabled()) {
+				looseness += 1.0 / (double)b_body->get_mass();
+			}
+			if (looseness > 0.0) {
+				double shared_mass = 1.0 / looseness;
+				stiffness = g_min(stiffness, 0.25 * shared_mass / (p_delta * p_delta));
+				damping = g_min(damping, 0.5 * shared_mass / p_delta);
+				double force = stiffness * (s.rest - length) - damping * moving;
+				if (std::fabs(force) > 0.0001) {
+					if (!a_body->is_freeze_enabled()) {
+						act(A_UNSLEEP, s.a);
+						Act f;
+						f.kind = A_FORCE;
+						f.object = s.a;
+						f.what = 0;
+						f.value = 0.0;
+						f.v1 = -axis * (real_t)force;
+						f.v2 = point_a - a_body->get_global_position();
+						acts.push_back(f);
+					}
+					if (!b_body->is_freeze_enabled()) {
+						act(A_UNSLEEP, s.b);
+						Act f;
+						f.kind = A_FORCE;
+						f.object = s.b;
+						f.what = 0;
+						f.value = 0.0;
+						f.v1 = axis * (real_t)force;
+						f.v2 = point_b - b_body->get_global_position();
+						acts.push_back(f);
+					}
+				}
+				if (s.coils != 0 && object_of(s.coils) != nullptr && s.built > 0.0) {
+					const Transform3D &place = s.coils_place;
+					double stretch = g_max(length / s.built, 0.05);
+					Act c;
+					c.kind = A_TRANSFORM;
+					c.object = s.coils;
+					c.what = 0;
+					c.value = 0.0;
+					c.t = Transform3D(
+							Basis(place.basis.get_column(0) * s.coils_size.x,
+									place.basis.get_column(1) * (real_t)((double)s.coils_size.y * stretch),
+									place.basis.get_column(2) * s.coils_size.z),
+							place.origin + place.basis.get_column(1) * (real_t)(out * 0.5));
+					acts.push_back(c);
+				}
+			}
+			put(begin_outs(s.uid), O_LENGTH, (s.built + out) / cell);
+			continue;
+		}
+		if (s.role == S_CYLINDER) {
+			if (s.hydraulic) {
+				double speed = 0.0;
+				double limit_raw = 20000000.0 * 0.01;
+				if (eng != nullptr) {
+					Array drive = eng->call("hydraulic_drive", s.uid, out);
+					speed = to_double(drive[0]);
+					limit_raw = to_double(drive[1]);
+				}
+				double limit = g_max(limit_raw, 1.0);
+				if (std::fabs(limit - s.limit) > limit * 0.01) {
+					act(A_PARAM_X, s.joint, (int64_t)Generic6DOFJoint3D::PARAM_LINEAR_MOTOR_FORCE_LIMIT, limit);
+					s.limit = limit;
+				}
+				double setpoint = g_clamp(s.setpoint + speed * p_delta, 0.0, s.longest);
+				s.setpoint = setpoint;
+				set_slider_motor(s, speed * ((setpoint > 0.0 && setpoint < s.longest) ? 1.0 : 0.0) + SERVO_GAIN * (setpoint - out) / p_delta, moving);
+				continue;
+			}
+			double force = 0.0;
+			if (eng != nullptr) {
+				force = to_double(eng->call("cylinder_force", s.uid, out, moving, p_delta));
+			}
+			if (out < 0.0) {
+				double looseness = 0.0;
+				if (!a_body->is_freeze_enabled()) {
+					looseness += 1.0 / (double)a_body->get_mass();
+				}
+				if (!b_body->is_freeze_enabled()) {
+					looseness += 1.0 / (double)b_body->get_mass();
+				}
+				if (looseness > 0.0) {
+					double shared_mass = 1.0 / looseness;
+					force += 0.2 * shared_mass / (p_delta * p_delta) * -out - 0.5 * shared_mass / p_delta * g_min(moving, 0.0);
+				}
+			}
+			force = g_clamp(force, -50000000.0, 50000000.0);
+			if (std::fabs(force) > 0.0001) {
+				if (!a_body->is_freeze_enabled()) {
+					act(A_UNSLEEP, s.a);
+					Act f;
+					f.kind = A_FORCE;
+					f.object = s.a;
+					f.what = 0;
+					f.value = 0.0;
+					f.v1 = -axis * (real_t)force;
+					f.v2 = point_a - a_body->get_global_position();
+					acts.push_back(f);
+				}
+				if (!b_body->is_freeze_enabled()) {
+					act(A_UNSLEEP, s.b);
+					Act f;
+					f.kind = A_FORCE;
+					f.object = s.b;
+					f.what = 0;
+					f.value = 0.0;
+					f.v1 = axis * (real_t)force;
+					f.v2 = point_b - b_body->get_global_position();
+					acts.push_back(f);
+				}
+			}
+			continue;
+		}
+		if (s.sensing) {
+			// _run_load_cell
+			double looseness = 0.0;
+			if (!a_body->is_freeze_enabled()) {
+				looseness += 1.0 / (double)a_body->get_mass();
+			}
+			if (!b_body->is_freeze_enabled()) {
+				looseness += 1.0 / (double)b_body->get_mass();
+			}
+			double force = 0.0;
+			if (looseness > 0.0) {
+				double shared_mass = 1.0 / looseness;
+				force = -0.2 * shared_mass / (p_delta * p_delta) * out - 0.5 * shared_mass / p_delta * moving;
+				if (!a_body->is_freeze_enabled()) {
+					Act f;
+					f.kind = A_FORCE;
+					f.object = s.a;
+					f.what = 0;
+					f.value = 0.0;
+					f.v1 = -axis * (real_t)force;
+					f.v2 = point_a - a_body->get_global_position();
+					acts.push_back(f);
+				}
+				if (!b_body->is_freeze_enabled()) {
+					Act f;
+					f.kind = A_FORCE;
+					f.object = s.b;
+					f.what = 0;
+					f.value = 0.0;
+					f.v1 = axis * (real_t)force;
+					f.v2 = point_b - b_body->get_global_position();
+					acts.push_back(f);
+				}
+			}
+			Outs &o = begin_outs(s.uid);
+			put(o, O_LENGTH, (s.start + out) / cell);
+			put(o, O_PRESSURE, force / g_max(s.area, 0.0001) / 1000.0);
+			continue;
+		}
+		double start = s.start;
+		double longest = s.longest;
+		double target = 0.0;
+		double top_speed = 5.0;   // SOLENOID_SPEED
+		double easing = 0.0;
+#define IN(port) (s.link[port] >= 0 ? input(s.link[port], p_occupied_seat) : 0.0)
+		if (s.role == S_PISTON) {
+			top_speed = s.speed;
+			easing = s.easing;
+			bool commanded = true;
+			if (IN(SP_EXTEND) != 0.0) {
+				target = s.target_length - start;
+			} else if (s.link[SP_LENGTH] >= 0) {
+				target = input(s.link[SP_LENGTH], p_occupied_seat) * cell - start;
+			} else {
+				commanded = false;
+				if (s.idle_hold) {
+					target = s.hold;
+				}
+			}
+			if (commanded) {
+				s.hold = s.setpoint;
+			}
+		} else if (IN(SP_ON) != 0.0) {
+			target = longest;
+		}
+#undef IN
+		target = g_clamp(target, -start, longest - start);
+		real_t ex, ey;
+		ease_toward(s.setpoint, s.rate, target, top_speed, easing, p_delta, ex, ey);
+		s.setpoint = (double)ex;
+		s.rate = (double)ey;
+		double wanted = (double)ey + SERVO_GAIN * ((double)ex - out) / p_delta;
+		set_slider_motor(s, wanted, moving);
+		Outs &o = begin_outs(s.uid);
+		if (s.role == S_PISTON) {
+			put(o, O_LENGTH, (start + out) / cell);
+			put(o, O_PRESSURE, 0.0);
+		} else {
+			put(o, O_STATE, out > longest * 0.5 ? 1.0 : 0.0);
+		}
+	}
+	finish_pass(p_apply);
+	if (!p_log && !p_apply) {
+		acts.clear();
+	}
+	return dropped;
 }
 
 void DriveKernel::_bind_methods() {
@@ -502,7 +912,13 @@ void DriveKernel::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("turn_sign_state"), &DriveKernel::turn_sign_state);
 	ClassDB::bind_method(D_METHOD("run_turners", "delta", "ticks", "occupied_seat", "apply", "log"), &DriveKernel::run_turners);
 	ClassDB::bind_method(D_METHOD("actions"), &DriveKernel::actions);
-	ClassDB::bind_method(D_METHOD("turner_outputs"), &DriveKernel::turner_outputs);
+	ClassDB::bind_method(D_METHOD("pass_outputs"), &DriveKernel::pass_outputs);
+	ClassDB::bind_method(D_METHOD("set_engines", "engines", "cell"), &DriveKernel::set_engines);
+	ClassDB::bind_method(D_METHOD("set_sliders", "uids", "roles", "joints", "a", "b", "coils", "vectors", "places", "params", "links", "state"), &DriveKernel::set_sliders);
+	ClassDB::bind_method(D_METHOD("slider_state"), &DriveKernel::slider_state);
+	ClassDB::bind_method(D_METHOD("set_slide_sign", "sign", "known", "votes"), &DriveKernel::set_slide_sign);
+	ClassDB::bind_method(D_METHOD("slide_sign_state"), &DriveKernel::slide_sign_state);
+	ClassDB::bind_method(D_METHOD("run_sliders", "delta", "ticks", "occupied_seat", "apply", "log"), &DriveKernel::run_sliders);
 }
 
 } // namespace iw

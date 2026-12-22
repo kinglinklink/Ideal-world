@@ -330,7 +330,7 @@ func _angle(name: String) -> String:
 
 func _length(name: String) -> String:
 	var uid := int(uids.get(name, 0))
-	for item in spawner._sliders:
+	for item in spawner.sliders():
 		if int(item["uid"]) == uid:
 			return "%.1f" % ((float(item["start"]) + float(item["setpoint"])) / Units.CELL)
 	return "-"
@@ -456,7 +456,7 @@ func _process(delta: float) -> bool:
 				_flat(main_body.global_transform.basis.z), cruise)
 	if OS.get_environment("F35_WHEEL") != "" and frame >= 9 and frame <= 500 and frame % 3 == 0:
 		var line := "F35: f%d main vy %.2f |" % [frame, main_body.linear_velocity.y]
-		for item in spawner._sliders:
+		for item in spawner.sliders():
 			line += " slider %.2f/%.2f" % [float(item["setpoint"]), float(item["asked"])]
 		for body in spawner.all_bodies():
 			var kinds: Array = []
