@@ -65,8 +65,6 @@ var _coloured: Dictionary = {}   # MeshInstance3D -> true while it shows a stres
 var _bands: Array = []           # a glowing material per colour band
 var _why: Dictionary = {}        # piece -> [stress Pa, limit Pa] when it was found overloaded
 var _kernel: Object = null       # the native check (Build 73, StressKernel), or null
-var _applied_keys := PackedInt64Array()      # this check's applied forces, in the dictionary's order
-var _applied_values := PackedVector3Array()
 
 
 static func strength_of(material: String) -> float:
@@ -121,8 +119,7 @@ func run(alive_time: float) -> void:
 	if Native.active():
 		if _kernel == null:
 			_kernel = Native.make("StressKernel")
-		_applied_keys = PackedInt64Array(applied.keys())
-		_applied_values = PackedVector3Array(applied.values())
+		_kernel.set_applied(PackedInt64Array(applied.keys()), PackedVector3Array(applied.values()))
 	else:
 		_kernel = null
 	var doomed: Array = []
@@ -426,8 +423,7 @@ func _check_body(body: RigidBody3D, tree: Dictionary, acceleration: Vector3, spi
 			ratio = _ratio.duplicate()
 			over = _over.duplicate()
 		var found: Array = _kernel.check_body(body.get_rid(), frame, from_world, tree["order_ids"], masses, middles, ups,
-				faces, up_faces, areas, moduli, limits, slot, mass, _applied_keys, _applied_values,
-				float(Engine.physics_ticks_per_second), BREAK_CHECKS, ratio, over)
+				faces, up_faces, areas, moduli, limits, slot, mass, float(Engine.physics_ticks_per_second), BREAK_CHECKS, ratio, over)
 		if not Native.cross_check:
 			if int(found[0]) >= 0:
 				doomed.append(int(found[0]))
