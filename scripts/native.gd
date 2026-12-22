@@ -40,6 +40,7 @@ static var cross_stress_runs := 0    # stress checks compared whole, every body 
 static var cross_crash_ticks := 0    # crash damage ticks compared
 static var cross_crash_events := 0   # of those, knocks read and bodies past the safe g
 static var cross_detectors := 0      # impact detector ticks compared
+static var cross_lamps := 0          # traffic cars' lamps compared (Build 75)
 
 static var _checked := false
 static var _loaded := false
@@ -51,7 +52,7 @@ static func loaded() -> bool:
 		_checked = true
 		_loaded = ClassDB.class_exists("GateVM") and ClassDB.class_exists("AeroKernel") \
 				and ClassDB.class_exists("DriveKernel") and ClassDB.class_exists("SeekKernel") \
-				and ClassDB.class_exists("StressKernel")
+				and ClassDB.class_exists("StressKernel") and ClassDB.class_exists("WorldKernel")
 	return _loaded
 
 
@@ -90,3 +91,4 @@ static func reset_check() -> void:
 	cross_crash_ticks = 0
 	cross_crash_events = 0
 	cross_detectors = 0
+	cross_lamps = 0

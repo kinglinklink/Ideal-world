@@ -38,6 +38,7 @@ const MapInfo = preload("res://scripts/map_info.gd")
 const Settings = preload("res://scripts/settings.gd")
 const Logic = preload("res://scripts/logic.gd")
 const TrafficDriver = preload("res://scripts/traffic_driver.gd")
+const Native = preload("res://scripts/native.gd")
 
 ## Seconds before timing starts; BENCH_WARM sets another (drawn in software,
 ## each frame takes seconds, so a shorter warm-up saves many minutes).
@@ -81,6 +82,10 @@ func _initialize() -> void:
 	if OS.get_environment("BENCH_WARM") != "":
 		WARM = float(OS.get_environment("BENCH_WARM"))
 	logic_thread = args.has("logic_thread")
+	# "cross": the world's AI both ways, compared every tick (Build 75; the
+	# times then mean nothing). The last line says what was compared.
+	if args.has("cross"):
+		Native.cross_check = true
 
 	main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
@@ -393,6 +398,9 @@ func _report() -> void:
 	for key in keys:
 		frame_lines.append("%s %.3f" % [key, float(totals[key]) / 1000.0 / maxf(n, 1)])
 	print("BENCH: profiled ms per frame (all): ", ", ".join(frame_lines))
+	if Native.cross_check:
+		print("BENCH: CROSS lamps %d, differences %d %s" % [Native.cross_lamps, Native.cross_differences,
+				Native.cross_first])
 	print("BENCH: RESULT ", JSON.stringify(result))
 
 
