@@ -1408,6 +1408,630 @@ Array WorldKernel::blimp_list(const Array &p_blimps, const Dictionary &p_kinds) 
 	return list;
 }
 
+namespace {
+
+struct PlaneNames {
+	Variant at = String("at"), target = String("target"), heading = String("heading"), bank = String("bank");
+	Variant speed = String("speed"), body = String("body");
+	StringName next_destination = "_next_destination", sync = "sync_to_physics";
+};
+
+const PlaneNames &pnames() {
+	static PlaneNames n;
+	return n;
+}
+
+// traffic.gd _run_plane. False only when checking stopped at a call.
+bool run_plane(Highway &p_h, const TerrainKernel *p_terrain, Dictionary p_plane, double p_delta, Object *p_owner) {
+	const PlaneNames &n = pnames();
+	Vector3 at = p_plane[n.at];
+	Vector3 target = p_plane[n.target];
+	Vector2 flat(double(target.x) - double(at.x), double(target.z) - double(at.z));
+	if (double(flat.length()) < 900.0) {
+		if (!p_h.apply) {
+			p_h.call = "_next_destination";
+			return false;
+		}
+		p_owner->call(n.next_destination, p_plane);
+		return true;
+	}
+	double wanted = flat.angle();
+	double heading = p_plane[n.heading];
+	double turn = clampd(Math::wrapf(wanted - heading, -GD_PI, GD_PI), -Math::deg_to_rad(4.0) * p_delta, Math::deg_to_rad(4.0) * p_delta);
+	heading += turn;
+	p_plane[n.heading] = heading;
+	p_plane[n.bank] = lerpd(double(p_plane[n.bank]), clampd(turn / maxd(p_delta, 0.0001) * 6.0, -0.6, 0.6), 1.0 - std::exp(-p_delta * 2.0));
+	double speed = p_plane[n.speed];
+	Vector3 forward(std::cos(heading), 0.0, std::sin(heading));
+	double climb = clampd(double(target.y) - double(at.y), -6.0, 6.0);
+	at += forward * real_t(speed) * real_t(p_delta) + Vector3(0.0, climb * p_delta, 0.0);
+	double ground = p_terrain->height_at(at.x, at.z);
+	at.y = maxd(at.y, maxd(ground, LAKE_Y) + 120.0);
+	p_plane[n.at] = at;
+	Vector3 pitch_dir = (forward * real_t(speed) + Vector3(0.0, climb, 0.0)).normalized();
+	Basis basis = Basis::looking_at(pitch_dir, Vector3(0, 1, 0)) * Basis(Vector3(0, 0, -1), real_t(double(p_plane[n.bank])));
+	Transform3D made(basis, at - p_h.offset);
+	if (!p_h.apply) {
+		p_h.placed = made;
+		return true;
+	}
+	Node3D *body = Object::cast_to<Node3D>(p_plane[n.body].get_validated_object());
+	body->set(n.sync, !p_h.shifted);
+	body->set_global_transform(made);
+	return true;
+}
+
+} // namespace
+
+void WorldKernel::run_planes(const Array &p_planes, double p_delta, int64_t p_tick, bool p_shifted, bool p_have_player,
+		const Vector3 &p_player, const Vector3 &p_offset, Object *p_terrain, Object *p_owner) {
+	Highway h;
+	h.have_player = p_have_player;
+	h.player = p_player;
+	h.offset = p_offset;
+	h.shifted = p_shifted;
+	const TerrainKernel *terrain = Object::cast_to<TerrainKernel>(p_terrain);
+	for (int64_t index = 0; index < p_planes.size(); index++) {
+		Dictionary plane = p_planes[index];
+		double step = step_of(h, plane, p_delta, p_tick + index, 1);
+		if (step >= 0.0) {
+			run_plane(h, terrain, plane, step, p_owner);
+		}
+	}
+}
+
+Array WorldKernel::check_plane(Dictionary p_plane, double p_delta, int64_t p_turn, bool p_shifted, bool p_have_player,
+		const Vector3 &p_player, const Vector3 &p_offset, Object *p_terrain) {
+	Highway h;
+	h.have_player = p_have_player;
+	h.player = p_player;
+	h.offset = p_offset;
+	h.shifted = p_shifted;
+	h.apply = false;
+	double step = step_of(h, p_plane, p_delta, p_turn, 1);
+	if (step >= 0.0) {
+		run_plane(h, Object::cast_to<TerrainKernel>(p_terrain), p_plane, step, nullptr);
+	}
+	Array out;
+	out.append(step);
+	out.append(h.call);
+	out.append(h.placed);
+	return out;
+}
+
+namespace {
+
+struct BirdNames {
+	Variant home = String("home"), owed = String("owed"), distance = String("distance"), species = String("species");
+	Variant state = String("state"), timer = String("timer"), birds = String("birds"), phase = String("phase");
+	Variant flee = String("flee"), motion = String("motion"), at = String("at"), velocity = String("velocity");
+	Variant flee_dir = String("flee_dir"), mode = String("mode"), hidden = String("hidden"), length = String("length");
+	Variant target = String("target"), flying = String("flying"), angle = String("angle"), index = String("index");
+	Variant height = String("height"), node = String("node"), yaw = String("yaw"), wings = String("wings");
+	Variant shape = String("shape");
+	String flit = "flit", flock = "flock", goose = "goose", float_ = "float", soar = "soar", dive = "dive", wade = "wade";
+	String swoop = "swoop", hover = "hover", fly = "fly", perch = "perch", circle = "circle", swim = "swim", climb = "climb";
+	String stand = "stand", water = "water", western_grebe = "western_grebe", rough_legged_hawk = "rough_legged_hawk";
+	String raptor = "raptor", crow = "crow", hummer = "hummer";
+	StringName habitat_at = "habitat_at", suits = "_suits", visible = "visible";
+};
+
+const BirdNames &birdn() {
+	static BirdNames n;
+	return n;
+}
+
+// birds.gd's constants.
+constexpr double NEAR_EVERY_FRAME = 300.0;
+constexpr double WINGS_SEEN = 450.0;
+constexpr double FAR_DRAWN = 1500.0;
+
+struct Birds {
+	bool apply = true;
+	String call;
+	Array placed;            // check mode: what _place would set, bird by bird
+	const TerrainKernel *terrain = nullptr;
+	Object *rng = nullptr;
+	Object *owner = nullptr;
+	double clock = 0.0;
+	Vector3 offset;
+	Dictionary species_data;
+	bool weather = false;
+	Waves waves;
+
+	// A random number or a call into birds.gd: false when checking (noted).
+	bool may(const char *p_what) {
+		if (apply) {
+			return true;
+		}
+		if (call.is_empty()) {
+			call = p_what;
+		}
+		return false;
+	}
+	double randf() {
+		return rng->call(gnames().randf);
+	}
+	double randf_range(double a, double b) {
+		return rng->call(gnames().randf_range, a, b);
+	}
+	double ground_y(double p_x, double p_z) const {   // _ground_y
+		double ground = terrain->height_at(p_x, p_z);
+		return terrain->is_lake(p_x, p_z) ? maxd(ground, LAKE_Y) : ground;
+	}
+	double water_y(const Vector3 &p_map) const {   // _water_y
+		if (!weather) {
+			return LAKE_Y;
+		}
+		return waves.water_height(p_map - offset, offset) + double(offset.y);
+	}
+};
+
+// _fly_to.
+bool fly_to(Dictionary p_bird, const Vector3 &p_target, double p_speed, double p_delta) {
+	const BirdNames &n = birdn();
+	Vector3 at = p_bird[n.at];
+	Vector3 off = p_target - at;
+	double step = p_speed * p_delta;
+	if (double(off.length()) <= step) {
+		p_bird[n.velocity] = off / real_t(maxd(p_delta, 0.0001));
+		p_bird[n.at] = p_target;
+		return true;
+	}
+	Vector3 wanted = off.normalized() * real_t(p_speed);
+	p_bird[n.velocity] = Vector3(p_bird[n.velocity]).lerp(wanted, real_t(clampd(p_delta * 3.0, 0.0, 1.0)));
+	p_bird[n.at] = at + Vector3(p_bird[n.velocity]) * real_t(p_delta);
+	return false;
+}
+
+// Each move stops (false) when checking reaches a random number or a call.
+bool move_flee(Birds &p_b, Dictionary p_bird, double p_delta) {
+	const BirdNames &n = birdn();
+	p_bird[n.flee] = double(p_bird[n.flee]) - p_delta;
+	Vector3 away = p_bird[n.flee_dir];
+	p_bird[n.mode] = n.fly;
+	p_bird[n.velocity] = Vector3(p_bird[n.velocity]).lerp(away * real_t(16.0), real_t(clampd(p_delta * 4.0, 0.0, 1.0)));
+	p_bird[n.at] = Vector3(p_bird[n.at]) + Vector3(p_bird[n.velocity]) * real_t(p_delta);
+	p_bird[n.hidden] = 0.0;
+	if (double(p_bird[n.flee]) <= 0.0) {
+		String motion = p_bird[n.motion];
+		p_bird[n.mode] = (motion == n.flit || motion == n.flock) ? n.perch : n.circle;
+		if (!p_b.may("randf")) {
+			return false;
+		}
+		p_bird[n.timer] = p_b.randf_range(1.0, 4.0);
+	}
+	return true;
+}
+
+bool move_float(Birds &p_b, Dictionary p_bird, Dictionary p_group, double p_delta);
+
+bool move_flit(Birds &p_b, Dictionary p_bird, Dictionary p_group, double p_delta) {
+	const BirdNames &n = birdn();
+	Vector3 home = p_group[n.home];
+	String motion = p_bird[n.motion];
+	double reach = motion == n.flit ? 50.0 : 120.0;
+	double speed = clampd(double(p_bird[n.length]) * 40.0, 6.0, 12.0);
+	if (String(p_bird[n.mode]) == n.perch) {
+		p_bird[n.velocity] = Vector3();
+		p_bird[n.timer] = double(p_bird[n.timer]) - p_delta;
+		if (double(p_bird[n.timer]) <= 0.0) {
+			if (!p_b.may("randf")) {
+				return false;
+			}
+			// One at a time, in the GDScript's order (C++ leaves the order of arguments open).
+			double rx = p_b.randf_range(-reach, reach);
+			double rz = p_b.randf_range(-reach, reach);
+			Vector3 target = home + Vector3(rx, 0.0, rz);
+			if (motion == n.flock) {
+				Dictionary shared = p_group[n.state];
+				if (double(shared[n.timer]) <= 0.0 || !shared.has(n.target)) {
+					shared[n.target] = target;
+					shared[n.timer] = p_b.randf_range(6.0, 14.0);
+				}
+				double fx = p_b.randf_range(-6.0, 6.0);
+				double fz = p_b.randf_range(-6.0, 6.0);
+				target = Vector3(shared[n.target]) + Vector3(fx, 0.0, fz);
+			}
+			double ground = p_b.ground_y(target.x, target.z);
+			bool perch_high = p_b.randf() < 0.55 && String(p_b.owner->call(n.habitat_at, target.x, target.z)) != n.water;
+			target.y = ground + (perch_high ? p_b.randf_range(4.0, 16.0) : 0.05);
+			if (p_b.terrain->is_lake(target.x, target.z)) {
+				target.y = maxd(target.y, LAKE_Y + 2.0);
+			}
+			p_bird[n.target] = target;
+			p_bird[n.mode] = n.fly;
+		}
+	} else {
+		Vector3 target = p_bird[n.target];
+		Vector3 at = p_bird[n.at];
+		double lift = mind(double(at.distance_to(target)) * 0.25, 10.0);
+		if (fly_to(p_bird, target + Vector3(0.0, lift * 0.3, 0.0), speed, p_delta)) {
+			p_bird[n.mode] = n.perch;
+			if (!p_b.may("randf")) {
+				return false;
+			}
+			p_bird[n.timer] = p_b.randf_range(2.0, 9.0);
+		}
+	}
+	return true;
+}
+
+bool move_goose(Birds &p_b, Dictionary p_bird, Dictionary p_group, double p_delta) {
+	const BirdNames &n = birdn();
+	Dictionary state = p_group[n.state];
+	Vector3 home = p_group[n.home];
+	if (!bool(state[n.flying]) && double(state[n.timer]) <= 0.0) {
+		if (!p_b.may("randf")) {
+			return false;
+		}
+		state[n.flying] = true;
+		state[n.timer] = p_b.randf_range(20.0, 35.0);
+		state[n.angle] = p_b.randf() * GD_TAU;
+	} else if (bool(state[n.flying]) && double(state[n.timer]) <= 0.0) {
+		if (!p_b.may("randf")) {
+			return false;
+		}
+		state[n.flying] = false;
+		state[n.timer] = p_b.randf_range(30.0, 70.0);
+	}
+	if (bool(state[n.flying])) {
+		state[n.angle] = double(state[n.angle]) + p_delta * 0.05 / maxd(double(Array(p_group[n.birds]).size()), 1.0);
+		double angle = state[n.angle];
+		double radius = 400.0;
+		Vector3 lead = home + Vector3(std::cos(angle) * radius, 0.0, std::sin(angle) * radius);
+		lead.y = maxd(p_b.ground_y(lead.x, lead.z), LAKE_Y) + 60.0;
+		Vector3 heading(-std::sin(angle), 0.0, std::cos(angle));
+		Vector3 side = heading.cross(Vector3(0, 1, 0));
+		int64_t index = p_bird[n.index];
+		double rank = double((index + 1) >> 1);
+		double flank = index % 2 == 0 ? -1.0 : 1.0;
+		Vector3 place = lead - heading * real_t(rank) * real_t(3.0) + side * real_t(flank) * real_t(rank) * real_t(2.6);
+		fly_to(p_bird, place, 18.0, p_delta);
+		p_bird[n.mode] = n.fly;
+		return true;
+	}
+	return move_float(p_b, p_bird, p_group, p_delta);
+}
+
+bool move_float(Birds &p_b, Dictionary p_bird, Dictionary p_group, double p_delta) {
+	const BirdNames &n = birdn();
+	Vector3 home = p_group[n.home];
+	Vector3 at = p_bird[n.at];
+	if (String(p_bird[n.mode]) == n.fly && !p_b.terrain->is_lake(at.x, at.z)) {
+		fly_to(p_bird, Vector3(home.x, p_b.water_y(home) + 1.0, home.z), 14.0, p_delta);
+		if (double(Vector2(at.x, at.z).distance_to(Vector2(home.x, home.z))) < 6.0) {
+			p_bird[n.mode] = n.swim;
+		}
+		return true;
+	}
+	p_bird[n.mode] = n.swim;
+	p_bird[n.timer] = double(p_bird[n.timer]) - p_delta;
+	if (double(p_bird[n.timer]) <= 0.0) {
+		if (!p_b.may("randf")) {
+			return false;
+		}
+		p_bird[n.timer] = p_b.randf_range(4.0, 12.0);
+		double wx = p_b.randf_range(-30.0, 30.0);
+		double wz = p_b.randf_range(-30.0, 30.0);
+		Vector3 wander = home + Vector3(wx, 0.0, wz);
+		if (p_b.terrain->is_lake(wander.x, wander.z)) {
+			p_bird[n.target] = wander;
+		}
+		if (String(p_bird[n.species]) == n.western_grebe && p_b.randf() < 0.3) {
+			p_bird[n.hidden] = p_b.randf_range(4.0, 9.0);
+		}
+	}
+	Vector3 target = p_bird[n.target];
+	Vector3 flat(double(target.x) - double(at.x), 0.0, double(target.z) - double(at.z));
+	Vector3 velocity = double(flat.length()) > 0.3 ? flat.normalized() * real_t(mind(flat.length(), 0.7)) : Vector3();
+	p_bird[n.velocity] = velocity;
+	at += velocity * real_t(p_delta);
+	at.y = p_b.water_y(at) - double(p_bird[n.length]) * 0.05;
+	p_bird[n.at] = at;
+	p_bird[n.hidden] = maxd(double(p_bird[n.hidden]) - p_delta, 0.0);
+	return true;
+}
+
+bool move_soar(Birds &p_b, Dictionary p_bird, Dictionary p_group, double p_delta, bool p_dives) {
+	const BirdNames &n = birdn();
+	Vector3 home = p_group[n.home];
+	Vector3 at = p_bird[n.at];
+	String mode = p_bird[n.mode];
+	if (mode == n.dive) {
+		double surface = maxd(p_b.water_y(at), p_b.ground_y(at.x, at.z));
+		if (fly_to(p_bird, Vector3(at.x, surface + 0.3, at.z), 26.0, p_delta)) {
+			p_bird[n.mode] = n.climb;
+		}
+		return true;
+	}
+	if (mode == n.hover) {
+		p_bird[n.velocity] = Vector3();
+		p_bird[n.timer] = double(p_bird[n.timer]) - p_delta;
+		if (double(p_bird[n.timer]) <= 0.0) {
+			p_bird[n.mode] = n.dive;
+		}
+		return true;
+	}
+	if (mode == n.climb) {
+		Vector3 up = at + Vector3(0.0, 2.0, 0.0);
+		fly_to(p_bird, up, 8.0, p_delta);
+		if (double(at.y) > p_b.ground_y(at.x, at.z) + double(p_bird[n.height]) * 0.6) {
+			p_bird[n.mode] = n.circle;
+		}
+		return true;
+	}
+	p_bird[n.mode] = n.circle;
+	double radius = !p_dives ? 140.0 : 70.0;
+	double height = !p_dives ? double(p_bird[n.height]) : 35.0 + double(int64_t(p_bird[n.index])) * 8.0;
+	p_bird[n.angle] = double(p_bird[n.angle]) + p_delta * 11.0 / radius;
+	double angle = p_bird[n.angle];
+	double index = double(int64_t(p_bird[n.index]));
+	Vector3 centre = home + Vector3(std::sin(p_b.clock * 0.01 + index) * 80.0, 0.0, std::cos(p_b.clock * 0.013) * 80.0);
+	Vector3 target = centre + Vector3(std::cos(angle) * radius, 0.0, std::sin(angle) * radius);
+	target.y = maxd(p_b.ground_y(target.x, target.z), LAKE_Y) + height;
+	fly_to(p_bird, target, 13.0, p_delta);
+	if (p_dives) {
+		p_bird[n.timer] = double(p_bird[n.timer]) - p_delta;
+		if (double(p_bird[n.timer]) <= 0.0) {
+			if (!p_b.may("randf")) {
+				return false;
+			}
+			p_bird[n.timer] = p_b.randf_range(18.0, 40.0);
+			bool below_water = p_b.terrain->is_lake(at.x, at.z) || String(p_bird[n.species]) == n.rough_legged_hawk;
+			if (below_water) {
+				p_bird[n.mode] = n.hover;
+				p_bird[n.timer] = 2.5;
+			}
+		}
+	}
+	return true;
+}
+
+bool move_wade(Birds &p_b, Dictionary p_bird, Dictionary p_group, double p_delta) {
+	const BirdNames &n = birdn();
+	Vector3 home = p_group[n.home];
+	Vector3 at = p_bird[n.at];
+	p_bird[n.timer] = double(p_bird[n.timer]) - p_delta;
+	if (String(p_bird[n.mode]) == n.fly) {
+		if (fly_to(p_bird, p_bird[n.target], 9.0, p_delta)) {
+			p_bird[n.mode] = n.stand;
+			p_group[n.home] = p_bird[n.target];
+		}
+		return true;
+	}
+	p_bird[n.mode] = n.stand;
+	if (double(p_bird[n.timer]) <= 0.0) {
+		if (!p_b.may("randf")) {
+			return false;
+		}
+		p_bird[n.timer] = p_b.randf_range(40.0, 90.0);
+		Variant species = p_b.species_data[p_bird[n.species]];
+		for (int attempt = 0; attempt < 8; attempt++) {
+			double sx = p_b.randf_range(-150.0, 150.0);
+			double sz = p_b.randf_range(-150.0, 150.0);
+			Vector3 spot = home + Vector3(sx, 0.0, sz);
+			if (bool(p_b.owner->call(n.suits, species, spot.x, spot.z))) {
+				spot.y = p_b.ground_y(spot.x, spot.z) + 0.02;
+				p_bird[n.target] = spot;
+				p_bird[n.mode] = n.fly;
+				return true;
+			}
+		}
+	}
+	Vector3 step = Vector3(std::sin(double(p_bird[n.phase]) * 0.2), 0.0, std::cos(double(p_bird[n.phase]) * 0.17)) * real_t(0.15);
+	at += step * real_t(p_delta);
+	at.y = p_b.ground_y(at.x, at.z) + 0.02;
+	p_bird[n.velocity] = step;
+	p_bird[n.at] = at;
+	return true;
+}
+
+bool move_swoop(Birds &p_b, Dictionary p_bird, Dictionary p_group, double p_delta) {
+	const BirdNames &n = birdn();
+	Vector3 home = p_group[n.home];
+	double phase = p_bird[n.phase];
+	double index = double(int64_t(p_bird[n.index]));
+	Vector3 target = home + Vector3(std::sin(phase * 0.6 + index) * 60.0 + std::sin(phase * 1.7 + index * 2.0) * 15.0, 0.0,
+			std::cos(phase * 0.5 + index * 1.3) * 60.0);
+	target.y = maxd(p_b.water_y(target), p_b.ground_y(target.x, target.z)) + 2.0 + std::sin(phase * 2.3 + index) * 1.5;
+	p_bird[n.mode] = n.fly;
+	fly_to(p_bird, target, 11.0, p_delta);
+	return true;
+}
+
+bool move_hover(Birds &p_b, Dictionary p_bird, Dictionary p_group, double p_delta) {
+	const BirdNames &n = birdn();
+	Vector3 home = p_group[n.home];
+	p_bird[n.timer] = double(p_bird[n.timer]) - p_delta;
+	if (double(p_bird[n.timer]) <= 0.0) {
+		if (!p_b.may("randf")) {
+			return false;
+		}
+		p_bird[n.timer] = p_b.randf_range(0.6, 2.5);
+		double sx = p_b.randf_range(-4.0, 4.0);
+		double sz = p_b.randf_range(-4.0, 4.0);
+		Vector3 spot = home + Vector3(sx, 0.0, sz);
+		double ground = p_b.ground_y(spot.x, spot.z);
+		spot.y = ground + p_b.randf_range(1.0, 3.0);
+		p_bird[n.target] = spot;
+	}
+	p_bird[n.mode] = n.fly;
+	fly_to(p_bird, p_bird[n.target], 9.0, p_delta);
+	return true;
+}
+
+// _place.
+void place_bird(Birds &p_b, Dictionary p_bird, const Dictionary &p_species, double p_distance) {
+	const BirdNames &n = birdn();
+	Node3D *node = Object::cast_to<Node3D>(p_bird[n.node].get_validated_object());
+	if (node == nullptr) {
+		return;
+	}
+	Vector3 at = p_bird[n.at];
+	Vector3 velocity = p_bird[n.velocity];
+	String mode = p_bird[n.mode];
+	Vector3 flat(velocity.x, 0.0, velocity.z);
+	if (double(flat.length()) > 0.05) {
+		p_bird[n.yaw] = std::atan2(-double(flat.x), -double(flat.z));
+	}
+	double yaw = p_bird.get(n.yaw, 0.0);
+	double pitch = 0.0;
+	if (double(velocity.length()) > 0.5 && mode != n.swim) {
+		pitch = clampd(std::atan2(double(velocity.y), maxd(flat.length(), 0.1)), -0.9, 0.9) * 0.6;
+	}
+	bool visible = double(p_bird[n.hidden]) <= 0.0 && p_distance < FAR_DRAWN;
+	Array record;
+	if (p_b.apply) {
+		node->set_visible(visible);
+	} else {
+		record.append(visible);
+	}
+	if (!visible) {
+		if (!p_b.apply) {
+			record.append(Variant());
+			record.append(Array());
+			p_b.placed.append(record);
+		}
+		return;
+	}
+	Transform3D made(Basis::from_euler(Vector3(pitch, yaw, 0.0)), at - p_b.offset);
+	if (p_b.apply) {
+		node->set_global_transform(made);
+	} else {
+		record.append(made);
+	}
+	Array poses;
+	if (p_distance <= WINGS_SEEN) {
+		Array wings = p_bird[n.wings];
+		double phase = p_bird[n.phase];
+		String shape = p_species[n.shape];
+		double beat = 0.0;
+		bool fold = false;
+		if (mode == n.perch || mode == n.swim || mode == n.stand) {
+			fold = true;
+		} else if (mode == n.circle) {
+			beat = (shape == n.raptor || shape == n.crow) ? 0.15 + 0.1 * std::sin(phase * 1.1) : std::sin(phase * 8.0) * 0.6;
+		} else if (mode == n.hover) {
+			beat = std::sin(phase * (shape == n.hummer ? 60.0 : 14.0)) * 0.7;
+		} else {
+			double rate = clampd(2.5 / std::sqrt(double(p_bird[n.length])), 3.0, 60.0);
+			if (shape == n.hummer) {
+				rate = 60.0;
+			}
+			beat = std::sin(phase * rate) * 0.75;
+		}
+		for (int64_t index = 0; index < wings.size(); index++) {
+			double side = index == 0 ? -1.0 : 1.0;
+			Vector3 rotation = fold ? Vector3(0.0, -side * 1.35, side * 0.35) : Vector3(0.0, 0.0, side * beat);
+			Vector3 scale = fold ? Vector3(0.55, 1.0, 1.0) : Vector3(1, 1, 1);
+			if (p_b.apply) {
+				Node3D *pivot = Object::cast_to<Node3D>(wings[index].get_validated_object());
+				pivot->set_rotation(rotation);
+				pivot->set_scale(scale);
+			} else {
+				poses.append(rotation);
+				poses.append(scale);
+			}
+		}
+	}
+	if (!p_b.apply) {
+		record.append(poses);
+		p_b.placed.append(record);
+	}
+}
+
+// _run_group. False when checking stopped.
+bool run_group(Birds &p_b, Dictionary p_group, double p_delta) {
+	const BirdNames &n = birdn();
+	Dictionary species = p_b.species_data[p_group[n.species]];
+	Dictionary state = p_group[n.state];
+	state[n.timer] = double(state[n.timer]) - p_delta;
+	Array birds = p_group[n.birds];
+	double distance = p_group.get(n.distance, 0.0);
+	for (int64_t i = 0; i < birds.size(); i++) {
+		Dictionary bird = birds[i];
+		bird[n.phase] = double(bird[n.phase]) + p_delta;
+		bool going = true;
+		if (double(bird[n.flee]) > 0.0) {
+			going = move_flee(p_b, bird, p_delta);
+		} else {
+			String motion = bird[n.motion];
+			if (motion == n.flit || motion == n.flock) {
+				going = move_flit(p_b, bird, p_group, p_delta);
+			} else if (motion == n.goose) {
+				going = move_goose(p_b, bird, p_group, p_delta);
+			} else if (motion == n.float_) {
+				going = move_float(p_b, bird, p_group, p_delta);
+			} else if (motion == n.soar) {
+				going = move_soar(p_b, bird, p_group, p_delta, false);
+			} else if (motion == n.dive) {
+				going = move_soar(p_b, bird, p_group, p_delta, true);
+			} else if (motion == n.wade) {
+				going = move_wade(p_b, bird, p_group, p_delta);
+			} else if (motion == n.swoop) {
+				going = move_swoop(p_b, bird, p_group, p_delta);
+			} else if (motion == n.hover) {
+				going = move_hover(p_b, bird, p_group, p_delta);
+			}
+		}
+		if (!going) {
+			return false;
+		}
+		place_bird(p_b, bird, species, distance);
+	}
+	return true;
+}
+
+void birds_setup(Birds &p_b, const Array &p_state, Object *p_terrain) {
+	p_b.terrain = Object::cast_to<TerrainKernel>(p_terrain);
+	p_b.clock = p_state[2];
+	p_b.offset = p_state[3];
+	p_b.species_data = p_state[4];
+	Array waves = p_state[5];
+	p_b.weather = !waves.is_empty();
+	if (p_b.weather) {
+		p_b.waves.read(waves[0], waves[1], waves[2], waves[3], waves[4]);
+	}
+}
+
+} // namespace
+
+void WorldKernel::run_birds(const Array &p_groups, double p_delta, const Array &p_state, Object *p_terrain, Object *p_rng,
+		Object *p_owner) {
+	const BirdNames &n = birdn();
+	Birds b;
+	birds_setup(b, p_state, p_terrain);
+	b.rng = p_rng;
+	b.owner = p_owner;
+	int64_t frame = p_state[0];
+	Vector3 eye = p_state[1];
+	for (int64_t index = 0; index < p_groups.size(); index++) {
+		Dictionary group = p_groups[index];
+		Vector3 home = group[n.home];
+		double distance = Vector2(double(home.x) - double(eye.x), double(home.z) - double(eye.z)).length();
+		int64_t every = distance < NEAR_EVERY_FRAME ? 1 : (distance < 900.0 ? 3 : 6);
+		group[n.owed] = double(group.get(n.owed, 0.0)) + p_delta;
+		if ((frame + index) % every != 0) {
+			continue;
+		}
+		group[n.distance] = distance;
+		run_group(b, group, double(group[n.owed]));
+		group[n.owed] = 0.0;
+	}
+}
+
+Array WorldKernel::check_bird_group(Dictionary p_group, double p_delta, const Array &p_state, Object *p_terrain) {
+	Birds b;
+	birds_setup(b, p_state, p_terrain);
+	b.apply = false;
+	run_group(b, p_group, p_delta);
+	Array out;
+	out.append(b.call);
+	out.append(b.placed);
+	return out;
+}
+
 void WorldKernel::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("run_lamps", "cars", "fast", "highways", "here", "night", "delta", "sorting", "apply", "owner"),
 			&WorldKernel::run_lamps);
@@ -1430,6 +2054,13 @@ void WorldKernel::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("run_blimps", "blimps", "delta", "offset", "terrain", "kinds", "owner"), &WorldKernel::run_blimps);
 	ClassDB::bind_method(D_METHOD("check_blimp", "blimp", "delta", "offset", "terrain", "kinds"), &WorldKernel::check_blimp);
 	ClassDB::bind_method(D_METHOD("blimp_list", "blimps", "kinds"), &WorldKernel::blimp_list);
+	ClassDB::bind_method(D_METHOD("run_planes", "planes", "delta", "tick", "shifted", "have_player", "player", "offset", "terrain",
+								 "owner"),
+			&WorldKernel::run_planes);
+	ClassDB::bind_method(D_METHOD("check_plane", "plane", "delta", "turn", "shifted", "have_player", "player", "offset", "terrain"),
+			&WorldKernel::check_plane);
+	ClassDB::bind_method(D_METHOD("run_birds", "groups", "delta", "state", "terrain", "rng", "owner"), &WorldKernel::run_birds);
+	ClassDB::bind_method(D_METHOD("check_bird_group", "group", "delta", "state", "terrain"), &WorldKernel::check_bird_group);
 	ClassDB::bind_method(D_METHOD("run_town", "cars", "segs", "delta", "shifted", "here", "tick", "owner"), &WorldKernel::run_town);
 	ClassDB::bind_method(D_METHOD("check_town_car", "car", "segs", "delta", "shifted", "here", "turn"), &WorldKernel::check_town_car);
 }

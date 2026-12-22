@@ -399,10 +399,10 @@ func _report() -> void:
 		frame_lines.append("%s %.3f" % [key, float(totals[key]) / 1000.0 / maxf(n, 1)])
 	print("BENCH: profiled ms per frame (all): ", ", ".join(frame_lines))
 	if Native.cross_check:
-		print("BENCH: CROSS lamps %d, highway %d, town %d, heights %d, ground hits %d, ground %d, ground lists %d, boats %d, water %d, blimps %d, blimp lists %d, differences %d %s" % [
+		print("BENCH: CROSS lamps %d, highway %d, town %d, heights %d, ground hits %d, ground %d, ground lists %d, boats %d, water %d, blimps %d, blimp lists %d, planes %d, birds %d, differences %d %s" % [
 				Native.cross_lamps, Native.cross_highway, Native.cross_town, Native.cross_heights, Native.cross_ground_hits,
 				Native.cross_ground, Native.cross_ground_lists, Native.cross_boats, Native.cross_water, Native.cross_blimps,
-				Native.cross_blimp_lists,
+				Native.cross_blimp_lists, Native.cross_planes, Native.cross_birds,
 				Native.cross_differences,
 				Native.cross_first])
 	print("BENCH: RESULT ", JSON.stringify(result))

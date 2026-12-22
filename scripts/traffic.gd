@@ -185,11 +185,40 @@ func _physics_tick(delta: float) -> void:
 			continue
 		if not _run_car(car, step, look, shifted):
 			_drop_car(index)
-	for index in _planes.size():
-		var plane: Dictionary = _planes[index]
-		var step := _step(plane, delta, tick + index, shifted)
-		if step >= 0.0:
-			_run_plane(plane, step, shifted)
+	var terrain_kernel: Variant = terrain.get("_native")
+	if terrain_kernel != null and Native.active() and not Native.cross_check:
+		# The same loop in C++ (native.gd): it calls back here as the GDScript does.
+		if _kernel == null:
+			_kernel = Native.make("WorldKernel")
+		_kernel.run_planes(_planes, delta, tick, shifted, player != null,
+				player.global_position if player != null else Vector3.ZERO, Origin.offset, terrain_kernel, self)
+	else:
+		var checking := terrain_kernel != null and Native.cross_check and Native.loaded()
+		for index in _planes.size():
+			var plane: Dictionary = _planes[index]
+			var copy := {}
+			var native_says: Array = []
+			if checking:
+				if _kernel == null:
+					_kernel = Native.make("WorldKernel")
+				copy = plane.duplicate()
+				native_says = _kernel.check_plane(copy, delta, tick + index, shifted, player != null,
+						player.global_position if player != null else Vector3.ZERO, Origin.offset, terrain_kernel)
+				_hw_call = ""
+				_hw_placed = null
+			var step := _step(plane, delta, tick + index, shifted)
+			if step >= 0.0:
+				_run_plane(plane, step, shifted)
+			if checking:
+				Native.cross_planes += 1
+				var same: bool = native_says[0] == step and native_says[1] == _hw_call
+				if same and _hw_call == "" and step >= 0.0:
+					same = native_says[2] == _hw_placed
+					for key in ["at", "heading", "bank", "owed"]:
+						if plane.get(key) != copy.get(key):
+							same = false
+				if not same:
+					Native.note_difference("plane: native %s, GDScript %s" % [str(native_says), str([step, _hw_call, _hw_placed])])
 	Profiler.add("traffic (town cars and planes)", moving)
 	var highway := Profiler.start()
 	var you := player.global_position if player != null else Vector3.ZERO
@@ -1363,6 +1392,7 @@ func _run_plane(plane: Dictionary, delta: float, shifted: bool) -> void:
 	var target: Vector3 = plane["target"]
 	var flat := Vector2(target.x - at.x, target.z - at.z)
 	if flat.length() < 900.0:
+		_note_call("_next_destination")
 		_next_destination(plane)
 		return
 	var wanted := flat.angle()
@@ -1384,6 +1414,8 @@ func _run_plane(plane: Dictionary, delta: float, shifted: bool) -> void:
 	var pitch_dir := (forward * speed + Vector3(0.0, climb, 0.0)).normalized()
 	var basis := Basis.looking_at(pitch_dir, Vector3.UP) * Basis(Vector3.FORWARD, float(plane["bank"]))
 	body.global_transform = Transform3D(basis, Origin.to_world(at))
+	if _hw_call == "" and _hw_placed == null:
+		_hw_placed = Transform3D(basis, Origin.to_world(at))
 
 
 # --- Models --------------------------------------------------------------------------------

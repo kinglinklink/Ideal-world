@@ -111,6 +111,31 @@ public:
 	// blimps.gd air_targets(): each blimp still flying as _target_of gives it.
 	godot::Array blimp_list(const godot::Array &p_blimps, const godot::Dictionary &p_kinds);
 
+	// traffic.gd _physics_tick's loop over the planes: _step, then
+	// _run_plane here (with p_owner._next_destination where it runs).
+	void run_planes(const godot::Array &p_planes, double p_delta, int64_t p_tick, bool p_shifted, bool p_have_player,
+			const godot::Vector3 &p_player, const godot::Vector3 &p_offset, godot::Object *p_terrain, godot::Object *p_owner);
+
+	// The cross-check of one plane: _step and _run_plane on p_plane (a
+	// copy). Returns [step, the call ("" none), the transform or null].
+	godot::Array check_plane(godot::Dictionary p_plane, double p_delta, int64_t p_turn, bool p_shifted, bool p_have_player,
+			const godot::Vector3 &p_player, const godot::Vector3 &p_offset, godot::Object *p_terrain);
+
+	// birds.gd _tick's loop over the groups (each moved every frame near
+	// you, every 3 or 6 further off, with the time saved up) and
+	// _run_group: every bird's flight and _place, here, with p_owner's
+	// habitat_at and _suits and its random numbers where they'd run.
+	// p_state: [frame, eye (map), clock, offset, species (BirdData.SPECIES),
+	// waves as for run_boats (or empty: no weather)].
+	void run_birds(const godot::Array &p_groups, double p_delta, const godot::Array &p_state, godot::Object *p_terrain,
+			godot::Object *p_rng, godot::Object *p_owner);
+
+	// The cross-check of one group: _run_group on p_group (a deep copy) up
+	// to any call into birds.gd or its random numbers. Returns [the call (""
+	// none), what _place would set: [visible, transform or null, wing poses]
+	// for each bird].
+	godot::Array check_bird_group(godot::Dictionary p_group, double p_delta, const godot::Array &p_state, godot::Object *p_terrain);
+
 protected:
 	static void _bind_methods();
 };

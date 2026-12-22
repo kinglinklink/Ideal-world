@@ -51,6 +51,8 @@ static var cross_boats := 0          # boats' ticks compared
 static var cross_water := 0          # water heights compared
 static var cross_blimps := 0         # blimps' ticks compared
 static var cross_blimp_lists := 0    # blimp target lists compared
+static var cross_planes := 0         # traffic planes' ticks compared
+static var cross_birds := 0          # bird groups' moves compared
 
 static var _checked := false
 static var _loaded := false
@@ -113,3 +115,5 @@ static func reset_check() -> void:
 	cross_water = 0
 	cross_blimps = 0
 	cross_blimp_lists = 0
+	cross_planes = 0
+	cross_birds = 0
