@@ -17,6 +17,7 @@ const Aero = preload("res://scripts/aero.gd")
 const Weather = preload("res://scripts/weather.gd")
 const Profiler = preload("res://scripts/profiler.gd")
 const Defence = preload("res://scripts/defence.gd")
+const Native = preload("res://scripts/native.gd")
 
 const GATE_PASSES := 4       # chains of up to this many gates settle in one tick
 const GRAVITY := 9.81
@@ -84,6 +85,12 @@ var _gate_task := -1               # the WorkerThreadPool task running the gates
 var _program_mode := -1        # which path ran last tick: 0 reference, 1 fast
 var _program_dirty := true     # the fast path's program needs building again
 var _bindings: Array = []      # per entry in _compiled: what each input reads, fixed at sort time (see _bind)
+## The native gates (Build 70): a GateVM loaded with the same program, or
+## null. While it runs, the gates' memories (latches, timers, PWM and PID)
+## live in it; _memory_to_dicts puts them back in the _state dictionaries
+## before anything reads or changes those.
+var _vm: Object = null
+var _vm_owns := false          # the VM holds the newest memories, not _state
 
 
 func setup(the_spawner: Node3D) -> void:
@@ -117,6 +124,7 @@ func _physics_tick(delta: float) -> void:
 		_sort_gates()
 	if reference_gates or cross_check:
 		_join_gates()
+		_memory_to_dicts()
 	if reference_gates:
 		if _program_mode != 0:
 			_program_mode = 0
@@ -211,6 +219,7 @@ func _cross_check(delta: float) -> void:
 		for key in state_before:
 			state[key] = state_before[key]
 	_run_gates_fast(delta)
+	_memory_to_dicts()
 	cross_ticks += 1
 	for uid in _gates:
 		var fast_out: Dictionary = _owned.get(uid, {})
@@ -264,6 +273,7 @@ func _start() -> void:
 ## stop as a crash, so they start again from the next tick.
 func _on_teleported() -> void:
 	_join_gates()
+	_memory_to_dicts()
 	for key in _state:
 		var state: Variant = _state[key]
 		if state is Dictionary and (state as Dictionary).has("primed"):
@@ -274,6 +284,7 @@ func _on_teleported() -> void:
 ## outputs dictionary straight, so it is emptied.
 func _on_part_destroyed(uid: int, _type: String, _at: Vector3, _props: Dictionary) -> void:
 	_join_gates()
+	_memory_to_dicts()
 	var entry: Variant = _entry_of.get(uid)
 	if entry != null and int(entry[1]) != KIND_OTHER:
 		entry[1] = KIND_DEAD
@@ -287,6 +298,7 @@ func _on_part_destroyed(uid: int, _type: String, _at: Vector3, _props: Dictionar
 
 func _on_parts_added(uids: Array) -> void:
 	_join_gates()
+	_memory_to_dicts()
 	if _generation != int(spawner.generation):
 		return   # not started on this spawn yet; _start will find them
 	for item in uids:
@@ -361,6 +373,8 @@ func _add_part(uid: int, record: Dictionary) -> void:
 
 func _clear() -> void:
 	_join_gates()
+	_vm = null
+	_vm_owns = false
 	_generation = -1
 	for item in _lights:
 		var light: Dictionary = item
@@ -1977,6 +1991,7 @@ func _new_slot(value: float) -> int:
 
 ## Builds the registers and the program from _compiled and _bindings.
 func _build_program() -> void:
+	_memory_to_dicts()
 	_program_dirty = false
 	_vm_clear()
 	var count := _compiled.size()
@@ -2099,6 +2114,70 @@ func _build_program() -> void:
 		_reg_const[_vr[i]] = 1
 		if _vt[i] >= 0:
 			_reg_const[_vt[i]] = 1
+	_load_vm()
+
+
+## The native gates: the same program in a GateVM (Build 70), or none when
+## the native kernel is off or not there.
+func _load_vm() -> void:
+	_vm = null
+	_vm_owns = false
+	if not Native.active():
+		return
+	var pid := PackedFloat64Array()
+	for i in _vk.size():
+		var extra: Variant = _vextra[i]
+		for k in 5:
+			pid.append(float(extra[k]) if extra is Array and (extra as Array).size() == 5 else 0.0)
+	_vm = Native.make("GateVM")
+	if _vm == null:
+		return
+	_vm.load(_vk, _vo, _va, _vb, _vc, _vr, _vt, _vloop, _vv, pid, _run_all, _run_loop, GATE_PASSES)
+
+
+## The gates' memories from the VM back into their _state dictionaries
+## (the VM keeps them while it runs), so they can be read or changed there.
+func _memory_to_dicts() -> void:
+	if _vm == null or not _vm_owns:
+		return
+	_join_gates()
+	_vm_owns = false
+	var memory: PackedFloat64Array = _vm.get_memory()
+	for i in _vk.size():
+		var state: Variant = _vstate[i]
+		if not (state is Dictionary) or (state as Dictionary).is_empty():
+			continue
+		var base := i * 6
+		state["latched"] = memory[base] != 0.0
+		state["was_on"] = memory[base + 1] != 0.0
+		state["primed"] = memory[base + 2] != 0.0
+		state["timer"] = memory[base + 3]
+		state["last"] = memory[base + 4]
+		state["integral"] = memory[base + 5]
+
+
+## The gates' memories from their _state dictionaries into the VM.
+func _memory_to_vm() -> void:
+	var memory := PackedFloat64Array()
+	memory.resize(_vk.size() * 6)
+	for i in _vk.size():
+		var state: Variant = _vstate[i]
+		if not (state is Dictionary) or (state as Dictionary).is_empty():
+			continue
+		var base := i * 6
+		memory[base] = 1.0 if bool(state.get("latched", false)) else 0.0
+		memory[base + 1] = 1.0 if bool(state.get("was_on", false)) else 0.0
+		memory[base + 2] = 1.0 if bool(state.get("primed", false)) else 0.0
+		memory[base + 3] = float(state.get("timer", 0.0))
+		memory[base + 4] = float(state.get("last", 0.0))
+		memory[base + 5] = float(state.get("integral", 0.0))
+	_vm.set_memory(memory)
+	_vm_owns = true
+
+
+## One tick of the native gates on the registers.
+func _native_passes(delta: float) -> void:
+	_reg = _vm.run(_reg, delta)
 
 
 ## A gate with no memory (not a latch, timer, PID or PWM) whose inputs never change.
@@ -2124,15 +2203,21 @@ func _foldable(i: int) -> bool:
 
 func _run_gates_fast(delta: float) -> void:
 	_join_gates()
-	if _program_dirty:
+	if _program_dirty or (_vm != null) != Native.active():
 		_build_program()
 	_fill_gate_inputs()
+	if _vm != null and not _vm_owns:
+		_memory_to_vm()
 	if own_thread:
 		# The sums go to another core while the rest of the tick goes on;
 		# _join_gates puts their answers out at the start of the next tick.
-		_gate_task = WorkerThreadPool.add_task(_gate_passes.bind(delta), true, "logic gates")
+		var passes: Callable = _native_passes if _vm != null else _gate_passes
+		_gate_task = WorkerThreadPool.add_task(passes.bind(delta), true, "logic gates")
 		return
-	_gate_passes(delta)
+	if _vm != null:
+		_native_passes(delta)
+	else:
+		_gate_passes(delta)
 	_write_gate_outputs()
 
 

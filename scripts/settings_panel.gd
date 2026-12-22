@@ -4,6 +4,7 @@ extends PanelContainer
 ## World and Controls. Every change applies at once and is saved for next
 ## time. It works while the game is paused.
 
+const Native = preload("res://scripts/native.gd")
 const Settings = preload("res://scripts/settings.gd")
 const Sound = preload("res://scripts/sound.gd")
 const Birds = preload("res://scripts/birds.gd")
@@ -383,6 +384,10 @@ func _build() -> void:
 	_check(world, "enemy_jets", "Enemy jets: MiG-29s and Su-47s that dogfight you when you fly")
 	_check(world, "enemy_fire", "Enemies fire back: jets, SAM sites, tanks and armoured carriers shoot at you")
 	_check(world, "logic_thread", "Logic gates on their own thread (to try: a little faster on many cores, but gates react 1/240 s later)")
+	var native_box := _check(world, "native_kernel", "Native physics kernel (the gates, wings and drag in C++: the same results, faster)")
+	if not Native.loaded():
+		native_box.disabled = true
+		native_box.text += "  (its library didn't load: the GDScript way)"
 	_check(world, "hold_frame_rate", "Hold the frame rate under load (at most 5 physics steps a frame, not 8: the world slows a little instead)")
 	var events_row := _row(world, "Event distance")
 	_events = OptionButton.new()

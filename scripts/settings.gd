@@ -82,6 +82,7 @@ const Stress = preload("res://scripts/stress.gd")
 const Player = preload("res://scripts/player.gd")
 const Disasters = preload("res://scripts/disasters.gd")
 const Traffic = preload("res://scripts/traffic.gd")
+const Native = preload("res://scripts/native.gd")
 const Logic = preload("res://scripts/logic.gd")
 const Blimps = preload("res://scripts/blimps.gd")
 const GroundTargets = preload("res://scripts/ground_targets.gd")
@@ -146,6 +147,7 @@ const DEFAULTS := {
 	"traffic": true,
 	"high_traffic": false,
 	"logic_thread": false,
+	"native_kernel": true,
 	"hold_frame_rate": false,
 	"blimps": true,
 	"ground_targets": true,
@@ -435,6 +437,7 @@ static func apply(chosen: Dictionary, forest: Node) -> void:
 	Birds.max_birds = int(values["birds"])
 	Traffic.busy = bool(values["high_traffic"])
 	Logic.own_thread = bool(values["logic_thread"])
+	Native.enabled = bool(values.get("native_kernel", true))
 	# Hold the frame rate under load (Build 69): a long frame makes the next
 	# one run more physics steps, so past a point the frame rate falls away.
 	# With this on, at most 5 steps a frame (not 8): the world runs a little
