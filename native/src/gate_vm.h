@@ -7,6 +7,9 @@
 #include <godot_cpp/variant/packed_int32_array.hpp>
 #include <godot_cpp/variant/packed_byte_array.hpp>
 #include <godot_cpp/variant/typed_array.hpp>
+#include <godot_cpp/variant/dictionary.hpp>
+#include <godot_cpp/variant/array.hpp>
+#include <godot_cpp/variant/packed_string_array.hpp>
 
 #include <vector>
 #include <cstdint>
@@ -52,6 +55,33 @@ public:
 	// Each VM in `vms` runs `ticks` ticks; with `threads` > 1 they are shared
 	// out over the engine's worker threads, one VM to a task.
 	static double run_many(const godot::TypedArray<GateVM> &vms, int ticks, double delta, bool threaded);
+
+	// What the gates read from outside and where their outputs go (Build 74):
+	// logic.gd _fill_gate_inputs and _write_gate_outputs, so a whole tick is
+	// one call (step).
+	godot::Array snap_dicts;
+	std::vector<godot::Variant> snap_keys;
+	std::vector<int32_t> snap_slots;
+	std::vector<int64_t> ext_uid;
+	std::vector<godot::Variant> ext_key;
+	std::vector<godot::String> ext_key_text;
+	std::vector<double> ext_unlinked, ext_const;
+	std::vector<int32_t> ext_slot, ext_kind;   // kind: 0 other, 1 input block, 2 mouse, 3 gamepad, 4 seat; | 16 a Constant number gate
+	std::vector<int32_t> write_back;
+	godot::Array vout;
+	std::vector<double> reg_last;
+
+	void set_io(const godot::Array &p_snap_dicts, const godot::Array &p_snap_keys, const godot::PackedInt32Array &p_snap_slots,
+			const godot::PackedInt64Array &p_ext_uids, const godot::Array &p_ext_keys, const godot::PackedFloat64Array &p_ext_unlinked,
+			const godot::PackedInt32Array &p_ext_slots, const godot::PackedInt32Array &p_ext_kinds,
+			const godot::PackedFloat64Array &p_ext_consts, const godot::PackedInt32Array &p_write_back, const godot::Array &p_vout);
+	void set_reg_last(const godot::PackedFloat64Array &p_last);
+	godot::PackedFloat64Array get_reg_last() const;
+	// One whole tick: the inputs read in, the passes, the outputs put out
+	// where they changed. The spawner's tables are read as read_output does.
+	godot::PackedFloat64Array step(const godot::PackedFloat64Array &p_registers, double delta, int64_t p_occupied_seat,
+			const godot::Dictionary &p_records, const godot::Dictionary &p_dead, const godot::Dictionary &p_inputs,
+			const godot::Dictionary &p_mice, const godot::Dictionary &p_pads, const godot::Dictionary &p_outputs);
 
 protected:
 	static void _bind_methods();

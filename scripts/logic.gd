@@ -11,6 +11,7 @@ extends Node3D
 
 const Units = preload("res://scripts/units.gd")
 const PartPorts = preload("res://scripts/part_ports.gd")
+const PartLibrary = preload("res://scripts/part_library.gd")
 const MapInfo = preload("res://scripts/map_info.gd")
 const Origin = preload("res://scripts/origin.gd")
 const Aero = preload("res://scripts/aero.gd")
@@ -97,6 +98,7 @@ var _vm: Object = null
 ## With the seekers' cross-check on: the pushes _steer would put on, noted, not put on.
 var _steer_log = null
 var _vm_owns := false          # the VM holds the newest memories, not _state
+var _vm_last := false          # the VM holds the newest _reg_last (its step puts the outputs out)
 
 
 func setup(the_spawner: Node3D) -> void:
@@ -381,6 +383,7 @@ func _clear() -> void:
 	_join_gates()
 	_vm = null
 	_vm_owns = false
+	_vm_last = false
 	_generation = -1
 	for item in _lights:
 		var light: Dictionary = item
@@ -2278,6 +2281,7 @@ func _build_program() -> void:
 func _load_vm() -> void:
 	_vm = null
 	_vm_owns = false
+	_vm_last = false
 	if not Native.active():
 		return
 	var pid := PackedFloat64Array()
@@ -2289,6 +2293,33 @@ func _load_vm() -> void:
 	if _vm == null:
 		return
 	_vm.load(_vk, _vo, _va, _vb, _vc, _vr, _vt, _vloop, _vv, pid, _run_all, _run_loop, GATE_PASSES)
+	# What spawner.read_output would look at for each outside input, by the
+	# kind of part it reads (Build 74: the VM reads them itself, in step).
+	var kinds := PackedInt32Array()
+	var consts := PackedFloat64Array()
+	for n in _ext_uid.size():
+		var record: Dictionary = spawner._records.get(_ext_uid[n], {})
+		var type := str(record.get("type", ""))
+		var kind := 0
+		if type == "input_block":
+			kind = 1
+		elif type == "mouse_click":
+			kind = 2
+		elif type == "gamepad_input":
+			kind = 3
+		elif PartLibrary.is_seat(type):
+			kind = 4
+		var value := 0.0
+		if type == "number_gate":
+			var props: Dictionary = record.get("props", {})
+			if str(props.get("operation", "")) == "Constant":
+				kind |= 16
+				value = float(props.get("value", 0.0))
+		kinds.append(kind)
+		consts.append(value)
+	_vm.set_io(_snap_dict, _snap_key, _snap_slot, PackedInt64Array(Array(_ext_uid)), _ext_key, _ext_unlinked, _ext_slot,
+			kinds, consts, _write_back, _vout)
+	_vm_last = false
 
 
 ## The gates' memories from the VM back into their _state dictionaries
@@ -2361,6 +2392,16 @@ func _run_gates_fast(delta: float) -> void:
 	_join_gates()
 	if _program_dirty or (_vm != null) != Native.active():
 		_build_program()
+	if _vm != null and not own_thread:
+		# The whole tick in the VM (Build 74): inputs, passes and outputs.
+		if not _vm_owns:
+			_memory_to_vm()
+		if not _vm_last:
+			_vm.set_reg_last(_reg_last)
+			_vm_last = true
+		_reg = _vm.step(_reg, delta, int(spawner.occupied_seat), spawner._records, spawner._dead, spawner._inputs,
+				spawner._mice, spawner._pads, spawner._outputs)
+		return
 	_fill_gate_inputs()
 	if _vm != null and not _vm_owns:
 		_memory_to_vm()
@@ -2416,6 +2457,9 @@ func _exit_tree() -> void:
 
 ## Outputs back to their dictionaries, where they changed.
 func _write_gate_outputs() -> void:
+	if _vm_last:
+		_reg_last = _vm.get_reg_last()
+		_vm_last = false
 	for n in _write_back.size():
 		var i := _write_back[n]
 		var r := _vr[i]

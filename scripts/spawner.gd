@@ -3445,8 +3445,16 @@ func _run_crash_damage(delta: float) -> void:
 ## peak forgotten instead of doing them; then the GDScript's loop, noting the
 ## same; the two compared.
 func _cross_check_crash(delta: float, damage: Dictionary) -> void:
-	var history := _speed_history.duplicate(true)
-	var since := _since_touch.duplicate()
+	# Copies holding what each live body reads (a destroyed body's key can't
+	# be copied faithfully: its hash changes once it is gone).
+	var history := {}
+	var since := {}
+	for item in _bodies:
+		if is_instance_valid(item):
+			if _speed_history.has(item):
+				history[item] = (_speed_history[item] as Array).duplicate()
+			if _since_touch.has(item):
+				since[item] = _since_touch[item]
 	var events: Array = _crash_kernel.run_crash(_bodies, history, since, _knock_peak, _g_proof, _alive_time, delta,
 			CRASH_WINDOW, KNOCK_LOOK_G, CRASH_GRACE, CRASH_SAFE_G, self, {}, false)
 	_crash_log = []
@@ -3455,10 +3463,18 @@ func _cross_check_crash(delta: float, damage: Dictionary) -> void:
 	_crash_log = null
 	Native.cross_crash_ticks += 1
 	Native.cross_crash_events += log.size()
-	if events != log or history != _speed_history or since != _since_touch:
+	var same_history := true
+	var same_since := true
+	for item in _bodies:
+		if is_instance_valid(item):
+			if history.get(item) != _speed_history.get(item):
+				same_history = false
+			if since.get(item) != _since_touch.get(item):
+				same_since = false
+	if events != log or not same_history or not same_since:
 		Native.note_difference("tick %d, crash damage: GDScript %s, native %s; histories %s, touches %s" % [
-				Engine.get_physics_frames(), log, events, "same" if history == _speed_history else "differ",
-				"same" if since == _since_touch else "differ"])
+				Engine.get_physics_frames(), log, events, "same" if same_history else "differ",
+				"same" if same_since else "differ"])
 
 
 ## Crash damage's loop over the bodies the GDScript way.
