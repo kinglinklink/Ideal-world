@@ -1,6 +1,7 @@
 #include "gate_vm.h"
 #include "aero_kernel.h"
 #include "drive_kernel.h"
+#include "seek_kernel.h"
 
 #include <gdextension_interface.h>
 #include <godot_cpp/core/class_db.hpp>
@@ -16,6 +17,7 @@ void initialize_iw_native(ModuleInitializationLevel p_level) {
 	GDREGISTER_CLASS(iw::GateVM);
 	GDREGISTER_CLASS(iw::AeroKernel);
 	GDREGISTER_CLASS(iw::DriveKernel);
+	GDREGISTER_CLASS(iw::SeekKernel);
 }
 
 void uninitialize_iw_native(ModuleInitializationLevel p_level) {

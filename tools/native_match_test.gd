@@ -126,6 +126,19 @@ func _process(delta: float) -> bool:
 			return true
 		var body: RigidBody3D = spawner.heaviest_body()
 		var forward: Vector3 = body.global_transform.basis.x
+		if how == "ground":
+			# Ground targets all round, so the seekers have something to
+			# choose between whichever way they look (logic.gd
+			# _choose_target): supply trucks in a ring 100 m out, every 30
+			# degrees, and a tank 300 m out every 90.
+			var targets: Node = main.get_node("GroundTargets")
+			var here := Origin.to_map(body.global_position)
+			var middle := Vector2(here.x, here.z)
+			var site: int = targets.add_base_site(middle)
+			for n in 12:
+				targets.add_unit(site, "truck", middle + Vector2.from_angle(deg_to_rad(30.0 * n)) * 100.0, 0.0)
+			for n in 4:
+				targets.add_unit(site, "tank", middle + Vector2.from_angle(deg_to_rad(90.0 * n + 45.0)) * 300.0, 0.0)
 		if how == "air":
 			for item in spawner.all_bodies():
 				var rb := item as RigidBody3D
@@ -177,9 +190,9 @@ func _process(delta: float) -> bool:
 		var gates := (logic.get("_gates") as Array).size()
 		var ok := Logic.cross_differences == 0 and Native.cross_differences == 0 and Native.cross_ticks > 0 \
 				and Native.cross_drive_ticks > 0
-		print("NATIVE MATCH: %s %s (%s): %d gates, %d joints, %d gate ticks, %d air ticks (%d in ground effect) and %d drivetrain ticks compared (%d waiting reload gates and rockets), %d gate and %d air and drivetrain differences%s%s" % [
+		print("NATIVE MATCH: %s %s (%s): %d gates, %d joints, %d gate ticks, %d air ticks (%d in ground effect) and %d drivetrain ticks compared (%d waiting reload gates and rockets, %d seeker searches, %d finding something), %d gate and %d air and drivetrain differences%s%s" % [
 				"PASS" if ok else "FAIL", file.get_file(), how, gates, spawner.turners().size() + spawner.sliders().size(), Logic.cross_ticks,
-				Native.cross_ticks, Native.cross_ground_ticks, Native.cross_drive_ticks, Native.cross_held,
+				Native.cross_ticks, Native.cross_ground_ticks, Native.cross_drive_ticks, Native.cross_held, Native.cross_seeks, Native.cross_seek_hits,
 				Logic.cross_differences, Native.cross_differences,
 				"" if Logic.cross_first == "" else "; first gate: " + Logic.cross_first.left(400),
 				"" if Native.cross_first == "" else "; first native: " + Native.cross_first.left(400)])

@@ -59,6 +59,10 @@ var defence: RefCounted = null   # defence.gd: radars, countermeasures, ECM, ste
 var _air_frame := -1          # the physics frame _air and _ground were gathered on
 var _air: Array = []          # every air target (blimps.gd air_targets) this tick
 var _ground: Array = []       # and every ground target (ground_targets.gd)
+## The native seeker search (Build 73, SeekKernel): it holds this tick's
+## targets as packed arrays from _seek_frame on, or is null.
+var _seek: Object = null
+var _seek_frame := -1
 var _graphs: Array = []       # see _new_graph
 var _instruments: Array = []  # see _new_instrument
 var _graph_clock := 0.0
@@ -1177,6 +1181,34 @@ func _targets(ground: bool) -> Array:
 	return _ground if ground else _air
 
 
+## The native seeker search with this tick's targets in it, or null (the
+## library isn't there or the switch is off).
+func _seek_kernel() -> Object:
+	if not Native.active():
+		return null
+	if _seek == null:
+		_seek = Native.make("SeekKernel")
+	_targets(false)
+	if _seek_frame != _air_frame:
+		_seek_frame = _air_frame
+		for ground in [false, true]:
+			var list: Array = _ground if ground else _air
+			var positions := PackedVector3Array()
+			var axes := PackedVector3Array()
+			var radii := PackedFloat64Array()
+			var halves := PackedFloat64Array()
+			var ids := PackedInt64Array()
+			for item in list:
+				var target: Dictionary = item
+				positions.append(target["position"])
+				axes.append(target["axis"])
+				radii.append(float(target["radius"]))
+				halves.append(float(target["half_length"]))
+				ids.append(int(target["id"]))
+			_seek.set_targets(ground, positions, axes, radii, halves, ids)
+	return _seek
+
+
 ## A key for a target in the seekers' shared tallies: air and ground
 ## targets are numbered apart.
 static func _claim_key(ground: bool, id: int) -> int:
@@ -1368,6 +1400,25 @@ func _radar_cued(ground: bool, from: Vector3, reach: float, claims: Dictionary, 
 ## seekers let go are already after, where there are others.
 func _choose_target(targets: Array, nose: Vector3, from: Vector3, seeker: Dictionary, claims: Dictionary,
 		ground: bool, dropped: bool) -> int:
+	var kernel := _seek_kernel()
+	if kernel != null and is_same(targets, _ground if ground else _air):
+		var picked: int = kernel.choose(ground, nose, from, float(seeker["all_round"]), float(seeker["cone"]),
+				float(seeker["range"]), dropped, bool(seeker["spread"]), claims)
+		if Native.cross_check:
+			var want := _choose_target_gd(targets, nose, from, seeker, claims, ground, dropped)
+			Native.cross_seeks += 1
+			if want >= 0:
+				Native.cross_seek_hits += 1
+			if want != picked:
+				Native.note_difference("tick %d, seeker %d target: GDScript %d, native %d" % [Engine.get_physics_frames(),
+						int(seeker["uid"]), want, picked])
+			return want
+		return picked
+	return _choose_target_gd(targets, nose, from, seeker, claims, ground, dropped)
+
+
+func _choose_target_gd(targets: Array, nose: Vector3, from: Vector3, seeker: Dictionary, claims: Dictionary,
+		ground: bool, dropped: bool) -> int:
 	var best := -1
 	var best_score := INF
 	var all_round: float = seeker["all_round"]
@@ -1391,6 +1442,24 @@ func _choose_target(targets: Array, nose: Vector3, from: Vector3, seeker: Dictio
 
 ## Whether any of `targets` is in a seeker's sight: all round, or in its cone.
 func _any_in_sight(targets: Array, nose: Vector3, from: Vector3, seeker: Dictionary) -> bool:
+	var kernel := _seek_kernel()
+	if kernel != null and (is_same(targets, _air) or is_same(targets, _ground)):
+		var seen: bool = kernel.any_in_sight(is_same(targets, _ground), nose, from, float(seeker["all_round"]),
+				float(seeker["range"]), float(seeker["cone"]))
+		if Native.cross_check:
+			var want := _any_in_sight_gd(targets, nose, from, seeker)
+			Native.cross_seeks += 1
+			if want:
+				Native.cross_seek_hits += 1
+			if want != seen:
+				Native.note_difference("tick %d, seeker %d sight: GDScript %s, native %s" % [Engine.get_physics_frames(),
+						int(seeker["uid"]), want, seen])
+			return want
+		return seen
+	return _any_in_sight_gd(targets, nose, from, seeker)
+
+
+func _any_in_sight_gd(targets: Array, nose: Vector3, from: Vector3, seeker: Dictionary) -> bool:
 	for candidate in targets:
 		var how_far := _surface_distance(candidate, from)
 		if how_far <= float(seeker["all_round"]):

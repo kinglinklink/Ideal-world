@@ -27,6 +27,8 @@ static var cross_first := ""
 static var cross_ground_ticks := 0   # ticks compared with some wing in ground effect
 static var cross_drive_ticks := 0    # ticks the drivetrain was compared
 static var cross_held := 0           # reload gates and rockets the kernel would have held, compared
+static var cross_seeks := 0          # seeker target searches compared
+static var cross_seek_hits := 0      # of those, the ones that found something
 
 static var _checked := false
 static var _loaded := false
@@ -37,7 +39,7 @@ static func loaded() -> bool:
 	if not _checked:
 		_checked = true
 		_loaded = ClassDB.class_exists("GateVM") and ClassDB.class_exists("AeroKernel") \
-				and ClassDB.class_exists("DriveKernel")
+				and ClassDB.class_exists("DriveKernel") and ClassDB.class_exists("SeekKernel")
 	return _loaded
 
 
@@ -67,3 +69,5 @@ static func reset_check() -> void:
 	cross_ground_ticks = 0
 	cross_drive_ticks = 0
 	cross_held = 0
+	cross_seeks = 0
+	cross_seek_hits = 0
