@@ -5,7 +5,8 @@ extends RefCounted
 ## The library does some of the physics tick's sums in C++: the logic gates
 ## (GateVM), the wings and the body drag (AeroKernel), and since Build 72 the
 ## drivetrain: turning and sliding joints, waiting reload gates and rockets
-## (DriveKernel). It gives exactly what
+## (DriveKernel), and since Build 73 the seekers' target search (SeekKernel)
+## and the stress model's loads (StressKernel). It gives exactly what
 ## the GDScript gives, to the last bit (the same sums in the same order), and
 ## the GDScript stays as the yardstick: with `enabled` off, or with no
 ## library (a load failure, or a platform it wasn't built for), everything

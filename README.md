@@ -6,6 +6,26 @@ Ideal World is a single-player 3D physics sandbox built in Godot 4. Build machin
 
 Early development. **Milestone 1: Build mode** is mostly in place, and **Milestone 2: Spawn** has its first basic version.
 
+### New in Build 73
+
+Native sim kernel, phase D: damage and sensors (native/BRIEF.md). Comes after Build 72 (phase C). Two more jobs run in C++, again with exactly the GDScript's results and the GDScript kept as the yardstick.
+
+- **The seekers' target search (logic.gd, `SeekKernel`).** `_choose_target` and `_any_in_sight`, with the distance to each target's surface and how far it is off the seeker's nose. The air and ground targets are handed over once a tick as flat arrays, and every seeker searches them in C++. In pad_battle this was the biggest single cost in logic: about 48 seekers searching every tick.
+- **The stress model's loads (stress.gd, `StressKernel`).** `_check_body`'s sums: each part's own load from the body's motion, the forces put on directly, the contacts on the nearest part, and the loads handed in along the load tree with each face's stress over its limit. The forces put on directly are handed over once a check, so each body only looks up its own.
+- **The match test** (`tools/native_match_test.gd`) now puts sixteen enemy vehicles round the build on the pad (supply trucks in a ring 100 m out, tanks 300 m out), so the seekers have targets to choose between, and compares every seeker search and every body's stress check: which part breaks, every face's ratio, and the counts of checks in a row past the limit. All 50 runs: 0 differences. A deliberate one-in-a-trillion error in the stress sums, and a wrong target id, were both caught.
+
+Frame times headless on the cloud computer (`tools/benchmark.gd -- <scene> 12 high`), Build 72 (phase C) against Build 73, four runs each taken in turn (six of viper_traffic). Mean ms a frame, then what the profiler puts on logic (gates, sensors, seekers) and on the stress model with crash damage, ms a frame:
+
+| Scene | Build 72 | Build 73 | Logic | Stress and crash damage |
+|---|---:|---:|---:|---:|
+| pad_battle | 117.6 | 107.0 (9% less) | 34.4 to 25.1 | 11.7 to 10.3 |
+| viper_traffic | 41.4 | 45.8 | same | same |
+| f35_lake | 65 and 109 | 59 and 74 | same | swings 10 to 57 on both |
+
+The cloud computer was busier for these runs: viper_traffic went from 33 to 53 ms between runs of the same build, so its two totals are the same within that, and f35_lake swings with the stress model as before. pad_battle's logic column is the one to go by.
+
+**What didn't help, or was left.** The stress model gains less than its sums suggest: most of its time is upkeep for each body (about 260 a frame in pad_battle, most of them a wheel or a leg of a few parts), not the loads themselves. Doing the whole check in C++, bodies and all, would be the next step there. Crash damage (`_run_crash_damage`, about 4 ms a frame in pad_battle), the impact detectors (2.5) and the sensors (1.2) stay in GDScript for now: they are per-body and per-part bookkeeping with many calls back into the game, the same shape as the stress upkeep.
+
 ### New in Build 72
 
 Native sim kernel, phase C: the drivetrain (native/BRIEF.md). Comes after Build 71 (phase B). The joints that turn and slide now run in C++ too, in a third class, `DriveKernel`, with the same rule as before: exactly what the GDScript gives, to the last bit, with the GDScript kept as the yardstick.
@@ -1532,7 +1552,7 @@ One grid cell is a 0.25 meter cube. Sizes and positions are stored as whole mult
 | `scripts/gamepad.gd` | Reading Xbox and PlayStation controllers: names of every control, dead zones and curves |
 | `scripts/spawner.gd` | Spawn: welds the build into rigid bodies, runs the machines, and handles part health |
 | `scripts/native.gd` | The native sim kernel's switch: whether its library loaded, Settings > Game "Native physics kernel", the cross-check |
-| `native/` | The native sim kernel (C++ GDExtension): `src/gate_vm.cpp` (logic gates), `src/aero_kernel.cpp` (wings, ground effect, body drag), `src/drive_kernel.cpp` (turning and sliding joints, waiting reload gates and rockets), `bin/` (built for Linux and Windows), `BRIEF.md` (the plan, phase by phase) |
+| `native/` | The native sim kernel (C++ GDExtension): `src/gate_vm.cpp` (logic gates), `src/aero_kernel.cpp` (wings, ground effect, body drag), `src/drive_kernel.cpp` (turning and sliding joints, waiting reload gates and rockets), `src/seek_kernel.cpp` (seekers' target search), `src/stress_kernel.cpp` (stress model loads), `bin/` (built for Linux and Windows), `BRIEF.md` (the plan, phase by phase) |
 | `tools/build_native.sh`, `tools/native_match_test.gd` | Builds the kernel for Linux and Windows; checks it gives exactly what the GDScript gives on every save |
 | `scripts/combat.gd` | Guns, cannon shells, ammo generators and explosives |
 | `scripts/part_library.gd` | Part shapes: meshes, collision, volume |
