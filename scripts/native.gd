@@ -8,7 +8,11 @@ extends RefCounted
 ## (DriveKernel), and since Build 73 the seekers' target search (SeekKernel)
 ## and the stress model's loads (StressKernel); since Build 74 the seekers'
 ## whole tick, the impact detectors, the gates' inputs and outputs, the
-## wings' readings and the stress and crash damage loops over the bodies.
+## wings' readings and the stress and crash damage loops over the bodies;
+## since Build 75 the world round you (TerrainKernel: the ground's heights,
+## the lake map and the aim's look along the ground; WorldKernel: the
+## highway, town and plane traffic with the cars' lamps, the ground targets,
+## boats, blimps and birds, and the lake's waves).
 ## It gives exactly what the GDScript gives, to the last bit (the same sums
 ## in the same order), and
 ## the GDScript stays as the yardstick: with `enabled` off, or with no
