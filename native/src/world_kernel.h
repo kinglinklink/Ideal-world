@@ -26,6 +26,22 @@ public:
 	godot::Array run_lamps(const godot::Array &p_cars, const godot::Array &p_fast, const godot::Variant &p_highways,
 			const godot::Vector3 &p_here, bool p_night, double p_delta, bool p_sorting, bool p_apply, godot::Object *p_owner);
 
+	// traffic.gd _physics_tick's loop over the highway cars (_fast), from
+	// the last: the real ones get p_owner._drive_real every DRIVE_EVERY
+	// ticks; the rail ones _step and _drive, with _place_fast, here, and
+	// p_owner's _end_path, _maybe_turn_off (only when the car crosses a
+	// junction this tick), _turn_round and _join_loop where they'd run.
+	// Cars that should go are p_owner._drop_fast'ed, as there.
+	void run_highway(const godot::Array &p_fast, double p_delta, int64_t p_tick, bool p_shifted, bool p_have_player,
+			const godot::Vector3 &p_player, const godot::Vector3 &p_offset, godot::Object *p_highways, godot::Object *p_owner);
+
+	// The cross-check of one rail car: _step and _drive worked out on p_car
+	// (a copy), up to the first call they'd make into traffic.gd, touching
+	// nothing else. Returns [step (-1 skipped), kept, the call ("" none),
+	// the transform _place_fast would set or null].
+	godot::Array check_highway_car(godot::Dictionary p_car, double p_delta, int64_t p_turn, bool p_shifted, bool p_have_player,
+			const godot::Vector3 &p_player, const godot::Vector3 &p_offset, godot::Object *p_highways);
+
 protected:
 	static void _bind_methods();
 };

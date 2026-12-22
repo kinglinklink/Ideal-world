@@ -31,6 +31,7 @@ extends Node
 ## hundred metres, turning gently onto each new heading. Solid too.
 
 const Origin = preload("res://scripts/origin.gd")
+const Native = preload("res://scripts/native.gd")
 const MapInfo = preload("res://scripts/map_info.gd")
 const Units = preload("res://scripts/units.gd")
 const Roads = preload("res://scripts/roads.gd")
@@ -96,6 +97,9 @@ var _nearby: Array = []         # indices of highway stretches near you, found a
 var _nearby_timer := 0.0
 var highways: Node = null       # highways.gd
 var _fast: Array = []           # highway cars: see _add_highway_car
+var _kernel: Object = null      # native.gd's WorldKernel, for the highway cars (Build 75)
+var _hw_call := ""              # the cross-check: the first call _drive made into this script
+var _hw_placed: Variant = null  # the cross-check: what _place_fast set, before any such call
 var _spots: Array = []          # [road, metres along] of highway points a fair way from you
 var _spots_timer := 0.0
 var _fast_timer := 0.5
@@ -188,23 +192,46 @@ func _physics_tick(delta: float) -> void:
 			_run_plane(plane, step, shifted)
 	Profiler.add("traffic (town cars and planes)", moving)
 	var highway := Profiler.start()
-	for index in range(_fast.size() - 1, -1, -1):
-		var car: Dictionary = _fast[index]
-		if car.has("driver"):
-			# Staggered, so the real cars don't all decide on the same tick.
-			var owed := float(car.get("drive_owed", 0.0)) + delta
-			if (tick + index) % DRIVE_EVERY != 0:
-				car["drive_owed"] = owed
+	var you := player.global_position if player != null else Vector3.ZERO
+	if Native.active() and not Native.cross_check and highways != null:
+		# The same loop in C++ (native.gd): it calls back here as the GDScript does.
+		if _kernel == null:
+			_kernel = Native.make("WorldKernel")
+		_kernel.run_highway(_fast, delta, tick, shifted, player != null, you, Origin.offset, highways, self)
+	else:
+		var checking := Native.cross_check and Native.loaded() and highways != null
+		if checking and _kernel == null:
+			_kernel = Native.make("WorldKernel")
+		for index in range(_fast.size() - 1, -1, -1):
+			var car: Dictionary = _fast[index]
+			if car.has("driver"):
+				# Staggered, so the real cars don't all decide on the same tick.
+				var owed := float(car.get("drive_owed", 0.0)) + delta
+				if (tick + index) % DRIVE_EVERY != 0:
+					car["drive_owed"] = owed
+					continue
+				car["drive_owed"] = 0.0
+				if not _drive_real(car, owed):
+					_drop_fast(index)
 				continue
-			car["drive_owed"] = 0.0
-			if not _drive_real(car, owed):
+			var copy: Dictionary = {}
+			var native_says: Array = []
+			if checking:
+				copy = car.duplicate()
+				native_says = _kernel.check_highway_car(copy, delta, tick + index, shifted, player != null, you,
+						Origin.offset, highways)
+				_hw_call = ""
+				_hw_placed = null
+			var step := _step(car, delta, tick + index, shifted, 2)
+			if step < 0.0:
+				if checking:
+					_cross_check_highway(native_says, copy, car, step, true)
+				continue
+			var kept := _drive(car, step, shifted)
+			if checking:
+				_cross_check_highway(native_says, copy, car, step, kept)
+			if not kept:
 				_drop_fast(index)
-			continue
-		var step := _step(car, delta, tick + index, shifted, 2)
-		if step < 0.0:
-			continue
-		if not _drive(car, step, shifted):
-			_drop_fast(index)
 	Profiler.add("traffic (highway cars)", highway)
 	_hit_timer -= delta
 	if _hit_timer <= 0.0 and wanted != null:
@@ -553,6 +580,7 @@ func _drive(car: Dictionary, delta: float, shifted: bool) -> bool:
 	if car.has("path"):
 		car["path_s"] = float(car["path_s"]) + speed * delta
 		if float(car["path_s"]) >= float(car["path_length"]):
+			_note_call("_end_path")
 			_end_path(car)
 		_place_fast(car)
 		return true
@@ -598,10 +626,13 @@ func _road_ends(car: Dictionary, road: Dictionary, before: float) -> void:
 	var at: float = car["at"]
 	var way: int = car["way"]
 	if road["closed"]:
+		_note_turn_off(car, road, before, at)
 		_maybe_turn_off(car, road, before, at)
 	elif way < 0 and at <= UTURN_WAIT:
+		_note_call("_turn_round")
 		_turn_round(car, road)
 	elif way > 0 and at >= Highways.length_of(road) - 22.0:
+		_note_call("_join_loop")
 		_join_loop(car, road)
 
 
@@ -633,6 +664,8 @@ func _place_fast(car: Dictionary) -> void:
 		var heading := (forward + right * (float(car["drift"]) / maxf(float(car["speed"]), 4.0))).normalized()
 		made = Transform3D(Basis.looking_at(heading, Vector3.UP), place)
 	(body as AnimatableBody3D).global_transform = Transform3D(made.basis, Origin.to_world(made.origin))
+	if _hw_call == "" and _hw_placed == null:
+		_hw_placed = Transform3D(made.basis, Origin.to_world(made.origin))
 
 
 # --- Turns: a car follows a curve from one lane to another --------------------------------
@@ -775,6 +808,45 @@ func _junction_ahead(road: Dictionary, way: int, at: float) -> Array:
 ## (and now and then one that wasn't) turn off, from the outside lane if it
 ## is on their right, from the inside lane through the gap in the barrier
 ## if it is on their left, on a curve onto the bridge road.
+## The cross-check's note of the first call _drive makes into this script.
+func _note_call(method: String) -> void:
+	if _hw_call == "":
+		_hw_call = method
+
+
+## _maybe_turn_off only does anything where the car crosses a junction this
+## tick: noted for the cross-check, as the native kernel calls it only then.
+func _note_turn_off(car: Dictionary, road: Dictionary, before: float, at: float) -> void:
+	if not Native.cross_check or absf(at - before) > 50.0:
+		return
+	for item in road["junctions"]:
+		var junction: Dictionary = item
+		var link_index := int(junction.get("road", -1))
+		if link_index < 0 or link_index >= highways.roads.size():
+			continue
+		var there := float(junction["at"]) * float(road["step"])
+		if (before - there) * (at - there) > 0.0:
+			continue
+		_note_call("_maybe_turn_off")
+		return
+
+
+## The cross-check of one rail car (Build 75): the native kernel's _step and
+## _drive on a copy of it against the GDScript's on the car itself.
+func _cross_check_highway(native_says: Array, copy: Dictionary, car: Dictionary, step: float, kept: bool) -> void:
+	Native.cross_highway += 1
+	var mine := [step, kept, _hw_call if step >= 0.0 else "", _hw_placed if step >= 0.0 else null]
+	var same: bool = native_says.size() == 4 and native_says[0] == mine[0] and native_says[1] == mine[1] \
+			and native_says[2] == mine[2]
+	if same and mine[2] == "":
+		same = native_says[3] == mine[3]
+		for key in ["speed", "at", "lateral", "drift", "path_s", "owed"]:
+			if car.get(key) != copy.get(key):
+				same = false
+	if not same:
+		Native.note_difference("highway car %s: native %s, GDScript %s" % [str(car.get("id")), str(native_says), str(mine)])
+
+
 func _maybe_turn_off(car: Dictionary, road: Dictionary, before: float, at: float) -> void:
 	if absf(at - before) > 50.0:
 		return

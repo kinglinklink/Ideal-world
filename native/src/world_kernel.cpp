@@ -3,10 +3,14 @@
 #include <godot_cpp/classes/node.hpp>
 #include <godot_cpp/classes/node3d.hpp>
 #include <godot_cpp/core/class_db.hpp>
+#include <godot_cpp/core/math.hpp>
+#include <godot_cpp/variant/basis.hpp>
 #include <godot_cpp/variant/packed_vector3_array.hpp>
+#include <godot_cpp/variant/transform3d.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
 
 #include <cmath>
+#include <vector>
 
 using namespace godot;
 
@@ -166,9 +170,369 @@ Array WorldKernel::run_lamps(const Array &p_cars, const Array &p_fast, const Var
 	return out;
 }
 
+
+namespace {
+
+struct HighwayNames {
+	Variant driver = String("driver"), drive_owed = String("drive_owed"), owed = String("owed"), body = String("body");
+	Variant speed = String("speed"), target = String("target"), path = String("path"), path_speed = String("path_speed");
+	Variant path_s = String("path_s"), path_length = String("path_length"), road = String("road"), way = String("way");
+	Variant at = String("at"), lane = String("lane"), lateral = String("lateral"), drift = String("drift");
+	Variant points = String("points"), rights = String("rights"), step = String("step"), closed = String("closed");
+	Variant junctions = String("junctions"), jat = String("at");
+	StringName roads = "roads", median = "median", lane_width = "lane", sync = "sync_to_physics";
+	StringName drive_real = "_drive_real", drop_fast = "_drop_fast", end_path = "_end_path";
+	StringName maybe_turn_off = "_maybe_turn_off", turn_round = "_turn_round", join_loop = "_join_loop";
+};
+
+const HighwayNames &hnames() {
+	static HighwayNames n;
+	return n;
+}
+
+// traffic.gd's constants.
+constexpr double FAR = 600.0;
+constexpr int64_t FAR_EVERY = 4;
+constexpr double HIGHWAY_DROP = 2800.0;
+constexpr int64_t DRIVE_EVERY = 4;
+constexpr double UTURN_WAIT = 21.0;
+
+double maxd(double a, double b) {
+	return a > b ? a : b;   // Godot's maxf
+}
+
+double mind(double a, double b) {
+	return a < b ? a : b;   // Godot's minf
+}
+
+double clampd(double v, double lo, double hi) {
+	return v < lo ? lo : (v > hi ? hi : v);   // Godot's clampf
+}
+
+// One road of highways.gd's, read once.
+struct Road {
+	bool read = false;
+	Dictionary dict;
+	PackedVector3Array points;
+	PackedVector3Array rights;
+	double step = 0.0;
+	bool closed = false;
+	int64_t n = 0;
+
+	int64_t index(int64_t i) const {   // Highways._index
+		if (closed) {
+			return Math::posmod(i, n);
+		}
+		return i < 0 ? 0 : (i > n - 1 ? n - 1 : i);
+	}
+	double length() const {   // Highways.length_of
+		return double(closed ? n : n - 1) * step;
+	}
+	// Highways.sample: [point, along, right].
+	void sample(double p_distance, Vector3 &r_point, Vector3 &r_along, Vector3 &r_right) const {
+		double total = length();
+		double distance = closed ? Math::fposmod(p_distance, total) : clampd(p_distance, 0.0, total - 0.001);
+		double at = distance / step;
+		int64_t i = int64_t(at);
+		double t = at - double(i);
+		Vector3 a = points[index(i)];
+		Vector3 b = points[index(i + 1)];
+		Vector3 right = rights[index(i)].lerp(rights[index(i + 1)], real_t(t)).normalized();
+		r_point = a.lerp(b, real_t(t));
+		r_along = Vector3(right.z, 0.0, -right.x);
+		r_right = right;
+	}
+};
+
+struct Highway {
+	Object *highways = nullptr;
+	Array roads;
+	std::vector<Road> cache;
+	double median = 0.0;
+	double lane = 0.0;
+	bool have_player = false;
+	Vector3 player;
+	Vector3 offset;
+	bool shifted = false;
+	bool apply = true;
+	String call;              // check mode: the first call into traffic.gd it would make
+	Variant placed;           // check mode: the transform _place_fast would set
+
+	void begin(Object *p_highways) {
+		const HighwayNames &n = hnames();
+		highways = p_highways;
+		roads = highways->get(n.roads);
+		cache.assign(roads.size(), Road());
+		median = highways->get(n.median);
+		lane = highways->get(n.lane_width);
+	}
+	const Road &road(int64_t p_index) {
+		Road &r = cache[p_index];
+		if (!r.read) {
+			const HighwayNames &n = hnames();
+			r.read = true;
+			r.dict = roads[p_index];
+			r.points = r.dict[n.points];
+			r.rights = r.dict[n.rights];
+			r.step = r.dict[n.step];
+			r.closed = r.dict[n.closed];
+			r.n = r.points.size();
+		}
+		return r;
+	}
+	double lane_offset(int64_t p_lane) const {   // highways.gd lane_offset
+		return median + (double(p_lane) + 0.5) * lane;
+	}
+};
+
+// traffic.gd _path_point.
+Vector3 path_point(const PackedVector3Array &p_path, double p_s) {
+	double left = p_s;
+	int64_t count = p_path.size();
+	for (int64_t i = 0; i < count - 1; i++) {
+		double step = p_path[i].distance_to(p_path[i + 1]);
+		if (step >= left) {
+			return p_path[i].lerp(p_path[i + 1], real_t(left / maxd(step, 0.001)));
+		}
+		left -= step;
+	}
+	if (count < 2) {
+		return count == 1 ? p_path[0] : Vector3();
+	}
+	Vector3 last = p_path[count - 1];
+	return last + (last - p_path[count - 2]).normalized() * real_t(left);
+}
+
+// traffic.gd _place_fast.
+void place_fast(Highway &p_h, Dictionary p_car) {
+	const HighwayNames &n = hnames();
+	if (p_car.has(n.driver)) {
+		return;
+	}
+	Node3D *body = Object::cast_to<Node3D>(p_car[n.body].get_validated_object());
+	if (body == nullptr) {
+		return;
+	}
+	Transform3D made;
+	if (p_car.has(n.path)) {
+		PackedVector3Array path = p_car[n.path];
+		double s = p_car[n.path_s];
+		Vector3 spot = path_point(path, s);
+		Vector3 ahead = path_point(path, s + 3.0);
+		Vector3 heading(real_t(double(ahead.x) - double(spot.x)), 0.0, real_t(double(ahead.z) - double(spot.z)));
+		if (heading.length() < 0.01) {
+			heading = -body->get_global_transform().basis.get_column(2);
+		}
+		made = Transform3D(Basis::looking_at(heading.normalized(), Vector3(0, 1, 0)), spot + Vector3(0.0, 0.03, 0.0));
+	} else {
+		const Road &road = p_h.road(int64_t(p_car[n.road]));
+		int64_t way = p_car[n.way];
+		double at = p_car[n.at];
+		Vector3 point, along, right_unit;
+		road.sample(at, point, along, right_unit);
+		Vector3 ahead_point, ahead_along, ahead_right;
+		road.sample(at + double(way) * 4.0, ahead_point, ahead_along, ahead_right);
+		Vector3 forward = ahead_point - point;
+		if (forward.length() < 0.01) {
+			forward = along * real_t(way);
+		}
+		forward = forward.normalized();
+		Vector3 right = right_unit * real_t(way);
+		Vector3 place = point + right * real_t(double(p_car[n.lateral])) + Vector3(0.0, 0.03, 0.0);
+		Vector3 heading = (forward + right * real_t(double(p_car[n.drift]) / maxd(double(p_car[n.speed]), 4.0))).normalized();
+		made = Transform3D(Basis::looking_at(heading, Vector3(0, 1, 0)), place);
+	}
+	Transform3D world(made.basis, made.origin - p_h.offset);
+	if (p_h.apply) {
+		body->set_global_transform(world);
+	} else {
+		p_h.placed = world;
+	}
+}
+
+// A call into traffic.gd: made, or (checking) noted and the work stops.
+bool hand_over(Highway &p_h, Object *p_owner, const StringName &p_method, const Variant &a, const Variant &b = Variant(),
+		const Variant &c = Variant(), const Variant &d = Variant(), int p_args = 1) {
+	if (!p_h.apply) {
+		p_h.call = String(p_method);
+		return false;
+	}
+	switch (p_args) {
+		case 1:
+			p_owner->call(p_method, a);
+			break;
+		case 2:
+			p_owner->call(p_method, a, b);
+			break;
+		default:
+			p_owner->call(p_method, a, b, c, d);
+	}
+	return true;
+}
+
+// traffic.gd _step. -1 when the mover waits this tick.
+double step_of(Highway &p_h, Dictionary p_mover, double p_delta, int64_t p_turn, int64_t p_near_every) {
+	const HighwayNames &n = hnames();
+	double owed = p_mover.get(n.owed, 0.0);
+	if (!p_h.shifted && p_h.have_player && owed < 0.1) {
+		Node3D *body = Object::cast_to<Node3D>(p_mover[n.body].get_validated_object());
+		if (body != nullptr) {
+			bool far = double(body->get_global_position().distance_squared_to(p_h.player)) > FAR * FAR;
+			if (p_turn % (far ? FAR_EVERY : p_near_every) != 0) {
+				p_mover[n.owed] = owed + p_delta;
+				return -1.0;
+			}
+		}
+	}
+	p_mover[n.owed] = 0.0;
+	return p_delta + owed;
+}
+
+// traffic.gd _drive (and _road_ends). False when the car should go. In
+// check mode it stops at the first call into traffic.gd (true then).
+bool drive(Highway &p_h, Dictionary p_car, double p_delta, Object *p_owner) {
+	const HighwayNames &n = hnames();
+	Node3D *body = Object::cast_to<Node3D>(p_car[n.body].get_validated_object());
+	if (body == nullptr) {
+		return false;
+	}
+	if (p_h.have_player && double(body->get_global_position().distance_to(p_h.player)) > HIGHWAY_DROP) {
+		return false;
+	}
+	double speed = p_car[n.speed];
+	double target = p_car[n.target];
+	if (p_car.has(n.path)) {
+		target = mind(target, double(p_car[n.path_speed]));
+	}
+	double rate = target > speed ? 2.8 : (target < speed - 6.0 ? 9.0 : 5.0);
+	speed = Math::move_toward(speed, target, rate * p_delta);
+	p_car[n.speed] = speed;
+	if (p_h.apply) {
+		body->set(n.sync, !p_h.shifted);
+	}
+	if (p_car.has(n.path)) {
+		p_car[n.path_s] = double(p_car[n.path_s]) + speed * p_delta;
+		if (double(p_car[n.path_s]) >= double(p_car[n.path_length])) {
+			if (!hand_over(p_h, p_owner, n.end_path, p_car)) {
+				return true;
+			}
+		}
+		place_fast(p_h, p_car);
+		return true;
+	}
+	int64_t road_index = p_car[n.road];
+	const Road &road = p_h.road(road_index);
+	int64_t way = p_car[n.way];
+	double total = road.length();
+	double before = p_car[n.at];
+	double at = before + double(way) * speed * p_delta;
+	if (road.closed) {
+		at = Math::fposmod(at, total);
+	}
+	p_car[n.at] = at;
+	double want = p_h.lane_offset(int64_t(p_car[n.lane]));
+	double lateral = p_car[n.lateral];
+	double shift = clampd(want - lateral, -2.0 * p_delta, 2.0 * p_delta);
+	p_car[n.lateral] = lateral + shift;
+	p_car[n.drift] = shift / maxd(p_delta, 0.0001);
+	// _road_ends (no path here).
+	if (road.closed) {
+		// _maybe_turn_off does anything only where the car crosses a junction.
+		bool crossing = false;
+		if (!(std::fabs(at - before) > 50.0)) {
+			Array junctions = road.dict[n.junctions];
+			int64_t count = p_h.roads.size();
+			for (int64_t j = 0; j < junctions.size(); j++) {
+				Dictionary junction = junctions[j];
+				int64_t link_index = junction.get(n.road, -1);
+				if (link_index < 0 || link_index >= count) {
+					continue;
+				}
+				double there = double(junction[n.jat]) * road.step;
+				if ((before - there) * (at - there) > 0.0) {
+					continue;
+				}
+				crossing = true;
+				break;
+			}
+		}
+		if (crossing && !hand_over(p_h, p_owner, n.maybe_turn_off, p_car, road.dict, before, at, 4)) {
+			return true;
+		}
+	} else if (way < 0 && at <= UTURN_WAIT) {
+		if (!hand_over(p_h, p_owner, n.turn_round, p_car, road.dict, Variant(), Variant(), 2)) {
+			return true;
+		}
+	} else if (way > 0 && at >= road.length() - 22.0) {
+		if (!hand_over(p_h, p_owner, n.join_loop, p_car, road.dict, Variant(), Variant(), 2)) {
+			return true;
+		}
+	}
+	place_fast(p_h, p_car);
+	return true;
+}
+
+} // namespace
+
+void WorldKernel::run_highway(const Array &p_fast, double p_delta, int64_t p_tick, bool p_shifted, bool p_have_player,
+		const Vector3 &p_player, const Vector3 &p_offset, Object *p_highways, Object *p_owner) {
+	const HighwayNames &n = hnames();
+	Highway h;
+	h.begin(p_highways);
+	h.have_player = p_have_player;
+	h.player = p_player;
+	h.offset = p_offset;
+	h.shifted = p_shifted;
+	for (int64_t index = p_fast.size() - 1; index >= 0; index--) {
+		Dictionary car = p_fast[index];
+		if (car.has(n.driver)) {
+			double owed = double(car.get(n.drive_owed, 0.0)) + p_delta;
+			if ((p_tick + index) % DRIVE_EVERY != 0) {
+				car[n.drive_owed] = owed;
+				continue;
+			}
+			car[n.drive_owed] = 0.0;
+			if (!bool(p_owner->call(n.drive_real, car, owed))) {
+				p_owner->call(n.drop_fast, index);
+			}
+			continue;
+		}
+		double step = step_of(h, car, p_delta, p_tick + index, 2);
+		if (step < 0.0) {
+			continue;
+		}
+		if (!drive(h, car, step, p_owner)) {
+			p_owner->call(n.drop_fast, index);
+		}
+	}
+}
+
+Array WorldKernel::check_highway_car(Dictionary p_car, double p_delta, int64_t p_turn, bool p_shifted, bool p_have_player,
+		const Vector3 &p_player, const Vector3 &p_offset, Object *p_highways) {
+	Highway h;
+	h.begin(p_highways);
+	h.have_player = p_have_player;
+	h.player = p_player;
+	h.offset = p_offset;
+	h.shifted = p_shifted;
+	h.apply = false;
+	Array out;
+	double step = step_of(h, p_car, p_delta, p_turn, 2);
+	out.append(step);
+	bool kept = step < 0.0 ? true : drive(h, p_car, step, nullptr);
+	out.append(kept);
+	out.append(h.call);
+	out.append(h.placed);
+	return out;
+}
+
 void WorldKernel::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("run_lamps", "cars", "fast", "highways", "here", "night", "delta", "sorting", "apply", "owner"),
 			&WorldKernel::run_lamps);
+	ClassDB::bind_method(D_METHOD("run_highway", "fast", "delta", "tick", "shifted", "have_player", "player", "offset", "highways", "owner"),
+			&WorldKernel::run_highway);
+	ClassDB::bind_method(D_METHOD("check_highway_car", "car", "delta", "turn", "shifted", "have_player", "player", "offset", "highways"),
+			&WorldKernel::check_highway_car);
 }
 
 } // namespace iw

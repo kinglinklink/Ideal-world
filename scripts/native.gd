@@ -41,6 +41,7 @@ static var cross_crash_ticks := 0    # crash damage ticks compared
 static var cross_crash_events := 0   # of those, knocks read and bodies past the safe g
 static var cross_detectors := 0      # impact detector ticks compared
 static var cross_lamps := 0          # traffic cars' lamps compared (Build 75)
+static var cross_highway := 0        # highway rail cars' ticks compared
 
 static var _checked := false
 static var _loaded := false
@@ -92,3 +93,4 @@ static func reset_check() -> void:
 	cross_crash_events = 0
 	cross_detectors = 0
 	cross_lamps = 0
+	cross_highway = 0
