@@ -6,8 +6,11 @@ extends RefCounted
 ## (GateVM), the wings and the body drag (AeroKernel), and since Build 72 the
 ## drivetrain: turning and sliding joints, waiting reload gates and rockets
 ## (DriveKernel), and since Build 73 the seekers' target search (SeekKernel)
-## and the stress model's loads (StressKernel). It gives exactly what
-## the GDScript gives, to the last bit (the same sums in the same order), and
+## and the stress model's loads (StressKernel); since Build 74 the seekers'
+## whole tick, the impact detectors, the gates' inputs and outputs, the
+## wings' readings and the stress and crash damage loops over the bodies.
+## It gives exactly what the GDScript gives, to the last bit (the same sums
+## in the same order), and
 ## the GDScript stays as the yardstick: with `enabled` off, or with no
 ## library (a load failure, or a platform it wasn't built for), everything
 ## runs the GDScript way, as before. The game never names a native class
