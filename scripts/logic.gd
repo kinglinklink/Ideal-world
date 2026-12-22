@@ -97,6 +97,8 @@ var _bindings: Array = []      # per entry in _compiled: what each input reads, 
 var _vm: Object = null
 ## With the seekers' cross-check on: the pushes _steer would put on, noted, not put on.
 var _steer_log = null
+## The native impact detectors (Build 74).
+var _detect: Object = null
 var _vm_owns := false          # the VM holds the newest memories, not _state
 var _vm_last := false          # the VM holds the newest _reg_last (its step puts the outputs out)
 
@@ -871,7 +873,37 @@ func _run_sensor(uid: int, delta: float) -> void:
 ## Impact detectors: the acceleration in g, from the change of speed of the
 ## point they sit at since the last tick; on for their signal length once it
 ## passes their trigger level.
+## The impact detectors: the native kernel does them (Build 74) when the
+## library is there, the GDScript way (_run_detectors_gd) otherwise.
 func _run_detectors(delta: float) -> void:
+	if not Native.active() or _detectors.is_empty():
+		_run_detectors_gd(delta)
+		return
+	if _detect == null:
+		_detect = Native.make("SeekKernel")
+	if Native.cross_check:
+		var copies: Array = []
+		for entry in _detectors:
+			copies.append([entry[0], (entry[1] as Dictionary).duplicate(), (entry[2] as Dictionary).duplicate(), entry[3], entry[4]])
+		var native_keep: bool = _detect.run_detectors(copies, _dead_table, spawner._pieces, spawner.PIECES, delta)
+		var before := _detectors.size()
+		_run_detectors_gd(delta)
+		Native.cross_detectors += copies.size()
+		if before != _detectors.size():
+			return   # destroyed ones dropped: nothing else changed
+		for n in copies.size():
+			var want: Array = _detectors[n]
+			var got: Array = copies[n]
+			if want[1] != got[1] or want[2] != got[2]:
+				Native.note_difference("tick %d, impact detector %d: GDScript %s %s, native %s %s" % [
+						Engine.get_physics_frames(), int(want[0]), want[1], want[2], got[1], got[2]])
+		return
+	var keep: bool = _detect.run_detectors(_detectors, _dead_table, spawner._pieces, spawner.PIECES, delta)
+	if keep and Engine.get_physics_frames() % 60 == 0:
+		_detectors = _detectors.filter(func(entry: Array) -> bool: return not _dead_table.has(int(entry[0])))
+
+
+func _run_detectors_gd(delta: float) -> void:
 	var keep := false
 	for entry in _detectors:
 		var uid: int = entry[0]

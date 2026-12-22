@@ -448,6 +448,49 @@ bool SeekKernel::run_seekers(const Array &p_seekers, const Dictionary &p_records
 	return gone;
 }
 
+
+bool SeekKernel::run_detectors(const Array &p_detectors, const Dictionary &p_dead, const Dictionary &p_pieces,
+		int64_t p_pieces_per_part, double p_delta) {
+	static const Variant k_primed = String("primed"), k_velocity = String("velocity"), k_pulse = String("pulse"),
+			k_triggered = String("triggered"), k_acceleration = String("acceleration"), k_body = String("body"),
+			k_place = String("place");
+	bool keep = false;
+	int64_t count = p_detectors.size();
+	for (int64_t i = 0; i < count; i++) {
+		Array entry = p_detectors[i];
+		int64_t uid = entry[0];
+		if (p_dead.has(uid)) {
+			keep = true;
+			continue;
+		}
+		int64_t piece = uid * p_pieces_per_part;
+		if (!p_pieces.has(piece)) {
+			continue;
+		}
+		Dictionary part = p_pieces[piece];
+		RigidBody3D *body = Object::cast_to<RigidBody3D>((Object *)part[k_body]);
+		Transform3D place = part[k_place];
+		Transform3D frame = body->get_global_transform() * place;
+		Vector3 velocity = velocity_at(body, frame.origin);
+		Dictionary state = entry[1];
+		double g = 0.0;
+		if ((bool)state[k_primed]) {
+			g = (double)(velocity - (Vector3)state[k_velocity]).length() / g_max(p_delta, 1e-6) / GRAVITY;
+		}
+		state[k_velocity] = velocity;
+		state[k_primed] = true;
+		if (g >= to_double(entry[3])) {
+			state[k_pulse] = g_max(to_double(entry[4]), p_delta);
+		} else {
+			state[k_pulse] = g_max(to_double(state[k_pulse]) - p_delta, 0.0);
+		}
+		Dictionary out = entry[2];
+		out[k_triggered] = to_double(state[k_pulse]) > 0.0 ? 1.0 : 0.0;
+		out[k_acceleration] = g;
+	}
+	return keep;
+}
+
 Array SeekKernel::steer_actions() const {
 	Array result;
 	result.push_back(steer_bodies);
@@ -459,6 +502,7 @@ void SeekKernel::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("set_targets", "ground", "positions", "axes", "radii", "half_lengths", "ids", "velocities", "healths"), &SeekKernel::set_targets);
 	ClassDB::bind_method(D_METHOD("run_seekers", "seekers", "records", "dead", "pieces", "payload_safe", "pieces_per_part", "spawner", "logic", "defence", "delta", "apply"), &SeekKernel::run_seekers);
 	ClassDB::bind_method(D_METHOD("steer_actions"), &SeekKernel::steer_actions);
+	ClassDB::bind_method(D_METHOD("run_detectors", "detectors", "dead", "pieces", "pieces_per_part", "delta"), &SeekKernel::run_detectors);
 	ClassDB::bind_method(D_METHOD("target_count", "ground"), &SeekKernel::target_count);
 	ClassDB::bind_method(D_METHOD("choose", "ground", "nose", "from", "all_round", "cone", "range", "dropped", "spread", "claims"), &SeekKernel::choose);
 	ClassDB::bind_method(D_METHOD("any_in_sight", "ground", "nose", "from", "all_round", "range", "cone"), &SeekKernel::any_in_sight);

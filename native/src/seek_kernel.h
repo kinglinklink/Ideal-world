@@ -51,6 +51,10 @@ public:
 			const godot::Dictionary &p_pieces, const godot::Dictionary &p_payload_safe, int64_t p_pieces_per_part,
 			godot::Object *p_spawner, godot::Object *p_logic, godot::Object *p_defence, double p_delta, bool p_apply);
 	godot::Array steer_actions() const;
+	// logic.gd _run_detectors: each impact detector's g and pulse; true if a
+	// destroyed one is still on the list.
+	bool run_detectors(const godot::Array &p_detectors, const godot::Dictionary &p_dead, const godot::Dictionary &p_pieces,
+			int64_t p_pieces_per_part, double p_delta);
 
 	int64_t choose_in(int p_list, const godot::Vector3 &p_nose, const godot::Vector3 &p_from, double p_all_round,
 			double p_cone, double p_range, bool p_dropped, bool p_spread,
