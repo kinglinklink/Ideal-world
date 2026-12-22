@@ -985,6 +985,276 @@ Array WorldKernel::ground_list(const Array &p_vehicles, const Dictionary &p_kind
 	return list;
 }
 
+namespace {
+
+// weather.gd WAVES: [length m, angle off the wind, share, phase].
+const double WAVES[4][4] = { { 41.0, 0.0, 0.45, 0.0 }, { 27.0, 0.45, 0.25, 1.7 }, { 63.0, -0.35, 0.2, 4.1 }, { 19.0, 0.8, 0.1, 2.6 } };
+constexpr double TSUNAMI_WIDTH = 600.0;
+constexpr double GD_TAU = 6.2831853071795864769252867666;
+
+struct Waves {
+	bool there = false;
+	double wind_angle = 0.0;
+	double wave_height = 0.0;
+	Vector4 phase;
+	bool tsunami = false;
+	Vector2 centre;
+	double radius = 0.0;
+	double amp = 0.0;
+
+	void read(bool p_there, double p_wind_angle, double p_wave_height, const Vector4 &p_phase, const Dictionary &p_tsunami) {
+		there = p_there;
+		wind_angle = p_wind_angle;
+		wave_height = p_wave_height;
+		phase = p_phase;
+		tsunami = !p_tsunami.is_empty();
+		if (tsunami) {
+			centre = p_tsunami[String("centre")];
+			radius = p_tsunami[String("radius")];
+			amp = p_tsunami[String("amp")];
+		}
+	}
+	// weather.gd _wave_at (with _tsunami_height).
+	double wave_at(const Vector2 &p_xz) const {
+		double height = 0.0;
+		for (int index = 0; index < 4; index++) {
+			double angle = wind_angle + WAVES[index][1];
+			Vector2 along(std::cos(angle), std::sin(angle));
+			double k = GD_TAU / WAVES[index][0];
+			height += wave_height * 0.5 * WAVES[index][2]
+					* std::sin(k * double(along.dot(p_xz)) - double(phase[index]) + WAVES[index][3]);
+		}
+		if (tsunami) {
+			double r = p_xz.distance_to(centre);
+			double u = (r - radius) / TSUNAMI_WIDTH;
+			double behind = (r - radius + 2.2 * TSUNAMI_WIDTH) / TSUNAMI_WIDTH;
+			height += amp * (std::exp(-u * u) - 0.35 * std::exp(-behind * behind));
+		}
+		return height;
+	}
+	// weather.gd water_height.
+	double water_height(const Vector3 &p_world, const Vector3 &p_offset) const {
+		if (!there) {
+			return LAKE_Y;
+		}
+		Vector3 map = p_world + p_offset;
+		return LAKE_Y + wave_at(Vector2(map.x, map.z));
+	}
+};
+
+struct BoatNames {
+	Variant body = String("body"), at = String("at"), sinking = String("sinking"), kind = String("kind");
+	Variant target = String("target"), wait = String("wait"), heading = String("heading"), speed = String("speed");
+	Variant tack_time = String("tack_time"), tack = String("tack"), sail = String("sail"), wake = String("wake");
+	String fishing = "fishing", sail_kind = "sail", speed_kind = "speed";
+	StringName run = "_run", blocked = "_blocked", pick_target = "_pick_target", drop = "_drop", emitting = "emitting";
+};
+
+const BoatNames &bnames() {
+	static BoatNames n;
+	return n;
+}
+
+// boats.gd _compass.
+double compass(double p_angle) {
+	return std::atan2(std::cos(p_angle), -std::sin(p_angle));
+}
+
+struct Boats {
+	bool apply = true;
+	String call;
+	Variant placed;
+	Variant sail_turn;
+	Variant wake_on;
+	Waves waves;
+	bool weather = false;   // boats.gd's weather is there
+	double wind_speed = 0.0;
+	const TerrainKernel *terrain = nullptr;
+	Vector3 offset;
+	Dictionary kinds;
+	Object *rng = nullptr;
+	Object *owner = nullptr;
+
+	bool stop(const char *p_what) {
+		if (apply) {
+			return false;
+		}
+		if (call.is_empty()) {
+			call = p_what;
+		}
+		return true;
+	}
+	double randf_range(double a, double b) {
+		return rng->call(gnames().randf_range, a, b);
+	}
+};
+
+void boats_setup(Boats &p_b, const Vector3 &p_offset, Object *p_terrain, const Array &p_waves, const Dictionary &p_kinds) {
+	p_b.offset = p_offset;
+	p_b.terrain = Object::cast_to<TerrainKernel>(p_terrain);
+	p_b.waves.read(p_waves[0], p_waves[1], p_waves[2], p_waves[3], p_waves[4]);
+	p_b.wind_speed = p_waves[5];
+	p_b.weather = p_waves[6];
+	p_b.kinds = p_kinds;
+}
+
+// boats.gd _run for a boat afloat (not sinking). p_blocked: _blocked's
+// answer when checking. False only when checking stopped at a call.
+bool run_boat(Boats &p_b, Dictionary p_boat, double p_delta, bool p_blocked) {
+	const BoatNames &n = bnames();
+	Node3D *body = Object::cast_to<Node3D>(p_boat[n.body].get_validated_object());
+	Vector3 at = p_boat[n.at];
+	String kind = p_boat[n.kind];
+	Array spec = p_b.kinds[kind];
+	double top = spec[3];
+	Vector3 target = p_boat[n.target];
+	Vector2 to_target(double(target.x) - double(at.x), double(target.z) - double(at.z));
+	double wanted_speed = top;
+	if (double(p_boat[n.wait]) > 0.0) {
+		p_boat[n.wait] = double(p_boat[n.wait]) - p_delta;
+		wanted_speed = 0.0;
+	} else if (double(to_target.length()) < 25.0) {
+		if (p_b.stop("_pick_target")) {
+			return false;
+		}
+		if (kind == n.fishing) {
+			p_boat[n.wait] = p_b.randf_range(30.0, 90.0);
+		}
+		p_b.owner->call(n.pick_target, p_boat);
+	}
+	double want_heading = std::atan2(double(to_target.x), -double(to_target.y));
+	if (kind == n.sail_kind && p_b.weather) {
+		double from_wind = p_b.waves.wind_angle + GD_PI;
+		double wind_heading = compass(from_wind);
+		double off = Math::wrapf(want_heading - wind_heading, -GD_PI, GD_PI);
+		p_boat[n.tack_time] = double(p_boat[n.tack_time]) - p_delta;
+		if (std::fabs(off) < Math::deg_to_rad(45.0)) {
+			if (double(p_boat[n.tack_time]) <= 0.0) {
+				if (p_b.stop("randf")) {
+					return false;
+				}
+				p_boat[n.tack] = -double(p_boat[n.tack]);
+				p_boat[n.tack_time] = p_b.randf_range(40.0, 80.0);
+			}
+			want_heading = wind_heading + Math::deg_to_rad(50.0) * double(p_boat[n.tack]);
+			off = Math::deg_to_rad(50.0);
+		}
+		double wind = p_b.wind_speed;
+		wanted_speed = double(p_boat[n.wait]) <= 0.0
+				? clampd(wind * 0.55, 1.0, top) * clampd(std::sin(std::fabs(off)) * 1.1, 0.25, 1.0)
+				: 0.0;
+	}
+	bool blocked = p_b.apply ? bool(p_b.owner->call(n.blocked, p_boat)) : p_blocked;
+	if (blocked) {
+		wanted_speed = 0.0;
+	}
+	double turn = Math::wrapf(want_heading - double(p_boat[n.heading]), -GD_PI, GD_PI);
+	double turn_rate = kind == n.speed_kind ? 0.35 : 0.15;
+	p_boat[n.heading] = double(p_boat[n.heading]) + clampd(turn, -turn_rate * p_delta, turn_rate * p_delta);
+	p_boat[n.speed] = Math::move_toward(double(p_boat[n.speed]), wanted_speed, (kind == n.speed_kind ? 3.0 : 0.8) * p_delta);
+	double heading = p_boat[n.heading];
+	Vector3 forward(std::sin(heading), 0.0, -std::cos(heading));
+	Vector3 next = at + forward * real_t(double(p_boat[n.speed])) * real_t(p_delta);
+	if (!p_b.terrain->is_lake(next.x, next.z)) {
+		if (p_b.stop("_pick_target")) {
+			return false;
+		}
+		p_boat[n.speed] = 0.0;
+		p_b.owner->call(n.pick_target, p_boat);
+		next = at;
+	}
+	double length = spec[0];
+	double width = spec[1];
+	Vector3 world = next - p_b.offset;
+	double bow = p_b.waves.water_height(world + forward * real_t(length) * real_t(0.4), p_b.offset);
+	double stern = p_b.waves.water_height(world - forward * real_t(length) * real_t(0.4), p_b.offset);
+	Vector3 side_vector = forward.cross(Vector3(0, 1, 0));
+	double port = p_b.waves.water_height(world - side_vector * real_t(width) * real_t(0.5), p_b.offset);
+	double starboard = p_b.waves.water_height(world + side_vector * real_t(width) * real_t(0.5), p_b.offset);
+	next.y = (bow + stern + port + starboard) * 0.25 - 0.15;
+	double pitch = std::atan2(bow - stern, length * 0.8);
+	if (kind == n.speed_kind) {
+		pitch += clampd(double(p_boat[n.speed]) / 18.0, 0.0, 1.0) * 0.12;
+	}
+	double roll = std::atan2(starboard - port, width);
+	p_boat[n.at] = next;
+	Transform3D made(Basis::from_euler(Vector3(pitch, -heading, roll)), next - p_b.offset);
+	if (p_b.apply) {
+		body->set_global_transform(made);
+	} else {
+		p_b.placed = made;
+	}
+	Variant sail_value = p_boat[n.sail];
+	if (sail_value.get_type() != Variant::NIL && p_b.weather) {
+		double across = Math::wrapf(compass(p_b.waves.wind_angle) - heading, -GD_PI, GD_PI);
+		double turn_to = clampd(-across * 0.5, -1.2, 1.2);
+		if (p_b.apply) {
+			Node3D *sail = Object::cast_to<Node3D>(sail_value.get_validated_object());
+			Vector3 rotation = sail->get_rotation();
+			rotation.y = turn_to;
+			sail->set_rotation(rotation);
+		} else {
+			p_b.sail_turn = turn_to;
+		}
+	}
+	Variant wake_value = p_boat[n.wake];
+	if (wake_value.get_type() != Variant::NIL) {
+		bool on = double(p_boat[n.speed]) > 4.0;
+		if (p_b.apply) {
+			wake_value.get_validated_object()->set(n.emitting, on);
+		} else {
+			p_b.wake_on = on;
+		}
+	}
+	return true;
+}
+
+} // namespace
+
+double WorldKernel::water_height(const Vector3 &p_world, const Vector3 &p_offset, double p_wind_angle, double p_wave_height,
+		const Vector4 &p_wave_phase, const Dictionary &p_tsunami) {
+	Waves waves;
+	waves.read(true, p_wind_angle, p_wave_height, p_wave_phase, p_tsunami);
+	return waves.water_height(p_world, p_offset);
+}
+
+void WorldKernel::run_boats(const Array &p_boats, double p_delta, const Vector3 &p_offset, Object *p_terrain, const Array &p_waves,
+		const Dictionary &p_kinds, Object *p_rng, Object *p_owner) {
+	const BoatNames &n = bnames();
+	Boats b;
+	boats_setup(b, p_offset, p_terrain, p_waves, p_kinds);
+	b.rng = p_rng;
+	b.owner = p_owner;
+	for (int64_t index = p_boats.size() - 1; index >= 0; index--) {
+		Dictionary boat = p_boats[index];
+		bool kept;
+		if (Object::cast_to<Node3D>(boat[n.body].get_validated_object()) == nullptr) {
+			kept = false;
+		} else if (bool(boat[n.sinking])) {
+			kept = p_owner->call(n.run, boat, p_delta);
+		} else {
+			kept = run_boat(b, boat, p_delta, false);
+		}
+		if (!kept) {
+			p_owner->call(n.drop, index);
+		}
+	}
+}
+
+Array WorldKernel::check_boat(Dictionary p_boat, double p_delta, bool p_blocked, const Vector3 &p_offset, Object *p_terrain,
+		const Array &p_waves, const Dictionary &p_kinds) {
+	Boats b;
+	boats_setup(b, p_offset, p_terrain, p_waves, p_kinds);
+	b.apply = false;
+	run_boat(b, p_boat, p_delta, p_blocked);
+	Array out;
+	out.append(b.call);
+	out.append(b.placed);
+	out.append(b.sail_turn);
+	out.append(b.wake_on);
+	return out;
+}
+
 void WorldKernel::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("run_lamps", "cars", "fast", "highways", "here", "night", "delta", "sorting", "apply", "owner"),
 			&WorldKernel::run_lamps);
@@ -998,6 +1268,12 @@ void WorldKernel::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("check_ground_vehicle", "vehicle", "delta", "order", "offset", "terrain", "consts"),
 			&WorldKernel::check_ground_vehicle);
 	ClassDB::bind_method(D_METHOD("ground_list", "vehicles", "kinds"), &WorldKernel::ground_list);
+	ClassDB::bind_method(D_METHOD("water_height", "world", "offset", "wind_angle", "wave_height", "wave_phase", "tsunami"),
+			&WorldKernel::water_height);
+	ClassDB::bind_method(D_METHOD("run_boats", "boats", "delta", "offset", "terrain", "waves", "kinds", "rng", "owner"),
+			&WorldKernel::run_boats);
+	ClassDB::bind_method(D_METHOD("check_boat", "boat", "delta", "blocked", "offset", "terrain", "waves", "kinds"),
+			&WorldKernel::check_boat);
 	ClassDB::bind_method(D_METHOD("run_town", "cars", "segs", "delta", "shifted", "here", "tick", "owner"), &WorldKernel::run_town);
 	ClassDB::bind_method(D_METHOD("check_town_car", "car", "segs", "delta", "shifted", "here", "turn"), &WorldKernel::check_town_car);
 }

@@ -9,6 +9,7 @@
 #include <godot_cpp/variant/string.hpp>
 #include <godot_cpp/variant/string_name.hpp>
 #include <godot_cpp/variant/vector3.hpp>
+#include <godot_cpp/variant/vector4.hpp>
 
 namespace iw {
 
@@ -75,6 +76,26 @@ public:
 	// ground_targets.gd ground_targets(): each living vehicle but soldiers as
 	// _target_of gives it.
 	godot::Array ground_list(const godot::Array &p_vehicles, const godot::Dictionary &p_kinds);
+
+	// weather.gd water_height: the lake's height at a world point, from the
+	// weather's wind_angle, wave_height, wave_phase and tsunami.
+	double water_height(const godot::Vector3 &p_world, const godot::Vector3 &p_offset, double p_wind_angle, double p_wave_height,
+			const godot::Vector4 &p_wave_phase, const godot::Dictionary &p_tsunami);
+
+	// boats.gd _physics_tick's loop over the boats, from the last: _run here
+	// (a sinking boat's by p_owner._run), with p_owner's _blocked and
+	// _pick_target and its random numbers where they'd run; a boat that is
+	// gone is p_owner._drop'ped. p_waves: [weather there, wind_angle,
+	// wave_height, wave_phase, tsunami, wind_speed, boats' weather there].
+	void run_boats(const godot::Array &p_boats, double p_delta, const godot::Vector3 &p_offset, godot::Object *p_terrain,
+			const godot::Array &p_waves, const godot::Dictionary &p_kinds, godot::Object *p_rng, godot::Object *p_owner);
+
+	// The cross-check of one boat afloat: _run on p_boat (a copy), with
+	// _blocked's answer given, up to any call into boats.gd or its random
+	// numbers. Returns [the call ("" none), the transform it would set or
+	// null, the sail's turn or null, the wake on or null].
+	godot::Array check_boat(godot::Dictionary p_boat, double p_delta, bool p_blocked, const godot::Vector3 &p_offset,
+			godot::Object *p_terrain, const godot::Array &p_waves, const godot::Dictionary &p_kinds);
 
 protected:
 	static void _bind_methods();
