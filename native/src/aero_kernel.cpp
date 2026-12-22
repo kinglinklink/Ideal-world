@@ -1,5 +1,7 @@
 #include "aero_kernel.h"
 
+#include <godot_cpp/classes/rigid_body3d.hpp>
+
 #include <godot_cpp/classes/physics_server3d.hpp>
 #include <godot_cpp/classes/physics_direct_body_state3d.hpp>
 #include <godot_cpp/classes/time.hpp>
@@ -312,6 +314,102 @@ void AeroKernel::load(const PackedVector3Array &p_winds, const PackedByteArray &
 	}
 }
 
+
+// weather.gd wind_at, from Weather.native_state(): [has an instance,
+// tunnel_radius, tunnel_centre, tunnel_air, Origin.offset, the wind speed
+// (the override or the weather's own), gust, wind_angle, _time, sources].
+static Vector3 wind_at(const Vector3 &p_world, const Array &p_weather) {
+	double tunnel_radius = p_weather[1];
+	Vector3 offset = p_weather[4];
+	if (tunnel_radius > 0.0) {
+		Vector3 centre = p_weather[2];
+		if ((double)(p_world + offset).distance_to(centre) < tunnel_radius) {
+			return p_weather[3];
+		}
+	}
+	if (!(bool)p_weather[0]) {
+		return Vector3();
+	}
+	double base = p_weather[5];
+	double gust = p_weather[6];
+	double angle = p_weather[7];
+	double time = p_weather[8];
+	double height = g_max((double)p_world.y - (-20.40), 2.0);
+	double rise = UtilityFunctions::pow(height / 10.0, 1.0 / 7.0);
+	rise = rise < 0.6 ? 0.6 : (rise > 2.0 ? 2.0 : rise);
+	Vector3 map = p_world + offset;
+	double gusting = 1.0 + gust * (0.6 * UtilityFunctions::sin(0.31 * time + (double)map.x * 0.0021)
+			+ 0.4 * UtilityFunctions::sin(0.83 * time + 1.7 + (double)map.z * 0.0033));
+	double speed = base * gusting * rise;
+	Vector3 wind = Vector3((real_t)UtilityFunctions::cos(angle), 0.0, (real_t)UtilityFunctions::sin(angle)) * (real_t)speed;
+	Array sources = p_weather[9];
+	for (int64_t i = 0; i < sources.size(); i++) {
+		Variant item = sources[i];
+		Object *source = item.get_validated_object();
+		if (source != nullptr) {
+			wind += (Vector3)source->call("wind_at", p_world);
+		}
+	}
+	return wind;
+}
+
+PackedInt32Array AeroKernel::load_nodes(const Array &p_bodies, const Array &p_weather, Object *p_spawner, bool p_terrain,
+		int64_t p_aero_count, double p_look) {
+	int64_t count = p_bodies.size();
+	PackedVector3Array winds;
+	winds.resize(count);
+	PackedByteArray flags;
+	flags.resize(count);
+	PackedVector3Array states;
+	states.resize(count * 6);
+	for (int64_t i = 0; i < count; i++) {
+		Variant item = p_bodies[i];
+		Object *object = item.get_validated_object();
+		RigidBody3D *body = object ? Object::cast_to<RigidBody3D>(object) : nullptr;
+		if (body == nullptr) {
+			flags[i] = 4;
+			continue;
+		}
+		Transform3D frame = body->get_global_transform();
+		Vector3 at = frame.origin;
+		winds[i] = wind_at(at, p_weather);
+		flags[i] = (body->is_freeze_enabled() ? 1 : 0) | (body->is_sleeping() ? 2 : 0);
+		int64_t base = i * 6;
+		states[base] = frame.basis.get_column(0);
+		states[base + 1] = frame.basis.get_column(1);
+		states[base + 2] = frame.basis.get_column(2);
+		states[base + 3] = at;
+		states[base + 4] = body->get_linear_velocity();
+		states[base + 5] = body->get_angular_velocity();
+	}
+	load(winds, flags, states);
+	PackedInt32Array first_low;
+	if (!p_terrain) {
+		return first_low;
+	}
+	std::vector<bool> made;
+	for (int64_t i = 0; i < p_aero_count && i < count; i++) {
+		if (flags[i] != 0) {
+			continue;
+		}
+		int32_t craft = (size_t)i < craft_of.size() ? craft_of[i] : -1;
+		if (craft >= 0 && (size_t)craft < made.size() && made[craft]) {
+			continue;
+		}
+		Vector3 at = states[i * 6 + 3];
+		if ((double)at.y - (double)p_spawner->call("surface_height", at) < p_look) {
+			if (craft >= 0) {
+				if ((size_t)craft >= made.size()) {
+					made.resize(craft + 1, false);
+				}
+				made[craft] = true;
+			}
+			first_low.push_back((int32_t)i);
+		}
+	}
+	return first_low;
+}
+
 void AeroKernel::set_crafts(const PackedInt32Array &p_craft_of, int p_count) {
 	craft_of.assign(p_craft_of.ptr(), p_craft_of.ptr() + p_craft_of.size());
 	crafts.assign(p_count > 0 ? p_count : 0, Craft());
@@ -581,6 +679,7 @@ void AeroKernel::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("run", "delta", "winds", "ground", "apply", "log"), &AeroKernel::run);
 	ClassDB::bind_method(D_METHOD("step", "delta", "winds", "ground", "flags", "states", "apply", "log"), &AeroKernel::step);
 	ClassDB::bind_method(D_METHOD("load", "winds", "flags", "states"), &AeroKernel::load);
+	ClassDB::bind_method(D_METHOD("load_nodes", "bodies", "weather", "spawner", "terrain", "aero_count", "look"), &AeroKernel::load_nodes);
 	ClassDB::bind_method(D_METHOD("set_crafts", "craft_of", "count"), &AeroKernel::set_crafts);
 	ClassDB::bind_method(D_METHOD("ground_begin", "first_low"), &AeroKernel::ground_begin);
 	ClassDB::bind_method(D_METHOD("ground_end", "heights"), &AeroKernel::ground_end);

@@ -6,8 +6,11 @@ extends RefCounted
 ## (GateVM), the wings and the body drag (AeroKernel), and since Build 72 the
 ## drivetrain: turning and sliding joints, waiting reload gates and rockets
 ## (DriveKernel), and since Build 73 the seekers' target search (SeekKernel)
-## and the stress model's loads (StressKernel). It gives exactly what
-## the GDScript gives, to the last bit (the same sums in the same order), and
+## and the stress model's loads (StressKernel); since Build 74 the seekers'
+## whole tick, the impact detectors, the gates' inputs and outputs, the
+## wings' readings and the stress and crash damage loops over the bodies.
+## It gives exactly what the GDScript gives, to the last bit (the same sums
+## in the same order), and
 ## the GDScript stays as the yardstick: with `enabled` off, or with no
 ## library (a load failure, or a platform it wasn't built for), everything
 ## runs the GDScript way, as before. The game never names a native class
@@ -31,6 +34,12 @@ static var cross_held := 0           # reload gates and rockets the kernel would
 static var cross_seeks := 0          # seeker target searches compared
 static var cross_seek_hits := 0      # of those, the ones that found something
 static var cross_stress := 0         # bodies whose stress check was compared
+static var cross_seek_ticks := 0     # seeker ticks compared whole (Build 74)
+static var cross_seek_pushes := 0    # homing pushes compared
+static var cross_stress_runs := 0    # stress checks compared whole, every body (Build 74)
+static var cross_crash_ticks := 0    # crash damage ticks compared
+static var cross_crash_events := 0   # of those, knocks read and bodies past the safe g
+static var cross_detectors := 0      # impact detector ticks compared
 
 static var _checked := false
 static var _loaded := false
@@ -75,3 +84,9 @@ static func reset_check() -> void:
 	cross_seeks = 0
 	cross_seek_hits = 0
 	cross_stress = 0
+	cross_seek_ticks = 0
+	cross_seek_pushes = 0
+	cross_stress_runs = 0
+	cross_crash_ticks = 0
+	cross_crash_events = 0
+	cross_detectors = 0

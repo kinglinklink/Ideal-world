@@ -264,6 +264,145 @@ PackedFloat64Array GateVM::run(const PackedFloat64Array &p_registers, double del
 	return get_registers();
 }
 
+
+static inline double v_to_double(const Variant &v) {
+	switch (v.get_type()) {
+		case Variant::FLOAT:
+			return (double)v;
+		case Variant::INT:
+			return (double)(int64_t)v;
+		case Variant::BOOL:
+			return (bool)v ? 1.0 : 0.0;
+		case Variant::NIL:
+			return 0.0;
+		default:
+			return (double)v;
+	}
+}
+
+void GateVM::set_io(const Array &p_snap_dicts, const Array &p_snap_keys, const PackedInt32Array &p_snap_slots,
+		const PackedInt64Array &p_ext_uids, const Array &p_ext_keys, const PackedFloat64Array &p_ext_unlinked,
+		const PackedInt32Array &p_ext_slots, const PackedInt32Array &p_ext_kinds, const PackedFloat64Array &p_ext_consts,
+		const PackedInt32Array &p_write_back, const Array &p_vout) {
+	snap_dicts = p_snap_dicts;
+	snap_keys.clear();
+	snap_slots.clear();
+	for (int64_t i = 0; i < p_snap_slots.size(); i++) {
+		snap_keys.push_back(p_snap_keys[i]);
+		snap_slots.push_back(p_snap_slots[i]);
+	}
+	ext_uid.clear();
+	ext_key.clear();
+	ext_key_text.clear();
+	ext_unlinked.clear();
+	ext_slot.clear();
+	ext_kind.clear();
+	ext_const.clear();
+	for (int64_t i = 0; i < p_ext_slots.size(); i++) {
+		ext_uid.push_back(p_ext_uids[i]);
+		ext_key.push_back(p_ext_keys[i]);
+		ext_key_text.push_back((String)p_ext_keys[i]);
+		ext_unlinked.push_back(p_ext_unlinked[i]);
+		ext_slot.push_back(p_ext_slots[i]);
+		ext_kind.push_back(p_ext_kinds[i]);
+		ext_const.push_back(p_ext_consts[i]);
+	}
+	write_back.assign(p_write_back.ptr(), p_write_back.ptr() + p_write_back.size());
+	vout = p_vout;
+}
+
+void GateVM::set_reg_last(const PackedFloat64Array &p_last) {
+	reg_last.assign(p_last.ptr(), p_last.ptr() + p_last.size());
+}
+
+PackedFloat64Array GateVM::get_reg_last() const {
+	PackedFloat64Array out;
+	out.resize(reg_last.size());
+	for (size_t i = 0; i < reg_last.size(); i++) {
+		out.set(i, reg_last[i]);
+	}
+	return out;
+}
+
+PackedFloat64Array GateVM::step(const PackedFloat64Array &p_registers, double delta, int64_t p_occupied_seat,
+		const Dictionary &p_records, const Dictionary &p_dead, const Dictionary &p_inputs, const Dictionary &p_mice,
+		const Dictionary &p_pads, const Dictionary &p_outputs) {
+	copy_in(reg, p_registers);
+	// logic.gd _fill_gate_inputs
+	for (size_t n = 0; n < snap_slots.size(); n++) {
+		Dictionary d = snap_dicts[n];
+		at(snap_slots[n]) = v_to_double(d.get(snap_keys[n], 0.0));
+	}
+	static const String occupied_name("occupied");
+	for (size_t n = 0; n < ext_slot.size(); n++) {
+		// spawner.gd read_output
+		const int64_t source = ext_uid[n];
+		double value = 0.0;
+		if (!p_records.has(source)) {
+			value = ext_unlinked[n];
+		} else if (p_dead.has(source)) {
+			value = 0.0;
+		} else {
+			const int kind = ext_kind[n] & 15;
+			bool done = false;
+			if (kind >= 1 && kind <= 3) {
+				const Dictionary &table = kind == 1 ? p_inputs : (kind == 2 ? p_mice : p_pads);
+				Variant state = table.get(source, Variant());
+				Dictionary d = state.get_type() == Variant::DICTIONARY ? (Dictionary)state : Dictionary();
+				value = v_to_double(d.get(ext_key[n], 0.0));
+				done = true;
+			} else if (kind == 4) {
+				bool occupied = ext_key_text[n] == occupied_name;
+				if (occupied || p_occupied_seat != source) {
+					value = (p_occupied_seat == source && occupied) ? 1.0 : 0.0;
+					done = true;
+				}
+			}
+			if (!done) {
+				Variant reported = p_outputs.get(source, Variant());
+				if (reported.get_type() == Variant::DICTIONARY) {
+					Dictionary d = reported;
+					value = v_to_double(d.get(ext_key[n], 0.0));
+				} else if (ext_kind[n] & 16) {
+					value = ext_const[n];
+				} else {
+					value = 0.0;
+				}
+			}
+		}
+		at(ext_slot[n]) = value;
+	}
+	tick(delta);
+	// logic.gd _write_gate_outputs
+	static const Variant k_result = String("result"), k_is_true = String("is_true"), k_output = String("output"),
+			k_phase = String("phase");
+	for (size_t n = 0; n < write_back.size(); n++) {
+		const int32_t i = write_back[n];
+		const int32_t r = vr[i];
+		const int32_t t = vt[i];
+		if (reg[r] != reg_last[r] || (t >= 0 && reg[t] != reg_last[t])) {
+			Dictionary out = vout[i];
+			const int32_t kind = vk[i];
+			if (kind == 1 || kind == 2) {
+				out[k_result] = reg[r];
+				if (t >= 0) {
+					out[k_is_true] = reg[t];
+				}
+			} else if (kind == 4) {
+				out[k_output] = reg[r];
+				out[k_phase] = reg[t];
+			} else {
+				out[k_output] = reg[r];
+			}
+			reg_last[r] = reg[r];
+			if (t >= 0) {
+				reg_last[t] = reg[t];
+			}
+		}
+	}
+	return get_registers();
+}
+
 void GateVM::run_ticks(int ticks, double delta) {
 	for (int t = 0; t < ticks; t++) {
 		tick(delta);
@@ -310,6 +449,10 @@ void GateVM::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("set_register", "index", "value"), &GateVM::set_register);
 	ClassDB::bind_method(D_METHOD("tick", "delta"), &GateVM::tick);
 	ClassDB::bind_method(D_METHOD("run", "registers", "delta"), &GateVM::run);
+	ClassDB::bind_method(D_METHOD("set_io", "snap_dicts", "snap_keys", "snap_slots", "ext_uids", "ext_keys", "ext_unlinked", "ext_slots", "ext_kinds", "ext_consts", "write_back", "vout"), &GateVM::set_io);
+	ClassDB::bind_method(D_METHOD("set_reg_last", "last"), &GateVM::set_reg_last);
+	ClassDB::bind_method(D_METHOD("get_reg_last"), &GateVM::get_reg_last);
+	ClassDB::bind_method(D_METHOD("step", "registers", "delta", "occupied_seat", "records", "dead", "inputs", "mice", "pads", "outputs"), &GateVM::step);
 	ClassDB::bind_method(D_METHOD("run_ticks", "ticks", "delta"), &GateVM::run_ticks);
 	ClassDB::bind_static_method("GateVM", D_METHOD("run_many", "vms", "ticks", "delta", "threaded"), &GateVM::run_many);
 }

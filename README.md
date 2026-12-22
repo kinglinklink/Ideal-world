@@ -6,6 +6,29 @@ Ideal World is a single-player 3D physics sandbox built in Godot 4. Build machin
 
 Early development. **Milestone 1: Build mode** is mostly in place, and **Milestone 2: Spawn** has its first basic version.
 
+### New in Build 74
+
+Native sim kernel, phase E, first part: the rest of the machine systems in C++ (native/BRIEF.md). Comes after Build 73 (phase D). Before spreading the work over the cores, the GDScript round the C++ had to go: in pad_battle the C++ was only about 8 ms of a 105 ms frame, and spreading that over 8 cores saves 4 ms at most. Everything moved gives exactly the GDScript's results, to the last bit, and the GDScript stays as the yardstick.
+
+- **The seekers' whole tick (logic.gd, `SeekKernel.run_seekers`).** Each seeker's part, whether it has been let go, its On input, keeping or choosing a target, splitting targets with the seekers already let go, the radar cue, its outputs and the homing push and spin on its body, all in one call for all the seekers. Your aim and an On input that is linked are still asked of the GDScript, in the same order.
+- **The impact detectors (`SeekKernel.run_detectors`).** One in every bomb and missile, every tick.
+- **The gates' inputs and outputs (`GateVM.step`).** The VM now reads the sensors', seekers' and other parts' outputs itself, as `spawner.read_output` does, runs the passes and puts the outputs that changed back in their dictionaries: a whole gate tick is one call.
+- **The wings' readings (`AeroKernel.load_nodes`).** Each body read from its node, the wind at each (`Weather.native_state` hands over what `wind_at` works from) and the first low body of each craft for ground effect.
+- **The stress model's loop over the bodies (`StressKernel.run_bodies`)** and **crash damage's (`StressKernel.run_crash`).** Each body's motion, its load tree (built in GDScript the first time), the speed histories and the touches with a g-proof seat. A knock to read, or a body past the safe g, goes to the GDScript (`_note_hit`, the new `_crash_body`), in order.
+- **The cross-check** compares each seeker's state, outputs and pushes, each detector, the stress check's motion, ratios and counts for every body, and crash damage step by step. `tools/native_match_test.gd` prints those counts too. All 55 runs: 0 differences. A deliberate one-in-a-trillion error in a seeker's closing speed was caught.
+
+Frame times headless on the cloud computer (`tools/benchmark.gd -- <scene> 12 high`), main (Build 73) against Build 74, three runs each taken in turn. Median ms a frame, then what the profiler puts on logic, the stress model with crash damage, and the wings and drag, ms a frame:
+
+| Scene | Build 73 | Build 74 | Logic | Stress and crash | Wings and drag |
+|---|---:|---:|---:|---:|---:|
+| pad_battle | 78.7 | 72.2 | 19.5 to 11.7 | 8.3 to 5.5 | 5.3 to 3.5 |
+| f35_lake | 46.6 | 40.5 | 10.0 to 6.1 | swings | 2.2 to 1.6 |
+| viper_traffic | 32.2 | 35.3 | 1.4 to 1.0 | 1.7 to 1.2 | 1.3 to 0.9 |
+
+Runs here differ by 10 to 50% (one pad_battle run of Build 74 took 129), so the totals are rough; the columns are the ones to go by. In pad_battle the scripts went from 55 to 45 ms a frame.
+
+**What didn't help, or was left.** Spreading the machines over the cores is next, but there is less to spread than the brief hoped: the sums that could go to other cores (gate passes, wing sums, target searches, stress loads) come to about 2 ms a frame in pad_battle, which has two machines, and f35_lake has one. Everything else has to stay on the main thread, because it reads and writes nodes and the machines' dictionaries. What's left in the scripts is mostly traffic (about 13 ms a frame in pad_battle), engines and fluids, the joint settings put on each tick, buoyancy and the reload gates that are busy. f35_lake stalls for 1 to 2 seconds when the F-35 breaks parts under stress; it does on Build 73 too. Copying a dictionary whose keys are bodies that have been destroyed doesn't keep their keys (their hash changes once they are gone), so the cross-checks copy only the live bodies' entries.
+
 ### New in Build 73
 
 Native sim kernel, phase D: damage and sensors (native/BRIEF.md). Comes after Build 72 (phase C). Two more jobs run in C++, again with exactly the GDScript's results and the GDScript kept as the yardstick.
