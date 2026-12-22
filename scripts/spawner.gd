@@ -3910,6 +3910,10 @@ func _run_buoyancy(delta: float) -> void:
 	if terrain == null:
 		return
 	var surface := MapInfo.LAKE_Y
+	# With no tsunami the waves reach no higher than this over the lake
+	# (Build 72): a body above it is well clear without asking the waves.
+	var calm := Weather.calm_water()
+	var clear_above := surface + Weather.wave_reach() + 0.5
 	var gone: Array = []
 	for key in _floats:
 		# A body freed by a blast is still a key here until it is dropped.
@@ -3925,6 +3929,8 @@ func _run_buoyancy(delta: float) -> void:
 		# Far above the lake, with no tsunami about: nothing to work out.
 		if place.origin.y - reach > surface + 30.0 and Weather.calm_water():
 			continue
+		if calm and place.origin.y - reach > clear_above:
+			continue   # above the highest wave: what water_height would say
 		var level: float = Weather.water_height(place.origin)
 		if place.origin.y - reach > maxf(surface, level) + 0.5:
 			continue   # well clear of the water
@@ -4408,7 +4414,14 @@ func _parts_on_rail(uid: int, record: Dictionary) -> Array:
 ## Lets go of each loaded gate's payload while its Release is on, and makes
 ## the payload again once it has been gone for the reload time.
 func _run_reload_gates(delta: float) -> void:
-	_run_gates(delta)
+	if Native.active():
+		_drive_ready()
+		if Native.cross_check:
+			_cross_check_gates(delta)
+		else:
+			_drive_kernel.run_gates(delta, occupied_seat, self, _change_count, true)
+	else:
+		_run_gates(delta)
 	# A body that lost or gained payloads is weighed again once, however many
 	# of its gates let go or reloaded this tick (a bomber's salvo).
 	for body in _changed_bodies:
@@ -4424,66 +4437,70 @@ func _body_changed(body: RigidBody3D) -> void:
 
 func _run_gates(delta: float) -> void:
 	for key in _reload_gates:
-		var uid: int = key
-		var gate: Dictionary = _reload_gates[uid]
-		if _dead.has(uid) or (gate["payload"] as Array).is_empty():
-			continue
-		var gate_body: RigidBody3D = _piece_body(uid * PIECES)
-		if gate_body == null:
-			continue
-		var record: Dictionary = _records[uid]
-		var props: Dictionary = record.get("props", {})
-		# What of the payload is still on the rail: alive, and still part of
-		# the gate's body. Worked out again only when the build has changed
-		# (a part broken or let go somewhere); otherwise the last answer holds.
-		var held: Array = gate.get("held", [])
-		if int(gate.get("held_at", -1)) != _change_count:
-			held = []
-			for item in gate["current"]:
-				var part: int = item
-				if _dead.has(part):
-					continue
-				for index in PIECES:
-					var piece: int = part * PIECES + index
-					if _pieces.has(piece) and (_pieces[piece] as Dictionary)["body"] == gate_body:
-						held.append(piece)
-			gate["held"] = held
-			gate["held_at"] = _change_count
-		var loaded := not held.is_empty()
-		var links: Dictionary = record.get("links", {})
-		if loaded and _input_value(links, "release", 0.0) != 0.0:
-			_move_to_new_body(gate_body, held)
-			var let_go: RigidBody3D = _piece_body(held[0])
-			if let_go != null and let_go != gate_body:
-				let_go.collision_layer = Units.LAYER_ORDNANCE
+		_run_gate(key, delta)
+
+
+## One reload gate's tick (see _run_gates).
+func _run_gate(uid: int, delta: float) -> void:
+	var gate: Dictionary = _reload_gates[uid]
+	if _dead.has(uid) or (gate["payload"] as Array).is_empty():
+		return
+	var gate_body: RigidBody3D = _piece_body(uid * PIECES)
+	if gate_body == null:
+		return
+	var record: Dictionary = _records[uid]
+	var props: Dictionary = record.get("props", {})
+	# What of the payload is still on the rail: alive, and still part of
+	# the gate's body. Worked out again only when the build has changed
+	# (a part broken or let go somewhere); otherwise the last answer holds.
+	var held: Array = gate.get("held", [])
+	if int(gate.get("held_at", -1)) != _change_count:
+		held = []
+		for item in gate["current"]:
+			var part: int = item
+			if _dead.has(part):
+				continue
+			for index in PIECES:
+				var piece: int = part * PIECES + index
+				if _pieces.has(piece) and (_pieces[piece] as Dictionary)["body"] == gate_body:
+					held.append(piece)
+		gate["held"] = held
+		gate["held_at"] = _change_count
+	var loaded := not held.is_empty()
+	var links: Dictionary = record.get("links", {})
+	if loaded and _input_value(links, "release", 0.0) != 0.0:
+		_move_to_new_body(gate_body, held)
+		var let_go: RigidBody3D = _piece_body(held[0])
+		if let_go != null and let_go != gate_body:
+			let_go.collision_layer = Units.LAYER_ORDNANCE
+		_change_count += 1
+		_body_changed(gate_body)
+		gate_body.sleeping = false
+		gate["released"] = held
+		loaded = false
+		var armed_at: float = _alive_time + maxf(float(props.get("safe_time", 0.5)), 0.0)
+		for item in gate["current"]:
+			_payload_safe[item] = armed_at
+		_push_off(uid, record, gate_body, held, float(props.get("push_speed", 0.0)))
+	if loaded:
+		gate["waiting"] = false
+	else:
+		if not bool(gate["waiting"]):
+			gate["waiting"] = true
+			gate["waited"] = 0.0
+		gate["waited"] = float(gate["waited"]) + delta
+		# The Reload time input, while linked, overrides the setting, so a
+		# build can change how fast a gate reloads as it goes.
+		var reload_time: float = maxf(_input_value(links, "reload_time", float(props.get("reload_time", 3.0))), 0.0)
+		var limit := int(float(props.get("reloads", 0.0)))
+		if float(gate["waited"]) >= reload_time and (limit <= 0 or int(gate["used"]) < limit) \
+				and not _rail_blocked(gate, gate_body):
+			gate["current"] = _remake_payload(gate, gate_body)
 			_change_count += 1
-			_body_changed(gate_body)
-			gate_body.sleeping = false
-			gate["released"] = held
-			loaded = false
-			var armed_at: float = _alive_time + maxf(float(props.get("safe_time", 0.5)), 0.0)
-			for item in gate["current"]:
-				_payload_safe[item] = armed_at
-			_push_off(uid, record, gate_body, held, float(props.get("push_speed", 0.0)))
-		if loaded:
+			gate["used"] = int(gate["used"]) + 1
 			gate["waiting"] = false
-		else:
-			if not bool(gate["waiting"]):
-				gate["waiting"] = true
-				gate["waited"] = 0.0
-			gate["waited"] = float(gate["waited"]) + delta
-			# The Reload time input, while linked, overrides the setting, so a
-			# build can change how fast a gate reloads as it goes.
-			var reload_time: float = maxf(_input_value(links, "reload_time", float(props.get("reload_time", 3.0))), 0.0)
-			var limit := int(float(props.get("reloads", 0.0)))
-			if float(gate["waited"]) >= reload_time and (limit <= 0 or int(gate["used"]) < limit) \
-					and not _rail_blocked(gate, gate_body):
-				gate["current"] = _remake_payload(gate, gate_body)
-				_change_count += 1
-				gate["used"] = int(gate["used"]) + 1
-				gate["waiting"] = false
-				loaded = true
-		_outputs[uid] = {"loaded": 1.0 if loaded else 0.0, "reloads": float(gate["used"])}
+			loaded = true
+	_outputs[uid] = {"loaded": 1.0 if loaded else 0.0, "reloads": float(gate["used"])}
 
 
 ## True for an explosive (or any part) of a reload gate's payload that is
@@ -4871,7 +4888,13 @@ const SLIDER_FIELDS := ["asked", "rate", "setpoint", "hold", "limit"]
 
 
 func _drive_kernel_key() -> Array:
-	return [generation, _air_version, _bodies.size(), _pieces.size(), _turners.size(), _sliders.size()]
+	var rockets := -1
+	var engines_generation := -1
+	if engines != null:
+		rockets = (engines.get("_rockets") as Dictionary).size()
+		engines_generation = int(engines.get("_generation"))
+	return [generation, _air_version, _bodies.size(), _pieces.size(), _turners.size(), _sliders.size(),
+			_reload_gates.size(), rockets, engines_generation]
 
 
 ## Copies the kernel's joint state back into the _turners and _sliders dictionaries.
@@ -5054,6 +5077,31 @@ func _set_up_drive_kernel() -> void:
 	_drive_kernel.set_sliders(uids, roles, joints, a_bodies, b_bodies, coils, vectors, places, params, link_index, state)
 	_drive_kernel.set_slide_sign(_slide_sign, _slide_sign_known, _slide_votes)
 
+	# Reload gates and solid rockets: their own dictionaries, their body and Release or Ignite link.
+	uids = PackedInt64Array()
+	var dicts: Array = []
+	var bodies: Array = []
+	link_index = PackedInt32Array()
+	for key in _reload_gates:
+		var uid: int = key
+		uids.append(uid)
+		dicts.append(_reload_gates[uid])
+		bodies.append(_piece_body(uid * PIECES))
+		link_index.append(_drive_link((_records[uid] as Dictionary).get("links", {}), "release", table))
+	_drive_kernel.set_gates(uids, dicts, bodies, link_index)
+	uids = PackedInt64Array()
+	dicts = []
+	link_index = PackedInt32Array()
+	if engines != null:
+		var rockets: Dictionary = engines.get("_rockets")
+		for key in rockets:
+			var uid: int = key
+			uids.append(uid)
+			dicts.append(rockets[uid])
+			var record: Dictionary = _records.get(uid, {})
+			link_index.append(_drive_link(record.get("links", {}), "ignite", table))
+	_drive_kernel.set_rockets(uids, dicts, link_index)
+
 	_drive_kernel.set_tables(_records, _dead, _inputs, _mice, _pads, _outputs)
 	_drive_kernel.set_links(PackedInt64Array(table[0]), PackedStringArray(table[1]), PackedInt32Array(table[2]),
 			PackedFloat64Array(table[3]))
@@ -5176,3 +5224,29 @@ func _compare_drive(what: String, record: Array, acts: Array, outs: Dictionary) 
 		if not _outputs.has(uid) or _outputs[uid] != outs[uid]:
 			Native.note_difference("tick %d, %s, part %d outputs: GDScript %s, native %s" % [tick, what, uid,
 					_outputs.get(uid), outs[uid]])
+
+
+## Reload gates both ways: the kernel sorts them (holding, skipped, for the
+## GDScript), the GDScript runs them all, and each one the kernel would have
+## done itself must have come out as it says: Waiting off, Loaded 1 and its
+## reload count.
+func _cross_check_gates(delta: float) -> void:
+	var sorted: PackedInt32Array = _drive_kernel.run_gates(delta, occupied_seat, self, _change_count, false)
+	var native_outs: Dictionary = _drive_kernel.pass_outputs()
+	var uids: Array = _reload_gates.keys()
+	_run_gates(delta)
+	var tick := Engine.get_physics_frames()
+	if sorted.size() != uids.size():
+		Native.note_difference("tick %d, reload gates: %d in the kernel, %d in the GDScript" % [tick, sorted.size(), uids.size()])
+		_drive_key = []
+		return
+	for n in uids.size():
+		if sorted[n] != 1:
+			continue
+		var uid: int = uids[n]
+		var gate: Dictionary = _reload_gates[uid]
+		Native.cross_held += 1
+		if bool(gate["waiting"]) or _outputs.get(uid) != native_outs.get(uid):
+			Native.note_difference("tick %d, reload gate %d: the kernel would hold it, the GDScript gave %s, waiting %s" % [
+					tick, uid, _outputs.get(uid), gate["waiting"]])
+

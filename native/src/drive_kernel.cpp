@@ -226,6 +226,7 @@ DriveKernel::Outs &DriveKernel::begin_outs(int64_t p_uid) {
 
 void DriveKernel::begin_pass() {
 	acts.clear();
+	pass_dicts.clear();
 	outs.clear();
 	outs_of.clear();
 }
@@ -522,7 +523,7 @@ Array DriveKernel::actions() const {
 }
 
 Dictionary DriveKernel::pass_outputs() const {
-	Dictionary out;
+	Dictionary out = pass_dicts.duplicate();
 	for (const Outs &o : outs) {
 		Dictionary d;
 		for (int k = 0; k < OUTS; k++) {
@@ -903,6 +904,149 @@ int64_t DriveKernel::run_sliders(double p_delta, int64_t p_ticks, int64_t p_occu
 	return dropped;
 }
 
+
+void DriveKernel::set_gates(const PackedInt64Array &p_uids, const Array &p_dicts, const Array &p_bodies, const PackedInt32Array &p_links) {
+	gates.clear();
+	for (int64_t i = 0; i < p_uids.size(); i++) {
+		Item g;
+		g.uid = p_uids[i];
+		g.dict = p_dicts[i];
+		g.body = id_of(p_bodies[i]);
+		g.link = p_links[i];
+		gates.push_back(g);
+	}
+}
+
+PackedInt32Array DriveKernel::run_gates(double p_delta, int64_t p_occupied_seat, Object *p_spawner, int64_t p_change_count, bool p_apply) {
+	PackedInt32Array sorted;
+	sorted.resize(gates.size());
+	int32_t *w = sorted.ptrw();
+	static const StringName run_gate("_run_gate");
+	begin_pass();
+	static const String s_payload("payload"), s_held("held"), s_held_at("held_at"), s_waiting("waiting"),
+			s_used("used"), s_loaded("loaded"), s_reloads("reloads");
+	bool handed = false;
+	for (size_t i = 0; i < gates.size(); i++) {
+		Item &g = gates[i];
+		if (handed) {
+			w[i] = 0;
+			if (p_apply) {
+				p_spawner->call(run_gate, g.uid, p_delta);
+			}
+			continue;
+		}
+		if (dead.has(g.uid)) {
+			w[i] = -1;
+			continue;
+		}
+		Array payload = g.dict[s_payload];
+		if (payload.is_empty()) {
+			w[i] = -1;
+			continue;
+		}
+		if (object_of(g.body) == nullptr) {
+			w[i] = -1;
+			continue;
+		}
+		bool holding = (int64_t)g.dict.get(s_held_at, -1) == p_change_count;
+		if (holding) {
+			Variant held = g.dict.get(s_held, Array());
+			holding = held.get_type() == Variant::ARRAY && !((Array)held).is_empty();
+		}
+		if (holding && g.link >= 0) {
+			holding = input(g.link, p_occupied_seat) == 0.0;
+		}
+		if (!holding) {
+			handed = true;
+			w[i] = 0;
+			if (p_apply) {
+				p_spawner->call(run_gate, g.uid, p_delta);
+			}
+			continue;
+		}
+		w[i] = 1;
+		Dictionary d;
+		d[s_loaded] = 1.0;
+		d[s_reloads] = to_double(g.dict[s_used]);
+		if (p_apply) {
+			g.dict[s_waiting] = false;
+			outputs[g.uid] = d;
+		} else {
+			pass_dicts[g.uid] = d;   // kept for the cross-check (pass_outputs)
+		}
+	}
+	return sorted;
+}
+
+void DriveKernel::set_rockets(const PackedInt64Array &p_uids, const Array &p_dicts, const PackedInt32Array &p_links) {
+	rockets.clear();
+	for (int64_t i = 0; i < p_uids.size(); i++) {
+		Item r;
+		r.uid = p_uids[i];
+		r.dict = p_dicts[i];
+		r.body = 0;
+		r.link = p_links[i];
+		rockets.push_back(r);
+	}
+}
+
+PackedInt32Array DriveKernel::run_rockets(double p_delta, int64_t p_occupied_seat, Object *p_engines, bool p_apply) {
+	PackedInt32Array sorted;
+	sorted.resize(rockets.size());
+	int32_t *w = sorted.ptrw();
+	static const StringName run_rocket("_run_rocket");
+	begin_pass();
+	static const String s_lit("lit"), s_flame("flame"), s_trail("trail"), s_shell("shell"), s_propellant("propellant"),
+			s_left("left"), s_burn("burn"), s_shown("shown"), s_thrust("thrust");
+	bool handed = false;
+	for (size_t i = 0; i < rockets.size(); i++) {
+		Item &r = rockets[i];
+		if (handed) {
+			w[i] = 0;
+			if (p_apply) {
+				p_engines->call(run_rocket, r.uid, p_delta);
+			}
+			continue;
+		}
+		if (!records.has(r.uid) || dead.has(r.uid)) {
+			w[i] = -1;
+			continue;
+		}
+		const Dictionary &d = r.dict;
+		bool holding = !(bool)d[s_lit];
+		if (holding && r.link >= 0) {
+			holding = input(r.link, p_occupied_seat) == 0.0;
+		}
+		if (holding) {
+			Variant flame = d[s_flame];
+			// GDScript's is_instance_valid
+			bool valid = flame.get_type() == Variant::OBJECT && flame.get_validated_object() != nullptr;
+			holding = !valid && d.get(s_trail, Variant()).get_type() == Variant::NIL;
+		}
+		if (holding) {
+			double mass = to_double(d[s_shell]) + to_double(d[s_propellant]) * g_clamp(to_double(d[s_left]) / to_double(d[s_burn]), 0.0, 1.0);
+			holding = !(std::fabs(mass - to_double(d[s_shown])) > 0.5);
+		}
+		if (!holding) {
+			handed = true;
+			w[i] = 0;
+			if (p_apply) {
+				p_engines->call(run_rocket, r.uid, p_delta);
+			}
+			continue;
+		}
+		w[i] = 1;
+		Dictionary o;
+		o[s_thrust] = 0.0;
+		if (p_apply) {
+			outputs[r.uid] = o;
+		} else {
+			pass_dicts[r.uid] = o;
+		}
+	}
+	return sorted;
+}
+
 void DriveKernel::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("set_tables", "records", "dead", "inputs", "mice", "pads", "outputs"), &DriveKernel::set_tables);
 	ClassDB::bind_method(D_METHOD("set_links", "sources", "ports", "kinds", "constants"), &DriveKernel::set_links);
@@ -913,6 +1057,10 @@ void DriveKernel::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("run_turners", "delta", "ticks", "occupied_seat", "apply", "log"), &DriveKernel::run_turners);
 	ClassDB::bind_method(D_METHOD("actions"), &DriveKernel::actions);
 	ClassDB::bind_method(D_METHOD("pass_outputs"), &DriveKernel::pass_outputs);
+	ClassDB::bind_method(D_METHOD("set_gates", "uids", "dicts", "bodies", "links"), &DriveKernel::set_gates);
+	ClassDB::bind_method(D_METHOD("run_gates", "delta", "occupied_seat", "spawner", "change_count", "apply"), &DriveKernel::run_gates);
+	ClassDB::bind_method(D_METHOD("set_rockets", "uids", "dicts", "links"), &DriveKernel::set_rockets);
+	ClassDB::bind_method(D_METHOD("run_rockets", "delta", "occupied_seat", "engines", "apply"), &DriveKernel::run_rockets);
 	ClassDB::bind_method(D_METHOD("set_engines", "engines", "cell"), &DriveKernel::set_engines);
 	ClassDB::bind_method(D_METHOD("set_sliders", "uids", "roles", "joints", "a", "b", "coils", "vectors", "places", "params", "links", "state"), &DriveKernel::set_sliders);
 	ClassDB::bind_method(D_METHOD("slider_state"), &DriveKernel::slider_state);

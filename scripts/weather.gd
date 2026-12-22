@@ -133,6 +133,19 @@ static func calm_water() -> bool:
 	return instance == null or instance.tsunami.is_empty()
 
 
+## While calm_water(): the most the waves can lift the lake above LAKE_Y
+## anywhere, with a little room for rounding. Each swell in _wave_at adds at
+## most wave_height x 0.5 x its share. Lets a body well above that skip
+## water_height (spawner.gd _run_buoyancy) with the same answer.
+static func wave_reach() -> float:
+	if instance == null:
+		return 0.0
+	var shares := 0.0
+	for wave in WAVES:
+		shares += absf(float(wave[2]))
+	return absf(instance.wave_height) * 0.5 * shares + 0.001
+
+
 ## The height of the lake's surface at a place in the world (game metres),
 ## with the waves and any tsunami.
 static func water_height(world: Vector3) -> float:

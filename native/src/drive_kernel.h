@@ -78,6 +78,14 @@ public:
 		int keys;
 		double out[OUTS];
 	};
+	// A reload gate or a solid rocket: its dictionary (the GDScript's own),
+	// the gate's body, and its Release or Ignite link.
+	struct Item {
+		int64_t uid;
+		godot::Dictionary dict;
+		uint64_t body;
+		int32_t link;
+	};
 	struct Act {
 		int kind;
 		uint64_t object;
@@ -90,6 +98,8 @@ public:
 	std::vector<Link> links;
 	std::vector<Turner> turners;
 	std::vector<Slider> sliders;
+	std::vector<Item> gates;
+	std::vector<Item> rockets;
 	std::vector<Act> acts;
 	godot::Dictionary records, dead, inputs, mice, pads, outputs;
 	godot::Object *engines = nullptr;
@@ -105,6 +115,8 @@ public:
 	// a link to a part that has put out its outputs this pass reads them.
 	std::vector<Outs> outs;
 	std::unordered_map<int64_t, int32_t> outs_of;
+	// The gates' and rockets' outputs worked out with apply off.
+	godot::Dictionary pass_dicts;
 
 	void set_tables(const godot::Dictionary &p_records, const godot::Dictionary &p_dead, const godot::Dictionary &p_inputs,
 			const godot::Dictionary &p_mice, const godot::Dictionary &p_pads, const godot::Dictionary &p_outputs);
@@ -132,6 +144,18 @@ public:
 	// turner_outputs(). Returns how many joints had a side gone (then the
 	// list must be built again).
 	int64_t run_turners(double p_delta, int64_t p_ticks, int64_t p_occupied_seat, bool p_apply, bool p_log);
+	// Reload gates (spawner.gd _run_gate) and solid rockets (engines.gd
+	// _run_rocket). The kernel does the tick of each one that is only
+	// holding (a loaded gate with Release off, an unlit rocket with Ignite
+	// off): what the GDScript would do for it, nothing more. Any other one,
+	// and every one after it that tick, it hands to the GDScript function,
+	// in order. With apply off it only sorts them: 1 holding, -1 skipped,
+	// 0 for the GDScript (and every one after the first 0).
+	void set_gates(const godot::PackedInt64Array &p_uids, const godot::Array &p_dicts, const godot::Array &p_bodies,
+			const godot::PackedInt32Array &p_links);
+	godot::PackedInt32Array run_gates(double p_delta, int64_t p_occupied_seat, godot::Object *p_spawner, int64_t p_change_count, bool p_apply);
+	void set_rockets(const godot::PackedInt64Array &p_uids, const godot::Array &p_dicts, const godot::PackedInt32Array &p_links);
+	godot::PackedInt32Array run_rockets(double p_delta, int64_t p_occupied_seat, godot::Object *p_engines, bool p_apply);
 	godot::Array actions() const;
 	godot::Dictionary pass_outputs() const;
 
