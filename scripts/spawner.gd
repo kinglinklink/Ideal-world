@@ -202,6 +202,8 @@ var _hits: Dictionary = {}         # body -> [point in the body, impulse weight,
 var _knock_peak: Dictionary = {}   # body -> g over the safe level already turned into damage, this knock
 var _crash_tick := 0
 var _alive_time := 0.0             # seconds since spawning
+var _crash_kernel: Object = null    # the native loop over the bodies for crash damage (Build 74)
+var _crash_log = null               # with the cross-check: what the GDScript loop did, noted
 var _parked: Dictionary = {}       # body -> [linear velocity, angular velocity] while parked far from the player
 var parked := false
 var race_hold := false             # held parked at a race start (races.gd)
@@ -3406,56 +3408,18 @@ func _run_crash_damage(delta: float) -> void:
 		return
 	_crash_tick += 1
 	var damage: Dictionary = {}
-	var own: Dictionary = {}   # instance ids of this machine's bodies
-	for item in _bodies:
-		if is_instance_valid(item):
-			own[(item as Object).get_instance_id()] = true
-	for item in _bodies:
-		var body: RigidBody3D = item
-		if not is_instance_valid(body) or body.freeze:
-			continue
-		var history: Array = _speed_history.get(body, [])
-		history.append(body.linear_velocity)
-		if history.size() > CRASH_WINDOW + 1:
-			history.pop_front()
-		_speed_history[body] = history
-		if history.size() >= 2:
-			var jolt: float = ((history[history.size() - 1] as Vector3) - (history[history.size() - 2] as Vector3)).length() / delta / 9.81
-			if jolt > KNOCK_LOOK_G:
-				_note_hit(body, own)
-		if _alive_time < CRASH_GRACE or history.size() <= CRASH_WINDOW:
-			continue
-		if _g_proof:
-			# Hard flying wears nothing: only a change of speed while the body
-			# touched something outside its own machine in the window is a knock.
-			var since: int = 0 if _touches_outside(body, own) else int(_since_touch.get(body, CRASH_WINDOW + 1)) + 1
-			_since_touch[body] = since
-			if since > CRASH_WINDOW:
-				continue
-		var change: Vector3 = (history[history.size() - 1] as Vector3) - (history[0] as Vector3)
-		var g: float = change.length() / (CRASH_WINDOW * delta) / 9.81
-		if g <= CRASH_SAFE_G:
-			_knock_peak.erase(body)
-			continue
-		var hit: Array = _hits.get(body, [])
-		if not hit.is_empty() and _crash_tick - int(hit[2]) <= CRASH_WINDOW * 2:
-			# Only a change of speed that the push from outside accounts for is
-			# a knock here: a wheel yanked by its axle when the car is hit,
-			# rolling on the road as ever, is not.
-			if float(hit[3]) >= KNOCK_SHARE * body.mass * change.length():
-				_knock(body, hit[0], g - CRASH_SAFE_G, damage)
-			# Wheels meet the ground hard all the time: they wear as before,
-			# a little each tick of a hard knock, and aren't smashed at once.
-			for piece in _body_pieces.get(body, []):
-				var entry: Dictionary = _pieces[piece]
-				var uid: int = entry["uid"]
-				if _records.has(uid) and str(_records[uid]["type"]) == "wheel":
-					damage[uid] = float(damage.get(uid, 0.0)) + float(entry["mass"]) * (g - CRASH_SAFE_G) * CRASH_DAMAGE
-			continue
-		for piece in _body_pieces.get(body, []):
-			var entry: Dictionary = _pieces[piece]
-			var uid: int = entry["uid"]
-			damage[uid] = float(damage.get(uid, 0.0)) + float(entry["mass"]) * (g - CRASH_SAFE_G) * CRASH_DAMAGE
+	if Native.active():
+		if _crash_kernel == null:
+			_crash_kernel = Native.make("StressKernel")
+		if Native.cross_check:
+			_cross_check_crash(delta, damage)
+		else:
+			# The loop over the bodies the native way (Build 74), as _crash_bodies_gd.
+			_crash_kernel.run_crash(_bodies, _speed_history, _since_touch, _knock_peak, _g_proof, _alive_time, delta,
+					CRASH_WINDOW, KNOCK_LOOK_G, CRASH_GRACE, CRASH_SAFE_G, self, damage, true)
+	else:
+		_crash_kernel = null
+		_crash_bodies_gd(delta, damage)
 	if not damage.is_empty():
 		var worst_g := 0.0
 		for item in _bodies:
@@ -3474,6 +3438,92 @@ func _run_crash_damage(delta: float) -> void:
 				listed.append(str(names.get(uid, "part")))
 			FailureLog.note("Crash at %.0f g (over %.0f ms): %d part%s destroyed (%s%s)" % [worst_g, CRASH_WINDOW * delta * 1000.0,
 					smashed.size(), "s" if smashed.size() != 1 else "", ", ".join(listed), ", ..." if smashed.size() > 4 else ""])
+
+
+## Both ways on one tick: the kernel's loop on copies of the speed histories
+## and touch counts, noting each hit read, each body past the safe g and each
+## peak forgotten instead of doing them; then the GDScript's loop, noting the
+## same; the two compared.
+func _cross_check_crash(delta: float, damage: Dictionary) -> void:
+	var history := _speed_history.duplicate(true)
+	var since := _since_touch.duplicate()
+	var events: Array = _crash_kernel.run_crash(_bodies, history, since, _knock_peak, _g_proof, _alive_time, delta,
+			CRASH_WINDOW, KNOCK_LOOK_G, CRASH_GRACE, CRASH_SAFE_G, self, {}, false)
+	_crash_log = []
+	_crash_bodies_gd(delta, damage)
+	var log: Array = _crash_log
+	_crash_log = null
+	Native.cross_crash_ticks += 1
+	Native.cross_crash_events += log.size()
+	if events != log or history != _speed_history or since != _since_touch:
+		Native.note_difference("tick %d, crash damage: GDScript %s, native %s; histories %s, touches %s" % [
+				Engine.get_physics_frames(), log, events, "same" if history == _speed_history else "differ",
+				"same" if since == _since_touch else "differ"])
+
+
+## Crash damage's loop over the bodies the GDScript way.
+func _crash_bodies_gd(delta: float, damage: Dictionary) -> void:
+	var own: Dictionary = {}   # instance ids of this machine's bodies
+	for item in _bodies:
+		if is_instance_valid(item):
+			own[(item as Object).get_instance_id()] = true
+	for item in _bodies:
+		var body: RigidBody3D = item
+		if not is_instance_valid(body) or body.freeze:
+			continue
+		var history: Array = _speed_history.get(body, [])
+		history.append(body.linear_velocity)
+		if history.size() > CRASH_WINDOW + 1:
+			history.pop_front()
+		_speed_history[body] = history
+		if history.size() >= 2:
+			var jolt: float = ((history[history.size() - 1] as Vector3) - (history[history.size() - 2] as Vector3)).length() / delta / 9.81
+			if jolt > KNOCK_LOOK_G:
+				if _crash_log != null:
+					_crash_log.append([0, body])
+				_note_hit(body, own)
+		if _alive_time < CRASH_GRACE or history.size() <= CRASH_WINDOW:
+			continue
+		if _g_proof:
+			# Hard flying wears nothing: only a change of speed while the body
+			# touched something outside its own machine in the window is a knock.
+			var since: int = 0 if _touches_outside(body, own) else int(_since_touch.get(body, CRASH_WINDOW + 1)) + 1
+			_since_touch[body] = since
+			if since > CRASH_WINDOW:
+				continue
+		var change: Vector3 = (history[history.size() - 1] as Vector3) - (history[0] as Vector3)
+		var g: float = change.length() / (CRASH_WINDOW * delta) / 9.81
+		if g <= CRASH_SAFE_G:
+			if _crash_log != null:
+				_crash_log.append([2, body])
+			_knock_peak.erase(body)
+			continue
+		if _crash_log != null:
+			_crash_log.append([1, body, g, change])
+		_crash_body(body, g, change, damage)
+
+
+## A body past the safe g this tick: a knock from outside it, or wear.
+func _crash_body(body: RigidBody3D, g: float, change: Vector3, damage: Dictionary) -> void:
+	var hit: Array = _hits.get(body, [])
+	if not hit.is_empty() and _crash_tick - int(hit[2]) <= CRASH_WINDOW * 2:
+		# Only a change of speed that the push from outside accounts for is
+		# a knock here: a wheel yanked by its axle when the car is hit,
+		# rolling on the road as ever, is not.
+		if float(hit[3]) >= KNOCK_SHARE * body.mass * change.length():
+			_knock(body, hit[0], g - CRASH_SAFE_G, damage)
+		# Wheels meet the ground hard all the time: they wear as before,
+		# a little each tick of a hard knock, and aren't smashed at once.
+		for piece in _body_pieces.get(body, []):
+			var entry: Dictionary = _pieces[piece]
+			var uid: int = entry["uid"]
+			if _records.has(uid) and str(_records[uid]["type"]) == "wheel":
+				damage[uid] = float(damage.get(uid, 0.0)) + float(entry["mass"]) * (g - CRASH_SAFE_G) * CRASH_DAMAGE
+		return
+	for piece in _body_pieces.get(body, []):
+		var entry: Dictionary = _pieces[piece]
+		var uid: int = entry["uid"]
+		damage[uid] = float(damage.get(uid, 0.0)) + float(entry["mass"]) * (g - CRASH_SAFE_G) * CRASH_DAMAGE
 
 
 ## Reads where a body is touching things outside its machine and keeps the

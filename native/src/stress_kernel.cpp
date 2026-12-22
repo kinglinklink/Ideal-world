@@ -235,7 +235,97 @@ Array StressKernel::run_bodies(const Array &p_bodies, const Dictionary &p_body_p
 	return doomed;
 }
 
+
+Array StressKernel::run_crash(const Array &p_bodies, Dictionary p_history, Dictionary p_since_touch,
+		Dictionary p_knock_peak, bool p_g_proof, double p_alive_time, double p_delta, int64_t p_window,
+		double p_look_g, double p_grace, double p_safe_g, Object *p_spawner, Dictionary p_damage, bool p_call) {
+	Array events;
+	int64_t count = p_bodies.size();
+	// own: instance ids of this machine's bodies
+	Dictionary own;
+	for (int64_t i = 0; i < count; i++) {
+		Object *object = p_bodies[i].get_validated_object();
+		if (object != nullptr) {
+			own[(int64_t)object->get_instance_id()] = true;
+		}
+	}
+	for (int64_t i = 0; i < count; i++) {
+		Variant item = p_bodies[i];
+		Object *object = item.get_validated_object();
+		RigidBody3D *body = object ? Object::cast_to<RigidBody3D>(object) : nullptr;
+		if (body == nullptr || body->is_freeze_enabled()) {
+			continue;
+		}
+		Array history = p_history.get(item, Array());
+		history.push_back(body->get_linear_velocity());
+		if (history.size() > p_window + 1) {
+			history.pop_front();
+		}
+		p_history[item] = history;
+		int64_t size = history.size();
+		if (size >= 2) {
+			double jolt = (double)((Vector3)history[size - 1] - (Vector3)history[size - 2]).length() / p_delta / 9.81;
+			if (jolt > p_look_g) {
+				if (p_call) {
+					p_spawner->call("_note_hit", body, own);
+				} else {
+					Array e;
+					e.push_back(0);
+					e.push_back(item);
+					events.push_back(e);
+				}
+			}
+		}
+		if (p_alive_time < p_grace || size <= p_window) {
+			continue;
+		}
+		if (p_g_proof) {
+			bool touches = false;
+			PhysicsDirectBodyState3D *state = PhysicsServer3D::get_singleton()->body_get_direct_state(body->get_rid());
+			if (state != nullptr) {
+				int32_t contacts = state->get_contact_count();
+				for (int32_t c = 0; c < contacts; c++) {
+					if (!own.has((int64_t)state->get_contact_collider_id(c))) {
+						touches = true;
+						break;
+					}
+				}
+			}
+			int64_t since = touches ? 0 : (int64_t)p_since_touch.get(item, p_window + 1) + 1;
+			p_since_touch[item] = since;
+			if (since > p_window) {
+				continue;
+			}
+		}
+		Vector3 change = (Vector3)history[size - 1] - (Vector3)history[0];
+		double g = (double)change.length() / ((double)p_window * p_delta) / 9.81;
+		if (g <= p_safe_g) {
+			if (p_call) {
+				p_knock_peak.erase(item);
+			} else {
+				Array e;
+				e.push_back(2);
+				e.push_back(item);
+				events.push_back(e);
+			}
+			continue;
+		}
+		if (p_call) {
+			p_spawner->call("_crash_body", body, g, change, p_damage);
+		} else {
+			Array e;
+			e.push_back(1);
+			e.push_back(item);
+			e.push_back(g);
+			e.push_back(change);
+			events.push_back(e);
+		}
+	}
+	return events;
+}
+
 void StressKernel::_bind_methods() {
+	ClassDB::bind_method(D_METHOD("run_crash", "bodies", "history", "since_touch", "knock_peak", "g_proof", "alive_time", "delta", "window", "look_g", "grace", "safe_g", "spawner", "damage", "call"), &StressKernel::run_crash);
 	ClassDB::bind_method(D_METHOD("run_bodies", "bodies", "body_pieces", "payload_safe", "motion", "trees", "stress", "mass_changes", "interval", "per_second", "break_checks", "ratio", "over", "why"), &StressKernel::run_bodies);
 	ClassDB::bind_method(D_METHOD("set_applied", "keys", "values"), &StressKernel::set_applied);
 	ClassDB::bind_method(D_METHOD("check_body", "body", "frame", "from_world", "order", "masses", "middles", "ups", "faces", "up_faces",

@@ -34,6 +34,8 @@ static var cross_stress := 0         # bodies whose stress check was compared
 static var cross_seek_ticks := 0     # seeker ticks compared whole (Build 74)
 static var cross_seek_pushes := 0    # homing pushes compared
 static var cross_stress_runs := 0    # stress checks compared whole, every body (Build 74)
+static var cross_crash_ticks := 0    # crash damage ticks compared
+static var cross_crash_events := 0   # of those, knocks read and bodies past the safe g
 
 static var _checked := false
 static var _loaded := false
@@ -81,3 +83,5 @@ static func reset_check() -> void:
 	cross_seek_ticks = 0
 	cross_seek_pushes = 0
 	cross_stress_runs = 0
+	cross_crash_ticks = 0
+	cross_crash_events = 0
