@@ -114,7 +114,9 @@ var _think_timer := 0.0
 var _spawn_timer := 0.0
 var _swap_timer := 0.0
 var _light_timer := 0.0
-var _lamp_kernel: Object = null   # native.gd's WorldKernel, for the lamps
+var _lamp_kernel: Object = null   # native.gd's WorldKernel, for the lamps and the cars (Build 75)
+var _tc_call := ""              # the cross-check: the first call _move made into this script
+var _tc_placed: Variant = null    # the cross-check: what _place_rail set, before any such call
 var _police_timer := 0.0
 var _sirens: Array = []         # [map Vector3, velocity] of police cars with their sirens on
 var _wrecks: Array = []
@@ -191,13 +193,29 @@ func _tick(delta: float) -> void:
 	_update_signals()
 	var here := player.global_position
 	var tick := Engine.get_physics_frames()
-	for index in range(cars.size() - 1, -1, -1):
-		var car: Dictionary = cars[index]
-		if not _move(car, delta, shifted, here, tick + index):
-			if log_events and car.has("driver"):
-				print("town: t %.1f real car %d gone (s %.1f of %.1f)" % [clock, int(car["id"]), float(car["s"]),
-						float((car["along"] as PackedFloat32Array)[(car["along"] as PackedFloat32Array).size() - 1])])
-			_drop(index)
+	if Native.active() and not Native.cross_check:
+		# The same loop in C++ (native.gd): it calls back here as the GDScript does.
+		if _lamp_kernel == null:
+			_lamp_kernel = Native.make("WorldKernel")
+		_lamp_kernel.run_town(cars, segs, delta, shifted, here, tick, self)
+	else:
+		var checking := Native.cross_check and Native.loaded()
+		if checking and _lamp_kernel == null:
+			_lamp_kernel = Native.make("WorldKernel")
+		for index in range(cars.size() - 1, -1, -1):
+			var car: Dictionary = cars[index]
+			var copy: Dictionary = {}
+			var native_says: Array = []
+			if checking and not car.has("driver"):
+				copy = car.duplicate()
+				native_says = _lamp_kernel.check_town_car(copy, segs, delta, shifted, here, tick + index)
+				_tc_call = ""
+				_tc_placed = null
+			var kept := _move(car, delta, shifted, here, tick + index)
+			if not native_says.is_empty():
+				_cross_check_town(native_says, copy, car, kept)
+			if not kept:
+				_car_gone(index)
 	_swap_timer -= delta
 	if _swap_timer <= 0.0:
 		_swap_timer = 0.25
@@ -207,6 +225,30 @@ func _tick(delta: float) -> void:
 		_hit_timer = 0.1
 		_check_hits()
 	_lights_tick(delta)
+
+
+## A car that has gone: dropped (and noted, for a real one, with log_events).
+func _car_gone(index: int) -> void:
+	var car: Dictionary = cars[index]
+	if log_events and car.has("driver"):
+		print("town: t %.1f real car %d gone (s %.1f of %.1f)" % [clock, int(car["id"]), float(car["s"]),
+				float((car["along"] as PackedFloat32Array)[(car["along"] as PackedFloat32Array).size() - 1])])
+	_drop(index)
+
+
+## The cross-check of one town rail car (Build 75): the native kernel's
+## _move on a copy of it against the GDScript's on the car itself.
+func _cross_check_town(native_says: Array, copy: Dictionary, car: Dictionary, kept: bool) -> void:
+	Native.cross_town += 1
+	var mine := [kept, _tc_call, _tc_placed]
+	var same: bool = native_says[0] == mine[0] and native_says[1] == mine[1]
+	if same and _tc_call == "":
+		same = native_says[2] == mine[2]
+		for key in ["speed", "s", "lateral", "owed"]:
+			if car.get(key) != copy.get(key):
+				same = false
+	if not same:
+		Native.note_difference("town car %s: native %s, GDScript %s" % [str(car.get("id")), str(native_says), str(mine)])
 
 
 func clear() -> void:
@@ -1002,7 +1044,10 @@ func _place_rail(car: Dictionary, shifted: bool) -> void:
 	var point: Vector3 = placed[0]
 	body.sync_to_physics = not shifted
 	# Local to this node, which sits at the map's origin.
-	body.transform = Transform3D(Basis.looking_at(direction, Vector3.UP), point + Vector3(0.0, 0.04, 0.0))
+	var made := Transform3D(Basis.looking_at(direction, Vector3.UP), point + Vector3(0.0, 0.04, 0.0))
+	body.transform = made
+	if _tc_call == "" and _tc_placed == null:
+		_tc_placed = made
 
 
 ## Moves a car one tick. False when it should go.
@@ -1044,6 +1089,8 @@ func _move(car: Dictionary, delta: float, shifted: bool, here: Vector3, turn: in
 		if (body as Node3D).global_position.distance_to(here) > DROP:
 			return false
 	if float(car["s"]) >= float(car["next_s"]) + 0.5:
+		if _tc_call == "":
+			_tc_call = "_advance"
 		_advance(car)
 	if not car.has("driver"):
 		_place_rail(car, shifted)

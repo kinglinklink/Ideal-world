@@ -42,6 +42,19 @@ public:
 	godot::Array check_highway_car(godot::Dictionary p_car, double p_delta, int64_t p_turn, bool p_shifted, bool p_have_player,
 			const godot::Vector3 &p_player, const godot::Vector3 &p_offset, godot::Object *p_highways);
 
+	// town_traffic.gd _tick's loop over its cars, from the last: the rail
+	// cars' _move (and _place_rail) here, with p_owner._advance where it
+	// runs; the real ones (a driver) by p_owner._move. A car that should go
+	// is p_owner._car_gone'd, as there.
+	void run_town(const godot::Array &p_cars, const godot::Array &p_segs, double p_delta, bool p_shifted,
+			const godot::Vector3 &p_here, int64_t p_tick, godot::Object *p_owner);
+
+	// The cross-check of one town rail car: _move on p_car (a copy) up to
+	// any call into town_traffic.gd, touching nothing else. Returns [kept,
+	// the call ("" none), the transform _place_rail would set or null].
+	godot::Array check_town_car(godot::Dictionary p_car, const godot::Array &p_segs, double p_delta, bool p_shifted,
+			const godot::Vector3 &p_here, int64_t p_turn);
+
 protected:
 	static void _bind_methods();
 };

@@ -5,6 +5,7 @@
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/core/math.hpp>
 #include <godot_cpp/variant/basis.hpp>
+#include <godot_cpp/variant/packed_float32_array.hpp>
 #include <godot_cpp/variant/packed_vector3_array.hpp>
 #include <godot_cpp/variant/transform3d.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
@@ -526,6 +527,168 @@ Array WorldKernel::check_highway_car(Dictionary p_car, double p_delta, int64_t p
 	return out;
 }
 
+namespace {
+
+struct TownNames {
+	Variant driver = String("driver"), body = String("body"), owed = String("owed"), speed = String("speed");
+	Variant target = String("target"), s = String("s"), pull = String("pull"), seg = String("seg"), kind = String("kind");
+	Variant lateral = String("lateral"), next_s = String("next_s"), along = String("along"), path = String("path");
+	StringName sync = "sync_to_physics", advance = "_advance", move = "_move", gone = "_car_gone";
+};
+
+const TownNames &tnames() {
+	static TownNames n;
+	return n;
+}
+
+// town_traffic.gd's constants.
+constexpr double TOWN_DROP = 950.0;
+const double WIDTHS[6] = { 11.0, 9.0, 8.0, 7.0, 6.0, 6.0 };
+
+int64_t clampi6(int64_t p_kind) {
+	return p_kind < 0 ? 0 : (p_kind > 5 ? 5 : p_kind);
+}
+
+// town_traffic.gd _sample: [point, level direction].
+void town_sample(const PackedVector3Array &p_pts, const PackedFloat32Array &p_along, double p_d, Vector3 &r_point, Vector3 &r_direction) {
+	int64_t last = p_pts.size() - 1;
+	double d = clampd(p_d, 0.0, double(p_along[last]));
+	int64_t low = 0;
+	int64_t high = last;
+	while (high - low > 1) {
+		int64_t middle = (low + high) >> 1;
+		if (double(p_along[middle]) <= d) {
+			low = middle;
+		} else {
+			high = middle;
+		}
+	}
+	double span = maxd(double(p_along[high]) - double(p_along[low]), 0.001);
+	double t = (d - double(p_along[low])) / span;
+	Vector3 direction = p_pts[high] - p_pts[low];
+	direction.y = 0.0;
+	r_point = p_pts[low].lerp(p_pts[high], real_t(t));
+	r_direction = direction.normalized();
+}
+
+struct Town {
+	bool apply = true;
+	String call;
+	Variant placed;
+};
+
+// town_traffic.gd _place_rail (with _path_place).
+void place_rail(Town &p_t, Dictionary p_car, bool p_shifted) {
+	const TownNames &n = tnames();
+	Node3D *body = Object::cast_to<Node3D>(p_car[n.body].get_validated_object());
+	PackedVector3Array path = p_car[n.path];
+	PackedFloat32Array along = p_car[n.along];
+	double s = p_car[n.s];
+	Vector3 picked, picked_direction, ahead, ahead_direction;
+	town_sample(path, along, s, picked, picked_direction);
+	town_sample(path, along, s + 3.0, ahead, ahead_direction);
+	Vector3 direction = ahead - picked;
+	direction.y = 0.0;
+	if (direction.length() < 0.05) {
+		direction = picked_direction;
+	}
+	direction = direction.normalized();
+	Vector3 right(-direction.z, 0.0, direction.x);
+	Vector3 point = picked + right * real_t(double(p_car[n.lateral]));
+	Transform3D made(Basis::looking_at(direction, Vector3(0, 1, 0)), point + Vector3(0.0, 0.04, 0.0));
+	if (!p_t.apply) {
+		p_t.placed = made;
+		return;
+	}
+	if (body == nullptr) {
+		return;
+	}
+	body->set(n.sync, !p_shifted);
+	body->set_transform(made);
+}
+
+// town_traffic.gd _move for a rail car. False when it should go; in check
+// mode it stops at a call into town_traffic.gd.
+bool move_rail(Town &p_t, Dictionary p_car, const Array &p_segs, double p_delta, bool p_shifted, const Vector3 &p_here,
+		int64_t p_turn, Object *p_owner) {
+	const TownNames &n = tnames();
+	Node3D *body = Object::cast_to<Node3D>(p_car[n.body].get_validated_object());
+	if (body == nullptr) {
+		return false;
+	}
+	bool far = double(body->get_global_position().distance_squared_to(p_here)) > 600.0 * 600.0;
+	if (far && !p_shifted && p_turn % 4 != 0) {
+		p_car[n.owed] = double(p_car[n.owed]) + p_delta;
+		return true;
+	}
+	double step = p_delta + double(p_car[n.owed]);
+	p_car[n.owed] = 0.0;
+	double speed = p_car[n.speed];
+	double target = p_car[n.target];
+	double rate = target > speed ? 2.6 : (target < speed - 4.0 ? 6.5 : 3.5);
+	speed = Math::move_toward(speed, target, rate * step);
+	p_car[n.speed] = speed;
+	p_car[n.s] = double(p_car[n.s]) + speed * step;
+	double want = 0.0;
+	if (double(p_car[n.pull]) > 0.0) {
+		// _pull_offset, with lane_of.
+		int64_t seg = p_car[n.seg];
+		int64_t kind = 5;
+		if (seg < p_segs.size()) {
+			Dictionary street = p_segs[seg];
+			kind = street[n.kind];
+		}
+		double width = WIDTHS[clampi6(kind)];
+		double lane = clampd(width * 0.25, 1.4, 2.6);
+		want = maxd(width * 0.5 - lane - 0.5, 0.8);
+	}
+	p_car[n.lateral] = Math::move_toward(double(p_car[n.lateral]), want, 1.2 * step);
+	if (double(body->get_global_position().distance_to(p_here)) > TOWN_DROP) {
+		return false;
+	}
+	if (double(p_car[n.s]) >= double(p_car[n.next_s]) + 0.5) {
+		if (!p_t.apply) {
+			p_t.call = "_advance";
+			return true;
+		}
+		p_owner->call(n.advance, p_car);
+	}
+	place_rail(p_t, p_car, p_shifted);
+	PackedFloat32Array along = p_car[n.along];
+	return double(p_car[n.s]) < double(along[along.size() - 1]) + 5.0;
+}
+
+} // namespace
+
+void WorldKernel::run_town(const Array &p_cars, const Array &p_segs, double p_delta, bool p_shifted, const Vector3 &p_here,
+		int64_t p_tick, Object *p_owner) {
+	const TownNames &n = tnames();
+	Town t;
+	for (int64_t index = p_cars.size() - 1; index >= 0; index--) {
+		Dictionary car = p_cars[index];
+		bool kept;
+		if (car.has(n.driver)) {
+			kept = p_owner->call(n.move, car, p_delta, p_shifted, p_here, p_tick + index);
+		} else {
+			kept = move_rail(t, car, p_segs, p_delta, p_shifted, p_here, p_tick + index, p_owner);
+		}
+		if (!kept) {
+			p_owner->call(n.gone, index);
+		}
+	}
+}
+
+Array WorldKernel::check_town_car(Dictionary p_car, const Array &p_segs, double p_delta, bool p_shifted, const Vector3 &p_here,
+		int64_t p_turn) {
+	Town t;
+	t.apply = false;
+	Array out;
+	out.append(move_rail(t, p_car, p_segs, p_delta, p_shifted, p_here, p_turn, nullptr));
+	out.append(t.call);
+	out.append(t.placed);
+	return out;
+}
+
 void WorldKernel::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("run_lamps", "cars", "fast", "highways", "here", "night", "delta", "sorting", "apply", "owner"),
 			&WorldKernel::run_lamps);
@@ -533,6 +696,8 @@ void WorldKernel::_bind_methods() {
 			&WorldKernel::run_highway);
 	ClassDB::bind_method(D_METHOD("check_highway_car", "car", "delta", "turn", "shifted", "have_player", "player", "offset", "highways"),
 			&WorldKernel::check_highway_car);
+	ClassDB::bind_method(D_METHOD("run_town", "cars", "segs", "delta", "shifted", "here", "tick", "owner"), &WorldKernel::run_town);
+	ClassDB::bind_method(D_METHOD("check_town_car", "car", "segs", "delta", "shifted", "here", "turn"), &WorldKernel::check_town_car);
 }
 
 } // namespace iw
