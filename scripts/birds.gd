@@ -30,6 +30,8 @@ extends Node3D
 const BirdData = preload("res://scripts/bird_data.gd")
 const Origin = preload("res://scripts/origin.gd")
 const MapInfo = preload("res://scripts/map_info.gd")
+const Native = preload("res://scripts/native.gd")
+const Weather = preload("res://scripts/weather.gd")
 const Profile = preload("res://scripts/profile.gd")
 const Sound = preload("res://scripts/sound.gd")
 const Profiler = preload("res://scripts/profiler.gd")
@@ -66,6 +68,8 @@ var _materials: Dictionary = {}
 var _nests: Array = []           # {"kind", "species": [ids], "at": map Vector3, "node", "season"}
 var _nest_areas: Dictionary = {} # Vector2i area -> [species ids nesting there]
 var _frame := 0
+var _kernel: Object = null         # native.gd's WorldKernel (Build 75)
+var _bird_log: Variant = null      # the cross-check: what _place set, bird by bird
 # The close-up on a bird.
 var _hover_bird: Dictionary = {}
 var _hover_time := 0.0
@@ -193,6 +197,19 @@ func _tick(delta: float) -> void:
 	# time saved up, and past FAR_DRAWN they are too small to see and not drawn.
 	_frame += 1
 	var eye := _here()
+	var terrain_kernel: Variant = terrain.get("_native")
+	if terrain_kernel != null and Native.active():
+		if _kernel == null:
+			_kernel = Native.make("WorldKernel")
+		var state := [_frame, eye, _clock, Origin.offset, BirdData.SPECIES, _waves()]
+		if not Native.cross_check:
+			# The same loop in C++ (native.gd): it calls back here as the GDScript does.
+			_kernel.run_birds(_groups, delta, state, terrain_kernel, _random, self)
+			_run_hover(delta)
+			return
+		_tick_checked(delta, eye, state, terrain_kernel)
+		_run_hover(delta)
+		return
 	for index in _groups.size():
 		var group: Dictionary = _groups[index]
 		var home: Vector3 = group["home"]
@@ -205,6 +222,54 @@ func _tick(delta: float) -> void:
 		_run_group(group, float(group["owed"]))
 		group["owed"] = 0.0
 	_run_hover(delta)
+
+
+## The weather's waves, for the native kernel ([] with no weather).
+func _waves() -> Array:
+	if weather == null or not weather.has_method("water_height"):
+		return []
+	var source: Node = Weather.instance
+	var there := source != null
+	return [there, source.wind_angle if there else 0.0, source.wave_height if there else 0.0,
+			source.wave_phase if there else Vector4.ZERO, source.tsunami if there else {}]
+
+
+## _tick's loop with the cross-check (Build 75): each group the native
+## kernel's _run_group on a copy against the GDScript's on the group itself.
+## Where the GDScript drew a random number, the kernel stops there instead.
+func _tick_checked(delta: float, eye: Vector3, state: Array, terrain_kernel: Object) -> void:
+	for index in _groups.size():
+		var group: Dictionary = _groups[index]
+		var home: Vector3 = group["home"]
+		var distance := Vector2(home.x - eye.x, home.z - eye.z).length()
+		var every := 1 if distance < NEAR_EVERY_FRAME else (3 if distance < 900.0 else 6)
+		group["owed"] = float(group.get("owed", 0.0)) + delta
+		if (_frame + index) % every != 0:
+			continue
+		group["distance"] = distance
+		var copy := group.duplicate(true)
+		var native_says: Array = _kernel.check_bird_group(copy, float(group["owed"]), state, terrain_kernel)
+		var before := _random.state
+		_bird_log = []
+		_run_group(group, float(group["owed"]))
+		var mine: Array = _bird_log
+		_bird_log = null
+		var drew := _random.state != before
+		Native.cross_birds += 1
+		var same: bool = (native_says[0] != "") == drew
+		if same and not drew:
+			same = native_says[1] == mine and str(native_says[1]) == str(mine)
+			if str(group["state"]) != str(copy["state"]) or group["home"] != copy["home"]:
+				same = false
+			var birds: Array = group["birds"]
+			for k in birds.size():
+				for key in ["at", "velocity", "mode", "timer", "angle", "yaw", "hidden", "phase", "target", "flee"]:
+					if (birds[k] as Dictionary).get(key) != ((copy["birds"] as Array)[k] as Dictionary).get(key):
+						same = false
+		if not same:
+			Native.note_difference("bird group %s: native %s, GDScript %s (drew %s)" % [str(group["species"]),
+					str(native_says), str(mine), drew])
+		group["owed"] = 0.0
 
 
 func _plan_areas() -> void:
@@ -698,8 +763,14 @@ func _place(bird: Dictionary, species: Dictionary, _delta: float, distance: floa
 		pitch = clampf(atan2(velocity.y, maxf(flat.length(), 0.1)), -0.9, 0.9) * 0.6
 	node.visible = float(bird["hidden"]) <= 0.0 and distance < FAR_DRAWN
 	if not node.visible:
+		if _bird_log != null:
+			(_bird_log as Array).append([false, null, []])
 		return
-	node.global_transform = Transform3D(Basis.from_euler(Vector3(pitch, yaw, 0.0)), Origin.to_world(at))
+	var made := Transform3D(Basis.from_euler(Vector3(pitch, yaw, 0.0)), Origin.to_world(at))
+	node.global_transform = made
+	var poses: Array = []
+	if _bird_log != null:
+		(_bird_log as Array).append([true, made, poses])
 	if distance > WINGS_SEEN:
 		return
 	var wings: Array = bird["wings"]
@@ -727,6 +798,9 @@ func _place(bird: Dictionary, species: Dictionary, _delta: float, distance: floa
 		else:
 			pivot.rotation = Vector3(0.0, 0.0, side * beat)
 			pivot.scale = Vector3.ONE
+		if _bird_log != null:
+			poses.append(Vector3(0.0, -side * 1.35, side * 0.35) if fold else Vector3(0.0, 0.0, side * beat))
+			poses.append(Vector3(0.55, 1.0, 1.0) if fold else Vector3.ONE)
 
 
 # --- Scaring them off ----------------------------------------------------------------------
