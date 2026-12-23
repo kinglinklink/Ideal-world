@@ -54,6 +54,7 @@ const Traffic = preload("res://scripts/traffic.gd")
 const TrafficCars = preload("res://scripts/traffic_cars.gd")
 const TownDriver = preload("res://scripts/town_driver.gd")
 const CarLights = preload("res://scripts/car_lights.gd")
+const Native = preload("res://scripts/native.gd")
 const Sound = preload("res://scripts/sound.gd")
 const Profiler = preload("res://scripts/profiler.gd")
 const Quality = preload("res://scripts/quality.gd")
@@ -113,6 +114,9 @@ var _think_timer := 0.0
 var _spawn_timer := 0.0
 var _swap_timer := 0.0
 var _light_timer := 0.0
+var _lamp_kernel: Object = null   # native.gd's WorldKernel, for the lamps and the cars (Build 75)
+var _tc_call := ""              # the cross-check: the first call _move made into this script
+var _tc_placed: Variant = null    # the cross-check: what _place_rail set, before any such call
 var _police_timer := 0.0
 var _sirens: Array = []         # [map Vector3, velocity] of police cars with their sirens on
 var _wrecks: Array = []
@@ -189,13 +193,29 @@ func _tick(delta: float) -> void:
 	_update_signals()
 	var here := player.global_position
 	var tick := Engine.get_physics_frames()
-	for index in range(cars.size() - 1, -1, -1):
-		var car: Dictionary = cars[index]
-		if not _move(car, delta, shifted, here, tick + index):
-			if log_events and car.has("driver"):
-				print("town: t %.1f real car %d gone (s %.1f of %.1f)" % [clock, int(car["id"]), float(car["s"]),
-						float((car["along"] as PackedFloat32Array)[(car["along"] as PackedFloat32Array).size() - 1])])
-			_drop(index)
+	if Native.active() and not Native.cross_check:
+		# The same loop in C++ (native.gd): it calls back here as the GDScript does.
+		if _lamp_kernel == null:
+			_lamp_kernel = Native.make("WorldKernel")
+		_lamp_kernel.run_town(cars, segs, delta, shifted, here, tick, self)
+	else:
+		var checking := Native.cross_check and Native.loaded()
+		if checking and _lamp_kernel == null:
+			_lamp_kernel = Native.make("WorldKernel")
+		for index in range(cars.size() - 1, -1, -1):
+			var car: Dictionary = cars[index]
+			var copy: Dictionary = {}
+			var native_says: Array = []
+			if checking and not car.has("driver"):
+				copy = car.duplicate()
+				native_says = _lamp_kernel.check_town_car(copy, segs, delta, shifted, here, tick + index)
+				_tc_call = ""
+				_tc_placed = null
+			var kept := _move(car, delta, shifted, here, tick + index)
+			if not native_says.is_empty():
+				_cross_check_town(native_says, copy, car, kept)
+			if not kept:
+				_car_gone(index)
 	_swap_timer -= delta
 	if _swap_timer <= 0.0:
 		_swap_timer = 0.25
@@ -205,6 +225,30 @@ func _tick(delta: float) -> void:
 		_hit_timer = 0.1
 		_check_hits()
 	_lights_tick(delta)
+
+
+## A car that has gone: dropped (and noted, for a real one, with log_events).
+func _car_gone(index: int) -> void:
+	var car: Dictionary = cars[index]
+	if log_events and car.has("driver"):
+		print("town: t %.1f real car %d gone (s %.1f of %.1f)" % [clock, int(car["id"]), float(car["s"]),
+				float((car["along"] as PackedFloat32Array)[(car["along"] as PackedFloat32Array).size() - 1])])
+	_drop(index)
+
+
+## The cross-check of one town rail car (Build 75): the native kernel's
+## _move on a copy of it against the GDScript's on the car itself.
+func _cross_check_town(native_says: Array, copy: Dictionary, car: Dictionary, kept: bool) -> void:
+	Native.cross_town += 1
+	var mine := [kept, _tc_call, _tc_placed]
+	var same: bool = native_says[0] == mine[0] and native_says[1] == mine[1]
+	if same and _tc_call == "":
+		same = native_says[2] == mine[2]
+		for key in ["speed", "s", "lateral", "owed"]:
+			if car.get(key) != copy.get(key):
+				same = false
+	if not same:
+		Native.note_difference("town car %s: native %s, GDScript %s" % [str(car.get("id")), str(native_says), str(mine)])
 
 
 func clear() -> void:
@@ -1000,7 +1044,10 @@ func _place_rail(car: Dictionary, shifted: bool) -> void:
 	var point: Vector3 = placed[0]
 	body.sync_to_physics = not shifted
 	# Local to this node, which sits at the map's origin.
-	body.transform = Transform3D(Basis.looking_at(direction, Vector3.UP), point + Vector3(0.0, 0.04, 0.0))
+	var made := Transform3D(Basis.looking_at(direction, Vector3.UP), point + Vector3(0.0, 0.04, 0.0))
+	body.transform = made
+	if _tc_call == "" and _tc_placed == null:
+		_tc_placed = made
 
 
 ## Moves a car one tick. False when it should go.
@@ -1042,6 +1089,8 @@ func _move(car: Dictionary, delta: float, shifted: bool, here: Vector3, turn: in
 		if (body as Node3D).global_position.distance_to(here) > DROP:
 			return false
 	if float(car["s"]) >= float(car["next_s"]) + 0.5:
+		if _tc_call == "":
+			_tc_call = "_advance"
 		_advance(car)
 	if not car.has("driver"):
 		_place_rail(car, shifted)
@@ -1603,42 +1652,103 @@ func _siren_near(car: Dictionary) -> bool:
 func _lights_tick(delta: float) -> void:
 	_light_timer -= delta
 	var night := daylight != null and float(daylight.night_amount()) > 0.35
-	var lamps: Array = []   # [distance², CarLights]
+	# The nearest lamps light the road, picked once a second: only then are
+	# the distances needed (Build 75: the same picks, without working out
+	# every car's place every tick).
+	var sorting := _light_timer <= 0.0
 	var here := player.global_position
-	for item in cars:
-		var car: Dictionary = item
-		var lights: Variant = car.get("lights")
-		if lights == null or not is_instance_valid(lights):
-			continue
-		var node: Node3D = lights
-		node.set("braking", bool(car.get("braking", false)))
-		node.set("signal_side", int(car.get("signal", 0)))
-		node.set("headlights", night)
-		node.call("update", delta)
-		lamps.append([node.global_position.distance_squared_to(here), node])
+	var fast: Array = []
+	var highways: Variant = null
 	if traffic != null:
-		var fast: Variant = traffic.get("_fast")
-		if fast is Array:
-			for item in fast:
-				var car: Dictionary = item
-				var lights := _highway_lights(car)
-				if lights == null:
-					continue
-				var speed: float = car.get("speed", 0.0)
-				var target: float = car.get("target", speed)
-				lights.set("braking", target < speed - 0.6 or (speed < 0.5 and target < 0.2))
-				lights.set("signal_side", _highway_signal(car))
-				lights.set("headlights", night)
-				lights.call("update", delta)
-				lamps.append([lights.global_position.distance_squared_to(here), lights])
-	if _light_timer > 0.0:
+		var listed: Variant = traffic.get("_fast")
+		if listed is Array:
+			fast = listed
+			highways = traffic.get("highways")
+	var lamps: Array
+	if Native.active() and not Native.cross_check:
+		if _lamp_kernel == null:
+			_lamp_kernel = Native.make("WorldKernel")
+		lamps = _lamp_kernel.run_lamps(cars, fast, highways, here, night, delta, sorting, true,
+				self if traffic != null and not fast.is_empty() else null)
+	else:
+		var plan: Variant = null
+		if Native.cross_check and Native.loaded():
+			if _lamp_kernel == null:
+				_lamp_kernel = Native.make("WorldKernel")
+			plan = _lamp_kernel.run_lamps(cars, fast, highways, here, night, delta, sorting, false,
+					self if traffic != null and not fast.is_empty() else null)
+		lamps = _lamps_gd(fast, highways, here, night, delta, sorting, plan)
+	if not sorting:
 		return
 	_light_timer = 1.0
 	lamps.sort_custom(func(x: Array, y: Array) -> bool: return float(x[0]) < float(y[0]))
 	# Low (2 real cars or fewer, the laptop preset): no lit road.
 	var beams := BEAMS if night and Quality.real_cars > 2 else 0
 	for k in lamps.size():
-		(lamps[k][1] as Node3D).set("beams", k < beams)
+		(lamps[k][1] as CarLights).beams = k < beams
+
+
+## The lamps' loops, the GDScript way: each town car's, then each highway
+## car's. [distance², lamp] for each when sorting. With `plan` (the native
+## kernel's, for the cross-check) each lamp is compared with it first.
+func _lamps_gd(fast: Array, highways: Variant, here: Vector3, night: bool, delta: float, sorting: bool,
+		plan: Variant) -> Array:
+	var lamps: Array = []
+	var seen := 0
+	for item in cars:
+		var car: Dictionary = item
+		var lights: Variant = car.get("lights")
+		if lights == null or not is_instance_valid(lights):
+			continue
+		var node: CarLights = lights
+		var braking := bool(car.get("braking", false))
+		var signal_side := int(car.get("signal", 0))
+		if plan != null:
+			_cross_check_lamp(plan, seen, node, braking, signal_side, night, delta)
+		seen += 1
+		node.braking = braking
+		node.signal_side = signal_side
+		node.headlights = night
+		node.update(delta)
+		if sorting:
+			lamps.append([node.global_position.distance_squared_to(here), node])
+	for item in fast:
+		var car: Dictionary = item
+		var lights := _highway_lights(car) as CarLights
+		if lights == null:
+			continue
+		var speed: float = car.get("speed", 0.0)
+		var target: float = car.get("target", speed)
+		var braking := target < speed - 0.6 or (speed < 0.5 and target < 0.2)
+		var signal_side := _highway_signal(car, highways)
+		if plan != null:
+			_cross_check_lamp(plan, seen, lights, braking, signal_side, night, delta)
+		seen += 1
+		lights.braking = braking
+		lights.signal_side = signal_side
+		lights.headlights = night
+		lights.update(delta)
+		if sorting:
+			lamps.append([lights.global_position.distance_squared_to(here), lights])
+	if plan != null and (plan as Array).size() != seen:
+		Native.note_difference("lamps: %d native, %d GDScript" % [(plan as Array).size(), seen])
+	return lamps
+
+
+## The cross-check of one lamp against the native kernel's plan: the same
+## lamp, flags, and whether car_lights.gd's update changes what it shows.
+func _cross_check_lamp(plan: Array, index: int, node: CarLights, braking: bool, signal_side: int, night: bool,
+		delta: float) -> void:
+	Native.cross_lamps += 1
+	var blink: float = node._blink + delta
+	var on := signal_side != 0 and fmod(blink * CarLights.BLINK, 1.0) < 0.5
+	var shown: Dictionary = node._shown
+	var needed := bool(shown["braking"]) != braking or int(shown["signal"]) != signal_side \
+			or bool(shown["on"]) != on or bool(shown["head"]) != night
+	var mine := [node, braking, signal_side, needed]
+	if index >= plan.size() or str(plan[index]) != str(mine) or plan[index][0] != node:
+		Native.note_difference("lamp %d: native %s, GDScript %s" % [index,
+				str(plan[index]) if index < plan.size() else "none", str(mine)])
 
 
 ## The lamps on a highway car's body (its rail body or its real chassis):
@@ -1648,8 +1758,14 @@ func _highway_lights(car: Dictionary) -> Node3D:
 	if body == null or not is_instance_valid(body):
 		return null
 	var node: Node3D = body
+	# Found once and kept with the car (it moves to a new body when the car
+	# is swapped for a real one or back: then it is looked up again).
+	var kept: Variant = car.get("lamp_node")
+	if kept != null and is_instance_valid(kept) and (kept as Node).get_parent() == node:
+		return kept
 	var lights := node.get_node_or_null("CarLights") as Node3D
 	if lights != null:
+		car["lamp_node"] = lights
 		return lights
 	if _kit == null:
 		return null
@@ -1662,7 +1778,10 @@ func _highway_lights(car: Dictionary) -> Node3D:
 		if rail.is_empty():
 			return null
 		place = node.global_transform.affine_inverse() * (rail[0] as Transform3D)
-	return _attach_lights(node, info, place)
+	lights = _attach_lights(node, info, place)
+	if lights != null:
+		car["lamp_node"] = lights
+	return lights
 
 
 ## A real car's rail-car frame now ([Transform3D] in the world, or empty):
@@ -1692,7 +1811,7 @@ func _rail_place_of(driver: RefCounted, info: Dictionary) -> Array:
 
 ## Which way a highway car is signalling: towards the lane it is moving
 ## into, or round the curve it is on.
-func _highway_signal(car: Dictionary) -> int:
+func _highway_signal(car: Dictionary, highways: Variant) -> int:
 	if car.has("path"):
 		if not car.has("lamp_side"):
 			var path: PackedVector3Array = car["path"]
@@ -1706,7 +1825,6 @@ func _highway_signal(car: Dictionary) -> int:
 			car["lamp_side"] = side
 		return car["lamp_side"]
 	car.erase("lamp_side")
-	var highways: Variant = traffic.get("highways")
 	if highways == null or not car.has("lane"):
 		return 0
 	var lane_at: float = highways.lane_offset(int(car["lane"]))
