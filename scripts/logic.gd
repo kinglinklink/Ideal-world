@@ -2510,7 +2510,7 @@ func _run_gates_fast(delta: float) -> void:
 				spawner._mice, spawner._pads, spawner._outputs)
 		if _write_now.size() != _write_back.size():
 			spawner.gate_outputs_stale = true
-			if Native.cross_check or reference_gates or EAGER_GATES:
+			if Native.cross_check or cross_check or reference_gates or EAGER_GATES:
 				flush_gate_outputs()
 		return
 	_fill_gate_inputs()
