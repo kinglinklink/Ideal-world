@@ -6,6 +6,27 @@ Ideal World is a single-player 3D physics sandbox built in Godot 4. Build machin
 
 Early development. **Milestone 1: Build mode** is mostly in place, and **Milestone 2: Spawn** has its first basic version.
 
+### New in Build 75
+
+Native sim kernel: the world round you in C++ (native/BRIEF.md). Comes after Build 74. Phase F's measuring showed Jolt and the parts' nodes are only about 15 ms of pad_battle's 78 ms frame, and merging each body's welded boxes into bigger ones cut the F-35's 624 collision shapes to 620 (most of its parts are wedges, panels and moving parts), so that experiment isn't in this build. The world's AI was 9 to 13 ms of every frame instead, and that is what moved. Everything moved gives exactly the GDScript's results, to the last bit, and the GDScript stays as the yardstick.
+
+- **The ground's heights and the lake map (`TerrainKernel`).** terrain.gd's `height_at` and `is_lake` read the same baked maps the same way in C++; everything that asks them (traffic, ground targets, birds, the forest, caves and the rest) gets the C++ answer. Aiming into the sky looked along the ground up to 10 km ahead every tick, thousands of heights a tick: `ground_hit` now walks that line in C++ too (combat.gd `_ground_hit`).
+- **The traffic (`WorldKernel`).** The highway cars on their rails (traffic.gd `_drive`, `_step`, `_place_fast`), the town streets' cars (town_traffic.gd `_move`, `_place_rail`), the planes, and every car's lamps. The lamps alone were about 4 ms a frame in viper_traffic: each car's flags set and its lamps' update called every tick. Now a lamp's own update runs only when what it shows changes. Real cars (a driver) are still driven by traffic_driver.gd, and the cars' decisions and swaps stay in GDScript: the kernel calls back for them in the same order.
+- **Ground targets, boats, blimps and birds.** Each one's move and place each tick, the lake's waves under the boats (`Weather.water_height` is C++ for everyone), and the ground and air target lists the guns and seekers ask for twice a tick. What a vehicle is ordered to do, its stance in the wanted system and its firing stay in GDScript, and so does picking a new spot, which draws random numbers: the kernel calls `_orders`, `_pick_goal`, `_pick_target` and the rest, and draws from the same random number generator, in the same order.
+- **The cross-check** compares each of these, every tick: `tools/benchmark.gd -- <scene> 12 high cross` prints the counts, and `tools/native_match_test.gd` adds them to each run's line. Where the GDScript would call out or draw a random number, the C++ copy stops there and the two are compared up to that point. All 52 match runs pass with 0 differences (about 41 million heights, 1.3 million highway car ticks, 380,000 plane ticks, 810,000 ground target moves, 141,000 bird group moves, and every boat, blimp and lamp). Deliberate small errors in a car's acceleration, a lamp's braking, a town car's height, a tank's turn rate, a boat's draft, a blimp's roll and a bird's wing beat were each caught.
+
+Frame times headless on the cloud computer (`tools/benchmark.gd -- <scene> 12 high`), main (Build 74) against Build 75, three runs each taken in turn. Median ms a frame, then what the profiler puts on the world's AI (traffic, town traffic and birds, which take in the ground targets, boats and blimps), ms a frame, median of the three:
+
+| Scene | Build 74 | Build 75 | The world's AI |
+|---|---:|---:|---:|
+| pad_battle | 68.0 | 46.4 | 9.2 to 3.9 |
+| f35_lake | 25.7 | 26.5 | 5.2 to 3.4 |
+| viper_traffic | 13.2 | 10.2 | 5.0 to 3.1 |
+
+Runs here differed by up to 3 times (viper_traffic on Build 74 took 8 to 29), so the totals are rough; the last column is the one to go by. Earlier in the day, with busier traffic, viper_traffic went from 28 to 42 ms a frame to about 17.
+
+**What didn't help, or was left.** Merging welded boxes (above). Halving Jolt's solver steps made pad_battle slower, not faster. Nodeless parts would save about 1 ms a frame, not worth the change. Each lamp still costs about 3 microseconds in C++, mostly setting its script's properties; birds' close-up picking, the cars' decisions, a ground target's orders and the real cars' driving are still GDScript (about 1.5 ms a frame together in viper_traffic). C++ leaves the order of a function's arguments open, so two random numbers in one expression are drawn one at a time, in the GDScript's order. The tests that fail on Build 75 fail on main too: rampart_run every time, xq92_ground at random (three of four runs on main), and the traffic tests whose real cars sometimes crash when the computer is busy pass when run alone, on both.
+
 ### New in Build 74
 
 Native sim kernel, phase E, first part: the rest of the machine systems in C++ (native/BRIEF.md). Comes after Build 73 (phase D). Before spreading the work over the cores, the GDScript round the C++ had to go: in pad_battle the C++ was only about 8 ms of a 105 ms frame, and spreading that over 8 cores saves 4 ms at most. Everything moved gives exactly the GDScript's results, to the last bit, and the GDScript stays as the yardstick.
