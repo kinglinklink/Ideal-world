@@ -211,22 +211,26 @@ func _check_short() -> void:
 	_check(grass_short <= grass_long * 1.25 + 50, "short: the grasses at their own share, not every plant as grass (%d, %d with everything)" % [grass_short, grass_long])
 
 
-## Build 69: the squares are only picked again once the eye has moved a
-## few metres; moved further, the new squares are picked and built.
+## Build 69: the squares are only picked again once the eye has moved;
+## Build 76: once it is in another square. Moved further, the new squares
+## are picked and built.
 func _check_repick() -> void:
-	var before: Vector2 = plants._picked_at
+	var before: Vector2i = plants._picked_tile
 	var squares_before: Array = plants._tiles.keys()
 	camera.global_position += Vector3(1.0, 0.0, 0.0)
 	plants._process(0.0)
-	_check(plants._picked_at == before and plants._tiles.keys() == squares_before, "moved 1 m: the same squares, not picked again")
+	var eye := Origin.to_map(camera.global_position)
+	var same_square := Vector2i(floori(eye.x / plants.TILE), floori(eye.z / plants.TILE)) == before
+	_check(not same_square or (plants._picked_tile == before and plants._tiles.keys() == squares_before),
+			"moved 1 m in the same square: the same squares, not picked again")
 	camera.global_position += Vector3(60.0, 0.0, 0.0)
 	plants._process(0.0)
-	_check(plants._picked_at != before, "moved 60 m: picked again")
+	_check(plants._picked_tile != before, "moved 60 m: picked again")
 	for i in 400:
 		if plants._missing.is_empty():
 			break
 		plants._process(0.0)
-	var here: Vector2 = plants._picked_at
+	var here: Vector2i = plants._picked_tile
 	var wrong := 0
 	for square in plants._wanted:
 		if not plants._tiles.has(square):

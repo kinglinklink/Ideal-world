@@ -66,6 +66,9 @@ var _canvas: Control
 var _active := false
 var _owner_checked: Node = null
 var _flies := false
+var _kinds_of: Dictionary = {}      # the records _kinds_found was found in (Build 76)
+var _kinds_size := -1
+var _kinds_found: Array = [[], []]
 var _wheel_rest: Dictionary = {}   # wheel uid -> its height in the seat's frame when first seen
 var _wheel_moved: Dictionary = {}  # wheel uid -> true once it has been drawn up (it retracts)
 var _read := {}                    # this frame's numbers, for _draw and the test
@@ -220,10 +223,10 @@ static func _build_flies(vehicle: Node) -> bool:
 func _throttle(vehicle: Node) -> float:
 	var records: Dictionary = vehicle.all_records()
 	var best := -1.0
-	for key in records:
+	for key in _kinds(records)[0]:
 		var record: Dictionary = records[key]
 		var type := str(record["type"])
-		if (type != "thruster" and type != "combustor") or vehicle.is_dead(int(key)):
+		if vehicle.is_dead(int(key)):
 			continue
 		var links: Dictionary = record.get("links", {})
 		var value := 0.0
@@ -245,8 +248,8 @@ func _gear(vehicle: Node, seat: Transform3D) -> String:
 	var up_count := 0
 	var count := 0
 	var into := seat.affine_inverse()
-	for key in records:
-		if str((records[key] as Dictionary)["type"]) != "wheel" or vehicle.is_dead(int(key)):
+	for key in _kinds(records)[1]:
+		if vehicle.is_dead(int(key)):
 			continue
 		var frame: Array = vehicle.part_frame(int(key))
 		if frame.is_empty():
@@ -267,6 +270,26 @@ func _gear(vehicle: Node, seat: Transform3D) -> String:
 	if up_count == 0:
 		return "DOWN"
 	return "UP" if up_count == count else "TRANSIT"
+
+
+## The build's thrusters and combustors, and its wheels: [[keys], [keys]],
+## in the records' order. Found once (Build 76: looking through every part 30
+## times a second was most of the HUD's cost) and again whenever the records
+## change: they are only ever added to, or replaced whole.
+func _kinds(records: Dictionary) -> Array:
+	if not is_same(records, _kinds_of) or records.size() != _kinds_size:
+		var engines: Array = []
+		var wheels: Array = []
+		for key in records:
+			var type := str((records[key] as Dictionary)["type"])
+			if type == "thruster" or type == "combustor":
+				engines.append(key)
+			elif type == "wheel":
+				wheels.append(key)
+		_kinds_found = [engines, wheels]
+		_kinds_of = records
+		_kinds_size = records.size()
+	return _kinds_found
 
 
 ## Flaps, from a HUD indicator whose text starts FLAP: its value if it shows
