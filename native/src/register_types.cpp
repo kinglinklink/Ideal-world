@@ -5,6 +5,7 @@
 #include "stress_kernel.h"
 #include "terrain_kernel.h"
 #include "world_kernel.h"
+#include "machine_kernel.h"
 
 #include <gdextension_interface.h>
 #include <godot_cpp/core/class_db.hpp>
@@ -24,6 +25,7 @@ void initialize_iw_native(ModuleInitializationLevel p_level) {
 	GDREGISTER_CLASS(iw::StressKernel);
 	GDREGISTER_CLASS(iw::TerrainKernel);
 	GDREGISTER_CLASS(iw::WorldKernel);
+	GDREGISTER_CLASS(iw::MachineKernel);
 }
 
 void uninitialize_iw_native(ModuleInitializationLevel p_level) {

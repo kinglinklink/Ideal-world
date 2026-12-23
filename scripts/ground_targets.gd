@@ -139,7 +139,7 @@ var _gt_placed: Variant = null     # the cross-check: what _place set, before an
 
 func setup() -> void:
 	add_to_group("ground_targets")
-	_random.randomize()
+	Native.seed_rng(_random, "ground_targets.gd")
 	if terrain == null:
 		return
 	var world: Dictionary = terrain.world
@@ -466,6 +466,12 @@ func ground_targets() -> Array:
 			Native.note_difference("ground targets: native %s, GDScript %s" % [str(made), str(mine)])
 		return mine
 	return _ground_targets_gd()
+
+
+## The seekers' copy of ground_targets() (logic.gd, Build 77): the same
+## targets, put straight into the native SeekKernel.
+func seek_targets_into(seek: Object) -> void:
+	seek.add_ground_vehicles(_vehicles, KINDS)
 
 
 func _ground_targets_gd() -> Array:

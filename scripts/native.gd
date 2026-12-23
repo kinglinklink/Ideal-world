@@ -27,7 +27,7 @@ extends RefCounted
 ## Settings > Game: use the library when it is there.
 static var enabled := true
 ## Both ways every tick, compared; the GDScript's forces are the ones used.
-static var cross_check := false
+static var cross_check := OS.get_environment("IW_CROSS_CHECK") == "1"   # tests can turn it on (Build 77)
 ## What the cross-check found: ticks compared, differences, the first one.
 static var cross_ticks := 0
 static var cross_differences := 0
@@ -57,6 +57,11 @@ static var cross_blimps := 0         # blimps' ticks compared
 static var cross_blimp_lists := 0    # blimp target lists compared
 static var cross_planes := 0         # traffic planes' ticks compared
 static var cross_birds := 0          # bird groups' moves compared
+static var cross_sensors := 0        # machines' sensor ticks compared (Build 77)
+static var cross_thrusters := 0      # machines' thruster ticks compared (Build 77)
+static var cross_floats := 0         # floating bodies' checks compared (Build 77)
+static var cross_targets := 0        # seekers' target lists compared (Build 77)
+static var cross_inputs := 0         # machines' key and mouse inputs compared (Build 77)
 
 static var _checked := false
 static var _loaded := false
@@ -69,7 +74,8 @@ static func loaded() -> bool:
 		_loaded = ClassDB.class_exists("GateVM") and ClassDB.class_exists("AeroKernel") \
 				and ClassDB.class_exists("DriveKernel") and ClassDB.class_exists("SeekKernel") \
 				and ClassDB.class_exists("StressKernel") and ClassDB.class_exists("WorldKernel") \
-				and ClassDB.class_exists("TerrainKernel")
+				and ClassDB.class_exists("TerrainKernel") \
+				and ClassDB.class_exists("MachineKernel")
 	return _loaded
 
 
@@ -86,10 +92,27 @@ static func make(class_title: String) -> Object:
 
 
 ## Notes a difference the cross-check found.
+## True with IW_SEED set: tests that compare two runs of the game to the
+## last bit (Build 77), so nothing may depend on how fast a thread is.
+static var repeatable := OS.get_environment("IW_SEED") != ""
+
+
+## A random number generator seeded at random, or, with IW_SEED set (tests
+## that compare two runs of the game, Build 77), from that and `name`.
+static func seed_rng(rng: RandomNumberGenerator, name: String) -> void:
+	var fixed := OS.get_environment("IW_SEED")
+	if fixed == "":
+		rng.randomize()
+	else:
+		rng.seed = hash(fixed + "/" + name)
+
+
 static func note_difference(text: String) -> void:
 	cross_differences += 1
 	if cross_first == "":
 		cross_first = text
+		if OS.get_environment("IW_CROSS_CHECK") == "1":
+			print("NATIVE DIFFERENCE: ", text)
 
 
 static func reset_check() -> void:
@@ -121,3 +144,8 @@ static func reset_check() -> void:
 	cross_blimp_lists = 0
 	cross_planes = 0
 	cross_birds = 0
+	cross_inputs = 0
+	cross_targets = 0
+	cross_floats = 0
+	cross_thrusters = 0
+	cross_sensors = 0

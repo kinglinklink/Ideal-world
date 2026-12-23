@@ -24,6 +24,7 @@ extends Node
 ## ring at the other airport. Pay is by distance and weight, with a bonus
 ## for being quick; drop it too hard and it smashes.
 
+const Native = preload("res://scripts/native.gd")
 const Origin = preload("res://scripts/origin.gd")
 const MapInfo = preload("res://scripts/map_info.gd")
 const Units = preload("res://scripts/units.gd")
@@ -109,7 +110,7 @@ func setup(the_terrain: Node, the_roads: RefCounted) -> void:
 	add_to_group("races")
 	terrain = the_terrain
 	roads = the_roads
-	_random.randomize()
+	Native.seed_rng(_random, "races.gd")
 	for item in terrain.world.get("runways", []):
 		var runway: Dictionary = item
 		var airport_name := str(runway.get("name", ""))

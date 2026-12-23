@@ -51,6 +51,7 @@ var _outputs_table: Dictionary = {}   # the spawner's outputs and destroyed part
 var _dead_table: Dictionary = {}
 var _state: Dictionary = {}   # uid -> what a gate, PID or detector remembers between ticks
 var _sensors: Array = []
+var _machine_kernel: Object = null   # native.gd's MachineKernel (Build 77)
 var _lights: Array = []       # {"uid", "glow" material, "lamp" OmniLight3D or null, "plain": original overrides}
 var _vanish: Array = []       # {"uid", "gone"}
 var _props: Array = []        # {"uid", "radius", "advance", "factor"}
@@ -125,8 +126,8 @@ func _physics_tick(delta: float) -> void:
 	if int(spawner.generation) != _generation:
 		_clear()
 		_start()
-	for uid in _sensors:
-		_run_sensor(uid, delta)
+	if not _sensors.is_empty():
+		_run_sensors(delta)
 	_run_detectors(delta)
 	if not _seekers.is_empty():
 		_run_seekers(delta)
@@ -383,6 +384,8 @@ func _add_part(uid: int, record: Dictionary) -> void:
 
 func _clear() -> void:
 	_join_gates()
+	if spawner != null and spawner.gate_outputs_stale:
+		flush_gate_outputs()
 	_vm = null
 	_vm_owns = false
 	_vm_last = false
@@ -812,6 +815,33 @@ func _run_gate(uid: int, delta: float, pass_index: int, last_pass: bool) -> void
 
 # --- Sensors -----------------------------------------------------------------
 
+## The sensors: speed, altitude, attitude and distance in C++ when the
+## library is there (Build 77), the GDScript way (_run_sensor) otherwise.
+func _run_sensors(delta: float) -> void:
+	if not Native.active():
+		for uid in _sensors:
+			_run_sensor(uid, delta)
+		return
+	if _machine_kernel == null:
+		_machine_kernel = Native.make("MachineKernel")
+	if not Native.cross_check:
+		_machine_kernel.run_sensors(_sensors, spawner, self, delta, Weather.native_state(), Origin.offset, true, terrain)
+		return
+	# Both ways: the kernel's values without writing them, then the GDScript.
+	var would: Array = _machine_kernel.run_sensors(_sensors, spawner, self, delta, Weather.native_state(),
+			Origin.offset, false, terrain)
+	for uid in _sensors:
+		_run_sensor(uid, delta)
+	Native.cross_sensors += 1
+	for n in range(0, would.size(), 3):
+		var out: Dictionary = spawner.outputs_of(int(would[n]))
+		var mine: float = would[n + 2]
+		var theirs: float = out.get(would[n + 1], NAN)
+		if mine != theirs:
+			Native.note_difference("sensor %d %s: native %s, GDScript %s" % [would[n], would[n + 1], mine, theirs])
+			break
+
+
 func _run_sensor(uid: int, delta: float) -> void:
 	var record: Dictionary = spawner.record_of(uid)
 	if record.is_empty():
@@ -1225,28 +1255,28 @@ func _seek_kernel() -> Object:
 		return null
 	if _seek == null:
 		_seek = Native.make("SeekKernel")
-	_targets(false)
-	if _seek_frame != _air_frame:
-		_seek_frame = _air_frame
-		for ground in [false, true]:
-			var list: Array = _ground if ground else _air
-			var positions := PackedVector3Array()
-			var axes := PackedVector3Array()
-			var radii := PackedFloat64Array()
-			var halves := PackedFloat64Array()
-			var ids := PackedInt64Array()
-			var velocities := PackedVector3Array()
-			var healths := PackedFloat64Array()
-			for item in list:
-				var target: Dictionary = item
-				positions.append(target["position"])
-				axes.append(target["axis"])
-				radii.append(float(target["radius"]))
-				halves.append(float(target["half_length"]))
-				ids.append(int(target["id"]))
-				velocities.append(target["velocity"])
-				healths.append(float(target["health"]))
-			_seek.set_targets(ground, positions, axes, radii, halves, ids, velocities, healths)
+	var frame := Engine.get_physics_frames()
+	if _seek_frame != frame:
+		_seek_frame = frame
+		# Each target's place, size, id, speed and health, read in C++ by
+		# each source as _targets lists them, without the dictionaries
+		# (Build 77).
+		_seek.clear_targets()
+		for node in get_tree().get_nodes_in_group("air_targets"):
+			if node.has_method("seek_targets_into"):
+				node.seek_targets_into(_seek)
+			else:
+				_seek.add_targets(false, node.air_targets())
+		for node in get_tree().get_nodes_in_group("ground_targets"):
+			if node.has_method("seek_targets_into"):
+				node.seek_targets_into(_seek)
+			else:
+				_seek.add_targets(true, node.ground_targets())
+		if Native.cross_check:
+			Native.cross_targets += 1
+			if not _seek.same_targets(false, _targets(false)) or not _seek.same_targets(true, _targets(true)):
+				Native.note_difference("seekers' targets: native and GDScript lists differ (%d air, %d ground)" % [
+						_targets(false).size(), _targets(true).size()])
 	return _seek
 
 
@@ -2092,6 +2122,10 @@ var _vout: Array = []           # the gate's outputs dictionary
 var _run_all := PackedInt32Array()   # entries run on the first pass, in order (folded and dead ones left out)
 var _run_loop := PackedInt32Array()  # entries run on the later passes
 var _write_back := PackedInt32Array() # live entries whose outputs go back to their dictionaries
+## Every gate's outputs into its dictionary every tick, as before Build 77
+## (tests set IW_GATE_EAGER=1 to compare the two).
+static var EAGER_GATES := OS.get_environment("IW_GATE_EAGER") == "1"
+var _write_now := PackedInt32Array()  # of those, the ones a part's link reads (every tick in the VM, Build 77)
 var _snap_slot := PackedInt32Array()  # registers copied from a sensor's, seeker's or radar's outputs each tick
 var _snap_dict: Array = []
 var _snap_key: Array = []
@@ -2103,6 +2137,10 @@ var _gate_slots: Dictionary = {}      # gate uid -> {output id -> register}
 
 
 func _vm_clear() -> void:
+	# Gates' outputs still waiting in the registers go to their dictionaries
+	# first: the program built next starts from them (Build 77).
+	if spawner != null and spawner.gate_outputs_stale:
+		flush_gate_outputs()
 	_reg = PackedFloat64Array()
 	_reg_last = PackedFloat64Array()
 	_reg_const = PackedByteArray()
@@ -2182,6 +2220,8 @@ func _new_slot(value: float) -> int:
 
 ## Builds the registers and the program from _compiled and _bindings.
 func _build_program() -> void:
+	if spawner.gate_outputs_stale:
+		flush_gate_outputs()
 	_memory_to_dicts()
 	_program_dirty = false
 	_vm_clear()
@@ -2311,6 +2351,8 @@ func _build_program() -> void:
 ## The native gates: the same program in a GateVM (Build 70), or none when
 ## the native kernel is off or not there.
 func _load_vm() -> void:
+	if spawner.gate_outputs_stale:
+		flush_gate_outputs()
 	_vm = null
 	_vm_owns = false
 	_vm_last = false
@@ -2352,6 +2394,39 @@ func _load_vm() -> void:
 	_vm.set_io(_snap_dict, _snap_key, _snap_slot, PackedInt64Array(Array(_ext_uid)), _ext_key, _ext_unlinked, _ext_slot,
 			kinds, consts, _write_back, _vout)
 	_vm_last = false
+	# Build 77: only the gates a part's link reads from put their outputs in
+	# their dictionaries every tick; the rest are put there when something
+	# asks (spawner.outputs_of, read_output: flush_gate_outputs), as they
+	# would read then.
+	var in_vm := {}
+	for i in _vk.size():
+		in_vm[int(_compiled[i][0])] = true
+	var linked := {}
+	for key in spawner._records:
+		if in_vm.has(int(key)):
+			continue   # a gate's own inputs are read from the registers
+		var links: Dictionary = (spawner._records[key] as Dictionary).get("links", {})
+		for link in links.values():
+			if link is Dictionary:
+				linked[int((link as Dictionary).get("uid", 0))] = true
+	_write_now = PackedInt32Array()
+	spawner.gate_waiting = {}
+	for n in _write_back.size():
+		var i := _write_back[n]
+		if linked.has(int(_compiled[i][0])):
+			_write_now.append(i)
+		else:
+			spawner.gate_waiting[int(_compiled[i][0])] = true
+	_vm.set_write_now(_write_now)
+	spawner.gate_flush = flush_gate_outputs
+
+
+## Puts every gate's outputs that changed since last time in its dictionary
+## (the native gates put only the linked ones there each tick, Build 77).
+func flush_gate_outputs() -> void:
+	spawner.gate_outputs_stale = false
+	if _vm != null and _vm_last:
+		_vm.flush_outputs()
 
 
 ## The gates' memories from the VM back into their _state dictionaries
@@ -2433,6 +2508,10 @@ func _run_gates_fast(delta: float) -> void:
 			_vm_last = true
 		_reg = _vm.step(_reg, delta, int(spawner.occupied_seat), spawner._records, spawner._dead, spawner._inputs,
 				spawner._mice, spawner._pads, spawner._outputs)
+		if _write_now.size() != _write_back.size():
+			spawner.gate_outputs_stale = true
+			if Native.cross_check or reference_gates or EAGER_GATES:
+				flush_gate_outputs()
 		return
 	_fill_gate_inputs()
 	if _vm != null and not _vm_owns:
@@ -2489,6 +2568,7 @@ func _exit_tree() -> void:
 
 ## Outputs back to their dictionaries, where they changed.
 func _write_gate_outputs() -> void:
+	spawner.gate_outputs_stale = false
 	if _vm_last:
 		_reg_last = _vm.get_reg_last()
 		_vm_last = false

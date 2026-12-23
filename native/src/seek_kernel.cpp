@@ -1,5 +1,7 @@
 #include "seek_kernel.h"
 
+#include <godot_cpp/classes/node3d.hpp>
+
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/core/math.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
@@ -70,6 +72,121 @@ void SeekKernel::set_targets(bool p_ground, const PackedVector3Array &p_position
 		list.push_back(t);
 		by_id[which][t.id] = i;
 	}
+}
+
+// logic.gd _seek_kernel's copy of the targets (Build 77): emptied, then
+// each source's added in the order logic.gd _targets lists them.
+void SeekKernel::clear_targets() {
+	for (int which = 0; which < 2; which++) {
+		lists[which].clear();
+		by_id[which].clear();
+	}
+}
+
+void SeekKernel::add(bool p_ground, const Target &p_target) {
+	int which = p_ground ? 1 : 0;
+	by_id[which][p_target.id] = (int64_t)lists[which].size();
+	lists[which].push_back(p_target);
+}
+
+// A list of target dictionaries (enemy_jets.gd air_targets ...), as the
+// GDScript packed them.
+void SeekKernel::add_targets(bool p_ground, const Array &p_targets) {
+	static const Variant k_position = String("position"), k_axis = String("axis"), k_radius = String("radius"),
+			k_half_length = String("half_length"), k_id = String("id"), k_velocity = String("velocity"),
+			k_health = String("health");
+	for (int64_t i = 0; i < p_targets.size(); i++) {
+		Dictionary target = p_targets[i];
+		Target t;
+		t.position = target[k_position];
+		t.axis = target[k_axis];
+		t.radius = to_double(target[k_radius]);
+		t.half_length = to_double(target[k_half_length]);
+		t.id = target[k_id];
+		t.velocity = target[k_velocity];
+		t.health = to_double(target[k_health]);
+		add(p_ground, t);
+	}
+}
+
+void SeekKernel::load_targets(bool p_ground, const Array &p_targets) {
+	int which = p_ground ? 1 : 0;
+	lists[which].clear();
+	by_id[which].clear();
+	add_targets(p_ground, p_targets);
+}
+
+// ground_targets.gd ground_targets (world_kernel.cpp ground_list) without
+// the dictionaries.
+void SeekKernel::add_ground_vehicles(const Array &p_vehicles, const Dictionary &p_kinds) {
+	static const Variant k_kind = String("kind"), k_dead = String("dead"), k_body = String("body"), k_id = String("id"),
+			k_velocity = String("velocity"), k_health = String("health");
+	static const String soldier = "soldier";
+	for (int64_t i = 0; i < p_vehicles.size(); i++) {
+		Dictionary vehicle = p_vehicles[i];
+		String kind = vehicle[k_kind];
+		if (bool(vehicle[k_dead]) || kind == soldier) {
+			continue;
+		}
+		Array spec = p_kinds[kind];
+		Node3D *body = Object::cast_to<Node3D>(vehicle[k_body].get_validated_object());
+		Basis basis = body->get_global_transform().basis;
+		Target t;
+		t.id = vehicle[k_id];
+		t.position = body->get_global_position() + basis.get_column(1) * real_t(double(spec[3])) * real_t(0.5);
+		t.velocity = vehicle[k_velocity];
+		t.health = to_double(vehicle[k_health]);
+		t.radius = double(spec[2]) * 0.5;
+		t.half_length = double(spec[1]) * 0.5;
+		t.axis = -basis.get_column(2);
+		add(true, t);
+	}
+}
+
+// blimps.gd air_targets (world_kernel.cpp blimp_list) without the dictionaries.
+void SeekKernel::add_blimps(const Array &p_blimps, const Dictionary &p_kinds) {
+	static const Variant k_kind = String("kind"), k_falling = String("falling"), k_body = String("body"), k_id = String("id"),
+			k_velocity = String("velocity"), k_health = String("health");
+	for (int64_t i = 0; i < p_blimps.size(); i++) {
+		Dictionary blimp = p_blimps[i];
+		if (bool(blimp[k_falling])) {
+			continue;
+		}
+		Array spec = p_kinds[blimp[k_kind]];
+		Node3D *body = Object::cast_to<Node3D>(blimp[k_body].get_validated_object());
+		Transform3D xform = body->get_global_transform();
+		Target t;
+		t.id = blimp[k_id];
+		t.position = body->get_global_position();
+		t.velocity = blimp[k_velocity];
+		t.health = to_double(blimp[k_health]);
+		t.radius = double(spec[2]) * 0.5;
+		t.half_length = double(spec[1]) * 0.5;
+		t.axis = -xform.basis.get_column(2);
+		add(false, t);
+	}
+}
+
+// The cross-check: true if the targets loaded match these dictionaries to
+// the last bit, in order.
+bool SeekKernel::same_targets(bool p_ground, const Array &p_targets) const {
+	static const Variant k_position = String("position"), k_axis = String("axis"), k_radius = String("radius"),
+			k_half_length = String("half_length"), k_id = String("id"), k_velocity = String("velocity"),
+			k_health = String("health");
+	const std::vector<Target> &list = lists[p_ground ? 1 : 0];
+	if ((int64_t)list.size() != p_targets.size()) {
+		return false;
+	}
+	for (int64_t i = 0; i < p_targets.size(); i++) {
+		Dictionary target = p_targets[i];
+		const Target &t = list[i];
+		if (t.position != Vector3(target[k_position]) || t.axis != Vector3(target[k_axis]) || t.radius != to_double(target[k_radius])
+				|| t.half_length != to_double(target[k_half_length]) || t.id != int64_t(target[k_id])
+				|| t.velocity != Vector3(target[k_velocity]) || t.health != to_double(target[k_health])) {
+			return false;
+		}
+	}
+	return true;
 }
 
 int64_t SeekKernel::target_count(bool p_ground) const {
@@ -504,6 +621,12 @@ void SeekKernel::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("steer_actions"), &SeekKernel::steer_actions);
 	ClassDB::bind_method(D_METHOD("run_detectors", "detectors", "dead", "pieces", "pieces_per_part", "delta"), &SeekKernel::run_detectors);
 	ClassDB::bind_method(D_METHOD("target_count", "ground"), &SeekKernel::target_count);
+	ClassDB::bind_method(D_METHOD("load_targets", "ground", "targets"), &SeekKernel::load_targets);
+	ClassDB::bind_method(D_METHOD("clear_targets"), &SeekKernel::clear_targets);
+	ClassDB::bind_method(D_METHOD("add_targets", "ground", "targets"), &SeekKernel::add_targets);
+	ClassDB::bind_method(D_METHOD("add_ground_vehicles", "vehicles", "kinds"), &SeekKernel::add_ground_vehicles);
+	ClassDB::bind_method(D_METHOD("add_blimps", "blimps", "kinds"), &SeekKernel::add_blimps);
+	ClassDB::bind_method(D_METHOD("same_targets", "ground", "targets"), &SeekKernel::same_targets);
 	ClassDB::bind_method(D_METHOD("choose", "ground", "nose", "from", "all_round", "cone", "range", "dropped", "spread", "claims"), &SeekKernel::choose);
 	ClassDB::bind_method(D_METHOD("any_in_sight", "ground", "nose", "from", "all_round", "range", "cone"), &SeekKernel::any_in_sight);
 }

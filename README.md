@@ -6,6 +6,32 @@ Ideal World is a single-player 3D physics sandbox built in Godot 4. Build machin
 
 Early development. **Milestone 1: Build mode** is mostly in place, and **Milestone 2: Spawn** has its first basic version.
 
+### New in Build 77
+
+Native sim kernel, round 2, step 2, first part: more of the machine's tick in C++ (native/BRIEF.md). Comes after Build 76 (PR #94) and Build 75 (PR #93), which it includes; merge those first. Everything moved gives exactly the GDScript's results, to the last bit, and the GDScript stays as the yardstick.
+
+- **Keys, mouse buttons and gamepads (spawner.gd `_update_inputs`, `MachineKernel.run_inputs`).** Each input block, mouse click block and controller block's state, toggles and pulses as before.
+- **Speed, altitude, attitude and distance sensors (logic.gd `_run_sensors`).** The distance sensor's ray and its walk along the ground and the lake too (the ground read straight from `TerrainKernel`).
+- **Thrusters (spawner.gd `_run_thrusters`).** Their On and Throttle links are read in C++ (`links.h`, spawner.gd `read_output`); the fuel is still asked of engines.gd, in the same order.
+- **Floating bodies (spawner.gd `_run_buoyancy`).** The bodies well above the water are passed over in C++; those near it float the GDScript way, as before.
+- **The seekers' targets.** Each tick logic.gd built every target's dictionary and then copied them into packed arrays for the seeker kernel (0.10 ms a tick in f35_lake). The ground targets and blimps now go straight into `SeekKernel`; enemy jets still give their dictionaries.
+- **The gates' outputs wait in the C++ until something reads them.** The gate VM put all 673 of the F-35's gates' outputs in their dictionaries every tick: 78 of its 135 microseconds. Now only the 75 that a part's link reads go there every tick; the rest go there when anything asks (`spawner.outputs_of`, `read_output`, the inspector, the HUD) or the program is built again. A test can set `IW_GATE_EAGER=1` to put them all there every tick as before.
+- **Two runs of the game can now be compared to the last bit.** With `IW_SEED` set, every random number generator in the world is seeded from it, the town streets are built on the same tick every run (not when the other core finishes) and the traffic doesn't add or drop real cars by how fast the computer runs. Run with one worker thread (an `override.cfg` with `[threading] worker_pool/max_threads=1`; Jolt's own threads otherwise make a busy run differ once in a while), `tools/native_match_test.gd -- run <build.json> 8 ground|air trace` prints a fingerprint of every body each second. With the C++ on and with it off (`native_kernel=false` in settings), every build in saves/ gives the same fingerprints, second by second, on the pad and from 900 m at 160 m/s, with its parts breaking halfway. This is how the gate outputs above were checked: the first try missed that building the program again reads the gates' dictionaries, and the flights parted after the first part broke.
+- **The cross-check** compares the inputs, sensors, thrusters, floating bodies and target lists every tick, and `tools/benchmark.gd -- <scene> 12 high cross` prints the counts. A test can run with the cross-check on with `IW_CROSS_CHECK=1`; any difference is printed as `NATIVE DIFFERENCE:`. Deliberate small errors in the altitude sensor, the distance sensor's ground step, a thruster's force and a target's length were each caught.
+
+Headless on the cloud computer (`tools/benchmark.gd -- <scene> 12 high deep`), Build 76 with Build 75 merged against Build 77, three runs each in turn, the medians. ms per physics tick:
+
+| Scene | Machines | Traffic and enemies | Other scripts | Jolt and the engine | Mean ms a frame |
+|---|---:|---:|---:|---:|---:|
+| f35_lake | 2.09 / 1.49 | 0.73 / 0.77 | 0.25 / 0.28 | 1.34 / 1.42 | 41.1 / 36.7 |
+| pad_battle | 4.03 / 4.19 | 0.98 / 0.89 | 1.93 / 1.49 | 2.87 / 2.54 | 84.7 / 79.2 |
+| viper_traffic | 0.72 / 0.73 | 1.07 / 0.91 | 0.18 / 0.17 | 1.60 / 1.54 | 20.0 / 16.1 |
+| Targets | 0.4 / 1.0 / 0.3 | 0.3 / 0.35 / 0.4 | 0.15 / 0.4 / 0.15 | 0.9 / 2.1 / 1.3 | |
+
+The targets row is f35_lake / pad_battle / viper_traffic. f35_lake's machines include the parts breaking. pad_battle's machines didn't move: most of its machine time is the fleets' stress and crash upkeep and their joints, which this part doesn't touch, and its runs differ by about 10%.
+
+**What didn't help, or was left.** Moving a piece into C++ while it still reads and writes GDScript dictionaries saves less than hoped: a link read costs about 1.5 microseconds in C++ and an output dictionary about 2, so the 8 thrusters still take about 55 microseconds a tick. The second part of step 2 keeps every part's outputs in C++, with the dictionaries filled only when GDScript asks (as the gates' now are), and then moves the gyros, gears, propellers, tanks, graphs, vanish blocks, defence, engines.gd's tick and the ordnance drag onto it, one call a tick per machine. The joints' kernel (0.11 ms a tick on the F-35) and reading the bodies for the wings (0.09) are next to that.
+
 ### New in Build 76
 
 Native sim kernel, round 2, step 1: the deep benchmark (native/BRIEF.md). Comes after Build 75 (the world round you in C++, PR #93); this one is branched from main (Build 74), so its numbers are against Build 74.

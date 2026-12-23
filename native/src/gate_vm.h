@@ -68,6 +68,12 @@ public:
 	std::vector<double> ext_unlinked, ext_const;
 	std::vector<int32_t> ext_slot, ext_kind;   // kind: 0 other, 1 input block, 2 mouse, 3 gamepad, 4 seat; | 16 a Constant number gate
 	std::vector<int32_t> write_back;
+	// Build 77: the entries whose outputs something outside the gates reads
+	// each tick (a part's link); the rest wait in the registers until
+	// flush_outputs (see logic.gd _load_vm). Empty with write_some off: all.
+	std::vector<int32_t> write_now;
+	bool write_some = false;
+	void write_entries(const std::vector<int32_t> &p_entries);
 	godot::Array vout;
 	std::vector<double> reg_last;
 
@@ -75,6 +81,10 @@ public:
 			const godot::PackedInt64Array &p_ext_uids, const godot::Array &p_ext_keys, const godot::PackedFloat64Array &p_ext_unlinked,
 			const godot::PackedInt32Array &p_ext_slots, const godot::PackedInt32Array &p_ext_kinds,
 			const godot::PackedFloat64Array &p_ext_consts, const godot::PackedInt32Array &p_write_back, const godot::Array &p_vout);
+	void set_write_now(const godot::PackedInt32Array &p_entries);
+	// Every gate's outputs that changed since they were last put in their
+	// dictionaries, put there now.
+	void flush_outputs();
 	void set_reg_last(const godot::PackedFloat64Array &p_last);
 	godot::PackedFloat64Array get_reg_last() const;
 	// One whole tick: the inputs read in, the passes, the outputs put out

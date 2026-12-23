@@ -14,6 +14,7 @@ extends Node3D
 ##
 ## Positions here are map positions: this node is a child of terrain.gd.
 
+const Native = preload("res://scripts/native.gd")
 const MapInfo = preload("res://scripts/map_info.gd")
 const Origin = preload("res://scripts/origin.gd")
 const Units = preload("res://scripts/units.gd")
@@ -61,7 +62,7 @@ func setup(the_terrain: Node3D, world: Dictionary) -> void:
 	_glow_look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_glow_look.albedo_color = WINDOW
 	var rng := RandomNumberGenerator.new()
-	rng.randomize()
+	Native.seed_rng(rng, "towers.gd")
 	for spot in _choose_spots(world, rng):
 		var place: Array = spot
 		var tower := _make_tower(place[0], place[1], place[2], place[3], rng)

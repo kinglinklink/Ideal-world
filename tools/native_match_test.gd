@@ -40,13 +40,21 @@ var broke := false
 var seconds := 6.0
 var started := -1
 var clock := 0.0
+var tracing := false
+var traced := -1
 
 
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 0 and args[0] == "run":
-		Logic.cross_check = true
-		Native.cross_check = true
+		# With "trace" last (Build 77): no comparing; a fingerprint of every
+		# body each second instead, for two runs of the game to be compared
+		# (the same build, the same stick, so the same flight to the last bit).
+		tracing = args.size() > 4 and args[4] == "trace"
+		if OS.get_environment("IW_SEED") != "":
+			seed(hash(OS.get_environment("IW_SEED")))
+		Logic.cross_check = not tracing
+		Native.cross_check = not tracing
 		file = args[1]
 		seconds = float(args[2])
 		how = args[3]
@@ -160,6 +168,9 @@ func _process(delta: float) -> bool:
 		return false
 	clock += delta
 	_drive()
+	if tracing:
+		_trace()
+		return false
 	if clock >= seconds * 0.5 and not broke:
 		# Halfway: break off a few gates and panels, so the program and the
 		# kernel are set up again.
@@ -190,16 +201,36 @@ func _process(delta: float) -> bool:
 		var gates := (logic.get("_gates") as Array).size()
 		var ok := Logic.cross_differences == 0 and Native.cross_differences == 0 and Native.cross_ticks > 0 \
 				and Native.cross_drive_ticks > 0
-		print("NATIVE MATCH: %s %s (%s): %d gates, %d joints, %d gate ticks, %d air ticks (%d in ground effect) and %d drivetrain ticks compared (%d waiting reload gates and rockets, %d seeker searches, %d finding something, %d seeker ticks whole with %d homing pushes, %d stress checks, %d stress loops whole, %d crash ticks (%d knocks read, hard ones and settled ones), %d impact detector ticks; the world (Build 75): %d heights, %d highway car, %d town car and %d plane ticks, %d lamps, %d ground target, %d boat, %d blimp and %d bird group moves), %d gate and %d air and drivetrain differences%s%s" % [
+		print("NATIVE MATCH: %s %s (%s): %d gates, %d joints, %d gate ticks, %d air ticks (%d in ground effect) and %d drivetrain ticks compared (%d waiting reload gates and rockets, %d seeker searches, %d finding something, %d seeker ticks whole with %d homing pushes, %d stress checks, %d stress loops whole, %d crash ticks (%d knocks read, hard ones and settled ones), %d impact detector ticks; the world (Build 75): %d heights, %d highway car, %d town car and %d plane ticks, %d lamps, %d ground target, %d boat, %d blimp and %d bird group moves; the machine's own (Build 77): %d input ticks, %d sensor ticks, %d thruster ticks, %d floating checks, %d target lists), %d gate and %d air and drivetrain differences%s%s" % [
 				"PASS" if ok else "FAIL", file.get_file(), how, gates, spawner.turners().size() + spawner.sliders().size(), Logic.cross_ticks,
 				Native.cross_ticks, Native.cross_ground_ticks, Native.cross_drive_ticks, Native.cross_held, Native.cross_seeks, Native.cross_seek_hits, Native.cross_seek_ticks, Native.cross_seek_pushes, Native.cross_stress, Native.cross_stress_runs, Native.cross_crash_ticks, Native.cross_crash_events, Native.cross_detectors,
 				Native.cross_heights, Native.cross_highway, Native.cross_town, Native.cross_planes, Native.cross_lamps,
-				Native.cross_ground, Native.cross_boats, Native.cross_blimps, Native.cross_birds,
+				Native.cross_ground, Native.cross_boats, Native.cross_blimps, Native.cross_birds, Native.cross_inputs, Native.cross_sensors, Native.cross_thrusters, Native.cross_floats, Native.cross_targets,
 				Logic.cross_differences, Native.cross_differences,
 				"" if Logic.cross_first == "" else "; first gate: " + Logic.cross_first.left(400),
 				"" if Native.cross_first == "" else "; first native: " + Native.cross_first.left(400)])
 		return true
 	return false
+
+
+## Trace mode: every body's place and speed, hashed, once a second, and the
+## end of the run.
+func _trace() -> void:
+	var second := int(clock)
+	if second == traced and clock < seconds:
+		return
+	traced = second
+	var text := ""
+	for item in spawner.all_bodies():
+		var rb := item as RigidBody3D
+		if is_instance_valid(rb):
+			text += var_to_str([rb.global_transform, rb.linear_velocity, rb.angular_velocity])
+	if OS.get_environment("IW_TRACE_TEXT") == "1":
+		print(text.left(600))
+	print("NATIVE TRACE: %s %s native=%s t=%d bodies=%d %s" % [file.get_file(), how, Native.active(), second, spawner.all_bodies().size(),
+			text.sha256_text()])
+	if clock >= seconds:
+		quit(0)
 
 
 ## The middle of the lake near the pad (as tools/ground_effect_test.gd finds it).

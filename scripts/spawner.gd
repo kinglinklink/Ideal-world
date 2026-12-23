@@ -250,6 +250,8 @@ var _gyros: Array = []         # gyro stabilisers: [piece, transform inside the 
 var _panels: Array = []        # aero panels: [piece, centre inside the body, normal inside it, area, dragless, living skin]
 # The native wings and body drag (Build 70, native.gd): an AeroKernel set up
 # for the bodies and panels as they stand, set up again when they change.
+var _machine_kernel: Object = null   # native.gd's MachineKernel (Build 77)
+var _thrust_log = null   # Native.cross_check: what _run_thrusters_gd did
 var _air_kernel: Object = null
 var _air_key: Array = []       # what the kernel was set up for (see _air_kernel_key)
 var _air_version := 0          # goes up whenever a body's pieces, mass or centre change
@@ -270,6 +272,11 @@ var _inputs: Dictionary = {}   # input block uid -> its keys and what it is putt
 var _mice: Dictionary = {}     # mouse click block uid -> {"button", "mode", "was_down", "latched", "pressed", "x", "y"}
 var _pads: Dictionary = {}     # controller input block uid -> its settings and state; see _new_pad_state
 var _outputs: Dictionary = {}  # part uid -> {output id: number}
+## Build 77: true while some native gates' outputs wait in their registers;
+## gate_flush (logic.gd flush_gate_outputs) puts them in _outputs.
+var gate_outputs_stale := false
+var gate_waiting: Dictionary = {}   # uid -> true for those gates
+var gate_flush: Callable
 var _turners: Array = []       # every joint that turns about an axis; see _add_turner
 var _sliders: Array = []       # pistons, solenoids and springs; see _add_slider
 var _gears: Dictionary = {}    # gear or pulley uid -> where it is and what it turns against; see _find_gears
@@ -3015,8 +3022,42 @@ func binds_key(keycode: int) -> bool:
 ## seated; on foot the same keys walk.
 func _update_inputs() -> void:
 	var seated: bool = occupied_seat != 0
+	if Native.active():
+		# The gamepads, mouse buttons and keys in C++ (Build 77), as below.
+		if _machine_kernel == null:
+			_machine_kernel = Native.make("MachineKernel")
+		var mouse := Vector2.ZERO
+		var screen := Vector2.ZERO
+		var over_window := false
+		if not _mice.is_empty():
+			var viewport := get_viewport()
+			screen = viewport.get_visible_rect().size
+			mouse = viewport.get_mouse_position()
+			if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+				mouse = screen * 0.5
+			over_window = viewport.gui_get_hovered_control() != null
+		if not Native.cross_check:
+			_machine_kernel.run_inputs(_inputs, _mice, seated, mouse, screen, over_window, _pads,
+					Gamepad.CONTROLS, Gamepad.fake)
+			return
+		var inputs := _inputs.duplicate(true)
+		var mice := _mice.duplicate(true)
+		var pads := _pads.duplicate(true)
+		_machine_kernel.run_inputs(inputs, mice, seated, mouse, screen, over_window, pads, Gamepad.CONTROLS, Gamepad.fake)
+		if not _pads.is_empty():
+			_update_pads(seated)
+		_update_inputs_gd(seated)
+		Native.cross_inputs += 1
+		if inputs != _inputs or mice != _mice or pads != _pads:
+			Native.note_difference("inputs: native %s %s %s, GDScript %s %s %s" % [inputs, mice, pads, _inputs, _mice, _pads])
+		return
 	if not _pads.is_empty():
 		_update_pads(seated)
+	_update_inputs_gd(seated)
+
+
+## The mouse buttons and keys the GDScript way.
+func _update_inputs_gd(seated: bool) -> void:
 	if not _mice.is_empty():
 		var viewport := get_viewport()
 		var screen := viewport.get_visible_rect().size
@@ -3076,6 +3117,8 @@ func _input_value(links: Dictionary, input_id: String, unlinked: float) -> float
 ## What a part's output reads now: what a link from it gives. `unlinked` if
 ## the part isn't there; 0 if it has been destroyed.
 func read_output(source_uid: int, output_id: String, unlinked: float) -> float:
+	if gate_outputs_stale and gate_waiting.has(source_uid):
+		gate_flush.call()
 	if not _records.has(source_uid):
 		return unlinked
 	if _dead.has(source_uid):
@@ -3116,6 +3159,8 @@ func link_source(links: Dictionary, input_id: String) -> int:
 ## Lets another script publish a part's outputs, for links to read.
 ## What a part is putting out now: output id -> value. Empty if nothing.
 func outputs_of(uid: int) -> Dictionary:
+	if gate_outputs_stale and gate_waiting.has(uid):
+		gate_flush.call()
 	return _outputs.get(uid, {})
 
 
@@ -3980,6 +4025,24 @@ func _run_buoyancy(delta: float) -> void:
 	# (Build 72): a body above it is well clear without asking the waves.
 	var calm := Weather.calm_water()
 	var clear_above := surface + Weather.wave_reach() + 0.5
+	if Native.active():
+		# The bodies well above the water are passed over in C++ (Build 77),
+		# as below; those near it float the GDScript way.
+		if _machine_kernel == null:
+			_machine_kernel = Native.make("MachineKernel")
+		var sorted: Array = _machine_kernel.floats_near(_floats, surface, calm, clear_above)
+		var near: Array = sorted[1]
+		if Native.cross_check:
+			Native.cross_floats += 1
+			var mine := _floats_near_gd(surface, calm, clear_above)
+			if mine != sorted:
+				Native.note_difference("floating bodies: native %s, GDScript %s" % [sorted, mine])
+		for body in near:
+			_float_body(body, _floats[body], surface, delta)
+		for key in sorted[0]:
+			_floats.erase(key)
+			_air.erase(key)
+		return
 	var gone: Array = []
 	for key in _floats:
 		# A body freed by a blast is still a key here until it is dropped.
@@ -3997,43 +4060,108 @@ func _run_buoyancy(delta: float) -> void:
 			continue
 		if calm and place.origin.y - reach > clear_above:
 			continue   # above the highest wave: what water_height would say
-		var level: float = Weather.water_height(place.origin)
-		if place.origin.y - reach > maxf(surface, level) + 0.5:
-			continue   # well clear of the water
-		if not terrain.lake_at(place.origin) and not Weather.flooded(place.origin, terrain.ground_at(place.origin)):
-			continue
-		var current: Vector3 = Weather.water_velocity(place.origin)
-		var points: PackedVector3Array = data[0]
-		var volumes: PackedFloat32Array = data[1]
-		var centre := place * body.center_of_mass
-		var count := points.size()
-		var drag_cap := body.mass / maxf(float(count), 1.0) / delta * 0.5
-		for index in count:
-			var at: Vector3 = place * points[index]
-			var depth := Weather.water_height(at) - at.y
-			var volume: float = volumes[index]
-			var height := clampf(pow(volume, 1.0 / 3.0), 0.1, FLOAT_CELL)
-			var under := clampf(depth / height + 0.5, 0.0, 1.0)
-			if under <= 0.0:
-				continue
-			var force := Vector3(0.0, WATER_DENSITY * 9.81 * volume * under, 0.0)
-			var moving: Vector3 = body.linear_velocity + body.angular_velocity.cross(at - centre) - current
-			var speed := moving.length()
-			if speed > 0.0001:
-				var area := pow(volume, 2.0 / 3.0)
-				var drag := 0.5 * WATER_DENSITY * WATER_DRAG * area * speed * under
-				drag = minf(drag, drag_cap)   # never more than stops it in one step
-				force -= moving * drag
-			body.apply_force(force, at - place.origin)
+		_float_body(body, data, surface, delta)
 	for key in gone:
 		_floats.erase(key)
 		_air.erase(key)
+
+
+## The cross-check of floats_near: [the freed bodies, those near the water].
+func _floats_near_gd(surface: float, calm: bool, clear_above: float) -> Array:
+	var gone: Array = []
+	var near: Array = []
+	for key in _floats:
+		if not is_instance_valid(key):
+			gone.append(key)
+			continue
+		var body: RigidBody3D = key
+		if body.freeze:
+			continue
+		var reach: float = (_floats[body] as Array)[2]
+		var place := body.global_transform
+		if place.origin.y - reach > surface + 30.0 and Weather.calm_water():
+			continue
+		if calm and place.origin.y - reach > clear_above:
+			continue
+		near.append(body)
+	return [gone, near]
+
+
+## One body near the water: how deep each of its float points is, and the
+## lift and the drag there.
+func _float_body(body: RigidBody3D, data: Array, surface: float, delta: float) -> void:
+	var reach: float = data[2]
+	var place := body.global_transform
+	var level: float = Weather.water_height(place.origin)
+	if place.origin.y - reach > maxf(surface, level) + 0.5:
+		return   # well clear of the water
+	if not terrain.lake_at(place.origin) and not Weather.flooded(place.origin, terrain.ground_at(place.origin)):
+		return
+	var current: Vector3 = Weather.water_velocity(place.origin)
+	var points: PackedVector3Array = data[0]
+	var volumes: PackedFloat32Array = data[1]
+	var centre := place * body.center_of_mass
+	var count := points.size()
+	var drag_cap := body.mass / maxf(float(count), 1.0) / delta * 0.5
+	for index in count:
+		var at: Vector3 = place * points[index]
+		var depth := Weather.water_height(at) - at.y
+		var volume: float = volumes[index]
+		var height := clampf(pow(volume, 1.0 / 3.0), 0.1, FLOAT_CELL)
+		var under := clampf(depth / height + 0.5, 0.0, 1.0)
+		if under <= 0.0:
+			continue
+		var force := Vector3(0.0, WATER_DENSITY * 9.81 * volume * under, 0.0)
+		var moving: Vector3 = body.linear_velocity + body.angular_velocity.cross(at - centre) - current
+		var speed := moving.length()
+		if speed > 0.0001:
+			var area := pow(volume, 2.0 / 3.0)
+			var drag := 0.5 * WATER_DENSITY * WATER_DRAG * area * speed * under
+			drag = minf(drag, drag_cap)   # never more than stops it in one step
+			force -= moving * drag
+		body.apply_force(force, at - place.origin)
 
 
 ## A thruster pushes its body along the thruster's own -Z, at the thruster.
 ## With nothing linked it runs flat out. A link to "On" switches it, and a
 ## link to "Throttle" scales it from -1 to 1.
 func _run_thrusters() -> void:
+	if not Native.active():
+		_run_thrusters_gd()
+		return
+	if _machine_kernel == null:
+		_machine_kernel = Native.make("MachineKernel")
+	var note: bool = Stress.view or Stress.failure
+	var delta := get_physics_process_delta_time()
+	if not Native.cross_check:
+		_thrusters = _machine_kernel.run_thrusters(_thrusters, self, engines, delta, note, applied, true)
+		return
+	# Both ways: what the kernel would push (before the fuel), then the
+	# GDScript, noting what it did; compared to the last bit.
+	var would: Array = _machine_kernel.run_thrusters(_thrusters, self, engines, delta, note, applied, false)
+	_thrust_log = []
+	_run_thrusters_gd()
+	var log: Array = _thrust_log
+	_thrust_log = null
+	Native.cross_thrusters += 1
+	if would.size() != log.size():
+		Native.note_difference("thrusters: native %s, GDScript %s" % [would, log])
+		return
+	for n in range(0, log.size(), 4):
+		var entry: Array = log[n]
+		var same: bool = int(would[n]) == int(entry[0]) and float(would[n + 1]) == float(entry[1])
+		if same and float(entry[2]) != 0.0:
+			var expected: Array = _machine_kernel.thruster_force(entry[3], entry[4], entry[2])
+			same = expected[0] == log[n + 1] and expected[1] == log[n + 2]
+			if float(entry[2]) == float(entry[1]):
+				same = same and would[n + 2] == log[n + 1] and would[n + 3] == log[n + 2]
+		if not same:
+			Native.note_difference("thruster %s: native %s, GDScript %s" % [entry[0], would.slice(n, n + 4), log.slice(n, n + 4)])
+			return
+
+
+## The thrusters the GDScript way.
+func _run_thrusters_gd() -> void:
 	var alive: Array = []
 	for thruster in _thrusters:
 		var body: RigidBody3D = _piece_body(thruster[0])
@@ -4047,11 +4175,17 @@ func _run_thrusters() -> void:
 		var on: bool = _input_value(links, "on", 1.0) != 0.0
 		var throttle: float = clampf(_input_value(links, "throttle", 1.0), -1.0, 1.0)
 		var push: float = thrust * throttle if on else 0.0
+		var push_before := push
 		if push != 0.0 and engines != null:
 			# One that does not run without fuel takes it from its tanks.
 			push *= engines.thruster_fuel(_uid_of(thruster[0]), absf(push), get_physics_process_delta_time())
 		_outputs[_uid_of(thruster[0])] = {"thrust": push}
 		flame.visible = push != 0.0
+		if _thrust_log != null and push_before != 0.0 and not body.freeze:
+			# Native.cross_check: [[uid, push before the fuel, push, body, place], force, point, -]
+			var note_force_at: Vector3 = body.global_transform.basis * (place.basis * Vector3(0.0, 0.0, -push))
+			_thrust_log.append_array([[_uid_of(thruster[0]), push_before, push, body, place], note_force_at,
+					body.global_transform.basis * place.origin, null])
 		if push == 0.0 or body.freeze:
 			continue
 		var frame: Basis = body.global_transform.basis

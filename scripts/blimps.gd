@@ -57,7 +57,7 @@ var _bounds := Rect2(-1.0e9, -1.0e9, 2.0e9, 2.0e9)   # map x, z inside the world
 
 func setup() -> void:
 	add_to_group("air_targets")
-	_random.randomize()
+	Native.seed_rng(_random, "blimps.gd")
 	if terrain != null and terrain.world.has("walls") and not (terrain.world["walls"] as Array).is_empty():
 		var low := Vector2(INF, INF)
 		var high := Vector2(-INF, -INF)
@@ -94,6 +94,12 @@ func air_targets() -> Array:
 			Native.note_difference("blimp targets: native %s, GDScript %s" % [str(made), str(mine)])
 		return mine
 	return _air_targets_gd()
+
+
+## The seekers' copy of air_targets() (logic.gd, Build 77): the same
+## targets, put straight into the native SeekKernel.
+func seek_targets_into(seek: Object) -> void:
+	seek.add_blimps(_blimps, KINDS)
 
 
 func _air_targets_gd() -> Array:

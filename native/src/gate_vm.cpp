@@ -308,6 +308,8 @@ void GateVM::set_io(const Array &p_snap_dicts, const Array &p_snap_keys, const P
 		ext_const.push_back(p_ext_consts[i]);
 	}
 	write_back.assign(p_write_back.ptr(), p_write_back.ptr() + p_write_back.size());
+	write_now.clear();
+	write_some = false;
 	vout = p_vout;
 }
 
@@ -373,11 +375,17 @@ PackedFloat64Array GateVM::step(const PackedFloat64Array &p_registers, double de
 		at(ext_slot[n]) = value;
 	}
 	tick(delta);
-	// logic.gd _write_gate_outputs
+	// logic.gd _write_gate_outputs (only those read outside now, Build 77)
+	write_entries(write_some ? write_now : write_back);
+	return get_registers();
+}
+
+// logic.gd _write_gate_outputs, for these entries.
+void GateVM::write_entries(const std::vector<int32_t> &p_entries) {
 	static const Variant k_result = String("result"), k_is_true = String("is_true"), k_output = String("output"),
 			k_phase = String("phase");
-	for (size_t n = 0; n < write_back.size(); n++) {
-		const int32_t i = write_back[n];
+	for (size_t n = 0; n < p_entries.size(); n++) {
+		const int32_t i = p_entries[n];
 		const int32_t r = vr[i];
 		const int32_t t = vt[i];
 		if (reg[r] != reg_last[r] || (t >= 0 && reg[t] != reg_last[t])) {
@@ -400,7 +408,15 @@ PackedFloat64Array GateVM::step(const PackedFloat64Array &p_registers, double de
 			}
 		}
 	}
-	return get_registers();
+}
+
+void GateVM::set_write_now(const PackedInt32Array &p_entries) {
+	write_now.assign(p_entries.ptr(), p_entries.ptr() + p_entries.size());
+	write_some = true;
+}
+
+void GateVM::flush_outputs() {
+	write_entries(write_back);
 }
 
 void GateVM::run_ticks(int ticks, double delta) {
@@ -451,6 +467,8 @@ void GateVM::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("run", "registers", "delta"), &GateVM::run);
 	ClassDB::bind_method(D_METHOD("set_io", "snap_dicts", "snap_keys", "snap_slots", "ext_uids", "ext_keys", "ext_unlinked", "ext_slots", "ext_kinds", "ext_consts", "write_back", "vout"), &GateVM::set_io);
 	ClassDB::bind_method(D_METHOD("set_reg_last", "last"), &GateVM::set_reg_last);
+	ClassDB::bind_method(D_METHOD("set_write_now", "entries"), &GateVM::set_write_now);
+	ClassDB::bind_method(D_METHOD("flush_outputs"), &GateVM::flush_outputs);
 	ClassDB::bind_method(D_METHOD("get_reg_last"), &GateVM::get_reg_last);
 	ClassDB::bind_method(D_METHOD("step", "registers", "delta", "occupied_seat", "records", "dead", "inputs", "mice", "pads", "outputs"), &GateVM::step);
 	ClassDB::bind_method(D_METHOD("run_ticks", "ticks", "delta"), &GateVM::run_ticks);

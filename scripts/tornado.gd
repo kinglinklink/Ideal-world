@@ -9,6 +9,7 @@ extends Node
 ## cars are dragged in and lifted. Over the lake it is a waterspout, pale
 ## with spray. It smashes buildings and towers in its path, and roars.
 
+const Native = preload("res://scripts/native.gd")
 const Origin = preload("res://scripts/origin.gd")
 const MapInfo = preload("res://scripts/map_info.gd")
 const Sound = preload("res://scripts/sound.gd")
@@ -48,7 +49,7 @@ func setup(at: Vector2, travel: float, the_terrain: Node, the_structures: Array,
 	heading = travel
 	terrain = the_terrain
 	structures = the_structures
-	_random.randomize()
+	Native.seed_rng(_random, "tornado.gd")
 	_visual = Node3D.new()
 	_visual.name = "Funnel"
 	add_child(_visual)
