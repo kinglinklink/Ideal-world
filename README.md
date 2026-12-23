@@ -8,7 +8,7 @@ Early development. **Milestone 1: Build mode** is mostly in place, and **Milesto
 
 ### New in Build 77
 
-Native sim kernel, round 2, step 2, first part: more of the machine's tick in C++ (native/BRIEF.md). Comes after Build 76 (PR #94) and Build 75 (PR #93), which it includes; merge those first. Everything moved gives exactly the GDScript's results, to the last bit, and the GDScript stays as the yardstick.
+Native sim kernel, round 2, step 2, first part: more of the machine's tick in C++ (native/BRIEF.md). Comes after Build 76. Everything moved gives exactly the GDScript's results, to the last bit, and the GDScript stays as the yardstick.
 
 - **Keys, mouse buttons and gamepads (spawner.gd `_update_inputs`, `MachineKernel.run_inputs`).** Each input block, mouse click block and controller block's state, toggles and pulses as before.
 - **Speed, altitude, attitude and distance sensors (logic.gd `_run_sensors`).** The distance sensor's ray and its walk along the ground and the lake too (the ground read straight from `TerrainKernel`).
@@ -19,7 +19,7 @@ Native sim kernel, round 2, step 2, first part: more of the machine's tick in C+
 - **Two runs of the game can now be compared to the last bit.** With `IW_SEED` set, every random number generator in the world is seeded from it, the town streets are built on the same tick every run (not when the other core finishes) and the traffic doesn't add or drop real cars by how fast the computer runs. Run with one worker thread (an `override.cfg` with `[threading] worker_pool/max_threads=1`; Jolt's own threads otherwise make a busy run differ once in a while), `tools/native_match_test.gd -- run <build.json> 8 ground|air trace` prints a fingerprint of every body each second. With the C++ on and with it off (`native_kernel=false` in settings), every build in saves/ gives the same fingerprints, second by second, on the pad and from 900 m at 160 m/s, with its parts breaking halfway. This is how the gate outputs above were checked: the first try missed that building the program again reads the gates' dictionaries, and the flights parted after the first part broke.
 - **The cross-check** compares the inputs, sensors, thrusters, floating bodies and target lists every tick, and `tools/benchmark.gd -- <scene> 12 high cross` prints the counts. A test can run with the cross-check on with `IW_CROSS_CHECK=1`; any difference is printed as `NATIVE DIFFERENCE:`. Deliberate small errors in the altitude sensor, the distance sensor's ground step, a thruster's force and a target's length were each caught. All 52 match runs pass with 0 differences (about 75,000 input, thruster and floating ticks, 71,000 sensor ticks and 51,000 target lists), and all 7 flying tests run with the cross-check on show none.
 
-Headless on the cloud computer (`tools/benchmark.gd -- <scene> 12 high deep`), Build 76 with Build 75 merged against Build 77, three runs each in turn, the medians. ms per physics tick:
+Headless on the cloud computer (`tools/benchmark.gd -- <scene> 12 high deep`), Build 76 (with Build 75) against Build 77, three runs each in turn, the medians. ms per physics tick:
 
 | Scene | Machines | Traffic and enemies | Other scripts | Jolt and the engine | Mean ms a frame |
 |---|---:|---:|---:|---:|---:|
@@ -36,7 +36,7 @@ The tests: 176 of the 186 pass with the C++ on; of the rest, highway, rampart_ru
 
 ### New in Build 76
 
-Native sim kernel, round 2, step 1: the deep benchmark (native/BRIEF.md). Comes after Build 75 (the world round you in C++, PR #93); this one is branched from main (Build 74), so its numbers are against Build 74.
+Native sim kernel, round 2, step 1: the deep benchmark (native/BRIEF.md). Comes after Build 75 (the world round you in C++, PR #93); this one was branched from main at Build 74, so its numbers are against Build 74; it was merged on top of Build 75.
 
 - **`tools/benchmark.gd -- <scene> 12 high deep`.** Before anything runs, every game script's `_process` and `_physics_process` is renamed and called from a wrapper that times it ("tick: x.gd" and "frame: x.gd" in the profiler): the same calls in the same order, so the results don't change, only the time. Whatever no script accounts for is Jolt and the engine (the physics server, the scene tree's own upkeep, signals, and drawing when there is a screen). The last lines give the full split, ms per physics tick: machines (spawner.gd, logic.gd, engines.gd, rigging.gd, test_stand.gd), traffic and enemies, other scripts, Jolt and the engine; then ms per frame, each script's tick and frame, and round 2's targets for f35_lake, pad_battle and viper_traffic. Every later round 2 build reports this split.
 - **Plants are picked again only when the eye goes into another 32 m square, or the reach changes.** Flying, the eye moved more than 2 m every frame, so the squares were picked every frame. That turned out to be only about 0.2 ms of the 1.9 ms plants take in flight: most of it is building the squares that come into reach, one a frame, each sampling the communities and placing every plant. That stays for a later step (it would need the plant builder in C++).
@@ -54,6 +54,7 @@ Headless on the cloud computer, main (Build 74) against Build 76, three runs eac
 The targets row is f35_lake / pad_battle / viper_traffic. Nothing in the tick changed in this build, so its per-tick differences are the cloud computer's: up to 10% between runs of the same build. The traffic and enemies column here is before Build 75, which moves most of it to C++.
 
 **What didn't help, or was left.** Picking the plants per square instead of every 2 m (above). The worst 1% of frames, and f35_lake's stalls when the F-35 breaks parts, are step 3.
+
 ### New in Build 75
 
 Native sim kernel: the world round you in C++ (native/BRIEF.md). Comes after Build 74. Phase F's measuring showed Jolt and the parts' nodes are only about 15 ms of pad_battle's 78 ms frame, and merging each body's welded boxes into bigger ones cut the F-35's 624 collision shapes to 620 (most of its parts are wedges, panels and moving parts), so that experiment isn't in this build. The world's AI was 9 to 13 ms of every frame instead, and that is what moved. Everything moved gives exactly the GDScript's results, to the last bit, and the GDScript stays as the yardstick.
