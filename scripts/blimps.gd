@@ -20,6 +20,7 @@ const Sound = preload("res://scripts/sound.gd")
 const Profiler = preload("res://scripts/profiler.gd")
 const Vfx = preload("res://scripts/vfx.gd")
 const Wanted = preload("res://scripts/wanted.gd")
+const Native = preload("res://scripts/native.gd")
 
 const MAX_BLIMPS := 5
 const NEAR := 4000.0           # m: new blimps appear within this of you
@@ -48,6 +49,9 @@ var _random := RandomNumberGenerator.new()
 var _timer := 1.0
 var _waiting := 0.0                # s before a shot-down blimp is replaced
 var _next_id := 1
+var _kernel: Object = null         # native.gd's WorldKernel (Build 75)
+var _blimp_call := ""              # the cross-check: the first call _run made into this script
+var _blimp_placed: Variant = null  # the cross-check: what _run set the blimp to
 var _bounds := Rect2(-1.0e9, -1.0e9, 2.0e9, 2.0e9)   # map x, z inside the world's wall, with a margin
 
 
@@ -77,6 +81,22 @@ func blimp_count() -> int:
 ## "velocity", "health", "max_health", "radius", "half_length", "axis"
 ## (world, nose to tail... its nose way)}.
 func air_targets() -> Array:
+	var terrain_kernel: Variant = terrain.get("_native") if terrain != null else null
+	if terrain_kernel != null and Native.active():
+		if _kernel == null:
+			_kernel = Native.make("WorldKernel")
+		var made: Array = _kernel.blimp_list(_blimps, KINDS)
+		if not Native.cross_check:
+			return made
+		var mine := _air_targets_gd()
+		Native.cross_blimp_lists += 1
+		if str(made) != str(mine) or made != mine:
+			Native.note_difference("blimp targets: native %s, GDScript %s" % [str(made), str(mine)])
+		return mine
+	return _air_targets_gd()
+
+
+func _air_targets_gd() -> Array:
 	var list: Array = []
 	for blimp in _blimps:
 		if not bool(blimp["falling"]):
@@ -134,8 +154,37 @@ func _physics_tick(delta: float) -> void:
 				_drop(index)
 		if enabled and _waiting <= 0.0 and blimp_count() < MAX_BLIMPS:
 			_top_up(here)
+	var terrain_kernel: Variant = terrain.get("_native")
+	if terrain_kernel != null and Native.active() and not Native.cross_check:
+		# The same loop in C++ (native.gd): it calls back here as the GDScript does.
+		if _kernel == null:
+			_kernel = Native.make("WorldKernel")
+		_kernel.run_blimps(_blimps, delta, Origin.offset, terrain_kernel, KINDS, self)
+		return
+	var checking := terrain_kernel != null and Native.cross_check and Native.loaded()
 	for index in range(_blimps.size() - 1, -1, -1):
-		if not _run(_blimps[index], delta):
+		var blimp: Dictionary = _blimps[index]
+		var copy := {}
+		var native_says: Array = []
+		if checking and is_instance_valid(blimp["body"]) and not bool(blimp["falling"]):
+			if _kernel == null:
+				_kernel = Native.make("WorldKernel")
+			copy = blimp.duplicate()
+			native_says = _kernel.check_blimp(copy, delta, Origin.offset, terrain_kernel, KINDS)
+			_blimp_call = ""
+			_blimp_placed = null
+		var kept := _run(blimp, delta)
+		if not native_says.is_empty():
+			Native.cross_blimps += 1
+			var same: bool = native_says[0] == _blimp_call
+			if same and _blimp_call == "":
+				same = native_says[1] == _blimp_placed
+				for key in ["at", "heading", "climb", "velocity", "pitch", "roll"]:
+					if blimp.get(key) != copy.get(key):
+						same = false
+			if not same:
+				Native.note_difference("blimp: native %s, GDScript %s" % [str(native_says), str([_blimp_call, _blimp_placed])])
+		if not kept:
 			_drop(index)
 
 
@@ -235,6 +284,8 @@ func _run(blimp: Dictionary, delta: float) -> bool:
 	var target: Vector2 = blimp["target"]
 	var to_target := target - Vector2(at.x, at.z)
 	if to_target.length() < 200.0:
+		if _blimp_call == "":
+			_blimp_call = "_pick_target"
 		_pick_target(blimp)
 		to_target = (blimp["target"] as Vector2) - Vector2(at.x, at.z)
 	var want_heading := atan2(to_target.x, -to_target.y)
@@ -259,8 +310,11 @@ func _run(blimp: Dictionary, delta: float) -> bool:
 	# A gentle nod with the climb, and a lean into turns.
 	blimp["pitch"] = lerpf(float(blimp["pitch"]), atan2(float(blimp["climb"]), speed), 0.02)
 	blimp["roll"] = lerpf(float(blimp["roll"]), clampf(turn, -0.3, 0.3) * 0.3, 0.02)
-	body.global_transform = Transform3D(Basis.from_euler(Vector3(float(blimp["pitch"]), -heading, float(blimp["roll"]))),
+	var made := Transform3D(Basis.from_euler(Vector3(float(blimp["pitch"]), -heading, float(blimp["roll"]))),
 			Origin.to_world(at))
+	body.global_transform = made
+	if _blimp_call == "" and _blimp_placed == null:
+		_blimp_placed = made
 	return true
 
 

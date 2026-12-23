@@ -43,6 +43,7 @@ const MapInfo = preload("res://scripts/map_info.gd")
 const Settings = preload("res://scripts/settings.gd")
 const Logic = preload("res://scripts/logic.gd")
 const TrafficDriver = preload("res://scripts/traffic_driver.gd")
+const Native = preload("res://scripts/native.gd")
 
 ## Seconds before timing starts; BENCH_WARM sets another (drawn in software,
 ## each frame takes seconds, so a shorter warm-up saves many minutes).
@@ -91,6 +92,10 @@ func _initialize() -> void:
 	deep = args.has("deep")
 	if deep:
 		_wrap_scripts()
+	# "cross": the world's AI both ways, compared every tick (Build 75; the
+	# times then mean nothing). The last line says what was compared.
+	if args.has("cross"):
+		Native.cross_check = true
 
 	main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
@@ -406,6 +411,13 @@ func _report() -> void:
 	print("BENCH: profiled ms per frame (all): ", ", ".join(frame_lines))
 	if deep:
 		_deep_report(totals, ticks, n)
+	if Native.cross_check:
+		print("BENCH: CROSS lamps %d, highway %d, town %d, heights %d, ground hits %d, ground %d, ground lists %d, boats %d, water %d, blimps %d, blimp lists %d, planes %d, birds %d, differences %d %s" % [
+				Native.cross_lamps, Native.cross_highway, Native.cross_town, Native.cross_heights, Native.cross_ground_hits,
+				Native.cross_ground, Native.cross_ground_lists, Native.cross_boats, Native.cross_water, Native.cross_blimps,
+				Native.cross_blimp_lists, Native.cross_planes, Native.cross_birds,
+				Native.cross_differences,
+				Native.cross_first])
 	print("BENCH: RESULT ", JSON.stringify(result))
 
 

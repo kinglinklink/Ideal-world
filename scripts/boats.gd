@@ -19,6 +19,7 @@ const Sound = preload("res://scripts/sound.gd")
 const Weather = preload("res://scripts/weather.gd")
 const Profiler = preload("res://scripts/profiler.gd")
 const Wanted = preload("res://scripts/wanted.gd")
+const Native = preload("res://scripts/native.gd")
 
 const MAX_BOATS := 10
 const NEAR := 3500.0
@@ -41,6 +42,10 @@ var docks: Array = []              # {"name", "shore": map Vector3, "water": map
 var _boats: Array = []             # see _add_boat
 var _random := RandomNumberGenerator.new()
 var _timer := 1.0
+var _kernel: Object = null         # native.gd's WorldKernel (Build 75)
+var _boat_call := ""               # the cross-check: the first call or random number _run took
+var _boat_placed := Transform3D()  # the cross-check: what _run set the boat to
+var _boat_sail := 0.0              # and its sail's turn
 var _wake_mesh: QuadMesh = null
 
 
@@ -218,8 +223,21 @@ func _physics_tick(delta: float) -> void:
 				_drop(index)
 		if enabled and summer and _boats.size() < MAX_BOATS:
 			_top_up(here)
+	var terrain_kernel: Variant = terrain.get("_native")
+	var native := terrain_kernel != null and Native.active() and weather == Weather.instance
+	if native and not Native.cross_check:
+		# The same loop in C++ (native.gd): it calls back here as the GDScript does.
+		if _kernel == null:
+			_kernel = Native.make("WorldKernel")
+		_kernel.run_boats(_boats, delta, Origin.offset, terrain_kernel, _waves(), KINDS, _random, self)
+		return
 	for index in range(_boats.size() - 1, -1, -1):
-		if not _run(_boats[index], delta):
+		var boat: Dictionary = _boats[index]
+		if native and is_instance_valid(boat["body"]) and not bool(boat["sinking"]):
+			if not _cross_check_boat(boat, delta, terrain_kernel):
+				_drop(index)
+			continue
+		if not _run(boat, delta):
 			_drop(index)
 
 
@@ -351,6 +369,7 @@ func _run(boat: Dictionary, delta: float) -> bool:
 		boat["wait"] = float(boat["wait"]) - delta
 		wanted_speed = 0.0
 	elif to_target.length() < 25.0:
+		_note_call("_pick_target")
 		if boat["kind"] == "fishing":
 			boat["wait"] = _random.randf_range(30.0, 90.0)
 		_pick_target(boat)
@@ -363,6 +382,7 @@ func _run(boat: Dictionary, delta: float) -> bool:
 		boat["tack_time"] = float(boat["tack_time"]) - delta
 		if absf(off) < deg_to_rad(45.0):
 			if float(boat["tack_time"]) <= 0.0:
+				_note_call("randf")
 				boat["tack"] = -float(boat["tack"])
 				boat["tack_time"] = _random.randf_range(40.0, 80.0)
 			want_heading = wind_heading + deg_to_rad(50.0) * float(boat["tack"])
@@ -380,6 +400,7 @@ func _run(boat: Dictionary, delta: float) -> bool:
 	var forward := Vector3(sin(heading), 0.0, -cos(heading))
 	var next := at + forward * float(boat["speed"]) * delta
 	if not terrain.is_lake(next.x, next.z):
+		_note_call("_pick_target")
 		boat["speed"] = 0.0
 		_pick_target(boat)
 		next = at
@@ -398,15 +419,55 @@ func _run(boat: Dictionary, delta: float) -> bool:
 		pitch += clampf(float(boat["speed"]) / 18.0, 0.0, 1.0) * 0.12
 	var roll := atan2(starboard - port, width)
 	boat["at"] = next
-	body.global_transform = Transform3D(Basis.from_euler(Vector3(pitch, -heading, roll)), Origin.to_world(next))
+	_boat_placed = Transform3D(Basis.from_euler(Vector3(pitch, -heading, roll)), Origin.to_world(next))
+	body.global_transform = _boat_placed
 	var sail: Node3D = boat["sail"]
 	if sail != null and weather != null:
 		var across := wrapf(_compass(float(weather.wind_angle)) - heading, -PI, PI)
-		sail.rotation.y = clampf(-across * 0.5, -1.2, 1.2)
+		_boat_sail = clampf(-across * 0.5, -1.2, 1.2)
+		sail.rotation.y = _boat_sail
 	var wake: GPUParticles3D = boat["wake"]
 	if wake != null:
 		wake.emitting = float(boat["speed"]) > 4.0
 	return true
+
+
+## The weather's waves and wind, for the native kernel.
+func _waves() -> Array:
+	var there := Weather.instance != null
+	var source: Node = Weather.instance
+	return [there, source.wind_angle if there else 0.0, source.wave_height if there else 0.0,
+			source.wave_phase if there else Vector4.ZERO, source.tsunami if there else {},
+			weather.wind_speed if weather != null else 0.0, weather != null]
+
+
+## The cross-check of one boat afloat (Build 75): the native kernel's _run
+## on a copy of it against the GDScript's on the boat itself, which it then
+## keeps or drops as _physics_tick does.
+func _cross_check_boat(boat: Dictionary, delta: float, terrain_kernel: Object) -> bool:
+	if _kernel == null:
+		_kernel = Native.make("WorldKernel")
+	var copy := boat.duplicate()
+	var native_says: Array = _kernel.check_boat(copy, delta, _blocked(boat), Origin.offset, terrain_kernel, _waves(), KINDS)
+	_boat_call = ""
+	var kept := _run(boat, delta)
+	Native.cross_boats += 1
+	var body: Node3D = boat["body"]
+	var sail: Node3D = boat["sail"]
+	var wake: GPUParticles3D = boat["wake"]
+	var mine := [_boat_call, body.global_transform if _boat_call == "" else null,
+			sail.rotation.y if sail != null and weather != null and _boat_call == "" else null,
+			wake.emitting if wake != null and _boat_call == "" else null]
+	var same: bool = native_says[0] == mine[0]
+	if same and _boat_call == "":
+		same = native_says[1] == _boat_placed and (native_says[2] == null) == (mine[2] == null) \
+				and (native_says[2] == null or float(native_says[2]) == float(_boat_sail)) and native_says[3] == mine[3]
+		for key in ["at", "heading", "speed", "wait", "tack", "tack_time", "target"]:
+			if boat.get(key) != copy.get(key):
+				same = false
+	if not same:
+		Native.note_difference("boat: native %s, GDScript %s" % [str(native_says), str(mine)])
+	return kept
 
 
 ## A heading measured like a compass (0 north, -Z) from an angle measured
@@ -424,6 +485,12 @@ func _blocked(boat: Dictionary) -> bool:
 			Units.LAYER_BODIES | Units.LAYER_PLAYER)
 	query.exclude = [body.get_rid()]
 	return not body.get_world_3d().direct_space_state.intersect_ray(query).is_empty()
+
+
+## The cross-check's note of the first call _run makes.
+func _note_call(what: String) -> void:
+	if _boat_call == "":
+		_boat_call = what
 
 
 func _drop(index: int) -> void:

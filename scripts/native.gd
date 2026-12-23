@@ -8,7 +8,11 @@ extends RefCounted
 ## (DriveKernel), and since Build 73 the seekers' target search (SeekKernel)
 ## and the stress model's loads (StressKernel); since Build 74 the seekers'
 ## whole tick, the impact detectors, the gates' inputs and outputs, the
-## wings' readings and the stress and crash damage loops over the bodies.
+## wings' readings and the stress and crash damage loops over the bodies;
+## since Build 75 the world round you (TerrainKernel: the ground's heights,
+## the lake map and the aim's look along the ground; WorldKernel: the
+## highway, town and plane traffic with the cars' lamps, the ground targets,
+## boats, blimps and birds, and the lake's waves).
 ## It gives exactly what the GDScript gives, to the last bit (the same sums
 ## in the same order), and
 ## the GDScript stays as the yardstick: with `enabled` off, or with no
@@ -40,6 +44,19 @@ static var cross_stress_runs := 0    # stress checks compared whole, every body 
 static var cross_crash_ticks := 0    # crash damage ticks compared
 static var cross_crash_events := 0   # of those, knocks read and bodies past the safe g
 static var cross_detectors := 0      # impact detector ticks compared
+static var cross_lamps := 0          # traffic cars' lamps compared (Build 75)
+static var cross_highway := 0        # highway rail cars' ticks compared
+static var cross_town := 0           # town rail cars' ticks compared
+static var cross_heights := 0        # ground heights and lake lookups compared
+static var cross_ground_hits := 0    # shots and aims along the ground compared
+static var cross_ground := 0         # ground target vehicles' drives compared
+static var cross_ground_lists := 0   # ground target lists compared
+static var cross_boats := 0          # boats' ticks compared
+static var cross_water := 0          # water heights compared
+static var cross_blimps := 0         # blimps' ticks compared
+static var cross_blimp_lists := 0    # blimp target lists compared
+static var cross_planes := 0         # traffic planes' ticks compared
+static var cross_birds := 0          # bird groups' moves compared
 
 static var _checked := false
 static var _loaded := false
@@ -51,7 +68,8 @@ static func loaded() -> bool:
 		_checked = true
 		_loaded = ClassDB.class_exists("GateVM") and ClassDB.class_exists("AeroKernel") \
 				and ClassDB.class_exists("DriveKernel") and ClassDB.class_exists("SeekKernel") \
-				and ClassDB.class_exists("StressKernel")
+				and ClassDB.class_exists("StressKernel") and ClassDB.class_exists("WorldKernel") \
+				and ClassDB.class_exists("TerrainKernel")
 	return _loaded
 
 
@@ -90,3 +108,16 @@ static func reset_check() -> void:
 	cross_crash_ticks = 0
 	cross_crash_events = 0
 	cross_detectors = 0
+	cross_lamps = 0
+	cross_highway = 0
+	cross_town = 0
+	cross_heights = 0
+	cross_ground_hits = 0
+	cross_ground = 0
+	cross_ground_lists = 0
+	cross_boats = 0
+	cross_water = 0
+	cross_blimps = 0
+	cross_blimp_lists = 0
+	cross_planes = 0
+	cross_birds = 0

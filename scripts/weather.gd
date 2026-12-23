@@ -22,6 +22,7 @@ extends Node
 
 const Origin = preload("res://scripts/origin.gd")
 const MapInfo = preload("res://scripts/map_info.gd")
+const Native = preload("res://scripts/native.gd")
 const Sound = preload("res://scripts/sound.gd")
 const Profiler = preload("res://scripts/profiler.gd")
 
@@ -52,6 +53,7 @@ static var tunnel_centre := Vector3.ZERO
 static var tunnel_radius := 0.0
 static var tunnel_air := Vector3.ZERO
 static var instance: Node = null
+static var _waves_kernel: Object = null   # native.gd's WorldKernel, for water_height (Build 75)
 
 var daylight: Node = null         # daylight.gd: the day count comes from its clock
 var player: Node3D = null         # player.gd
@@ -163,6 +165,20 @@ static func wave_reach() -> float:
 static func water_height(world: Vector3) -> float:
 	if instance == null:
 		return MapInfo.LAKE_Y
+	# The same sums in C++ (native.gd's WorldKernel, Build 75).
+	if Native.active():
+		if _waves_kernel == null:
+			_waves_kernel = Native.make("WorldKernel")
+		var native_says: float = _waves_kernel.water_height(world, Origin.offset, instance.wind_angle, instance.wave_height,
+				instance.wave_phase, instance.tsunami)
+		if not Native.cross_check:
+			return native_says
+		var map := Origin.to_map(world)
+		var mine: float = MapInfo.LAKE_Y + instance._wave_at(Vector2(map.x, map.z))
+		Native.cross_water += 1
+		if native_says != mine:
+			Native.note_difference("water at %s: native %s, GDScript %s" % [world, native_says, mine])
+		return mine
 	var map := Origin.to_map(world)
 	return MapInfo.LAKE_Y + instance._wave_at(Vector2(map.x, map.z))
 

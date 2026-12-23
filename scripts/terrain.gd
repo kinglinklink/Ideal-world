@@ -27,6 +27,7 @@ extends Node3D
 ## world position.
 
 const MapInfo = preload("res://scripts/map_info.gd")
+const Native = preload("res://scripts/native.gd")
 const Origin = preload("res://scripts/origin.gd")
 const Units = preload("res://scripts/units.gd")
 const Grass = preload("res://scripts/grass.gd")
@@ -89,6 +90,9 @@ var fleet: Node3D = null           # fleet.gd: vehicles spawned from saves
 var _coarse := PackedByteArray()
 var _detail := PackedByteArray()
 var _far := PackedByteArray()
+## The same lookups in C++ (native.gd's TerrainKernel, Build 75), once the
+## maps are read: height_at and is_lake use it when the kernel is on.
+var _native: Object = null
 var _far_texture: ImageTexture
 var _coarse_texture: ImageTexture
 var _detail_texture: ImageTexture
@@ -122,6 +126,9 @@ func setup(player: Node3D, spawner: Node3D, noise: NoiseTexture2D) -> void:
 	_coarse_texture = _load_heights(MapInfo.COARSE_FILE, true)
 	_detail_texture = _load_heights(MapInfo.DETAIL_FILE, false)
 	_far_texture = _load_far()
+	_native = Native.make("TerrainKernel")
+	if _native != null:
+		_native.set_data(_detail, _coarse, _far)
 	_build_levels()
 	_build_water()
 	_build_walls()
@@ -297,6 +304,19 @@ static func _pixel_height(image: Image, gx: int, gz: int) -> float:
 ## The ground height at a point, in metres above the build pad. Matches what
 ## is drawn and what is solid.
 func height_at(x: float, z: float) -> float:
+	if _native != null and Native.enabled:
+		if not Native.cross_check:
+			return _native.height_at(x, z)
+		var mine := _height_gd(x, z)
+		var native_says: float = _native.height_at(x, z)
+		Native.cross_heights += 1
+		if native_says != mine:
+			Native.note_difference("height at (%s, %s): native %s, GDScript %s" % [x, z, native_says, mine])
+		return mine
+	return _height_gd(x, z)
+
+
+func _height_gd(x: float, z: float) -> float:
 	var gx := (x - MapInfo.DETAIL_ORIGIN.x) / MapInfo.DETAIL_SPACING
 	var gz := (z - MapInfo.DETAIL_ORIGIN.y) / MapInfo.DETAIL_SPACING
 	if gx >= 0.0 and gz >= 0.0 and gx <= MapInfo.DETAIL_SIZE.x - 1.001 and gz <= MapInfo.DETAIL_SIZE.y - 1.001:
@@ -363,6 +383,18 @@ func ground_at(world_position: Vector3) -> float:
 
 ## True if a map position is over the lake (not just low ground).
 func is_lake(x: float, z: float) -> bool:
+	if _native != null and Native.enabled:
+		if not Native.cross_check:
+			return _native.is_lake(x, z)
+		var mine := _lake_gd(x, z)
+		Native.cross_heights += 1
+		if bool(_native.is_lake(x, z)) != mine:
+			Native.note_difference("lake at (%s, %s): GDScript %s" % [x, z, mine])
+		return mine
+	return _lake_gd(x, z)
+
+
+func _lake_gd(x: float, z: float) -> bool:
 	var gx := (x - MapInfo.DETAIL_ORIGIN.x) / MapInfo.DETAIL_SPACING
 	var gz := (z - MapInfo.DETAIL_ORIGIN.y) / MapInfo.DETAIL_SPACING
 	var data := _detail
