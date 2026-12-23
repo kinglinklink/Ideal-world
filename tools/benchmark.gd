@@ -27,6 +27,11 @@ extends SceneTree
 ## measures". With "nodes" last, it then switches each of the game's
 ## top-level nodes off in turn for a few seconds and prints how much frame
 ## time that saved: rough, as it can't pin a cost that builds up over time.
+## With "deep" (Build 75) every script's _process and _physics_process is
+## timed on its own ("tick: x.gd" and "frame: x.gd" in the profiler), so the
+## time no script accounts for is Jolt and the engine; the last lines then
+## give the full split, ms per physics tick and ms per frame. The wrapping
+## changes nothing but the time it takes: the same calls in the same order.
 
 const SaveManager = preload("res://scripts/save_manager.gd")
 const Origin = preload("res://scripts/origin.gd")
@@ -67,6 +72,8 @@ var node_clock := 0.0
 var node_sum := 0.0
 var node_frames := 0
 var gpu_sum := 0.0
+var deep := false
+var frame_total := 0.0   # ms, every timed frame
 
 
 func _initialize() -> void:
@@ -81,6 +88,9 @@ func _initialize() -> void:
 	if OS.get_environment("BENCH_WARM") != "":
 		WARM = float(OS.get_environment("BENCH_WARM"))
 	logic_thread = args.has("logic_thread")
+	deep = args.has("deep")
+	if deep:
+		_wrap_scripts()
 
 	main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
@@ -128,6 +138,7 @@ func _process(delta: float) -> bool:
 		Profiler.take()
 		return false
 	times.append(float(now - last_usec) / 1000.0)
+	frame_total += float(now - last_usec) / 1000.0
 	gpu_sum += RenderingServer.viewport_get_measured_render_time_gpu(root.get_viewport_rid())
 	if times.size() % 600 == 0:
 		var window := 0.0
@@ -393,7 +404,86 @@ func _report() -> void:
 	for key in keys:
 		frame_lines.append("%s %.3f" % [key, float(totals[key]) / 1000.0 / maxf(n, 1)])
 	print("BENCH: profiled ms per frame (all): ", ", ".join(frame_lines))
+	if deep:
+		_deep_report(totals, ticks, n)
 	print("BENCH: RESULT ", JSON.stringify(result))
+
+
+## "deep": each game script's _physics_process and _process renamed and
+## called from a wrapper that times it, before anything runs. Same calls,
+## same order; only the time it takes changes.
+func _wrap_scripts() -> void:
+	var wrapped := 0
+	for file in DirAccess.get_files_at("res://scripts"):
+		if not file.ends_with(".gd") or file == "profiler.gd":
+			continue
+		var script: GDScript = load("res://scripts/" + file)
+		var source := script.source_code
+		var added := ""
+		for kind in [["_physics_process", "tick"], ["_process", "frame"]]:
+			var head := RegEx.create_from_string("(?m)^func %s\\((.*)\\)(\\s*->\\s*[A-Za-z]+)?:" % kind[0])
+			var found := head.search(source)
+			if found == null:
+				continue
+			var param := found.get_string(1).split(":")[0].split("=")[0].strip_edges()
+			source = source.substr(0, found.get_start()) + "func _bench%s(%s)%s:" % [kind[0], found.get_string(1),
+					found.get_string(2)] + source.substr(found.get_end())
+			added += "\n\nfunc %s(%s)%s:\n\tvar __bench_started: int = preload(\"res://scripts/profiler.gd\").start()\n\t_bench%s(%s)\n\tpreload(\"res://scripts/profiler.gd\").add(\"%s: %s\", __bench_started)\n" % [
+					kind[0], found.get_string(1), found.get_string(2), kind[0], param, kind[1], file]
+		if added == "":
+			continue
+		script.source_code = source + added
+		if script.reload() != OK:
+			print("BENCH: could not time %s" % file)
+			continue
+		wrapped += 1
+	print("BENCH: deep: timing %d scripts' _process and _physics_process" % wrapped)
+
+
+## "deep": the full split. Each script's tick and frame time, grouped, and
+## what no script accounts for (Jolt, the physics server, the scene tree's
+## own upkeep and, drawn, the rendering): ms per physics tick and per frame.
+func _deep_report(totals: Dictionary, ticks: int, frames: int) -> void:
+	var machines := ["spawner.gd", "logic.gd", "engines.gd", "rigging.gd", "test_stand.gd"]
+	var world := ["traffic.gd", "town_traffic.gd", "ground_targets.gd", "boats.gd", "blimps.gd", "enemy_jets.gd",
+			"enemy_fire.gd", "fleet.gd", "military_base.gd", "carrier_ops.gd", "police_plus.gd", "wanted.gd", "towers.gd"]
+	var groups := {"machines": 0.0, "traffic and enemies": 0.0, "other scripts": 0.0}
+	var tick_sum := 0.0
+	var frame_sum := 0.0
+	var tick_lines: Array = []
+	var frame_lines: Array = []
+	var keys := totals.keys()
+	keys.sort_custom(func(a, b) -> bool: return int(totals[a]) > int(totals[b]))
+	for key in keys:
+		var name := str(key)
+		var ms := float(totals[key]) / 1000.0
+		if name.begins_with("tick: "):
+			var file := name.substr(6)
+			tick_sum += ms
+			var group := "machines" if file in machines else ("traffic and enemies" if file in world else "other scripts")
+			groups[group] = float(groups[group]) + ms
+			if ms / maxf(ticks, 1) >= 0.005:
+				tick_lines.append("%s %.3f" % [file, ms / maxf(ticks, 1)])
+		elif name.begins_with("frame: "):
+			frame_sum += ms
+			if ms / maxf(frames, 1) >= 0.01:
+				frame_lines.append("%s %.3f" % [name.substr(7), ms / maxf(frames, 1)])
+	var engine := frame_total - tick_sum - frame_sum
+	print("BENCH: DEEP %d frames, %d ticks (%.2f a frame), %.2f ms a frame" % [frames, ticks, float(ticks) / maxf(frames, 1),
+			frame_total / maxf(frames, 1)])
+	print("BENCH: DEEP ms per tick: machines %.3f, traffic and enemies %.3f, other scripts %.3f, Jolt and the engine %.3f (all scripts' ticks %.3f)" % [
+			float(groups["machines"]) / maxf(ticks, 1), float(groups["traffic and enemies"]) / maxf(ticks, 1),
+			float(groups["other scripts"]) / maxf(ticks, 1), engine / maxf(ticks, 1), tick_sum / maxf(ticks, 1)])
+	print("BENCH: DEEP ms per frame: scripts' frames %.3f, scripts' ticks %.3f, Jolt and the engine %.3f" % [
+			frame_sum / maxf(frames, 1), tick_sum / maxf(frames, 1), engine / maxf(frames, 1)])
+	# Round 2's targets (ms per tick: machines, traffic and enemies, other
+	# scripts, Jolt and the engine), for the scenes they were set for.
+	var targets := {"f35_lake": [0.4, 0.3, 0.15, 0.9], "pad_battle": [1.0, 0.35, 0.4, 2.1], "viper_traffic": [0.3, 0.4, 0.15, 1.3]}
+	if targets.has(scene):
+		var aim: Array = targets[scene]
+		print("BENCH: DEEP targets, ms per tick: machines %.2f, traffic and enemies %.2f, other scripts %.2f, Jolt and the engine %.2f" % aim)
+	print("BENCH: DEEP each script's tick, ms per tick: ", ", ".join(tick_lines))
+	print("BENCH: DEEP each script's frame, ms per frame: ", ", ".join(frame_lines))
 
 
 ## How many highway cars are real, and how many wrecks lie about (for the window lines).

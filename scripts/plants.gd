@@ -69,7 +69,7 @@ var _pad_box := Rect2()
 var _year := 0
 var _last_fraction := -1.0
 var _shape_cache: Dictionary = {}
-var _picked_at := Vector2(INF, INF)  # where the eye was when the squares were last picked
+var _picked_tile := Vector2i(1 << 30, 1 << 30)  # the square the eye was in when the squares were last picked
 var _picked_reach := -1.0
 var _wanted: Dictionary = {}      # square -> small plants too, as last picked
 var _missing: Array = []           # squares wanted but not built yet, nearest first
@@ -168,14 +168,15 @@ func _process(_delta: float) -> void:
 	if height_above > reach * 1.5:
 		reach = 0.0   # flying: too small to see
 	var here := Vector2(eye.x, eye.z)
-	# The squares only change once the eye has moved a few metres (or the
-	# reach has changed); until then, only the ones still to build are built.
-	if reach == _picked_reach and here.distance_to(_picked_at) < REPICK:
+	var centre := Vector2i(floori(eye.x / TILE), floori(eye.z / TILE))
+	# The squares are picked again only when the eye goes into another
+	# square, or the reach changes (Build 76: flying, the eye moved more than
+	# REPICK every frame); until then, only the ones still to build are built.
+	if reach == _picked_reach and centre == _picked_tile:
 		_build_missing(here)
 		return
-	_picked_at = here
+	_picked_tile = centre
 	_picked_reach = reach
-	var centre := Vector2i(floori(eye.x / TILE), floori(eye.z / TILE))
 	var span := int(ceil(reach / TILE)) + 1
 	var wanted: Dictionary = {}
 	if reach > 0.0:
