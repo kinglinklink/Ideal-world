@@ -87,6 +87,28 @@ void AeroKernel::set_masses(const PackedVector3Array &p_centres, const PackedFlo
 	}
 }
 
+// The same, read from the bodies (p_bodies: spawner.gd _air_bodies, in the
+// kernel's order), with each drag point's own axis moved to the new centre,
+// as spawner.gd _set_up_air_kernel puts them.
+void AeroKernel::refresh_masses(const Array &p_bodies) {
+	for (int64_t i = 0; i < p_bodies.size() && i < (int64_t)bodies.size(); i++) {
+		RigidBody3D *body = Object::cast_to<RigidBody3D>(p_bodies[i].get_validated_object());
+		if (body == nullptr) {
+			continue;
+		}
+		bodies[i].local_centre = body->get_center_of_mass();
+		bodies[i].mass = body->get_mass();
+	}
+	for (Drag &d : drags) {
+		if (d.body < 0 || d.body >= (int32_t)bodies.size()) {
+			continue;
+		}
+		for (int axis = 0; axis < 3; axis++) {
+			d.point[axis][axis] = bodies[d.body].local_centre[axis];
+		}
+	}
+}
+
 void AeroKernel::set_ground_constants(const PackedFloat64Array &p_constants) {
 	// level low, level high, reach, lowest, max gain
 	ge_level_low = p_constants[0];
@@ -685,6 +707,7 @@ void AeroKernel::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("tick", "delta"), &AeroKernel::tick);
 	ClassDB::bind_method(D_METHOD("run_ticks", "ticks", "delta"), &AeroKernel::run_ticks);
 	ClassDB::bind_method(D_METHOD("set_masses", "centres", "masses"), &AeroKernel::set_masses);
+	ClassDB::bind_method(D_METHOD("refresh_masses", "bodies"), &AeroKernel::refresh_masses);
 	ClassDB::bind_method(D_METHOD("set_drag", "body", "areas", "points", "body_drag"), &AeroKernel::set_drag);
 	ClassDB::bind_method(D_METHOD("set_ground_constants", "constants"), &AeroKernel::set_ground_constants);
 	ClassDB::bind_method(D_METHOD("run", "delta", "winds", "ground", "apply", "log"), &AeroKernel::run);

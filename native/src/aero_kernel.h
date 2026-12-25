@@ -90,6 +90,7 @@ public:
 	// through the physics server; with p_log each panel's force and each
 	// drag push are kept for the stress model and the cross-check.
 	void set_masses(const godot::PackedVector3Array &p_centres, const godot::PackedFloat64Array &p_masses);
+	void refresh_masses(const godot::Array &p_bodies);
 	void set_drag(const godot::PackedInt32Array &p_body, const godot::PackedFloat64Array &p_areas,
 			const godot::PackedVector3Array &p_points, double p_body_drag);
 	void set_ground_constants(const godot::PackedFloat64Array &p_constants);

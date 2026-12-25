@@ -1049,7 +1049,116 @@ PackedInt32Array DriveKernel::run_rockets(double p_delta, int64_t p_occupied_sea
 	return sorted;
 }
 
+// engines.gd _run_rockets, every rocket (Build 78): an unlit one waiting,
+// a lit one burning or burnt out, as _run_rocket does them, in order; one
+// that lights this tick or lets go of its smoke (or whose smoke is gone
+// some other way) is still handed to _run_rocket. p_note: Stress.view or
+// Stress.failure, for spawner.note_force (p_applied). With p_apply off (the
+// cross-check) nothing is done or called, and for each rocket comes back
+// [uid, handed (bool), thrust, the mass it would set (or -1), force, point]
+// (force and point null if it pushes nothing).
+Array DriveKernel::run_all_rockets(double p_delta, int64_t p_occupied_seat, Object *p_engines, Object *p_spawner, bool p_note,
+		Dictionary p_applied, bool p_apply) {
+	static const StringName run_rocket("_run_rocket"), set_part_mass("set_part_mass"), visible("visible"), pieces_name("_pieces");
+	static const Variant s_lit = String("lit"), s_flame = String("flame"), s_trail = String("trail"), s_shell = String("shell"),
+			s_propellant = String("propellant"), s_left = String("left"), s_burn = String("burn"), s_shown = String("shown"),
+			s_thrust = String("thrust"), s_ideal = String("ideal"), s_body = String("body"), s_place = String("place");
+	Array log;
+	Dictionary pieces;
+	bool have_pieces = false;
+	for (size_t i = 0; i < rockets.size(); i++) {
+		Item &r = rockets[i];
+		// spawner.record_of
+		if (!records.has(r.uid) || dead.has(r.uid)) {
+			continue;
+		}
+		Dictionary d = r.dict;
+		bool lit = d[s_lit];
+		bool lights = !lit && r.link >= 0 && input(r.link, p_occupied_seat) != 0.0;
+		Variant flame_v = d[s_flame];
+		Object *flame = flame_v.get_type() == Variant::OBJECT ? flame_v.get_validated_object() : nullptr;
+		bool burning = lit && ((bool)d[s_ideal] || to_double(d[s_left]) > 0.0);
+		Variant trail = d.get(s_trail, Variant());
+		bool trail_set = trail.get_type() != Variant::NIL;
+		if (lights || (!burning && trail_set) || (trail.get_type() == Variant::OBJECT && trail.get_validated_object() == nullptr)) {
+			if (p_apply) {
+				p_engines->call(run_rocket, r.uid, p_delta);
+			} else {
+				Array entry;
+				entry.push_back(r.uid);
+				entry.push_back(true);
+				log.push_back(entry);
+			}
+			continue;
+		}
+		if (flame != nullptr && p_apply) {
+			flame->set(visible, burning);
+		}
+		double thrust = burning ? to_double(d[s_thrust]) : 0.0;
+		if (p_apply) {
+			Dictionary o;
+			o[s_thrust] = thrust;
+			outputs[r.uid] = o;
+		}
+		double mass = to_double(d[s_shell]) + to_double(d[s_propellant]) * g_clamp(to_double(d[s_left]) / to_double(d[s_burn]), 0.0, 1.0);
+		double set_mass = -1.0;
+		if (std::fabs(mass - to_double(d[s_shown])) > 0.5) {
+			set_mass = mass;
+			if (p_apply) {
+				d[s_shown] = mass;
+				p_spawner->call(set_part_mass, r.uid, mass);
+			}
+		}
+		Variant force_v, point_v;
+		if (burning) {
+			if (!(bool)d[s_ideal] && p_apply) {
+				d[s_left] = to_double(d[s_left]) - p_delta;
+			}
+			// spawner.part_frame
+			if (!have_pieces) {
+				pieces = p_spawner->get(pieces_name);
+				have_pieces = true;
+			}
+			int64_t piece = r.uid * 8;
+			RigidBody3D *body = nullptr;
+			Transform3D place;
+			if (pieces.has(piece)) {
+				Dictionary entry = pieces[piece];
+				body = Object::cast_to<RigidBody3D>(entry[s_body].get_validated_object());
+				place = entry[s_place];
+			}
+			if (body != nullptr && !body->is_freeze_enabled()) {
+				Transform3D frame = body->get_global_transform() * place;
+				Vector3 force = -frame.basis.get_column(2).normalized() * (real_t)thrust;
+				Vector3 point = frame.origin - body->get_global_position();
+				if (p_apply) {
+					body->set_sleeping(false);
+					body->apply_force(force, point);
+					if (p_note) {
+						p_applied[piece] = Vector3(p_applied.get(piece, Vector3())) + force;
+					}
+				}
+				force_v = force;
+				point_v = point;
+			}
+		}
+		if (!p_apply) {
+			Array entry;
+			entry.push_back(r.uid);
+			entry.push_back(false);
+			entry.push_back(thrust);
+			entry.push_back(set_mass);
+			entry.push_back(force_v);
+			entry.push_back(point_v);
+			log.push_back(entry);
+		}
+	}
+	return log;
+}
+
 void DriveKernel::_bind_methods() {
+	ClassDB::bind_method(D_METHOD("run_all_rockets", "delta", "occupied_seat", "engines", "spawner", "note", "applied", "log"),
+			&DriveKernel::run_all_rockets);
 	ClassDB::bind_method(D_METHOD("set_tables", "records", "dead", "inputs", "mice", "pads", "outputs"), &DriveKernel::set_tables);
 	ClassDB::bind_method(D_METHOD("set_links", "sources", "ports", "kinds", "constants"), &DriveKernel::set_links);
 	ClassDB::bind_method(D_METHOD("set_turners", "uids", "roles", "joints", "a", "b", "vectors", "params", "links", "state"), &DriveKernel::set_turners);

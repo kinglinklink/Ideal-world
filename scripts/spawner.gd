@@ -1302,6 +1302,38 @@ func _refresh_body(body: RigidBody3D, mass_only := false) -> void:
 		_mass_version += 1
 	else:
 		_air_version += 1
+	if Native.active():
+		# The sums over the pieces in C++ (Build 78), as _refresh_body_gd.
+		if _machine_kernel == null:
+			_machine_kernel = Native.make("MachineKernel")
+		var parts: Array = _body_pieces.get(body, [])
+		if Native.cross_check:
+			var would: Variant = _machine_kernel.refresh_body(body, parts, _pieces, _records, _boxes, _air,
+					MaterialLibrary.MATERIALS, MaterialLibrary.DEFAULT_ID, _floats, false)
+			var speed_before := body.linear_velocity
+			_refresh_body_gd(body)
+			Native.cross_refreshes += 1
+			var got: Variant = false
+			if would is Array:
+				var moved: Variant = null if (would as Array)[4] == null else body.linear_velocity
+				got = [body.mass, body.center_of_mass, body.physics_material_override.friction, body.inertia, moved,
+						_floats.get(body)]
+			if str(got) != str(would) or got != would:
+				Native.note_difference("body %s's refresh: native %s, GDScript %s (speed before %s)" % [body.name, would, got,
+						speed_before])
+			return
+		if not _machine_kernel.refresh_body(body, parts, _pieces, _records, _boxes, _air, MaterialLibrary.MATERIALS,
+				MaterialLibrary.DEFAULT_ID, _floats, true):
+			return
+		var native_drag: Dictionary = _drag.get(body, {})
+		if int(native_drag.get("count", -1)) != parts.size():
+			_drag[body] = {"count": parts.size(), "axes": _drag_areas(parts)}
+		return
+	_refresh_body_gd(body)
+
+
+## _refresh_body the GDScript way.
+func _refresh_body_gd(body: RigidBody3D) -> void:
 	var pieces: Array = _body_pieces.get(body, [])
 	var mass := 0.0
 	var moment := Vector3.ZERO
@@ -4935,44 +4967,11 @@ func _air_ready() -> void:
 
 
 ## The bodies' masses and centres, and the drag points that sit at the
-## centre, into the air kernel as _set_up_air_kernel puts them there.
+## centre, into the air kernel as _set_up_air_kernel puts them there (read
+## from the bodies in C++).
 func _air_masses() -> void:
 	_air_mass_seen = _mass_version
-	var index_of: Dictionary = {}
-	for i in _air_bodies.size():
-		index_of[_air_bodies[i]] = i
-	var drag_body := PackedInt32Array()
-	var drag_areas := PackedFloat64Array()
-	var drag_points := PackedVector3Array()
-	for item in _bodies:
-		if not is_instance_valid(item):
-			continue
-		var body: RigidBody3D = item
-		if not _drag.has(body):
-			continue
-		if is_ordnance(body):
-			if not _air_ordnance.has(body):
-				_set_up_air_kernel()   # not as it was set up: start again
-				return
-			continue
-		if not index_of.has(body):
-			_set_up_air_kernel()
-			return
-		drag_body.append(index_of[body])
-		var axes: Array = _drag[body]["axes"]
-		for axis in 3:
-			var pair: Array = axes[axis]
-			var point: Vector3 = pair[1]
-			point[axis] = body.center_of_mass[axis]
-			drag_areas.append(float(pair[0]))
-			drag_points.append(point)
-	var centres := PackedVector3Array()
-	var masses := PackedFloat64Array()
-	for body in _air_bodies:
-		centres.append((body as RigidBody3D).center_of_mass)
-		masses.append((body as RigidBody3D).mass)
-	_air_kernel.set_masses(centres, masses)
-	_air_kernel.set_drag(drag_body, drag_areas, drag_points, BODY_DRAG)
+	_air_kernel.refresh_masses(_air_bodies)
 
 
 ## Reads each of the kernel's bodies from its node (what the GDScript
