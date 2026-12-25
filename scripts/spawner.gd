@@ -254,7 +254,9 @@ var _machine_kernel: Object = null   # native.gd's MachineKernel (Build 77)
 var _thrust_log = null   # Native.cross_check: what _run_thrusters_gd did
 var _air_kernel: Object = null
 var _air_key: Array = []       # what the kernel was set up for (see _air_kernel_key)
-var _air_version := 0          # goes up whenever a body's pieces, mass or centre change
+var _air_version := 0          # goes up whenever a body's pieces change, or its mass and centre other than by set_part_mass
+var _mass_version := 0         # goes up when set_part_mass changes a body's mass and centre (Build 77)
+var _air_mass_seen := 0        # _mass_version the air kernel last took
 var _air_bodies: Array = []    # the kernel's bodies: those with panels (in _run_aero's order), then those with drag
 var _air_aero_count := 0       # how many of _air_bodies have panels
 var _air_owners: Array = []    # the body of each panel in _panels
@@ -1292,8 +1294,14 @@ func _build_piece(body: RigidBody3D, piece: int, centre: Vector3) -> bool:
 
 ## Brings a body's mass, centre of mass and friction in line with the pieces
 ## it now holds.
-func _refresh_body(body: RigidBody3D) -> void:
-	_air_version += 1
+func _refresh_body(body: RigidBody3D, mass_only := false) -> void:
+	# A tank draining or an ammo box filling changes only a body's mass and
+	# centre: the native kernels take the new ones instead of being set up
+	# again from scratch (Build 77), which they were every other tick.
+	if mass_only:
+		_mass_version += 1
+	else:
+		_air_version += 1
 	var pieces: Array = _body_pieces.get(body, [])
 	var mass := 0.0
 	var moment := Vector3.ZERO
@@ -3372,7 +3380,7 @@ func set_part_mass(uid: int, mass: float) -> void:
 	var entry: Dictionary = _pieces[piece]
 	entry["mass"] = maxf(mass, 0.001)
 	mass_changes += 1
-	_refresh_body(entry["body"])
+	_refresh_body(entry["body"], true)
 
 
 # --- Forces ------------------------------------------------------------------
@@ -4914,6 +4922,57 @@ func _set_up_air_kernel() -> void:
 		_air_craft_of.append(craft_ids[root])
 	_air_kernel.set_crafts(_air_craft_of, craft_ids.size())
 	_air_key = _air_kernel_key()
+	_air_mass_seen = _mass_version
+
+
+## The air kernel as the bodies are now: set up again when their pieces
+## changed, given the new masses and centres when only those did.
+func _air_ready() -> void:
+	if _air_kernel == null or _air_key != _air_kernel_key():
+		_set_up_air_kernel()
+	elif _air_mass_seen != _mass_version:
+		_air_masses()
+
+
+## The bodies' masses and centres, and the drag points that sit at the
+## centre, into the air kernel as _set_up_air_kernel puts them there.
+func _air_masses() -> void:
+	_air_mass_seen = _mass_version
+	var index_of: Dictionary = {}
+	for i in _air_bodies.size():
+		index_of[_air_bodies[i]] = i
+	var drag_body := PackedInt32Array()
+	var drag_areas := PackedFloat64Array()
+	var drag_points := PackedVector3Array()
+	for item in _bodies:
+		if not is_instance_valid(item):
+			continue
+		var body: RigidBody3D = item
+		if not _drag.has(body):
+			continue
+		if is_ordnance(body):
+			if not _air_ordnance.has(body):
+				_set_up_air_kernel()   # not as it was set up: start again
+				return
+			continue
+		if not index_of.has(body):
+			_set_up_air_kernel()
+			return
+		drag_body.append(index_of[body])
+		var axes: Array = _drag[body]["axes"]
+		for axis in 3:
+			var pair: Array = axes[axis]
+			var point: Vector3 = pair[1]
+			point[axis] = body.center_of_mass[axis]
+			drag_areas.append(float(pair[0]))
+			drag_points.append(point)
+	var centres := PackedVector3Array()
+	var masses := PackedFloat64Array()
+	for body in _air_bodies:
+		centres.append((body as RigidBody3D).center_of_mass)
+		masses.append((body as RigidBody3D).mass)
+	_air_kernel.set_masses(centres, masses)
+	_air_kernel.set_drag(drag_body, drag_areas, drag_points, BODY_DRAG)
 
 
 ## Reads each of the kernel's bodies from its node (what the GDScript
@@ -4947,8 +5006,7 @@ func _air_kernel_tick(delta: float, apply: bool, log: bool) -> void:
 
 ## One tick of the wings and drag the native way.
 func _run_air_native(delta: float) -> void:
-	if _air_kernel == null or _air_key != _air_kernel_key():
-		_set_up_air_kernel()
+	_air_ready()
 	var stressed := Stress.view or Stress.failure
 	_air_kernel_tick(delta, true, false)
 	if stressed:
@@ -4978,8 +5036,7 @@ func _run_ordnance_drag() -> void:
 ## out without putting them on, then the GDScript runs as always, noting what
 ## it did; the two are compared to the last bit.
 func _cross_check_air(delta: float) -> void:
-	if _air_kernel == null or _air_key != _air_kernel_key():
-		_set_up_air_kernel()
+	_air_ready()
 	_air_kernel_tick(delta, false, true)
 	var pushes: PackedVector3Array = _air_kernel.body_pushes()
 	var pushed: PackedInt32Array = _air_kernel.pushed_panels()

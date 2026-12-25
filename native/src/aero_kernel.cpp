@@ -77,6 +77,16 @@ void AeroKernel::setup(const TypedArray<RID> &p_rids, const PackedVector3Array &
 	panel_pushed.assign(panels.size(), 0);
 }
 
+// Build 77: a body's mass and centre of mass changed and nothing else
+// (spawner.gd set_part_mass, a tank as it drains): the same as setting up
+// again with them, without the rest.
+void AeroKernel::set_masses(const PackedVector3Array &p_centres, const PackedFloat64Array &p_masses) {
+	for (int64_t i = 0; i < p_centres.size() && i < (int64_t)bodies.size(); i++) {
+		bodies[i].local_centre = p_centres[i];
+		bodies[i].mass = p_masses[i];
+	}
+}
+
 void AeroKernel::set_ground_constants(const PackedFloat64Array &p_constants) {
 	// level low, level high, reach, lowest, max gain
 	ge_level_low = p_constants[0];
@@ -674,6 +684,7 @@ void AeroKernel::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("set_winds", "winds"), &AeroKernel::set_winds);
 	ClassDB::bind_method(D_METHOD("tick", "delta"), &AeroKernel::tick);
 	ClassDB::bind_method(D_METHOD("run_ticks", "ticks", "delta"), &AeroKernel::run_ticks);
+	ClassDB::bind_method(D_METHOD("set_masses", "centres", "masses"), &AeroKernel::set_masses);
 	ClassDB::bind_method(D_METHOD("set_drag", "body", "areas", "points", "body_drag"), &AeroKernel::set_drag);
 	ClassDB::bind_method(D_METHOD("set_ground_constants", "constants"), &AeroKernel::set_ground_constants);
 	ClassDB::bind_method(D_METHOD("run", "delta", "winds", "ground", "apply", "log"), &AeroKernel::run);
