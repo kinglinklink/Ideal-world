@@ -131,7 +131,7 @@ var _highway_cells: Dictionary = {}   # Vector2i 16 m cell -> true where a highw
 
 
 func setup() -> void:
-	_random.randomize()
+	Native.seed_rng(_random, "town_traffic.gd")
 	position = Origin.to_world(Vector3.ZERO)
 	_last_offset = Origin.offset
 	_mark_highways()
@@ -291,6 +291,12 @@ func _maybe_rebuild() -> void:
 	var runs: Array = terrain.towns.street_runs_near(spot, GRAPH_RADIUS)
 	_built = {}
 	_task = WorkerThreadPool.add_task(_build.bind(runs, spot))
+	if Native.repeatable:
+		# Tests that compare two runs (IW_SEED): the streets are ready on
+		# the same tick every run, not whenever the other core finishes.
+		WorkerThreadPool.wait_for_task_completion(_task)
+		_task = -1
+		_take_graph(_built)
 	_centre = spot
 
 

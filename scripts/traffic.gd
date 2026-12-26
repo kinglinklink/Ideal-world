@@ -122,7 +122,7 @@ var _wrecks: Array = []         # {"spawner", "driver"}: real cars that crashed
 func setup(the_terrain: Node, the_player: Node3D) -> void:
 	terrain = the_terrain
 	player = the_player
-	_random.randomize()
+	Native.seed_rng(_random, "traffic.gd")
 	highways = terrain.get("highways")
 	roads = Roads.new()
 	roads.build(terrain.towns, highways)
@@ -1028,8 +1028,9 @@ func _swap() -> void:
 			_make_rail(car, fleet)
 		else:
 			_real_count += 1
-	# Fewer real cars if the game is slowing, more again once it isn't.
-	if adaptive:
+	# Fewer real cars if the game is slowing, more again once it isn't (not
+	# in tests that compare two runs, which may run at any speed).
+	if adaptive and not Native.repeatable:
 		_fps = lerpf(_fps, float(Engine.get_frames_per_second()), 0.25)
 		_fps_wait -= 0.25
 		if _fps_wait <= 0.0:

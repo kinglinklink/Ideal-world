@@ -80,7 +80,7 @@ var _card_layer: CanvasLayer = null
 
 func setup() -> void:
 	add_to_group("birds")
-	_random.randomize()
+	Native.seed_rng(_random, "birds.gd")
 	_plan_nests()
 	_card_layer = CanvasLayer.new()
 	_card_layer.layer = 3

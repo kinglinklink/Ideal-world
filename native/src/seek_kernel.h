@@ -30,10 +30,17 @@ public:
 		int64_t id;
 	};
 	std::vector<Target> lists[2];   // air, ground
+	void add(bool p_ground, const Target &p_target);
 	std::unordered_map<int64_t, int64_t> by_id[2];   // id -> index of the last target with it (logic.gd's ids)
 	godot::PackedVector3Array steer_log;   // with apply off: body instance id (x), force, spin, as a flat list
 	godot::Array steer_bodies;
 
+	void load_targets(bool p_ground, const godot::Array &p_targets);
+	void clear_targets();
+	void add_targets(bool p_ground, const godot::Array &p_targets);
+	void add_ground_vehicles(const godot::Array &p_vehicles, const godot::Dictionary &p_kinds);
+	void add_blimps(const godot::Array &p_blimps, const godot::Dictionary &p_kinds);
+	bool same_targets(bool p_ground, const godot::Array &p_targets) const;
 	void set_targets(bool p_ground, const godot::PackedVector3Array &p_positions, const godot::PackedVector3Array &p_axes,
 			const godot::PackedFloat64Array &p_radii, const godot::PackedFloat64Array &p_half_lengths,
 			const godot::PackedInt64Array &p_ids, const godot::PackedVector3Array &p_velocities,

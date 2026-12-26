@@ -21,6 +21,7 @@ extends Node
 ## Event distance (the settings): how far from you disasters start, and how
 ## far they are fully simulated; beyond it they are only drawn.
 
+const Native = preload("res://scripts/native.gd")
 const Origin = preload("res://scripts/origin.gd")
 const Units = preload("res://scripts/units.gd")
 const MapInfo = preload("res://scripts/map_info.gd")
@@ -96,7 +97,7 @@ var _heat_warned := -100.0
 
 
 func _ready() -> void:
-	_random.randomize()
+	Native.seed_rng(_random, "disasters.gd")
 	_next_random = FIRST_RANDOM + _random.randf_range(0.0, 600.0)
 
 

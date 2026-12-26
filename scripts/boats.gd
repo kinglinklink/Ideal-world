@@ -51,7 +51,7 @@ var _wake_mesh: QuadMesh = null
 
 func setup() -> void:
 	add_to_group("map_markers")
-	_random.randomize()
+	Native.seed_rng(_random, "boats.gd")
 	for item in terrain.landmarks.map_points:
 		var point: Array = item
 		if str(point[1]) == "Melita dock" or str(point[1]) == "Cromwell dock":

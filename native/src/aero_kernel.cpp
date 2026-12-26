@@ -318,7 +318,7 @@ void AeroKernel::load(const PackedVector3Array &p_winds, const PackedByteArray &
 // weather.gd wind_at, from Weather.native_state(): [has an instance,
 // tunnel_radius, tunnel_centre, tunnel_air, Origin.offset, the wind speed
 // (the override or the weather's own), gust, wind_angle, _time, sources].
-static Vector3 wind_at(const Vector3 &p_world, const Array &p_weather) {
+Vector3 wind_at(const Vector3 &p_world, const Array &p_weather) {
 	double tunnel_radius = p_weather[1];
 	Vector3 offset = p_weather[4];
 	if (tunnel_radius > 0.0) {

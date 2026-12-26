@@ -16,6 +16,7 @@ extends Node3D
 ## by the bake. Local axes of each place: -Z is the way it faces (a runway's
 ## direction of travel), +X is to its right, +Y up.
 
+const Native = preload("res://scripts/native.gd")
 const MapInfo = preload("res://scripts/map_info.gd")
 const Units = preload("res://scripts/units.gd")
 const Kit = preload("res://scripts/mesh_kit.gd")
@@ -671,7 +672,7 @@ func _carrier(spots: Array) -> void:
 	if spots.is_empty():
 		return
 	var rng := RandomNumberGenerator.new()
-	rng.randomize()
+	Native.seed_rng(rng, "landmarks.gd")
 	var spot := _point(spots[rng.randi_range(0, spots.size() - 1)])
 	var heading := rng.randf_range(0.0, 360.0)
 	map_points.append([spot, "Carrier"])

@@ -35,6 +35,7 @@ extends Node3D
 ## again where it hits the ground. Seekers set for air targets find them
 ## through air_targets(), with the blimps.
 
+const Native = preload("res://scripts/native.gd")
 const Origin = preload("res://scripts/origin.gd")
 const MapInfo = preload("res://scripts/map_info.gd")
 const Units = preload("res://scripts/units.gd")
@@ -107,7 +108,7 @@ var stats := {"spawned": 0, "shot_down": 0, "crashed": 0, "bursts": 0, "missiles
 func setup() -> void:
 	add_to_group("air_targets")
 	add_to_group("enemy_jets")
-	_random.randomize()
+	Native.seed_rng(_random, "enemy_jets.gd")
 	if terrain != null and terrain.world.has("walls") and not (terrain.world["walls"] as Array).is_empty():
 		var low := Vector2(INF, INF)
 		var high := Vector2(-INF, -INF)

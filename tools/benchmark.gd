@@ -418,6 +418,7 @@ func _report() -> void:
 				Native.cross_blimp_lists, Native.cross_planes, Native.cross_birds,
 				Native.cross_differences,
 				Native.cross_first])
+		print("BENCH: CROSS machines (Build 77): inputs %d, sensors %d, thrusters %d, floating checks %d, target lists %d" % [Native.cross_inputs, Native.cross_sensors, Native.cross_thrusters, Native.cross_floats, Native.cross_targets])
 	print("BENCH: RESULT ", JSON.stringify(result))
 
 
