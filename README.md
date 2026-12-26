@@ -6,6 +6,71 @@ Ideal World is a single-player 3D physics sandbox built in Godot 4. Build machin
 
 Early development. **Milestone 1: Build mode** is mostly in place, and **Milestone 2: Spawn** has its first basic version.
 
+### New in Build 79
+
+Native sim kernel, round 2, step 3: the hitches when parts break (native/BRIEF.md). Comes after Build 78 (#96). Everything gives exactly the same results as before, to the last bit, and the old way stays as the yardstick, cross-checked.
+
+- **A new benchmark scene, f35_break**: f35_lake with 3 of the jet's parts broken off every 2 s (the same parts every run). Its summary gives the worst frame within a second of each break, and every summary now has `worst_ms`. On Build 78 each break that split the jet froze it for 1.8 to 2.9 s.
+- **Two shaped parts' real shapes are tested against each other once (spawner.gd `_meet`).** Welding a wedge or a panel to its neighbour tests up to 343 points of the region where their boxes touch (`_shapes_meet`). Each break sorted the body's pieces into weld groups again and tested every pair again: nearly all of the 1.8 to 2.9 s. A piece's box and shape never change while the build is out, so the answer is kept for each pair from spawn.
+- **A body that lost a part is sorted into weld groups from the neighbours noted at spawn (`_regroup`).** While the build is welded at spawn, each piece's neighbours are noted (the pairs that would weld, leaving aside which piece of a machine each picks, which can change as a machine's pieces go). A break then joins only those pairs, without the sorting boxes. The groups come out the same, in the same order, each in the same order; a reload gate's new payload, which wasn't there at spawn, still goes the old way.
+- **The stress check's load tree from the same neighbours (stress.gd `_near_noted`).** Its neighbour lists are rebuilt in exactly the order the 1 m sorting boxes gave them (that order breaks ties in the tree), from the noted neighbours and the first box each pair shares. 21 to about 10 ms a break.
+- **A body's outline for drag in C++ (`MachineKernel.drag_areas`, spawner.gd `_drag_areas`).** The 25 cm cells it covers along each axis, added up in the same order, in float as the GDScript does. 20 ms a break.
+- **Merged meshes are joined from each piece's kept share (spawner.gd `_merge_share`).** A body that lost a part had every vertex of every part worked out again (10 to 20 ms). The shares are kept until the piece's place or mesh changes, and the joined mesh is the same exactly (checked by hashing every body's merged surfaces after breaks, Build 78 against Build 79).
+- **A build spawned again exactly as before takes its weld groups from last time (spawner.gd `spawn`, the last 32 builds).** A traffic car of a model already seen this run (paint left out, as welding never looks at it), or your build respawned. That was 3 to 6 ms of the 12 to 21 ms a real traffic car takes to appear; the rest is making its bodies and nodes, its sealed-air flood and its overlaps, left for later.
+- **damage_fx.gd** put a smoke node that had been freed with a body that broke away into a typed variable: an error every frame until the effect ended (it made wolf_weapons fail when the computer was busy). Now it makes the smoke again.
+- **The cross-check** (`Native.cross_check`, `IW_CROSS_CHECK=1`) works each of these out the old way too and compares: weld groups after a break, load tree neighbours, outlines and respawned weld groups. Deliberate errors in each (a pair skipped, the tie order reversed, a cell's middle moved 0.1 mm, the kept groups reversed) were caught. All 54 match runs pass with 0 differences (1,109 regroupings, 1,882 load trees and 22,175 outlines among them).
+
+Every build in saves/ gives the same body fingerprints, second by second, as on Build 78 (50 of 50 runs, its parts breaking halfway), and the same with the C++ on and off (47; hand build car has no parts and the Wolf doesn't fly).
+
+Headless on the cloud computer (`tools/benchmark.gd -- <scene> 12 high deep`), Build 78 against Build 79, three runs each in turn, the medians; the worst frame's three runs in brackets:
+
+| Scene | Machines, ms a tick | Mean ms a frame | Worst 1% of frames, ms | Worst frame, ms |
+|---|---:|---:|---:|---:|
+| f35_break | 2.47 / 0.99 | 29.1 / 13.5 | 492 / 51 | 2905 / 80 (2824, 2917, 2905 / 51, 133, 80) |
+| f35_lake | 1.39 / 0.94 | 17.0 / 11.5 | 56 / 43 | 1464 / 56 (1464, 82, 2340 / 56, 62, 48) |
+| pad_battle | 2.88 / 2.65 | 59.9 / 51.2 | 129 / 115 | 153 / 136 |
+| viper_traffic | 0.67 / 0.65 | 11.2 / 12.0 | 47 / 51 | 69 / 64 |
+
+f35_break's worst frame within a second of each break went from 1.8 to 2.9 s (the breaks that split the jet) to 33 to 72 ms. f35_lake isn't made to break anything, but the jet's own stress broke parts in 2 of the 3 Build 78 runs, with 1.5 and 2.3 s stalls; none on Build 79. The worst frames left come from the plants building the squares that come into reach (up to 25 ms a frame), the terrain and damage effects, not from breaks. viper_traffic is unchanged: in 12 s few cars of a model already seen become real.
+
+The tests: 181 of the 186 pass with the C++ on. rampart_run and wolf_turns fail the same way on Build 77; wolf_walk fails at random; wanted_roads and town_streets_polson fail only when the computer is busy (they fail the same way on Build 78 then) and pass alone. With the C++ off, the 18 flying, floating and walking tests pass.
+
+**Left for later.** A break still costs 30 to 70 ms: weld regrouping in GDScript (about 10 ms), the body refresh (9), the load tree (10) and its packing, and the damage effects. A real traffic car still takes 8 to 15 ms to appear. Both could be spread over frames or go into C++ in a later step.
+
+### New in Build 78
+
+Native sim kernel, round 2, step 2, second part (native/BRIEF.md). Comes after Build 77. Everything moved gives exactly the GDScript's results, to the last bit, and the GDScript stays as the yardstick.
+
+- **The wings' and joints' kernels were built again from scratch every other tick.** Every time a fuel tank drained or a rocket burnt (`set_part_mass`), the body's refresh counted as a new body, and both kernels were set up again. Now a refresh that only changes a body's mass bumps a separate mass version: the wings' kernel just takes each body's new mass and centre (`AeroKernel.refresh_masses`, which also moves the drag points with the centre), and the joints' kernel, which doesn't use the mass, is left alone. In a steady F-35 flight the joints went from 0.20 to 0.04 ms a tick and the wings from 0.29 to 0.17.
+- **Burning and burnt-out rockets in C++ (engines.gd `_run_rockets`, `DriveKernel.run_all_rockets`).** The flame, the thrust output, the fuel and mass, and the force at the part. A rocket that is lighting, or whose smoke trail is let go, still goes to the GDScript, in the same order. 0.11 to 0.06 ms a tick.
+- **A body's new mass, centre, friction, inertia and floating cubes in C++ (spawner.gd `_refresh_body`, `MachineKernel.refresh_body`).** The inertia's squares are done in double, as GDScript does them.
+- **The cross-check** now compares the rockets and the body refreshes too, and catches a deliberately wrong rocket thrust and body refresh. All 52 match runs pass with 0 differences (75,296 rocket ticks and 21,574 body refreshes among them). With the C++ on and off, every build in saves/ gives the same fingerprints second by second (47 runs; hand build car has no parts and the Wolf doesn't fly).
+
+A steady F-35 flight from 900 m (`IW_SEED=7`, no parts broken on purpose, one worker thread, 12 s), every call of the machine's tick timed, Build 77 against Build 78, ms per physics tick:
+
+| | Build 77 | Build 78 |
+|---|---:|---:|
+| Wings (`_run_air_native`) | 0.29 | 0.17 |
+| Joints (`_run_turners_native`) | 0.20 | 0.04 |
+| Rockets | 0.11 | 0.06 |
+| Everything else but breaking | 0.43 | 0.42 |
+| Stress and crash upkeep (parts the missiles knock off) | 0.85 | 0.82 |
+| Total | 1.88 | 1.50 |
+
+Headless on the cloud computer (`tools/benchmark.gd -- <scene> 12 high deep`), Build 77 against Build 78, runs in turn, the medians. ms per physics tick:
+
+| Scene | Machines | Traffic and enemies | Other scripts | Jolt and the engine | Mean ms a frame |
+|---|---:|---:|---:|---:|---:|
+| f35_lake | 1.51 / 1.46 | 0.58 / 0.59 | 0.21 / 0.21 | 1.23 / 1.23 | 21.1 / 16.5 |
+| pad_battle | 3.15 / 3.04 | 0.63 / 0.64 | 1.05 / 1.16 | 1.83 / 1.99 | 58.2 / 61.0 |
+| viper_traffic | 0.74 / 0.65 | 0.87 / 0.86 | 0.17 / 0.16 | 1.59 / 1.59 | 12.6 / 11.7 |
+
+The benchmark scenes barely move: f35_lake's machine time is mostly parts breaking (the stress check building its trees again and the crash upkeep splitting bodies), and pad_battle's fleets are mostly stress, crash upkeep and joints. Their runs differ by 10 to 20%, more than this part saves. Breaking parts is step 3.
+
+The tests: 178 of the 186 pass with the C++ on. Of the rest, highway, rampart_run and wolf_turns fail the same way on Build 77; rampart_raid, traffic_crash, traffic_uturn, viper_top and town_streets_bigfork fail only when the computer is busy and pass alone. With the C++ off, the 18 flying, floating and walking tests pass (wolf_weapons only alone: when busy, damage_fx.gd line 119 puts a smoke node that was already freed into a typed variable, which isn't new).
+
+**What was left for later.** The rest of step 2's plan (every part's outputs kept in C++, the gyros, gears, propellers, tanks, graphs, vanish blocks and defence on it, one call a tick per machine) is worth about 0.3 ms a tick on the F-35 at most, while breaking parts costs 0.8 ms a tick in steady flight and 1 to 2 s stalls in f35_lake. So step 3 comes first, and the rest of step 2 after it.
+
 ### New in Build 77
 
 Native sim kernel, round 2, step 2, first part: more of the machine's tick in C++ (native/BRIEF.md). Comes after Build 76. Everything moved gives exactly the GDScript's results, to the last bit, and the GDScript stays as the yardstick.

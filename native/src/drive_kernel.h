@@ -155,6 +155,8 @@ public:
 			const godot::PackedInt32Array &p_links);
 	godot::PackedInt32Array run_gates(double p_delta, int64_t p_occupied_seat, godot::Object *p_spawner, int64_t p_change_count, bool p_apply);
 	void set_rockets(const godot::PackedInt64Array &p_uids, const godot::Array &p_dicts, const godot::PackedInt32Array &p_links);
+	godot::Array run_all_rockets(double p_delta, int64_t p_occupied_seat, godot::Object *p_engines, godot::Object *p_spawner, bool p_note,
+			godot::Dictionary p_applied, bool p_apply);
 	godot::PackedInt32Array run_rockets(double p_delta, int64_t p_occupied_seat, godot::Object *p_engines, bool p_apply);
 	godot::Array actions() const;
 	godot::Dictionary pass_outputs() const;

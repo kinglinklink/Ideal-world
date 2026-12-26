@@ -116,8 +116,11 @@ func _update(id: String, spawner: Node, combat: Node, uid: int, type: String, le
 				mesh.set_instance_shader_parameter("part_damage", [0.0, 0.3, 0.8][mark_level])
 	# Smoke.
 	if level > 0 and _effects.size() <= MAX_EMITTERS:
-		var smoke: GPUParticles3D = effect["smoke"]
-		if smoke == null or not is_instance_valid(smoke) or int(effect["level"]) != level:
+		# The smoke may have been freed with a body that broke away: a freed
+		# node can't go into a typed variable (it was an error each frame).
+		var kept: Variant = effect["smoke"]
+		var smoke: GPUParticles3D = kept if is_instance_valid(kept) else null
+		if smoke == null or int(effect["level"]) != level:
 			if smoke != null and is_instance_valid(smoke):
 				smoke.queue_free()
 			smoke = _make_smoke(level)

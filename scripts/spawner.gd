@@ -220,6 +220,27 @@ var _anchors: Dictionary = {}      # hidden control part uid -> [piece it rides 
 ## Welding checks they really meet, not just their boxes.
 static var _shaped: Dictionary = {}
 var _own_shaped: Dictionary = {}
+# Build 79: whether two shaped pieces' real shapes meet (`_shapes_meet`), kept
+# for each pair once worked out. A piece's box and shape never change while
+# the build is out, so the answer holds until the next spawn; breaking a part
+# then sorts the rest into weld groups without testing hundreds of points
+# per pair again. Swapped in with `_shaped`.
+static var _meets: Dictionary = {}
+var _own_meets: Dictionary = {}
+# Build 79: each piece's neighbours that it would weld to, leaving aside which
+# piece of a machine it picks (`_chooses`, which can change as a machine's
+# pieces go): noted while the build is welded at spawn. A body that lost a
+# part is sorted into weld groups from these (`_regroup`), without going
+# through the sorting boxes again. Swapped in with `_shaped`.
+static var _near: Dictionary = {}
+var _own_near: Dictionary = {}
+var _merge_shares: Dictionary = {}   # Build 79: piece -> its share of its body's merged mesh (_rebuild_merge)
+static var _noting_near := false
+# Build 79: the weld groups, neighbours and meetings of the last few builds
+# spawned, by their parts (`spawn`): hash of the records, colours left out ->
+# [their uids in order, those records, the groups, the neighbours, the meetings].
+static var _weld_cache: Dictionary = {}
+const WELD_CACHE := 32
 ## Drawing: the plain shapes of each body are merged into one mesh per
 ## material, so a big build is a few draw calls rather than one per part.
 ## Their own meshes stay, hidden, and come back when a part needs its own
@@ -254,7 +275,9 @@ var _machine_kernel: Object = null   # native.gd's MachineKernel (Build 77)
 var _thrust_log = null   # Native.cross_check: what _run_thrusters_gd did
 var _air_kernel: Object = null
 var _air_key: Array = []       # what the kernel was set up for (see _air_kernel_key)
-var _air_version := 0          # goes up whenever a body's pieces, mass or centre change
+var _air_version := 0          # goes up whenever a body's pieces change, or its mass and centre other than by set_part_mass
+var _mass_version := 0         # goes up when set_part_mass changes a body's mass and centre (Build 77)
+var _air_mass_seen := 0        # _mass_version the air kernel last took
 var _air_bodies: Array = []    # the kernel's bodies: those with panels (in _run_aero's order), then those with drag
 var _air_aero_count := 0       # how many of _air_bodies have panels
 var _air_owners: Array = []    # the body of each panel in _panels
@@ -439,11 +462,16 @@ func spawn(grid: Node3D) -> Dictionary:
 	held_body = null
 	_merged.clear()
 	_unmerged.clear()
+	_merge_shares.clear()
 	_merged_for_stress = false
 
 	# Every piece and its box.
 	_shaped = {}
 	_own_shaped = _shaped
+	_meets = {}
+	_own_meets = _meets
+	_near = {}
+	_own_near = _near
 	var all_pieces: Array = []
 	for uid in _records:
 		var part_uid: int = uid
@@ -468,7 +496,50 @@ func spawn(grid: Node3D) -> Dictionary:
 
 	# Weld them into bodies.
 	var total_mass := 0.0
-	for group in _merge_forced(weld_groups(all_pieces, _boxes), forced):
+	# Build 79: a build spawned again exactly as before (most often a traffic
+	# car of a model already seen, or your build respawned) takes the weld
+	# groups worked out last time, and the neighbours and meetings noted.
+	# A part's colour is left out (each traffic car is painted its own), as
+	# welding never looks at it.
+	var weld_form: Dictionary = {}
+	for uid in _records:
+		var plain: Dictionary = (_records[uid] as Dictionary).duplicate()
+		plain.erase("color")
+		weld_form[uid] = plain
+	var weld_key: int = weld_form.hash()
+	var cached: Array = _weld_cache.get(weld_key, [])
+	var welded: Array
+	if not cached.is_empty() and cached[0] == _records.keys() and cached[1] == weld_form:
+		welded = (cached[2] as Array).duplicate(true)
+		_near = (cached[3] as Dictionary).duplicate(true)
+		_own_near = _near
+		_meets = (cached[4] as Dictionary).duplicate()
+		_own_meets = _meets
+		if Native.cross_check:
+			var near_kept := _near
+			var meets_kept := _meets
+			_near = {}
+			_meets = {}
+			_noting_near = true
+			var again: Array = weld_groups(all_pieces, _boxes)
+			_noting_near = false
+			Native.cross_respawns += 1
+			if again != welded or _near != near_kept:
+				Native.note_difference("spawn: the weld groups kept from last time differ (%d groups now, %d kept)" % [
+						again.size(), welded.size()])
+			_near = near_kept
+			_own_near = _near
+			_meets = meets_kept
+			_own_meets = _meets
+	else:
+		_noting_near = true
+		welded = weld_groups(all_pieces, _boxes)
+		_noting_near = false
+		if _weld_cache.size() >= WELD_CACHE:
+			_weld_cache.clear()
+		_weld_cache[weld_key] = [_records.keys(), weld_form, welded.duplicate(true), _near.duplicate(true),
+				_meets.duplicate()]
+	for group in _merge_forced(welded, forced):
 		var pieces: Array = group
 		# The engine gives one friction value to a whole body, so frictionless
 		# parts get a body of their own. They and everything welded to them
@@ -927,6 +998,8 @@ static func weld_groups(pieces: Array, boxes: Dictionary) -> Array:
 ## Files one piece and welds it to every piece already filed that it touches.
 static func _add_piece(piece: int, parent: Dictionary, boxes: Dictionary, buckets: Dictionary) -> void:
 	parent[piece] = piece
+	if _noting_near:
+		_near[piece] = []
 	var box: AABB = boxes[piece]
 	# Only pieces that reach into the same sorting box can be touching.
 	var margin := Vector3(TOUCH, TOUCH, TOUCH)
@@ -941,9 +1014,61 @@ static func _add_piece(piece: int, parent: Dictionary, boxes: Dictionary, bucket
 				var neighbours: Array = buckets[key]
 				for other in neighbours:
 					var other_piece: int = other
+					if _noting_near:
+						_note_near(piece, other_piece, boxes)
 					if _welds(piece, other_piece, boxes):
 						_join(parent, piece, other_piece)
 				neighbours.append(piece)
+
+
+## While welding at spawn: notes two pieces as neighbours if they would weld
+## but for `_chooses`. A pair can share more than one sorting box, so it is
+## noted once.
+static func _note_near(a: int, b: int, boxes: Dictionary) -> void:
+	if _uid_of(a) == _uid_of(b):
+		return
+	var box_a: AABB = boxes[a]
+	var box_b: AABB = boxes[b]
+	if not _touching(box_a, box_b):
+		return
+	if (_shaped.has(a) or _shaped.has(b)) and not _meet(a, b, box_a, box_b):
+		return
+	var listed: Array = _near[a]
+	if listed.has(b):
+		return
+	listed.append(b)
+	(_near[b] as Array).append(a)
+
+
+## The weld groups of `pieces`, as `weld_groups` gives them (the same groups,
+## in the same order, each in the same order), from the neighbours noted at
+## spawn. A piece added since (a reload gate's new payload) wasn't noted, and
+## then it is `weld_groups` itself.
+static func _regroup(pieces: Array, boxes: Dictionary) -> Array:
+	var inside: Dictionary = {}
+	for piece in pieces:
+		if not _near.has(piece):
+			return weld_groups(pieces, boxes)
+		inside[piece] = true
+	var parent: Dictionary = {}
+	for piece in pieces:
+		parent[piece] = piece
+	for piece in pieces:
+		var piece_id: int = piece
+		for other in _near[piece_id]:
+			var other_piece: int = other
+			if other_piece > piece_id and inside.has(other_piece) and _chooses(piece_id, other_piece, boxes) \
+					and _chooses(other_piece, piece_id, boxes):
+				_join(parent, piece_id, other_piece)
+	var groups: Dictionary = {}
+	for piece in parent:
+		var member: int = piece
+		var root: int = _root(parent, member)
+		if not groups.has(root):
+			groups[root] = []
+		var members: Array = groups[root]
+		members.append(member)
+	return groups.values()
 
 
 ## True if two pieces weld to each other.
@@ -954,9 +1079,20 @@ static func _welds(a: int, b: int, boxes: Dictionary) -> bool:
 	var box_b: AABB = boxes[b]
 	if not _touching(box_a, box_b):
 		return false
-	if (_shaped.has(a) or _shaped.has(b)) and not _shapes_meet(a, b, box_a, box_b):
+	if (_shaped.has(a) or _shaped.has(b)) and not _meet(a, b, box_a, box_b):
 		return false
 	return _chooses(a, b, boxes) and _chooses(b, a, boxes)
+
+
+## `_shapes_meet`, worked out once for each pair (it is the same either way round).
+static func _meet(a: int, b: int, box_a: AABB, box_b: AABB) -> bool:
+	var key: int = (mini(a, b) << 32) | maxi(a, b)
+	var known: Variant = _meets.get(key)
+	if known != null:
+		return known
+	var meets := _shapes_meet(a, b, box_a, box_b)
+	_meets[key] = meets
+	return meets
 
 
 ## Notes a piece whose real shape is less than its box, for welding.
@@ -1292,8 +1428,52 @@ func _build_piece(body: RigidBody3D, piece: int, centre: Vector3) -> bool:
 
 ## Brings a body's mass, centre of mass and friction in line with the pieces
 ## it now holds.
-func _refresh_body(body: RigidBody3D) -> void:
-	_air_version += 1
+func _refresh_body(body: RigidBody3D, mass_only := false) -> void:
+	# A tank draining or an ammo box filling changes only a body's mass and
+	# centre: the native kernels take the new ones instead of being set up
+	# again from scratch (Build 77), which they were every other tick.
+	if mass_only:
+		_mass_version += 1
+	else:
+		_air_version += 1
+	if Native.active():
+		# The sums over the pieces in C++ (Build 78), as _refresh_body_gd.
+		if _machine_kernel == null:
+			_machine_kernel = Native.make("MachineKernel")
+		var parts: Array = _body_pieces.get(body, [])
+		if Native.cross_check:
+			var would: Variant = _machine_kernel.refresh_body(body, parts, _pieces, _records, _boxes, _air,
+					MaterialLibrary.MATERIALS, MaterialLibrary.DEFAULT_ID, _floats, false)
+			var speed_before := body.linear_velocity
+			_refresh_body_gd(body)
+			Native.cross_refreshes += 1
+			var got: Variant = false
+			if would is Array:
+				var moved: Variant = null if (would as Array)[4] == null else body.linear_velocity
+				got = [body.mass, body.center_of_mass, body.physics_material_override.friction, body.inertia, moved,
+						_floats.get(body)]
+			if str(got) != str(would) or got != would:
+				Native.note_difference("body %s's refresh: native %s, GDScript %s (speed before %s)" % [body.name, would, got,
+						speed_before])
+			var native_axes: Array = _machine_kernel.drag_areas(parts, _pieces, _records, _boxes)
+			var axes_gd: Array = _drag_areas(parts)
+			Native.cross_drags += 1
+			if native_axes != axes_gd or str(native_axes) != str(axes_gd):
+				Native.note_difference("body %s's outline: native %s, GDScript %s" % [body.name, native_axes, axes_gd])
+			return
+		if not _machine_kernel.refresh_body(body, parts, _pieces, _records, _boxes, _air, MaterialLibrary.MATERIALS,
+				MaterialLibrary.DEFAULT_ID, _floats, true):
+			return
+		var native_drag: Dictionary = _drag.get(body, {})
+		if int(native_drag.get("count", -1)) != parts.size():
+			# The outline in C++ too (Build 79): 20 ms on the F-35 in GDScript.
+			_drag[body] = {"count": parts.size(), "axes": _machine_kernel.drag_areas(parts, _pieces, _records, _boxes)}
+		return
+	_refresh_body_gd(body)
+
+
+## _refresh_body the GDScript way.
+func _refresh_body_gd(body: RigidBody3D) -> void:
 	var pieces: Array = _body_pieces.get(body, [])
 	var mass := 0.0
 	var moment := Vector3.ZERO
@@ -1618,7 +1798,7 @@ func _rebuild_merge(body: RigidBody3D) -> void:
 	var known: Array = _merged.get(body, [])
 	if not known.is_empty() and is_instance_valid(known[0]):
 		(known[0] as Node).free()
-	var groups: Dictionary = {}   # material -> [vertices, normals, colours, middles, sizes]
+	var groups: Dictionary = {}   # material -> the shares of the pieces drawn in it
 	var hidden: Array = []
 	# Build 62: with wear on, each vertex also carries where it is from its
 	# part's middle and the part's half size (CUSTOM0, CUSTOM1: the shader
@@ -1635,60 +1815,17 @@ func _rebuild_merge(body: RigidBody3D) -> void:
 			continue
 		var look: Material = shown.get_surface_override_material(0)
 		if not groups.has(look):
-			groups[look] = [PackedVector3Array(), PackedVector3Array(), PackedColorArray(), PackedFloat32Array(), PackedFloat32Array()]
-		var arrays := shown.mesh.surface_get_arrays(0)
+			groups[look] = []   # the pieces' shares, joined below
 		var place: Transform3D = shown.transform
-		var turn: Basis = place.basis.inverse().transposed()
-		var size := Units.to_metres(record["size"])
-		var rot: Basis = record["rot"]
-		var longest := rot.x * size.x
-		if size.y > longest.length():
-			longest = rot.y * size.y
-		if size.z > longest.length():
-			longest = rot.z * size.z
-		var flag := Color(0, 0, 0, 0)
-		var across := longest.abs()
-		if across.x >= across.y and across.x >= across.z:
-			flag = Color(1, 0, 0, 0)
-		elif across.z >= across.y:
-			flag = Color(0, 0, 1, 0)
-		var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-		var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
-		var indices: Variant = arrays[Mesh.ARRAY_INDEX]
-		var group: Array = groups[look]
-		var out_points: PackedVector3Array = group[0]
-		var out_normals: PackedVector3Array = group[1]
-		var out_colours: PackedColorArray = group[2]
-		var start := out_points.size()
-		if indices is PackedInt32Array and (indices as PackedInt32Array).size() > 0:
-			for index in (indices as PackedInt32Array):
-				out_points.append(place * points[index])
-				out_normals.append((turn * normals[index]).normalized())
-				out_colours.append(flag)
-		else:
-			for index in points.size():
-				out_points.append(place * points[index])
-				out_normals.append((turn * normals[index]).normalized())
-				out_colours.append(flag)
-		if worn:
-			var out_middles: PackedFloat32Array = group[3]
-			var out_sizes: PackedFloat32Array = group[4]
-			var b := place.basis
-			var half := Vector3(absf(b.x.x) + absf(b.y.x) + absf(b.z.x), absf(b.x.y) + absf(b.y.y) + absf(b.z.y),
-					absf(b.x.z) + absf(b.y.z) + absf(b.z.z)) * 0.5
-			var each := PackedFloat32Array([half.x, half.y, half.z, MaterialLibrary.part_seed(_uid_of(piece))])
-			for at in range(start, out_points.size()):
-				var from := out_points[at] - place.origin
-				out_middles.append(from.x)
-				out_middles.append(from.y)
-				out_middles.append(from.z)
-				out_middles.append(0.0)
-				out_sizes.append_array(each)
-			group[3] = out_middles
-			group[4] = out_sizes
-		group[0] = out_points
-		group[1] = out_normals
-		group[2] = out_colours
+		# Build 79: each piece's share of the merged mesh is kept, so a body
+		# that lost a part is merged again by joining the shares, not by
+		# working every vertex out again (10 to 20 ms on the F-35).
+		var share: Array = _merge_shares.get(piece, [])
+		if share.is_empty() or share[0] != place or share[1] != worn or share[2] != shown.mesh:
+			share = [place, worn, shown.mesh]
+			share.append_array(_merge_share(piece, shown, record, worn))
+			_merge_shares[piece] = share
+		(groups[look] as Array).append(share)
 		hidden.append(shown)
 	var count: int = (_body_pieces.get(body, []) as Array).size()
 	if hidden.size() < 2:
@@ -1698,7 +1835,20 @@ func _rebuild_merge(body: RigidBody3D) -> void:
 		return
 	var merged := ArrayMesh.new()
 	for look in groups:
-		var group: Array = groups[look]
+		var out_points := PackedVector3Array()
+		var out_normals := PackedVector3Array()
+		var out_colours := PackedColorArray()
+		var out_middles := PackedFloat32Array()
+		var out_sizes := PackedFloat32Array()
+		for item_share in groups[look]:
+			var share: Array = item_share
+			out_points.append_array(share[3])
+			out_normals.append_array(share[4])
+			out_colours.append_array(share[5])
+			if worn:
+				out_middles.append_array(share[6])
+				out_sizes.append_array(share[7])
+		var group: Array = [out_points, out_normals, out_colours, out_middles, out_sizes]
 		var arrays := []
 		arrays.resize(Mesh.ARRAY_MAX)
 		arrays[Mesh.ARRAY_VERTEX] = group[0]
@@ -1720,6 +1870,60 @@ func _rebuild_merge(body: RigidBody3D) -> void:
 		(shown as MeshInstance3D).visible = false
 		(shown as MeshInstance3D).set_meta("merged", true)
 	_merged[body] = [drawn, count, _merge_clock, worn]
+
+
+## One piece's share of its body's merged mesh: its vertices, normals and
+## colours in the body, and with wear on where each vertex is from the
+## piece's middle and its half size and number (`_rebuild_merge`).
+func _merge_share(piece: int, shown: MeshInstance3D, record: Dictionary, worn: bool) -> Array:
+	var out_points := PackedVector3Array()
+	var out_normals := PackedVector3Array()
+	var out_colours := PackedColorArray()
+	var out_middles := PackedFloat32Array()
+	var out_sizes := PackedFloat32Array()
+	var arrays := shown.mesh.surface_get_arrays(0)
+	var place: Transform3D = shown.transform
+	var turn: Basis = place.basis.inverse().transposed()
+	var size := Units.to_metres(record["size"])
+	var rot: Basis = record["rot"]
+	var longest := rot.x * size.x
+	if size.y > longest.length():
+		longest = rot.y * size.y
+	if size.z > longest.length():
+		longest = rot.z * size.z
+	var flag := Color(0, 0, 0, 0)
+	var across := longest.abs()
+	if across.x >= across.y and across.x >= across.z:
+		flag = Color(1, 0, 0, 0)
+	elif across.z >= across.y:
+		flag = Color(0, 0, 1, 0)
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	var indices: Variant = arrays[Mesh.ARRAY_INDEX]
+	var start := 0
+	if indices is PackedInt32Array and (indices as PackedInt32Array).size() > 0:
+		for index in (indices as PackedInt32Array):
+			out_points.append(place * points[index])
+			out_normals.append((turn * normals[index]).normalized())
+			out_colours.append(flag)
+	else:
+		for index in points.size():
+			out_points.append(place * points[index])
+			out_normals.append((turn * normals[index]).normalized())
+			out_colours.append(flag)
+	if worn:
+		var b := place.basis
+		var half := Vector3(absf(b.x.x) + absf(b.y.x) + absf(b.z.x), absf(b.x.y) + absf(b.y.y) + absf(b.z.y),
+				absf(b.x.z) + absf(b.y.z) + absf(b.z.z)) * 0.5
+		var each := PackedFloat32Array([half.x, half.y, half.z, MaterialLibrary.part_seed(_uid_of(piece))])
+		for at in range(start, out_points.size()):
+			var from := out_points[at] - place.origin
+			out_middles.append(from.x)
+			out_middles.append(from.y)
+			out_middles.append(from.z)
+			out_middles.append(0.0)
+			out_sizes.append_array(each)
+	return [out_points, out_normals, out_colours, out_middles, out_sizes]
 
 
 ## Every part that still exists: its uid.
@@ -1851,7 +2055,15 @@ func _resplit(body: RigidBody3D) -> void:
 		return
 
 	_shaped = _own_shaped
-	var groups: Array = weld_groups(pieces, _boxes)
+	_meets = _own_meets
+	_near = _own_near
+	var groups: Array = _regroup(pieces, _boxes)
+	if Native.cross_check:
+		var slow: Array = weld_groups(pieces, _boxes)
+		Native.cross_regroups += 1
+		if slow != groups:
+			Native.note_difference("tick %d, weld groups after a break: %d groups from the neighbours noted, %d sorted again" % [
+					Engine.get_physics_frames(), groups.size(), slow.size()])
 	if groups.size() > 1:
 		# The heaviest chunk keeps the body.
 		var heaviest := 0
@@ -3321,7 +3533,22 @@ func piece_boxes() -> Dictionary:
 
 func welds(a: int, b: int) -> bool:
 	_shaped = _own_shaped
+	_meets = _own_meets
+	_near = _own_near
 	return _boxes.has(a) and _boxes.has(b) and _welds(a, b, _boxes)
+
+
+## The neighbours noted at spawn for a piece that would weld to it but for
+## which piece of a machine each picks (Build 79), or null if the piece
+## wasn't there at spawn.
+func noted_near(piece: int) -> Variant:
+	return _own_near.get(piece)
+
+
+## For two pieces noted as neighbours: whether each picks the other (as
+## `welds` asks last).
+func chooses_both(a: int, b: int) -> bool:
+	return _chooses(a, b, _boxes) and _chooses(b, a, _boxes)
 
 
 func contact_area(a: int, b: int) -> float:
@@ -3372,7 +3599,7 @@ func set_part_mass(uid: int, mass: float) -> void:
 	var entry: Dictionary = _pieces[piece]
 	entry["mass"] = maxf(mass, 0.001)
 	mass_changes += 1
-	_refresh_body(entry["body"])
+	_refresh_body(entry["body"], true)
 
 
 # --- Forces ------------------------------------------------------------------
@@ -4779,6 +5006,8 @@ func _remake_payload(gate: Dictionary, gate_body: RigidBody3D) -> Array:
 		_next_uid += 1
 	var origin: Vector3 = body_origin_in_grid(gate_body)
 	_shaped = _own_shaped
+	_meets = _own_meets
+	_near = _own_near
 	var made: Array = []
 	var new_pieces: Array = []
 	for old_uid in renamed:
@@ -4914,6 +5143,24 @@ func _set_up_air_kernel() -> void:
 		_air_craft_of.append(craft_ids[root])
 	_air_kernel.set_crafts(_air_craft_of, craft_ids.size())
 	_air_key = _air_kernel_key()
+	_air_mass_seen = _mass_version
+
+
+## The air kernel as the bodies are now: set up again when their pieces
+## changed, given the new masses and centres when only those did.
+func _air_ready() -> void:
+	if _air_kernel == null or _air_key != _air_kernel_key():
+		_set_up_air_kernel()
+	elif _air_mass_seen != _mass_version:
+		_air_masses()
+
+
+## The bodies' masses and centres, and the drag points that sit at the
+## centre, into the air kernel as _set_up_air_kernel puts them there (read
+## from the bodies in C++).
+func _air_masses() -> void:
+	_air_mass_seen = _mass_version
+	_air_kernel.refresh_masses(_air_bodies)
 
 
 ## Reads each of the kernel's bodies from its node (what the GDScript
@@ -4947,8 +5194,7 @@ func _air_kernel_tick(delta: float, apply: bool, log: bool) -> void:
 
 ## One tick of the wings and drag the native way.
 func _run_air_native(delta: float) -> void:
-	if _air_kernel == null or _air_key != _air_kernel_key():
-		_set_up_air_kernel()
+	_air_ready()
 	var stressed := Stress.view or Stress.failure
 	_air_kernel_tick(delta, true, false)
 	if stressed:
@@ -4978,8 +5224,7 @@ func _run_ordnance_drag() -> void:
 ## out without putting them on, then the GDScript runs as always, noting what
 ## it did; the two are compared to the last bit.
 func _cross_check_air(delta: float) -> void:
-	if _air_kernel == null or _air_key != _air_kernel_key():
-		_set_up_air_kernel()
+	_air_ready()
 	_air_kernel_tick(delta, false, true)
 	var pushes: PackedVector3Array = _air_kernel.body_pushes()
 	var pushed: PackedInt32Array = _air_kernel.pushed_panels()

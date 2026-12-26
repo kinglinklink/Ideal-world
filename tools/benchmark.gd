@@ -13,6 +13,9 @@ extends SceneTree
 ## Apache parked beside it). preset: low, medium, high or ultra (settings.gd PRESETS), changed by BENCH_SET; none
 ## leaves the settings as the test runs start them. Add logic_thread to run
 ## the logic gates on their own thread (Settings > Game).
+## Build 79 adds f35_break: f35_lake with a few of the jet's parts broken off
+## every 2 s (the same parts every run), for what breaking costs: the
+## summary then gives the worst frame within a second of each break.
 ## Runs as fast as it can (no frame cap), so each frame carries the physics
 ## ticks that real time asks for: the frame time is what the game would cost
 ## on this computer. Headless, nothing is drawn, so it measures the CPU side:
@@ -65,6 +68,9 @@ var started_usec := 0
 var phys_usec := 0
 var proc_usec := 0
 var chassis: RigidBody3D = null
+var frame_clocks: Array = []   # f35_break: the clock at each timed frame
+var breaks: Array = []         # f35_break: [clock, parts broken] of each break
+var next_break := 0.0
 var by_node := false
 var node_list: Array = []
 var node_index := -1
@@ -143,6 +149,7 @@ func _process(delta: float) -> bool:
 		Profiler.take()
 		return false
 	times.append(float(now - last_usec) / 1000.0)
+	frame_clocks.append(clock)
 	frame_total += float(now - last_usec) / 1000.0
 	gpu_sum += RenderingServer.viewport_get_measured_render_time_gpu(root.get_viewport_rid())
 	if times.size() % 600 == 0:
@@ -218,7 +225,7 @@ func _set_up() -> void:
 	match scene:
 		"pad":
 			pass
-		"f35_lake":
+		"f35_lake", "f35_break":
 			_load("res://saves/F-35 Lightning II.json")
 			var spot := _lake_spot(terrain)
 			var along := Vector3(1, 0, 0)
@@ -271,7 +278,10 @@ func _set_up() -> void:
 
 func _drive() -> void:
 	match scene:
-		"f35_lake":
+		"f35_lake", "f35_break":
+			if scene == "f35_break" and clock >= WARM and clock >= next_break:
+				next_break = clock + 2.0
+				_break_some()
 			Gamepad.fake = {"RT / R2 trigger": 0.6}
 			# Held on a level rail over the water, so every run times the
 			# same thing (a free jet may climb, dive or hit the lake).
@@ -299,6 +309,27 @@ func _drive() -> void:
 			if fmod(clock, 10.0) < 0.15:
 				fake["Y / Triangle"] = 1.0
 			Gamepad.fake = fake
+
+
+## f35_break: breaks off 3 of the build's parts, picked the same way every
+## run (spread through the parts in uid order, skipping seats), as the stress
+## check or a hit would.
+func _break_some() -> void:
+	var uids: Array = []
+	for key in spawner.all_records():
+		var type := str((spawner.all_records()[key] as Dictionary)["type"])
+		if not type.contains("seat"):
+			uids.append(int(key))
+	uids.sort()
+	var broken := 0
+	for n in 3:
+		if uids.is_empty():
+			break
+		var uid: int = uids[(breaks.size() * 3 + n) * 37 % uids.size()]
+		if not spawner.record_of(uid).is_empty():
+			spawner.destroy_part(uid)
+			broken += 1
+	breaks.append([clock, broken])
 
 
 func _load(file: String) -> void:
@@ -397,8 +428,18 @@ func _report() -> void:
 	var lines: Array = []
 	for key in keys.slice(0, 8):
 		lines.append("%s %.3f" % [key, float(totals[key]) / 1000.0 / maxf(ticks, 1)])
+	if scene == "f35_break":
+		var worst_each: Array = []
+		for item in breaks:
+			var worst := 0.0
+			for index in times.size():
+				var at: float = frame_clocks[index]
+				if at >= float(item[0]) and at < float(item[0]) + 1.0:
+					worst = maxf(worst, float(times[index]))
+			worst_each.append("%.0f" % worst)
+		print("BENCH: %d breaks; worst frame within a second of each, ms: %s" % [breaks.size(), ", ".join(worst_each)])
 	var result := {"scene": scene, "preset": preset, "frames": n, "mean_ms": snappedf(mean, 0.01), "median_ms": snappedf(median, 0.01), "p95_ms": snappedf(p95, 0.01),
-			"p99_ms": snappedf(p99, 0.01), "fps": snappedf(1000.0 / maxf(mean, 0.001), 0.1),
+			"p99_ms": snappedf(p99, 0.01), "worst_ms": snappedf(sorted[n - 1] if n > 0 else 0.0, 0.01), "fps": snappedf(1000.0 / maxf(mean, 0.001), 0.1),
 			"physics_ticks_per_frame": snappedf(float(ticks) / maxf(n, 1), 0.01),
 			"process_ms": snappedf(float(proc_usec) / 1000.0 / maxf(n, 1), 0.01),
 			"physics_ms": snappedf(float(phys_usec) / 1000.0 / maxf(n, 1), 0.01),
@@ -418,7 +459,7 @@ func _report() -> void:
 				Native.cross_blimp_lists, Native.cross_planes, Native.cross_birds,
 				Native.cross_differences,
 				Native.cross_first])
-		print("BENCH: CROSS machines (Build 77): inputs %d, sensors %d, thrusters %d, floating checks %d, target lists %d" % [Native.cross_inputs, Native.cross_sensors, Native.cross_thrusters, Native.cross_floats, Native.cross_targets])
+		print("BENCH: CROSS machines (Build 77): inputs %d, sensors %d, thrusters %d, floating checks %d, target lists %d, rocket ticks %d, body refreshes %d; weld regroupings (Build 79) %d, load trees %d, outlines %d, respawns %d" % [Native.cross_inputs, Native.cross_sensors, Native.cross_thrusters, Native.cross_floats, Native.cross_targets, Native.cross_rockets, Native.cross_refreshes, Native.cross_regroups, Native.cross_trees, Native.cross_drags, Native.cross_respawns])
 	print("BENCH: RESULT ", JSON.stringify(result))
 
 
