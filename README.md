@@ -6,6 +6,40 @@ Ideal World is a single-player 3D physics sandbox built in Godot 4. Build machin
 
 Early development. **Milestone 1: Build mode** is mostly in place, and **Milestone 2: Spawn** has its first basic version.
 
+### New in Build 78
+
+Native sim kernel, round 2, step 2, second part (native/BRIEF.md). Comes after Build 77. Everything moved gives exactly the GDScript's results, to the last bit, and the GDScript stays as the yardstick.
+
+- **The wings' and joints' kernels were built again from scratch every other tick.** Every time a fuel tank drained or a rocket burnt (`set_part_mass`), the body's refresh counted as a new body, and both kernels were set up again. Now a refresh that only changes a body's mass bumps a separate mass version: the wings' kernel just takes each body's new mass and centre (`AeroKernel.refresh_masses`, which also moves the drag points with the centre), and the joints' kernel, which doesn't use the mass, is left alone. In a steady F-35 flight the joints went from 0.20 to 0.04 ms a tick and the wings from 0.29 to 0.17.
+- **Burning and burnt-out rockets in C++ (engines.gd `_run_rockets`, `DriveKernel.run_all_rockets`).** The flame, the thrust output, the fuel and mass, and the force at the part. A rocket that is lighting, or whose smoke trail is let go, still goes to the GDScript, in the same order. 0.11 to 0.06 ms a tick.
+- **A body's new mass, centre, friction, inertia and floating cubes in C++ (spawner.gd `_refresh_body`, `MachineKernel.refresh_body`).** The inertia's squares are done in double, as GDScript does them.
+- **The cross-check** now compares the rockets and the body refreshes too, and catches a deliberately wrong rocket thrust and body refresh. All 52 match runs pass with 0 differences (75,296 rocket ticks and 21,574 body refreshes among them). With the C++ on and off, every build in saves/ gives the same fingerprints second by second (47 runs; hand build car has no parts and the Wolf doesn't fly).
+
+A steady F-35 flight from 900 m (`IW_SEED=7`, no parts broken on purpose, one worker thread, 12 s), every call of the machine's tick timed, Build 77 against Build 78, ms per physics tick:
+
+| | Build 77 | Build 78 |
+|---|---:|---:|
+| Wings (`_run_air_native`) | 0.29 | 0.17 |
+| Joints (`_run_turners_native`) | 0.20 | 0.04 |
+| Rockets | 0.11 | 0.06 |
+| Everything else but breaking | 0.43 | 0.42 |
+| Stress and crash upkeep (parts the missiles knock off) | 0.85 | 0.82 |
+| Total | 1.88 | 1.50 |
+
+Headless on the cloud computer (`tools/benchmark.gd -- <scene> 12 high deep`), Build 77 against Build 78, runs in turn, the medians. ms per physics tick:
+
+| Scene | Machines | Traffic and enemies | Other scripts | Jolt and the engine | Mean ms a frame |
+|---|---:|---:|---:|---:|---:|
+| f35_lake | 1.51 / 1.46 | 0.58 / 0.59 | 0.21 / 0.21 | 1.23 / 1.23 | 21.1 / 16.5 |
+| pad_battle | 3.15 / 3.04 | 0.63 / 0.64 | 1.05 / 1.16 | 1.83 / 1.99 | 58.2 / 61.0 |
+| viper_traffic | 0.74 / 0.65 | 0.87 / 0.86 | 0.17 / 0.16 | 1.59 / 1.59 | 12.6 / 11.7 |
+
+The benchmark scenes barely move: f35_lake's machine time is mostly parts breaking (the stress check building its trees again and the crash upkeep splitting bodies), and pad_battle's fleets are mostly stress, crash upkeep and joints. Their runs differ by 10 to 20%, more than this part saves. Breaking parts is step 3.
+
+The tests: 178 of the 186 pass with the C++ on. Of the rest, highway, rampart_run and wolf_turns fail the same way on Build 77; rampart_raid, traffic_crash, traffic_uturn, viper_top and town_streets_bigfork fail only when the computer is busy and pass alone. With the C++ off, the 18 flying, floating and walking tests pass (wolf_weapons only alone: when busy, damage_fx.gd line 119 puts a smoke node that was already freed into a typed variable, which isn't new).
+
+**What was left for later.** The rest of step 2's plan (every part's outputs kept in C++, the gyros, gears, propellers, tanks, graphs, vanish blocks and defence on it, one call a tick per machine) is worth about 0.3 ms a tick on the F-35 at most, while breaking parts costs 0.8 ms a tick in steady flight and 1 to 2 s stalls in f35_lake. So step 3 comes first, and the rest of step 2 after it.
+
 ### New in Build 77
 
 Native sim kernel, round 2, step 2, first part: more of the machine's tick in C++ (native/BRIEF.md). Comes after Build 76. Everything moved gives exactly the GDScript's results, to the last bit, and the GDScript stays as the yardstick.

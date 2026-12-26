@@ -61,6 +61,8 @@ static var cross_sensors := 0        # machines' sensor ticks compared (Build 77
 static var cross_thrusters := 0      # machines' thruster ticks compared (Build 77)
 static var cross_floats := 0         # floating bodies' checks compared (Build 77)
 static var cross_targets := 0        # seekers' target lists compared (Build 77)
+static var cross_rockets := 0        # rocket ticks compared, all of them (Build 78)
+static var cross_refreshes := 0      # bodies' masses, inertia and floats compared (Build 78)
 static var cross_inputs := 0         # machines' key and mouse inputs compared (Build 77)
 
 static var _checked := false
@@ -145,6 +147,8 @@ static func reset_check() -> void:
 	cross_planes = 0
 	cross_birds = 0
 	cross_inputs = 0
+	cross_refreshes = 0
+	cross_rockets = 0
 	cross_targets = 0
 	cross_floats = 0
 	cross_thrusters = 0

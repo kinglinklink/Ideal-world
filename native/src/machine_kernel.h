@@ -45,6 +45,10 @@ public:
 
 	godot::Array floats_near(const godot::Dictionary &p_floats, double p_surface, bool p_calm, double p_clear_above);
 
+	godot::Variant refresh_body(godot::Object *p_body, const godot::Array &p_pieces, const godot::Dictionary &p_entries,
+			const godot::Dictionary &p_records, const godot::Dictionary &p_boxes, const godot::Dictionary &p_air,
+			const godot::Dictionary &p_materials, const godot::String &p_default, godot::Dictionary p_floats, bool p_apply);
+
 protected:
 	static void _bind_methods();
 };
