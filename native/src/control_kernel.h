@@ -1,5 +1,5 @@
 #pragma once
-// Native copy of spawner.gd's control-surface hinges (Build 79,
+// Native copy of spawner.gd's control-surface hinges (Build 80,
 // _run_controls, _pose_control_panels): each hinge's setpoint worked out as
 // a servo's, its angle output, and the carried wings turned about the pin.
 // The turned wings go straight into the AeroKernel (pose_into). Same sums in

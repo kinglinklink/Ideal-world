@@ -248,7 +248,7 @@ var _cameras: Dictionary = {}  # camera uid -> [the piece it rides on, its trans
 var _thrusters: Array = []     # [piece, transform inside the body, thrust in newtons, links, flame]
 var _gyros: Array = []         # gyro stabilisers: [piece, transform inside the body, props, links]
 var _panels: Array = []        # aero panels: [piece, centre inside the body, normal inside it, area, dragless, living skin]
-var _controls: Array = []      # control-surface hinges (Build 79); see _find_controls
+var _controls: Array = []      # control-surface hinges (Build 80); see _find_controls
 var _control_kernel: Object = null   # the native ControlKernel, or null
 var _control_key: Array = []   # what it was set up for (see _control_kernel_key)
 var _control_moved: Dictionary = {}  # panel piece -> true: posed since spawning (for tests)
@@ -324,7 +324,7 @@ static func machine_of(record: Dictionary) -> Dictionary:
 	if not MACHINES.has(type):
 		return {}
 	if is_control_surface(record):
-		return {}   # a hinge with no joint: one piece, welded both sides (Build 79)
+		return {}   # a hinge with no joint: one piece, welded both sides (Build 80)
 	if type == "wheel":
 		var props: Dictionary = record.get("props", {})
 		if not bool(props.get("free_spinning", true)):
@@ -1222,7 +1222,7 @@ func _build_piece(body: RigidBody3D, piece: int, centre: Vector3) -> bool:
 	var shape_place := place
 	var turning_top: MeshInstance3D = null
 	if machine.is_empty() and is_control_surface(record):
-		# A control-surface hinge (Build 79): its base as the piece's own
+		# A control-surface hinge (Build 80): its base as the piece's own
 		# look, and the top that turns as an extra.
 		mesh = PartLibrary.get_mesh(type, {"half": "base"})
 		shape_key = type + str(size_units)
@@ -5454,7 +5454,7 @@ func _cross_check_gates(delta: float) -> void:
 
 
 
-# --- Control-surface hinges (Build 79) -----------------------------------------
+# --- Control-surface hinges (Build 80) -----------------------------------------
 # A servo, door hinge servo or sweep actuator with "Control surface (no
 # joint)" on is one piece: it welds on both sides, so what is on its top is
 # part of the body its base is on, and the physics engine has no joint and no

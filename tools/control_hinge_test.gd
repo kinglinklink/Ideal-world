@@ -1,5 +1,5 @@
 extends SceneTree
-## Control-surface hinges (Build 79): a servo, door hinge servo or sweep
+## Control-surface hinges (Build 80): a servo, door hinge servo or sweep
 ## actuator with "Control surface (no joint)" on. Runs the F-35 with every
 ## servo-like part whose moving side, spawned as a servo, is wings and plain
 ## shapes only, turned into a hinge (18 of them), and checks:

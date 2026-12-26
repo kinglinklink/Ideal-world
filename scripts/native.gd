@@ -62,7 +62,7 @@ static var cross_thrusters := 0      # machines' thruster ticks compared (Build 
 static var cross_floats := 0         # floating bodies' checks compared (Build 77)
 static var cross_targets := 0        # seekers' target lists compared (Build 77)
 static var cross_inputs := 0         # machines' key and mouse inputs compared (Build 77)
-static var cross_controls := 0       # control-surface hinge ticks compared (Build 79)
+static var cross_controls := 0       # control-surface hinge ticks compared (Build 80)
 
 static var _checked := false
 static var _loaded := false

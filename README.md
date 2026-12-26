@@ -6,9 +6,9 @@ Ideal World is a single-player 3D physics sandbox built in Godot 4. Build machin
 
 Early development. **Milestone 1: Build mode** is mostly in place, and **Milestone 2: Spawn** has its first basic version.
 
-### New in Build 79
+### New in Build 80
 
-Control-surface hinges, the first of the two native blocks that take bodies and joints out of the physics engine. Comes after Build 78 (PR #96); this one was branched from main at Build 77.
+Control-surface hinges, the first of the two native blocks that take bodies and joints out of the physics engine. Comes after Build 78 (PR #96) and Build 79 (PR #97); this one was branched from main at Build 77.
 
 A servo, door hinge servo or sweep actuator has a new switch, **Control surface (no joint)**. Turned on, it is a hinge with no joint and no body of its own: it welds on both sides, so everything on its top stays part of the body its base is on, and the physics engine never sees it. It works its angle out exactly as a servo works out its setpoint (the same settings and inputs: Angle, Go to positive and negative target, speed, easing, default angle, With no input) and is always exactly there; it puts out its angle as a servo does. Whatever was welded to its top (found at spawn by splitting the hinge into its two halves, as a servo is split) turns with it in looks, and the aero panels among it make their lift and drag at the turned angle: each one's centre and face turn about the pin, every tick. What it carries still collides as built. A hinge shot off leaves its wings as built; a hinge whose top reaches round to its base again is locked, as a servo would be.
 
@@ -19,6 +19,8 @@ A servo, door hinge servo or sweep actuator has a new switch, **Control surface 
 Headless on the cloud computer, the F-35 against that copy of it, f35_lake, 12 s, High, three runs each in turn: 36 bodies became 18, and Jolt and the engine went from 1.37 to 1.25 ms a tick (medians; 1.36 to 1.41 against 1.21 to 1.37). The hinges themselves cost 71 microseconds a tick in GDScript and 18 in C++, all 18 of them with the stick moving. No save uses the switch yet: converting the builds is a later step.
 
 How the copy flies against the jointed F-35 (`tools/f35_test.gd -- <jet> bench`): top speed +0.5%, climb rate +0.1%, height gained in 10 s +0.6%, turn rate +2.1%, roll rate +3.3%; in the hyper turn it turned 8% less in 4 s. A servo follows its setpoint about 20 ms behind and can be held back by the air at its max torque; a hinge is always exactly on it. That is for the step that converts the builds to settle against the 1% you asked for.
+
+Tests on this build: tools/native_match_test.gd on every save, ground and air (55 runs), 0 differences; tools/control_hinge_test.gd both ways; load_all, smoke, the F-35 on the ground and in the air, the Viper launch, the traffic models, the armed tank and Viper, and the wanted ground test all pass.
 
 ### New in Build 77
 
