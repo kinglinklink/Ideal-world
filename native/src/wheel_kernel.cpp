@@ -69,6 +69,9 @@ void WheelKernel::setup(const Array &p_wheels) {
 		w.steers = bool(props.get(String("steers"), false));
 		w.reverse = bool(props.get(String("steer_reverse"), false));
 		w.inverted = bool(props.get(String("retract_inverted"), false));
+		w.level_retract = w.links.has(String("retract")) || !(w.links.has(String("raise")) || w.links.has(String("lower")));
+		w.retract_from = prop(props, "retract_from", 0.0);
+		w.retract_to = prop(props, "retract_to", 0.0);
 		w.steer_hold_idle = String(props.get(String("steer_idle"), "Return to default angle")) == String("Hold position");
 		w.has_angle = w.links.has(String("angle"));
 		w.s_default = prop(props, "default_angle", 0.0);
@@ -107,6 +110,7 @@ void WheelKernel::setup(const Array &p_wheels) {
 		w.slip = d[k_slip];
 		w.retracted = d[k_retracted];
 		w.grounded = d[k_grounded];
+		w.latched = d[String("latched")];
 		w.centre = d[k_centre];
 		w.velocity = d[k_velocity];
 		w.basis = d[k_basis];
@@ -126,10 +130,12 @@ PackedInt32Array WheelKernel::run(Object *p_spawner, double p_delta, bool p_stre
 	static const Variant k_body = String("body"), k_position = String("position"), k_normal = String("normal"),
 			k_collider = String("collider"), k_rid = String("rid");
 	static const String go_positive = "go_positive", go_negative = "go_negative", angle_in = "angle", speed_in = "speed",
-			ccw_in = "counterclockwise", cw_in = "clockwise", brake_in = "brake", retract_in = "retract";
+			ccw_in = "counterclockwise", cw_in = "clockwise", brake_in = "brake", retract_in = "retract",
+			raise_in = "raise", lower_in = "lower";
 	static const Variant o_speed = String("speed"), o_shaft = String("shaft_speed"), o_angle = String("angle"),
 			o_length = String("length"), o_travel = String("travel"), o_load = String("load"), o_slip = String("slip"),
-			o_grounded = String("grounded"), o_retracted = String("retracted");
+			o_grounded = String("grounded"), o_retracted = String("retracted"),
+			o_retract_angle = String("retract_angle");
 	forces.clear();
 	PackedInt32Array broken;
 	Links links;
@@ -270,7 +276,17 @@ PackedInt32Array WheelKernel::run(Object *p_spawner, double p_delta, bool p_stre
 			}
 		}
 		// retraction
-		bool retracting = (links.input(w.links, retract_in, 0.0) != 0.0) != w.inverted;
+		bool retracting;
+		if (w.level_retract) {
+			retracting = (links.input(w.links, retract_in, 0.0) != 0.0) != w.inverted;
+		} else {
+			if (links.input(w.links, raise_in, 0.0) != 0.0) {
+				w.latched = true;
+			} else if (links.input(w.links, lower_in, 0.0) != 0.0) {
+				w.latched = false;
+			}
+			retracting = w.latched;
+		}
 		double lifted = Math::move_toward(w.retracted, retracting ? w.retract_up : 0.0, w.retract_rate * p_delta);
 		w.retracted = lifted;
 		Transform3D frame = body->get_global_transform();
@@ -504,6 +520,7 @@ PackedInt32Array WheelKernel::run(Object *p_spawner, double p_delta, bool p_stre
 			out[o_slip] = w.slip;
 			out[o_grounded] = w.grounded ? 1.0 : 0.0;
 			out[o_retracted] = w.retracted > 0.0 ? 1.0 : 0.0;
+			out[o_retract_angle] = w.retract_from + (w.retract_to - w.retract_from) * (w.retract_up > 0.0 ? w.retracted / w.retract_up : 0.0);
 			links.outputs[w.uid] = out;
 		}
 	}
@@ -523,14 +540,15 @@ PackedFloat64Array WheelKernel::state() const {
 		out.append(w.slip);
 		out.append(w.retracted);
 		out.append(w.grounded ? 1.0 : 0.0);
+		out.append(w.latched ? 1.0 : 0.0);
 	}
 	return out;
 }
 
 void WheelKernel::set_state(const PackedFloat64Array &p_state) {
-	for (size_t i = 0; i < wheels.size() && (int64_t)(i * 10 + 9) < p_state.size(); i++) {
+	for (size_t i = 0; i < wheels.size() && (int64_t)(i * 11 + 10) < p_state.size(); i++) {
 		Wheel &w = wheels[i];
-		const double *s = p_state.ptr() + i * 10;
+		const double *s = p_state.ptr() + i * 11;
 		w.spin = s[0];
 		w.rate = s[1];
 		w.setpoint = s[2];
@@ -541,6 +559,7 @@ void WheelKernel::set_state(const PackedFloat64Array &p_state) {
 		w.slip = s[7];
 		w.retracted = s[8];
 		w.grounded = s[9] != 0.0;
+		w.latched = s[10] != 0.0;
 	}
 }
 

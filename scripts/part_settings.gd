@@ -140,6 +140,7 @@ static func _build_table() -> void:
 		_color("tyre_color", "Tyre colour", Color(0.08, 0.08, 0.08)),
 		_number("tyre_grip", "Tyre grip (0: the tyre material's)", "", 0.0, 0.0, 10.0, 0.001),
 		_number("mass", "Mass (wheel, hub and suspension)", "kg", 40.0, 0.1, 100000.0, 0.1),
+		_number("wheel_mass", "Of it the wheel's own (0: 60%)", "kg", 0.0, 0.0, 100000.0, 0.1),
 		_number("hub_friction", "Hub friction torque", "N·m", 0.0, 0.0, 100000.0, 0.1),
 		_number("max_torque", "Motor max torque (also the brake)", "N·m", 0.0, 0.0, 1000000.0, 1.0),
 		_number("max_speed", "Motor max speed", "RPM", 600.0, 0.0, 100000.0, 1.0),
@@ -163,6 +164,8 @@ static func _build_table() -> void:
 		_number("retract_up", "Retracts up by", "blocks", 0.0, 0.0, 64.0, 0.005),
 		_number("retract_speed", "Retract speed", "blocks/s", 4.0, 0.0, 1000.0, 0.01),
 		_flag("retract_inverted", "Retracted with Retract off", false),
+		_number("retract_from", "Retract angle down (output)", "°", 0.0, -360.0, 360.0, 1.0),
+		_number("retract_to", "Retract angle up (output)", "°", 0.0, -360.0, 360.0, 1.0),
 	]
 	_table["pulley"] = [_number("belt", "Belt number (0 for no belt)", "", 1.0, 0.0, 99.0, 1.0)]
 	_table["linkage_bar"] = [

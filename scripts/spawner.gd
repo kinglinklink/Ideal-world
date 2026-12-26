@@ -5890,7 +5890,6 @@ func _find_wheels() -> void:
 		var rot: Basis = record["rot"]
 		var place: Transform3D = entry["place"]
 		var radius: float = float(props.get("diameter", 2.6)) * Units.CELL * 0.5
-		var mass: float = float(props.get("mass", 40.0))
 		var tyre: String = str(props.get("tyre_material", "rubber"))
 		if not MaterialLibrary.MATERIALS.has(tyre):
 			tyre = "rubber"
@@ -5902,8 +5901,8 @@ func _find_wheels() -> void:
 			"mount": place.origin, "axle": rot.x, "up": rot.y,
 			"rest": place.origin + rot * BuildGrid.wheel_offset(record),   # the wheel's centre as built, in the body
 			"radius": radius, "width": float(props.get("width", 1.2)) * Units.CELL,
-			# Most of the mass is the wheel's: the wheel turns as a solid disc of 0.6 of it.
-			"spin_inertia": maxf(0.5 * 0.6 * mass * radius * radius, 0.0001),
+			# The wheel turns as a solid disc of its own mass (0.6 of the part's if not set).
+			"spin_inertia": maxf(0.5 * _wheel_own_mass(props) * radius * radius, 0.0001),
 			"tyre_friction": sqrt(grip * Units.WORLD_FRICTION),
 			"built": float(props.get("spring_length", 1.0)) * Units.CELL,
 			"rest_length": float(props.get("rest_length", 1.0)) * Units.CELL,
@@ -5916,9 +5915,29 @@ func _find_wheels() -> void:
 			# state
 			"spin": 0.0, "turned": 0.0, "rate": 0.0,
 			"setpoint": 0.0, "steer_rate": 0.0, "hold": 0.0,
-			"travel": 0.0, "load": 0.0, "slip": 0.0, "grounded": false, "retracted": 0.0,
+			"travel": 0.0, "load": 0.0, "slip": 0.0, "grounded": false, "retracted": 0.0, "latched": false,
 			"centre": Vector3.ZERO, "velocity": Vector3.ZERO, "basis": Basis.IDENTITY,
 		})
+
+
+## The wheel's own mass, of the part's: what spins, and what comes off.
+static func _wheel_own_mass(props: Dictionary) -> float:
+	var own := float(props.get("wheel_mass", 0.0))
+	return own if own > 0.0 else 0.6 * float(props.get("mass", 40.0))
+
+
+## Whether a wheel block is pulling its wheel up: Retract held on (or off,
+## inverted); or, with Raise and Lower linked instead, the last one that was
+## on, as a servo holds where its Go to positive or negative target left it.
+func _wheel_retracting(wheel: Dictionary) -> bool:
+	var links: Dictionary = wheel["links"]
+	if links.has("retract") or not (links.has("raise") or links.has("lower")):
+		return (_input_value(links, "retract", 0.0) != 0.0) != bool(wheel["inverted"])
+	if _input_value(links, "raise", 0.0) != 0.0:
+		wheel["latched"] = true
+	elif _input_value(links, "lower", 0.0) != 0.0:
+		wheel["latched"] = false
+	return wheel["latched"]
 
 
 ## A wheel block's steering setpoint, as a servo's (_run_turners).
@@ -6023,7 +6042,7 @@ func _run_wheels(delta: float) -> void:
 			turned = -turned
 		var drive: Array = _wheel_drive(wheel, delta)
 		# Retracting: up to Retracts up by, at Retract speed.
-		var retracting: bool = (_input_value(wheel["links"], "retract", 0.0) != 0.0) != bool(wheel["inverted"])
+		var retracting: bool = _wheel_retracting(wheel)
 		var lifted: float = move_toward(float(wheel["retracted"]), float(wheel["retract_up"]) if retracting else 0.0,
 				float(wheel["retract_rate"]) * delta)
 		wheel["retracted"] = lifted
@@ -6103,7 +6122,18 @@ func _run_wheels(delta: float) -> void:
 			"travel": wheel["travel"], "load": wheel["load"], "slip": wheel["slip"],
 			"grounded": 1.0 if wheel["grounded"] else 0.0,
 			"retracted": 1.0 if float(wheel["retracted"]) > 0.0 else 0.0,
+			"retract_angle": _wheel_retract_angle(wheel),
 		}
+
+
+## How far a wheel block is up, as the angle of the gear leg it stands for:
+## Retract angle down, to Retract angle up as it reaches Retracts up by.
+func _wheel_retract_angle(wheel: Dictionary) -> float:
+	var props: Dictionary = wheel["props"]
+	var down := float(props.get("retract_from", 0.0))
+	var up := float(props.get("retract_to", 0.0))
+	var full: float = wheel["retract_up"]
+	return down + (up - down) * (float(wheel["retracted"]) / full if full > 0.0 else 0.0)
 
 
 ## The tyres, motors and brakes of one body's wheels, solved together: a few
@@ -6230,7 +6260,7 @@ func _break_off_wheel(wheel: Dictionary) -> void:
 	var props: Dictionary = wheel["props"]
 	var loose := RigidBody3D.new()
 	loose.name = "LooseWheel%d" % int(wheel["uid"])
-	loose.mass = maxf(0.6 * float(props.get("mass", 40.0)), 0.1)
+	loose.mass = maxf(_wheel_own_mass(props), 0.1)
 	loose.physics_material_override = PhysicsMaterial.new()
 	loose.physics_material_override.friction = float(wheel["tyre_friction"])
 	var shape := CollisionShape3D.new()
@@ -6321,7 +6351,7 @@ func _run_wheels_any(delta: float) -> void:
 	var differ := ""
 	for n in mine.size():
 		if state[n] != mine[n]:
-			differ = "wheel %d field %d: native %s, GDScript %s" % [int(_wheels[n / 10]["uid"]), n % 10, state[n], mine[n]]
+			differ = "wheel %d field %d: native %s, GDScript %s" % [int(_wheels[n / 11]["uid"]), n % 11, state[n], mine[n]]
 			break
 	if differ == "" and forces != _wheel_record:
 		differ = "wheel pushes: native %s, GDScript %s" % [str(forces).left(300), str(_wheel_record).left(300)]
@@ -6330,14 +6360,14 @@ func _run_wheels_any(delta: float) -> void:
 		_wheel_kernel.set_state(mine)
 
 
-## Each wheel's state as the kernel keeps it (10 a wheel).
+## Each wheel's state as the kernel keeps it (11 a wheel).
 func _wheel_state_of(wheels: Array) -> PackedFloat64Array:
 	var out := PackedFloat64Array()
 	for item in wheels:
 		var wheel: Dictionary = item
 		out.append_array([float(wheel["spin"]), float(wheel["rate"]), float(wheel["setpoint"]), float(wheel["steer_rate"]),
 				float(wheel["hold"]), float(wheel["travel"]), float(wheel["load"]), float(wheel["slip"]),
-				float(wheel["retracted"]), 1.0 if wheel["grounded"] else 0.0])
+				float(wheel["retracted"]), 1.0 if wheel["grounded"] else 0.0, 1.0 if wheel["latched"] else 0.0])
 	return out
 
 
@@ -6361,7 +6391,7 @@ func _wheel_to_dicts() -> void:
 	var poses: PackedVector3Array = _wheel_kernel.poses()
 	for index in _wheels.size():
 		var wheel: Dictionary = _wheels[index]
-		var at := index * 10
+		var at := index * 11
 		wheel["spin"] = state[at]
 		wheel["rate"] = state[at + 1]
 		wheel["setpoint"] = state[at + 2]
@@ -6372,6 +6402,7 @@ func _wheel_to_dicts() -> void:
 		wheel["slip"] = state[at + 7]
 		wheel["retracted"] = state[at + 8]
 		wheel["grounded"] = state[at + 9] != 0.0
+		wheel["latched"] = state[at + 10] != 0.0
 		wheel["centre"] = poses[index * 5]
 		wheel["velocity"] = poses[index * 5 + 1]
 		wheel["basis"] = Basis(poses[index * 5 + 2], poses[index * 5 + 3], poses[index * 5 + 4])

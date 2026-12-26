@@ -29,7 +29,7 @@ public:
 		int64_t uid, piece;
 		godot::Dictionary links;
 		// steering
-		bool steers, steer_hold_idle, has_angle, reverse, inverted;
+		bool steers, steer_hold_idle, has_angle, reverse, inverted, level_retract, latched;
 		double s_default, s_positive, s_negative, s_speed, s_easing;
 		// motor
 		double max_torque, max_speed, acceleration, hub_friction;
@@ -37,6 +37,7 @@ public:
 		// spring
 		double stiffness, damping;
 		godot::Vector3 mount, axle, up, rest;
+		double retract_from, retract_to;
 		double radius, spin_inertia, tyre_friction, built, rest_length, up_travel, down_travel, retract_up, retract_rate;
 		// state
 		double spin, rate, setpoint, steer_rate, hold, travel, load, slip, retracted;
@@ -55,7 +56,7 @@ public:
 	// break off), in order.
 	godot::PackedInt32Array run(godot::Object *p_spawner, double p_delta, bool p_stressed, godot::Dictionary p_applied, bool p_apply);
 	// Per wheel: spin, rate, setpoint, steer_rate, hold, travel, load, slip,
-	// retracted, grounded (10 a wheel).
+	// retracted, grounded, latched (11 a wheel).
 	godot::PackedFloat64Array state() const;
 	void set_state(const godot::PackedFloat64Array &p_state);
 	// Per wheel: centre, velocity, basis x, y, z (5 a wheel), for a wheel

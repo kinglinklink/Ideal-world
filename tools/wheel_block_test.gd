@@ -70,6 +70,8 @@ func _process(delta: float) -> bool:
 		var brake := _part("gamepad_input", Vector3(62, 6.25, 120), Vector3(1, 0.5, 1), "plastic", {"control": "LT / L2 trigger", "deadzone": 0.0})
 		var steer := _part("gamepad_input", Vector3(66, 6.25, 120), Vector3(1, 0.5, 1), "plastic", {"control": "Left stick X (right +)", "deadzone": 0.0, "scale": 30.0})
 		var gear := _part("gamepad_input", Vector3(68, 6.25, 120), Vector3(1, 0.5, 1), "plastic", {"control": "A / Cross", "deadzone": 0.0})
+		var raise := _part("gamepad_input", Vector3(60, 6.25, 136), Vector3(1, 0.5, 1), "plastic", {"control": "X / Square", "deadzone": 0.0})
+		var lower := _part("gamepad_input", Vector3(62, 6.25, 136), Vector3(1, 0.5, 1), "plastic", {"control": "B / Circle", "deadzone": 0.0})
 		_part("seat", Vector3(64, 7.4, 128), Vector3(3, 3, 3), "plastic")
 		for sx in [-1, 1]:
 			for sz in [-1, 1]:
@@ -78,9 +80,13 @@ func _process(delta: float) -> bool:
 					"max_torque": 600.0, "max_speed": 3000.0, "speed_input": "Torque (a throttle)",
 					"spring_length": 1.0, "rest_length": 1.6, "stiffness": 50000.0, "damping": 3000.0,
 					"travel_up": 0.8, "travel_down": 1.0, "steers": sz > 0, "positive_angle": 30.0, "negative_angle": -30.0,
-					"retract_up": 6.0, "retract_speed": 8.0})
-				var links := {"speed": {"uid": throttle, "output": "value"}, "brake": {"uid": brake, "output": "value"},
-						"retract": {"uid": gear, "output": "value"}}
+					"retract_up": 6.0, "retract_speed": 8.0, "retract_from": 0.0, "retract_to": 90.0, "wheel_mass": 25.0})
+				var links := {"speed": {"uid": throttle, "output": "value"}, "brake": {"uid": brake, "output": "value"}}
+				if sz > 0:
+					links["retract"] = {"uid": gear, "output": "value"}   # held: up while on
+				else:
+					links["raise"] = {"uid": raise, "output": "value"}    # latched, as a servo's targets
+					links["lower"] = {"uid": lower, "output": "value"}
 				if sz > 0:
 					links["angle"] = {"uid": steer, "output": "value"}
 				grid.set_links(uid, links)
@@ -108,6 +114,10 @@ func _process(delta: float) -> bool:
 		fake["Left stick X (right +)"] = 0.66
 	elif t >= 16.0:
 		fake["A / Cross"] = 1.0
+		if t < 16.2:
+			fake["X / Square"] = 1.0
+		elif t >= 19.2 and t < 19.4:
+			fake["B / Circle"] = 1.0
 	Gamepad.fake = fake
 	if absf(t - 1.9) < delta * 0.5:
 		var weight := chassis.mass * 9.8
@@ -136,7 +146,8 @@ func _process(delta: float) -> bool:
 		spawner.destroy_part(int(wheel_uids[0]))
 	if absf(t - 15.9) < delta * 0.5:
 		var loose: Array = spawner.get("_loose_wheels")
-		_check(loose.size() == 1 and is_instance_valid(loose[0]), "broken wheel came off as a loose wheel")
+		_check(loose.size() == 1 and is_instance_valid(loose[0]) and absf((loose[0] as RigidBody3D).mass - 25.0) < 0.01,
+				"broken wheel came off as a loose wheel of the wheel's own mass")
 		_check(_wheels().size() == 3, "three wheel blocks left: %d" % _wheels().size())
 	if absf(t - 19.0) < delta * 0.5:
 		var up := true
@@ -148,8 +159,23 @@ func _process(delta: float) -> bool:
 		for w in _wheels():
 			if float((spawner.get("_outputs")[w["uid"]] as Dictionary).get("retracted", 0.0)) != 1.0:
 				outputs = false
-		_check(outputs, "retracted output reads 1")
-	if t > 19.5:
+		_check(outputs, "retracted output reads 1 (held, and latched by a short Raise)")
+		var angles := true
+		for w in _wheels():
+			if absf(float((spawner.get("_outputs")[w["uid"]] as Dictionary).get("retract_angle", 0.0)) - 90.0) > 0.001:
+				angles = false
+		_check(angles, "retract angle output reads the gear leg's up angle")
+	if absf(t - 21.5) < delta * 0.5:
+		var rear_down := true
+		var front_up := true
+		for w in _wheels():
+			var rear: bool = w["links"].has("lower")
+			if rear and float(w["retracted"]) > 0.0:
+				rear_down = false
+			if not rear and float(w["retracted"]) < 6.0 * CELL - 0.01:
+				front_up = false
+		_check(rear_down and front_up, "a short Lower brings the latched wheels down; the held ones stay up")
+	if t > 22.0:
 		if mode == "cross":
 			_check(Native.cross_wheels > 600 and Native.cross_differences == 0,
 					"C++ and GDScript agree: %d wheel ticks, %d differences %s" % [Native.cross_wheels, Native.cross_differences, Native.cross_first])
