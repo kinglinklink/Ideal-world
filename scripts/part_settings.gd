@@ -56,6 +56,7 @@ static func _build_table() -> void:
 		_number("easing", "Easing", "°/s²", 360.0, 0.0, 100000.0, 1.0),
 		_number("max_torque", "Max torque", "N·m", 100.0, 0.0, 1000000.0, 1.0),
 		_choice("when_idle", "With no input", idle_angular),
+		_flag("control_surface", "Control surface (no joint)", false),
 	]
 	_table["servo"] = servo
 	# The sweep actuator: a servo strong enough to swing a fighter's wing
@@ -68,6 +69,7 @@ static func _build_table() -> void:
 		_number("easing", "Easing", "°/s²", 30.0, 0.0, 100000.0, 1.0),
 		_number("max_torque", "Max torque", "N·m", 50000000.0, 0.0, 1000000000.0, 1000.0),
 		_choice("when_idle", "With no input", idle_angular),
+		_flag("control_surface", "Control surface (no joint)", false),
 	]
 	_table["door_hinge_servo"] = servo
 	_table["hinge"] = [

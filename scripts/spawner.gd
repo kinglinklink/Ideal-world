@@ -248,6 +248,11 @@ var _cameras: Dictionary = {}  # camera uid -> [the piece it rides on, its trans
 var _thrusters: Array = []     # [piece, transform inside the body, thrust in newtons, links, flame]
 var _gyros: Array = []         # gyro stabilisers: [piece, transform inside the body, props, links]
 var _panels: Array = []        # aero panels: [piece, centre inside the body, normal inside it, area, dragless, living skin]
+var _controls: Array = []      # control-surface hinges (Build 80); see _find_controls
+var _control_kernel: Object = null   # the native ControlKernel, or null
+var _control_key: Array = []   # what it was set up for (see _control_kernel_key)
+var _control_moved: Dictionary = {}  # panel piece -> true: posed since spawning (for tests)
+var _control_seen := -1        # _change_count when the hinges last looked at what broke off
 # The native wings and body drag (Build 70, native.gd): an AeroKernel set up
 # for the bodies and panels as they stand, set up again when they change.
 var _machine_kernel: Object = null   # native.gd's MachineKernel (Build 77)
@@ -318,6 +323,8 @@ static func machine_of(record: Dictionary) -> Dictionary:
 	var type: String = record["type"]
 	if not MACHINES.has(type):
 		return {}
+	if is_control_surface(record):
+		return {}   # a hinge with no joint: one piece, welded both sides (Build 80)
 	if type == "wheel":
 		var props: Dictionary = record.get("props", {})
 		if not bool(props.get("free_spinning", true)):
@@ -527,6 +534,7 @@ func spawn(grid: Node3D) -> Dictionary:
 			_make_joint(machine_uid, machine_record, str(machine["role"]), spec, a, b)
 			free_joints += 1
 
+	_find_controls(all_pieces)
 	_find_cameras()
 	_check_reload_payloads()
 	_find_gears()
@@ -726,6 +734,8 @@ func despawn() -> void:
 	_thrusters.clear()
 	_gyros.clear()
 	_panels.clear()
+	_controls.clear()
+	_control_kernel = null
 	_inputs.clear()
 	_mice.clear()
 	_pads.clear()
@@ -1210,7 +1220,23 @@ func _build_piece(body: RigidBody3D, piece: int, centre: Vector3) -> bool:
 	var mesh: Mesh
 	var shape_key: String
 	var shape_place := place
-	if machine.is_empty():
+	var turning_top: MeshInstance3D = null
+	if machine.is_empty() and is_control_surface(record):
+		# A control-surface hinge (Build 80): its base as the piece's own
+		# look, and the top that turns as an extra.
+		mesh = PartLibrary.get_mesh(type, {"half": "base"})
+		shape_key = type + str(size_units)
+		if not _shapes.has(shape_key):
+			_shapes[shape_key] = PartLibrary.make_shapes(type, size_m, true)
+		turning_top = MeshInstance3D.new()
+		turning_top.mesh = PartLibrary.get_mesh(type, {"half": "top"})
+		turning_top.transform = Transform3D(Basis(rot.x * size_m.x, rot.y * size_m.y, rot.z * size_m.z), place.origin)
+		turning_top.set_surface_override_material(0, MaterialLibrary.surface(material, color))
+		turning_top.set_instance_shader_parameter("part_seed", MaterialLibrary.part_seed(uid))
+		body.add_child(turning_top)
+		extras.append(turning_top)
+		entry["top"] = turning_top
+	elif machine.is_empty():
 		mesh = PartLibrary.mesh_for_record(record)
 		shape_key = type + str(size_units)
 		if not _shapes.has(shape_key):
@@ -3384,6 +3410,8 @@ func _physics_process(delta: float) -> void:
 	_update_inputs()
 	Profiler.add("logic", started)
 	started = Profiler.start()
+	if not _controls.is_empty():
+		_run_controls_any(delta)
 	if Native.active():
 		if Native.cross_check:
 			_cross_check_turners(delta)
@@ -3431,6 +3459,7 @@ func _physics_process(delta: float) -> void:
 func _process(delta: float) -> void:
 	if spawned:
 		_draw_belts()
+		_draw_controls()
 		_run_merging(delta)
 
 
@@ -4823,6 +4852,8 @@ func _air_kernel_key() -> Array:
 
 
 func _set_up_air_kernel() -> void:
+	if _control_kernel != null and not Native.cross_check:
+		_control_to_dicts()   # the carried wings as the native hinges have turned them
 	_air_kernel = Native.make("AeroKernel")
 	_air_bodies = []
 	_air_owners = []
@@ -4914,6 +4945,7 @@ func _set_up_air_kernel() -> void:
 		_air_craft_of.append(craft_ids[root])
 	_air_kernel.set_crafts(_air_craft_of, craft_ids.size())
 	_air_key = _air_kernel_key()
+	_map_control_air()
 
 
 ## Reads each of the kernel's bodies from its node (what the GDScript
@@ -4922,6 +4954,8 @@ func _set_up_air_kernel() -> void:
 ## on, surface height, span, aspect ratio, flatness) as _run_aero works them
 ## out, and runs the kernel.
 func _air_kernel_tick(delta: float, apply: bool, log: bool) -> void:
+	if _control_kernel != null:
+		_control_kernel.pose_into(_air_kernel)   # the wings on control-surface hinges, turned
 	# The kernel reads the bodies from their nodes and the wind at each
 	# (Weather.native_state()), and with terrain picks the first low body of
 	# each craft, asking surface_height as the GDScript did (Build 74).
@@ -5418,3 +5452,377 @@ func _cross_check_gates(delta: float) -> void:
 			Native.note_difference("tick %d, reload gate %d: the kernel would hold it, the GDScript gave %s, waiting %s" % [
 					tick, uid, _outputs.get(uid), gate["waiting"]])
 
+
+
+# --- Control-surface hinges (Build 80) -----------------------------------------
+# A servo, door hinge servo or sweep actuator with "Control surface (no
+# joint)" on is one piece: it welds on both sides, so what is on its top is
+# part of the body its base is on, and the physics engine has no joint and no
+# body for it. It works its angle out as a servo works out its setpoint
+# (_ease_toward, the same settings and inputs) and is always exactly there.
+# Whatever was welded to its top as a servo (found at spawn, with the hinge
+# split into its two halves for the search) turns with it in looks, and the
+# aero panels among it make their lift and drag at the turned angle: their
+# centres and faces turn about the hinge's pin. Collision stays as built.
+
+const CONTROL_TYPES := ["servo", "door_hinge_servo", "sweep_actuator"]
+
+
+## True for a servo-like part set to be a control-surface hinge.
+static func is_control_surface(record: Dictionary) -> bool:
+	if not CONTROL_TYPES.has(str(record["type"])):
+		return false
+	var props: Dictionary = record.get("props", {})
+	return bool(props.get("control_surface", false))
+
+
+## The box one of a control-surface hinge's halves fills (as a servo's piece
+## would), in the grid's space.
+static func _control_half_box(index: int, record: Dictionary) -> AABB:
+	var spec: Array = (MACHINES[str(record["type"])]["pieces"] as Array)[index]
+	var rot: Basis = record["rot"]
+	var size_m: Vector3 = Units.to_metres(record["size"] as Vector3i)
+	var half: Vector3 = (spec[2] as Vector3) * size_m * 0.5
+	var reach: Vector3 = (rot.x * half.x).abs() + (rot.y * half.y).abs() + (rot.z * half.z).abs()
+	var centre: Vector3 = Vector3(record["pos"] as Vector3i) * Units.UNIT + rot * ((spec[1] as Vector3) * size_m)
+	return AABB(centre - reach, reach * 2.0)
+
+
+## Finds each control-surface hinge and what it carries: the weld group its
+## top would be in as a servo. A hinge whose top's group reaches back to its
+## base is locked and turns nothing (as a servo welded across would be).
+func _find_controls(all_pieces: Array) -> void:
+	_controls = []
+	_control_kernel = null
+	_control_key = []
+	_control_moved.clear()
+	var hinges: Array = []
+	for uid in _records:
+		var record: Dictionary = _records[uid]
+		if is_control_surface(record) and _pieces.has(int(uid) * PIECES):
+			hinges.append(int(uid))
+	if hinges.is_empty():
+		return
+	hinges.sort()
+	var is_hinge: Dictionary = {}
+	for uid in hinges:
+		is_hinge[uid] = true
+	var boxes: Dictionary = {}
+	var pieces: Array = []
+	for item in all_pieces:
+		var piece: int = item
+		if is_hinge.has(_uid_of(piece)):
+			continue
+		pieces.append(piece)
+		boxes[piece] = _boxes[piece]
+	for uid in hinges:
+		for index in 2:
+			var half: int = int(uid) * PIECES + index
+			boxes[half] = _control_half_box(index, _records[uid])
+			pieces.append(half)
+	_shaped = _own_shaped
+	var group_of: Dictionary = {}
+	for group in weld_groups(pieces, boxes):
+		var members: Dictionary = {}
+		for piece in group:
+			members[piece] = true
+		for piece in group:
+			group_of[piece] = members
+	var panel_of: Dictionary = {}
+	for panel in _panels:
+		panel_of[panel[0]] = panel
+	for uid in hinges:
+		var record: Dictionary = _records[uid]
+		var piece: int = int(uid) * PIECES
+		var top: Dictionary = group_of[piece + 1]
+		var entry: Dictionary = _pieces[piece]
+		var body: RigidBody3D = entry["body"]
+		var machine: Dictionary = MACHINES[str(record["type"])]
+		var spec: Array = (machine["joints"] as Array)[0]
+		var rot: Basis = record["rot"]
+		var size_m: Vector3 = Units.to_metres(record["size"] as Vector3i)
+		var place: Transform3D = entry["place"]
+		var control := {
+			"uid": uid, "piece": piece, "props": record.get("props", {}), "links": record.get("links", {}),
+			"axis": rot[int(spec[3])], "pivot": place.origin + rot * ((spec[4] as Vector3) * size_m),
+			"setpoint": 0.0, "rate": 0.0, "hold": 0.0, "posed": 0.0, "drawn": 0.0,
+			"looks": [], "panels": [], "carried": [],
+		}
+		var looks: Array = control["looks"]
+		if entry.has("top"):
+			looks.append([entry["top"], (entry["top"] as Node3D).transform, piece])
+		if not top.has(piece):
+			var carried: Array = []
+			for item in top:
+				var other: int = item
+				if is_hinge.has(_uid_of(other)) or not _pieces.has(other):
+					continue
+				var other_entry: Dictionary = _pieces[other]
+				if other_entry["body"] != body:
+					continue
+				carried.append(other)
+			carried.sort()
+			control["carried"] = carried
+			for other in carried:
+				var other_entry: Dictionary = _pieces[other]
+				var shown: Variant = other_entry["mesh"]
+				if shown != null:
+					looks.append([shown, (shown as Node3D).transform, other])
+				for extra in other_entry["extras"]:
+					if extra is GeometryInstance3D:
+						looks.append([extra, (extra as Node3D).transform, other])
+				_unmerged[other] = true
+				if panel_of.has(other):
+					var panel: Array = panel_of[other]
+					(control["panels"] as Array).append([panel, panel[1], panel[2], other])
+		_controls.append(control)
+	_control_seen = _change_count
+
+
+## One tick of every control-surface hinge, the GDScript way: the setpoint
+## as a servo's (_run_turners), its angle output, and the carried panels'
+## poses. Returns nothing; the panels' arrays in _panels are turned in place.
+func _run_controls(delta: float) -> void:
+	for item in _controls:
+		var control: Dictionary = item
+		if not _pieces.has(control["piece"]):
+			continue   # destroyed
+		var props: Dictionary = control["props"]
+		var links: Dictionary = control["links"]
+		var go_positive: bool = _input_value(links, "go_positive", 0.0) != 0.0
+		var go_negative: bool = _input_value(links, "go_negative", 0.0) != 0.0
+		var target: float = deg_to_rad(float(props.get("default_angle", 0.0)))
+		var commanded := true
+		if go_positive and not go_negative:
+			target = deg_to_rad(float(props.get("positive_angle", 90.0)))
+		elif go_negative and not go_positive:
+			target = deg_to_rad(float(props.get("negative_angle", -90.0)))
+		elif links.has("angle"):
+			target = deg_to_rad(_input_value(links, "angle", 0.0))
+		else:
+			commanded = false
+			if str(props.get("when_idle", "Return to default angle")) == "Hold position":
+				target = control["hold"]
+		var eased: Vector2 = _ease_toward(float(control["setpoint"]), float(control["rate"]), target,
+				deg_to_rad(float(props.get("speed", 90.0))), deg_to_rad(float(props.get("easing", 360.0))), delta)
+		control["setpoint"] = eased.x
+		control["rate"] = eased.y
+		if commanded:
+			control["hold"] = eased.x
+		var angle: float = eased.x
+		_outputs[control["uid"]] = {"angle": rad_to_deg(angle)}
+		if angle != float(control["posed"]):
+			control["posed"] = angle
+			_pose_control_panels(control)
+
+
+## Turns a hinge's carried panels to its posed angle: each panel's centre
+## and face turned about the pin. A panel no longer in the hinge's body
+## (broken off) goes back to how it was built.
+func _pose_control_panels(control: Dictionary) -> void:
+	var hinge: Variant = _pieces.get(control["piece"])
+	var body: Variant = null if hinge == null else (hinge as Dictionary)["body"]
+	var turn := Basis(control["axis"] as Vector3, float(control["posed"]))
+	var pivot: Vector3 = control["pivot"]
+	for item in control["panels"]:
+		var held: Array = item
+		var panel: Array = held[0]
+		var entry: Variant = _pieces.get(held[3])
+		if entry == null:
+			continue
+		if (entry as Dictionary)["body"] == body:
+			panel[1] = pivot + turn * ((held[1] as Vector3) - pivot)
+			panel[2] = turn * (held[2] as Vector3)
+		else:
+			panel[1] = held[1]
+			panel[2] = held[2]
+		_control_moved[held[3]] = true
+
+
+## Once a frame: the looks of what each hinge carries, turned to its angle.
+func _draw_controls() -> void:
+	var angles := PackedFloat64Array()
+	if _control_kernel != null:
+		angles = _control_kernel.angles()
+	for index in _controls.size():
+		var control: Dictionary = _controls[index]
+		var angle: float = control["posed"]
+		if index < angles.size():
+			angle = angles[index]
+		if angle == float(control["drawn"]):
+			continue
+		control["drawn"] = angle
+		var hinge: Variant = _pieces.get(control["piece"])
+		var body: Variant = null if hinge == null else (hinge as Dictionary)["body"]
+		var turn := Basis(control["axis"] as Vector3, angle)
+		var pivot: Vector3 = control["pivot"]
+		var moved := Transform3D(turn, pivot - turn * pivot)
+		for look in control["looks"]:
+			if not is_instance_valid(look[0]):
+				continue
+			var node := look[0] as Node3D
+			var entry: Variant = _pieces.get(look[2])
+			var same: bool = entry != null and (entry as Dictionary)["body"] == body
+			node.transform = (moved * (look[1] as Transform3D)) if same else (look[1] as Transform3D)
+
+
+## The angle a hinge is posed at, in radians.
+func _control_angle(control: Dictionary) -> float:
+	if _control_kernel != null:
+		var angles: PackedFloat64Array = _control_kernel.angles()
+		var index: int = _controls.find(control)
+		if index >= 0 and index < angles.size():
+			return angles[index]
+	return control["posed"]
+
+
+## What each control-surface hinge is doing: uid -> angle in degrees, for
+## the inspector and tests.
+func control_angles() -> Dictionary:
+	var out: Dictionary = {}
+	for control in _controls:
+		out[control["uid"]] = rad_to_deg(_control_angle(control))
+	return out
+
+
+## The carried parts of a control-surface hinge, by uid (tests, inspector).
+func control_carried(uid: int) -> Array:
+	for control in _controls:
+		if int(control["uid"]) == uid:
+			var out: Array = []
+			for piece in control["carried"]:
+				out.append(_uid_of(piece))
+			return out
+	return []
+
+
+## Runs the hinges whichever way is switched on: the native ControlKernel,
+## both ways compared (Native.cross_check), or the GDScript.
+func _run_controls_any(delta: float) -> void:
+	if _control_seen != _change_count:
+		if _control_kernel != null:
+			_control_to_dicts()
+			_control_kernel = null
+		_refresh_controls()
+	if not Native.active():
+		if _control_kernel != null:
+			_drop_control_kernel()
+		_run_controls(delta)
+		return
+	if _control_kernel == null or _control_key != _control_kernel_key():
+		_set_up_control_kernel()
+	if gate_outputs_stale and gate_flush.is_valid():
+		gate_flush.call()
+	if not Native.cross_check:
+		_control_kernel.run(self, delta)
+		return
+	# Both ways: the kernel first, then the GDScript, which has the last word.
+	_control_kernel.run(self, delta)
+	_run_controls(delta)
+	Native.cross_controls += 1
+	var state: PackedFloat64Array = _control_kernel.state()
+	var poses: PackedVector3Array = _control_kernel.poses()
+	var mine := PackedFloat64Array()
+	var at := 0
+	var differ := ""
+	for index in _controls.size():
+		var control: Dictionary = _controls[index]
+		mine.append_array([float(control["setpoint"]), float(control["rate"]), float(control["hold"]), float(control["posed"])])
+		for n in 4:
+			if differ == "" and state[index * 4 + n] != mine[index * 4 + n]:
+				differ = "control hinge %d field %d: native %s, GDScript %s" % [control["uid"], n, state[index * 4 + n], mine[index * 4 + n]]
+		for item in control["panels"]:
+			var panel: Array = (item as Array)[0]
+			if differ == "" and _pieces.has((item as Array)[3]) and (poses[at * 2] != panel[1] or poses[at * 2 + 1] != panel[2]):
+				differ = "control hinge %d panel %d: native %s %s, GDScript %s %s" % [control["uid"], (item as Array)[3],
+						poses[at * 2], poses[at * 2 + 1], panel[1], panel[2]]
+			at += 1
+	if differ != "":
+		Native.note_difference(differ)
+		_control_kernel.set_state(mine)
+
+
+func _control_kernel_key() -> Array:
+	return [generation, _control_seen, _controls.size()]
+
+
+## After parts break off: a hinge that is gone leaves what it carried as
+## built and is dropped; the rest pose their wings again (a wing that broke
+## away from its hinge's body goes back to as built).
+func _refresh_controls() -> void:
+	_control_seen = _change_count
+	var kept: Array = []
+	for item in _controls:
+		var control: Dictionary = item
+		if _pieces.has(control["piece"]):
+			_pose_control_panels(control)
+			control["drawn"] = INF
+			kept.append(control)
+			continue
+		for held in control["panels"]:
+			var panel: Array = (held as Array)[0]
+			panel[1] = (held as Array)[1]
+			panel[2] = (held as Array)[2]
+		for look in control["looks"]:
+			if is_instance_valid(look[0]):
+				(look[0] as Node3D).transform = look[1]
+	_controls = kept
+
+
+## Sets the native hinges up from _controls (after a part broke off, again,
+## carrying on from where the kernel was).
+func _set_up_control_kernel() -> void:
+	if _control_kernel != null:
+		_control_to_dicts()
+	_control_kernel = Native.make("ControlKernel")
+	var same := PackedInt32Array()
+	for item in _controls:
+		var control: Dictionary = item
+		var hinge: Variant = _pieces.get(control["piece"])
+		var body: Variant = null if hinge == null else (hinge as Dictionary)["body"]
+		for held in control["panels"]:
+			var entry: Variant = _pieces.get((held as Array)[3])
+			same.append(1 if entry != null and (entry as Dictionary)["body"] == body else 0)
+	_control_kernel.setup(_controls, same)
+	_control_key = _control_kernel_key()
+	_map_control_air()
+
+
+## Tells the native hinges where each of their panels is in the native
+## wings (after either is set up).
+func _map_control_air() -> void:
+	if _control_kernel == null:
+		return
+	var index_of: Dictionary = {}
+	if _air_kernel != null:
+		for n in _air_uids.size():
+			index_of[_air_uids[n]] = n
+	var air := PackedInt32Array()
+	for piece in _control_kernel.panel_pieces():
+		air.append(index_of.get(piece, -1))
+	_control_kernel.map_air(air)
+
+
+## Puts the native hinges' state back in _controls and their panels' poses
+## back in _panels, for the GDScript to carry on from.
+func _control_to_dicts() -> void:
+	var state: PackedFloat64Array = _control_kernel.state()
+	var poses: PackedVector3Array = _control_kernel.poses()
+	var at := 0
+	for index in _controls.size():
+		var control: Dictionary = _controls[index]
+		control["setpoint"] = state[index * 4]
+		control["rate"] = state[index * 4 + 1]
+		control["hold"] = state[index * 4 + 2]
+		control["posed"] = state[index * 4 + 3]
+		for item in control["panels"]:
+			var panel: Array = (item as Array)[0]
+			panel[1] = poses[at * 2]
+			panel[2] = poses[at * 2 + 1]
+			at += 1
+
+
+func _drop_control_kernel() -> void:
+	_control_to_dicts()
+	_control_kernel = null
+	_control_key = []
