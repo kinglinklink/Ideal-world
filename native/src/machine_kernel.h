@@ -49,6 +49,9 @@ public:
 			const godot::Dictionary &p_records, const godot::Dictionary &p_boxes, const godot::Dictionary &p_air,
 			const godot::Dictionary &p_materials, const godot::String &p_default, godot::Dictionary p_floats, bool p_apply);
 
+	godot::Array drag_areas(const godot::Array &p_pieces, const godot::Dictionary &p_entries, const godot::Dictionary &p_records,
+			const godot::Dictionary &p_boxes);
+
 protected:
 	static void _bind_methods();
 };

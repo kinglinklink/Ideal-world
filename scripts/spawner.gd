@@ -220,6 +220,21 @@ var _anchors: Dictionary = {}      # hidden control part uid -> [piece it rides 
 ## Welding checks they really meet, not just their boxes.
 static var _shaped: Dictionary = {}
 var _own_shaped: Dictionary = {}
+# Build 79: whether two shaped pieces' real shapes meet (`_shapes_meet`), kept
+# for each pair once worked out. A piece's box and shape never change while
+# the build is out, so the answer holds until the next spawn; breaking a part
+# then sorts the rest into weld groups without testing hundreds of points
+# per pair again. Swapped in with `_shaped`.
+static var _meets: Dictionary = {}
+var _own_meets: Dictionary = {}
+# Build 79: each piece's neighbours that it would weld to, leaving aside which
+# piece of a machine it picks (`_chooses`, which can change as a machine's
+# pieces go): noted while the build is welded at spawn. A body that lost a
+# part is sorted into weld groups from these (`_regroup`), without going
+# through the sorting boxes again. Swapped in with `_shaped`.
+static var _near: Dictionary = {}
+var _own_near: Dictionary = {}
+static var _noting_near := false
 ## Drawing: the plain shapes of each body are merged into one mesh per
 ## material, so a big build is a few draw calls rather than one per part.
 ## Their own meshes stay, hidden, and come back when a part needs its own
@@ -446,6 +461,10 @@ func spawn(grid: Node3D) -> Dictionary:
 	# Every piece and its box.
 	_shaped = {}
 	_own_shaped = _shaped
+	_meets = {}
+	_own_meets = _meets
+	_near = {}
+	_own_near = _near
 	var all_pieces: Array = []
 	for uid in _records:
 		var part_uid: int = uid
@@ -470,7 +489,10 @@ func spawn(grid: Node3D) -> Dictionary:
 
 	# Weld them into bodies.
 	var total_mass := 0.0
-	for group in _merge_forced(weld_groups(all_pieces, _boxes), forced):
+	_noting_near = true
+	var welded: Array = weld_groups(all_pieces, _boxes)
+	_noting_near = false
+	for group in _merge_forced(welded, forced):
 		var pieces: Array = group
 		# The engine gives one friction value to a whole body, so frictionless
 		# parts get a body of their own. They and everything welded to them
@@ -929,6 +951,8 @@ static func weld_groups(pieces: Array, boxes: Dictionary) -> Array:
 ## Files one piece and welds it to every piece already filed that it touches.
 static func _add_piece(piece: int, parent: Dictionary, boxes: Dictionary, buckets: Dictionary) -> void:
 	parent[piece] = piece
+	if _noting_near:
+		_near[piece] = []
 	var box: AABB = boxes[piece]
 	# Only pieces that reach into the same sorting box can be touching.
 	var margin := Vector3(TOUCH, TOUCH, TOUCH)
@@ -943,9 +967,61 @@ static func _add_piece(piece: int, parent: Dictionary, boxes: Dictionary, bucket
 				var neighbours: Array = buckets[key]
 				for other in neighbours:
 					var other_piece: int = other
+					if _noting_near:
+						_note_near(piece, other_piece, boxes)
 					if _welds(piece, other_piece, boxes):
 						_join(parent, piece, other_piece)
 				neighbours.append(piece)
+
+
+## While welding at spawn: notes two pieces as neighbours if they would weld
+## but for `_chooses`. A pair can share more than one sorting box, so it is
+## noted once.
+static func _note_near(a: int, b: int, boxes: Dictionary) -> void:
+	if _uid_of(a) == _uid_of(b):
+		return
+	var box_a: AABB = boxes[a]
+	var box_b: AABB = boxes[b]
+	if not _touching(box_a, box_b):
+		return
+	if (_shaped.has(a) or _shaped.has(b)) and not _meet(a, b, box_a, box_b):
+		return
+	var listed: Array = _near[a]
+	if listed.has(b):
+		return
+	listed.append(b)
+	(_near[b] as Array).append(a)
+
+
+## The weld groups of `pieces`, as `weld_groups` gives them (the same groups,
+## in the same order, each in the same order), from the neighbours noted at
+## spawn. A piece added since (a reload gate's new payload) wasn't noted, and
+## then it is `weld_groups` itself.
+static func _regroup(pieces: Array, boxes: Dictionary) -> Array:
+	var inside: Dictionary = {}
+	for piece in pieces:
+		if not _near.has(piece):
+			return weld_groups(pieces, boxes)
+		inside[piece] = true
+	var parent: Dictionary = {}
+	for piece in pieces:
+		parent[piece] = piece
+	for piece in pieces:
+		var piece_id: int = piece
+		for other in _near[piece_id]:
+			var other_piece: int = other
+			if other_piece > piece_id and inside.has(other_piece) and _chooses(piece_id, other_piece, boxes) \
+					and _chooses(other_piece, piece_id, boxes):
+				_join(parent, piece_id, other_piece)
+	var groups: Dictionary = {}
+	for piece in parent:
+		var member: int = piece
+		var root: int = _root(parent, member)
+		if not groups.has(root):
+			groups[root] = []
+		var members: Array = groups[root]
+		members.append(member)
+	return groups.values()
 
 
 ## True if two pieces weld to each other.
@@ -956,9 +1032,20 @@ static func _welds(a: int, b: int, boxes: Dictionary) -> bool:
 	var box_b: AABB = boxes[b]
 	if not _touching(box_a, box_b):
 		return false
-	if (_shaped.has(a) or _shaped.has(b)) and not _shapes_meet(a, b, box_a, box_b):
+	if (_shaped.has(a) or _shaped.has(b)) and not _meet(a, b, box_a, box_b):
 		return false
 	return _chooses(a, b, boxes) and _chooses(b, a, boxes)
+
+
+## `_shapes_meet`, worked out once for each pair (it is the same either way round).
+static func _meet(a: int, b: int, box_a: AABB, box_b: AABB) -> bool:
+	var key: int = (mini(a, b) << 32) | maxi(a, b)
+	var known: Variant = _meets.get(key)
+	if known != null:
+		return known
+	var meets := _shapes_meet(a, b, box_a, box_b)
+	_meets[key] = meets
+	return meets
 
 
 ## Notes a piece whose real shape is less than its box, for welding.
@@ -1321,13 +1408,19 @@ func _refresh_body(body: RigidBody3D, mass_only := false) -> void:
 			if str(got) != str(would) or got != would:
 				Native.note_difference("body %s's refresh: native %s, GDScript %s (speed before %s)" % [body.name, would, got,
 						speed_before])
+			var native_axes: Array = _machine_kernel.drag_areas(parts, _pieces, _records, _boxes)
+			var axes_gd: Array = _drag_areas(parts)
+			Native.cross_drags += 1
+			if native_axes != axes_gd or str(native_axes) != str(axes_gd):
+				Native.note_difference("body %s's outline: native %s, GDScript %s" % [body.name, native_axes, axes_gd])
 			return
 		if not _machine_kernel.refresh_body(body, parts, _pieces, _records, _boxes, _air, MaterialLibrary.MATERIALS,
 				MaterialLibrary.DEFAULT_ID, _floats, true):
 			return
 		var native_drag: Dictionary = _drag.get(body, {})
 		if int(native_drag.get("count", -1)) != parts.size():
-			_drag[body] = {"count": parts.size(), "axes": _drag_areas(parts)}
+			# The outline in C++ too (Build 79): 20 ms on the F-35 in GDScript.
+			_drag[body] = {"count": parts.size(), "axes": _machine_kernel.drag_areas(parts, _pieces, _records, _boxes)}
 		return
 	_refresh_body_gd(body)
 
@@ -1891,7 +1984,15 @@ func _resplit(body: RigidBody3D) -> void:
 		return
 
 	_shaped = _own_shaped
-	var groups: Array = weld_groups(pieces, _boxes)
+	_meets = _own_meets
+	_near = _own_near
+	var groups: Array = _regroup(pieces, _boxes)
+	if Native.cross_check:
+		var slow: Array = weld_groups(pieces, _boxes)
+		Native.cross_regroups += 1
+		if slow != groups:
+			Native.note_difference("tick %d, weld groups after a break: %d groups from the neighbours noted, %d sorted again" % [
+					Engine.get_physics_frames(), groups.size(), slow.size()])
 	if groups.size() > 1:
 		# The heaviest chunk keeps the body.
 		var heaviest := 0
@@ -3361,7 +3462,22 @@ func piece_boxes() -> Dictionary:
 
 func welds(a: int, b: int) -> bool:
 	_shaped = _own_shaped
+	_meets = _own_meets
+	_near = _own_near
 	return _boxes.has(a) and _boxes.has(b) and _welds(a, b, _boxes)
+
+
+## The neighbours noted at spawn for a piece that would weld to it but for
+## which piece of a machine each picks (Build 79), or null if the piece
+## wasn't there at spawn.
+func noted_near(piece: int) -> Variant:
+	return _own_near.get(piece)
+
+
+## For two pieces noted as neighbours: whether each picks the other (as
+## `welds` asks last).
+func chooses_both(a: int, b: int) -> bool:
+	return _chooses(a, b, _boxes) and _chooses(b, a, _boxes)
 
 
 func contact_area(a: int, b: int) -> float:
@@ -4819,6 +4935,8 @@ func _remake_payload(gate: Dictionary, gate_body: RigidBody3D) -> Array:
 		_next_uid += 1
 	var origin: Vector3 = body_origin_in_grid(gate_body)
 	_shaped = _own_shaped
+	_meets = _own_meets
+	_near = _own_near
 	var made: Array = []
 	var new_pieces: Array = []
 	for old_uid in renamed:
