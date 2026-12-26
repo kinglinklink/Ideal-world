@@ -161,6 +161,8 @@ static func _build_table() -> void:
 		_number("easing", "Steering easing", "°/s²", 3000.0, 0.0, 100000.0, 1.0),
 		_choice("steer_idle", "Steering with no input", ["Return to default angle", "Hold position"]),
 		_flag("steer_reverse", "Steers the other way (about -Y)", false),
+		_number("pivot_x", "Steering pivot X (from the part's middle)", "blocks", 0.0, -64.0, 64.0, 0.005),
+		_number("pivot_z", "Steering pivot Z (from the part's middle)", "blocks", 0.0, -64.0, 64.0, 0.005),
 		_number("retract_up", "Retracts up by", "blocks", 0.0, 0.0, 64.0, 0.005),
 		_number("retract_speed", "Retract speed", "blocks/s", 4.0, 0.0, 1000.0, 0.01),
 		_flag("retract_inverted", "Retracted with Retract off", false),

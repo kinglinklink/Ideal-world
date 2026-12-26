@@ -5898,7 +5898,10 @@ func _find_wheels() -> void:
 			grip = float(MaterialLibrary.info(tyre)["friction"])
 		_wheels.append({
 			"uid": int(uid), "piece": piece, "props": props, "links": record.get("links", {}),
-			"mount": place.origin, "axle": rot.x, "up": rot.y,
+			# The steering turns the wheel about the part's own +Y through its middle,
+			# or through Steering pivot X/Z (as a twin-wheel leg's strut).
+			"mount": place.origin + rot * (Vector3(float(props.get("pivot_x", 0.0)), 0.0,
+					float(props.get("pivot_z", 0.0))) * Units.CELL), "axle": rot.x, "up": rot.y,
 			"rest": place.origin + rot * BuildGrid.wheel_offset(record),   # the wheel's centre as built, in the body
 			"radius": radius, "width": float(props.get("width", 1.2)) * Units.CELL,
 			# The wheel turns as a solid disc of its own mass (0.6 of the part's if not set).
