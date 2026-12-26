@@ -248,6 +248,8 @@ var _cameras: Dictionary = {}  # camera uid -> [the piece it rides on, its trans
 var _thrusters: Array = []     # [piece, transform inside the body, thrust in newtons, links, flame]
 var _gyros: Array = []         # gyro stabilisers: [piece, transform inside the body, props, links]
 var _panels: Array = []        # aero panels: [piece, centre inside the body, normal inside it, area, dragless, living skin]
+var _wheel_pose_frame := -1        # the physics frame _wheel_poses is from (wheel_pose)
+var _wheel_poses: Array = []
 var _controls: Array = []      # control-surface hinges (Build 80); see _find_controls
 var _control_kernel: Object = null   # the native ControlKernel, or null
 var _control_key: Array = []   # what it was set up for (see _control_kernel_key)
@@ -6291,14 +6293,16 @@ func _break_off_wheel(wheel: Dictionary) -> void:
 ## Once a frame: each wheel drawn where its suspension, steering and
 ## retraction have it, turned as far as it has rolled.
 func _draw_wheels(delta: float) -> void:
-	for item in _wheels:
-		var wheel: Dictionary = item
+	var view := _wheel_view()
+	for index in _wheels.size():
+		var wheel: Dictionary = _wheels[index]
 		var look_node: Variant = wheel["look"]
 		if look_node == null or not is_instance_valid(look_node):
 			continue
-		wheel["turned"] = fposmod(float(wheel["turned"]) + float(wheel["spin"]) * delta, TAU)
+		var now: Array = view[index]
+		wheel["turned"] = fposmod(float(wheel["turned"]) + float(now[0]) * delta, TAU)
 		var up: Vector3 = wheel["up"]
-		var steer := Basis(up, -float(wheel["setpoint"]) if wheel["reverse"] else float(wheel["setpoint"]))
+		var steer := Basis(up, -float(now[1]) if wheel["reverse"] else float(now[1]))
 		var mount: Vector3 = wheel["mount"]
 		var rest: Vector3 = mount + steer * ((wheel["rest"] as Vector3) - mount)
 		var axle: Vector3 = wheel["axle"]
@@ -6306,7 +6310,46 @@ func _draw_wheels(delta: float) -> void:
 		var size := Vector3(wheel["width"], 2.0 * float(wheel["radius"]), 2.0 * float(wheel["radius"]))
 		var frame: Basis = steer * rolled * (wheel["rot"] as Basis)
 		(look_node as Node3D).transform = Transform3D(frame * Basis.from_scale(size),
-				rest + up * (float(wheel["travel"]) + float(wheel["retracted"])))
+				rest + up * (float(now[2]) + float(now[3])))
+
+
+## Each wheel block's wheel as it is now, from the native kernel if that is
+## what runs them (the GDScript's own copies then wait): [spin, steering
+## setpoint, travel, how far up, centre, velocity, basis] (the last three in
+## the world, as of the last tick).
+func _wheel_view() -> Array:
+	var out: Array = []
+	if _wheel_kernel != null and not Native.cross_check and _wheel_key == [generation, _change_count, _wheels.size()]:
+		var state: PackedFloat64Array = _wheel_kernel.state()
+		var poses: PackedVector3Array = _wheel_kernel.poses()
+		for index in _wheels.size():
+			var at := index * 11
+			out.append([state[at], state[at + 2], state[at + 5], state[at + 8], poses[index * 5], poses[index * 5 + 1],
+					Basis(poses[index * 5 + 2], poses[index * 5 + 3], poses[index * 5 + 4])])
+		return out
+	for item in _wheels:
+		var wheel: Dictionary = item
+		out.append([wheel["spin"], wheel["setpoint"], wheel["travel"], wheel["retracted"], wheel["centre"],
+				wheel["velocity"], wheel["basis"]])
+	return out
+
+
+## A wheel block's wheel as it is now, for the dust, spray and tyre marks:
+## [centre, axle, velocity, radius, width] in the world, or [] if it is gone
+## or has not run yet.
+func wheel_pose(uid: int) -> Array:
+	if _wheel_pose_frame != Engine.get_physics_frames():
+		_wheel_pose_frame = Engine.get_physics_frames()
+		_wheel_poses = _wheel_view()
+	for index in mini(_wheels.size(), _wheel_poses.size()):
+		var wheel: Dictionary = _wheels[index]
+		if int(wheel["uid"]) != uid:
+			continue
+		var now: Array = _wheel_poses[index]
+		if not _pieces.has(wheel["piece"]) or (now[4] as Vector3) == Vector3.ZERO:
+			return []
+		return [now[4], (now[6] as Basis).x.normalized(), now[5], wheel["radius"], wheel["width"]]
+	return []
 
 
 ## Runs the wheel blocks whichever way is switched on: the native

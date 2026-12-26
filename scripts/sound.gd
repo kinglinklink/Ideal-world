@@ -493,6 +493,12 @@ func _find_machines(source: Node, only: Array = [], found: Array = []) -> Array:
 				loop = "tyre_squeal_loop"
 				var size_m: Vector3 = Units.to_metres(record["size"] as Vector3i)
 				full = maxf(maxf(size_m.y, size_m.z) * 0.5, 0.05)   # the tyre's radius
+			"wheel_block":
+				# Its tyre squeals as a wheel's; its hub motor hums as a motor's.
+				loop = "tyre_squeal_loop"
+				if float(props.get("max_torque", 0.0)) > 0.0 and _streams.has("motor_loop"):
+					_add_machine(source, uid, "wheel_block_motor", _streams["motor_loop"],
+							{"whine": "hub_whine_loop"}, maxf(float(props.get("max_speed", 600.0)), 1.0), props, found)
 		if loop == "" or not _streams.has(loop):
 			continue
 		var stream: AudioStream = _streams[loop]
@@ -517,6 +523,31 @@ func _find_machines(source: Node, only: Array = [], found: Array = []) -> Array:
 				machine[layer_name] = second_made
 		found.append(machine)
 	return found
+
+
+## One more looping sound on a part (a wheel block's hub motor, beside its tyre).
+func _add_machine(source: Node, uid: int, type: String, stream: AudioStream, layers: Dictionary, full: float,
+		props: Dictionary, found: Array) -> void:
+	var unders := {}
+	for layer_name in layers:
+		if _streams.has(layers[layer_name]):
+			unders[layer_name] = _streams[layers[layer_name]]
+	var made: Node3D = source.attach_extra(uid, func(place: Transform3D, _size: Vector3) -> Node3D:
+		var sound := _machine_player(stream)
+		sound.transform = place
+		for layer_name in unders:
+			var second := _machine_player(unders[layer_name])
+			second.name = layer_name
+			sound.add_child(second)
+		return sound)
+	if made == null:
+		return
+	var machine := {"uid": uid, "type": type, "player": made, "full": full, "props": props, "peak": 1.0}
+	for layer_name in unders:
+		var second_made := made.get_node_or_null(NodePath(layer_name))
+		if second_made != null:
+			machine[layer_name] = second_made
+	found.append(machine)
 
 
 func _machine_player(stream: AudioStream) -> AudioStreamPlayer3D:
@@ -580,6 +611,14 @@ func _run_machines(source: Node, machines: Array, ear: Vector3, wanted: Array) -
 					machine["slide"] = _tyre_slide(source, machine, outputs)
 				level = float(machine.get("slide", 0.0))
 				size = 8.0
+			"wheel_block":
+				# The block works out how fast its tyre slides (m/s) itself.
+				var slides := float(outputs.get("slip", 0.0)) if float(outputs.get("grounded", 0.0)) != 0.0 else 0.0
+				level = clampf((slides - 2.5) / 7.0, 0.0, 1.0)
+				size = 8.0
+			"wheel_block_motor":
+				level = absf(float(outputs.get("shaft_speed", 0.0))) / float(machine["full"])
+				size = sqrt(maxf(float((machine["props"] as Dictionary).get("max_torque", 100.0)), 1.0)) * 0.3
 		level = clampf(level, 0.0, 1.5)
 		if level < 0.02:
 			wanted.append([distance, sound, false])
@@ -600,11 +639,11 @@ func _run_machines(source: Node, machines: Array, ear: Vector3, wanted: Array) -
 			"turbine":
 				sound.volume_db -= 4.0
 				stats["whine"] = maxf(float(stats["whine"]), level)
-			"wheel":
+			"wheel", "wheel_block":
 				sound.volume_db -= 3.0
 				stats["squeal"] = maxf(float(stats["squeal"]), level)
 		match type:
-			"motor", "pump":
+			"motor", "pump", "wheel_block_motor":
 				sound.pitch_scale = clampf(0.35 + level * 1.3, 0.2, 3.0)
 			"propeller":
 				sound.pitch_scale = clampf(0.4 + level * 1.4, 0.2, 3.0)
@@ -613,7 +652,7 @@ func _run_machines(source: Node, machines: Array, ear: Vector3, wanted: Array) -
 			"turbine":
 				# The whine climbs with the spool.
 				sound.pitch_scale = clampf(0.45 + level * 0.85, 0.3, 2.0)
-			"wheel":
+			"wheel", "wheel_block":
 				sound.pitch_scale = clampf(0.85 + level * 0.3, 0.6, 1.4)
 			_:
 				sound.pitch_scale = clampf(0.85 + level * 0.25, 0.5, 1.5)
