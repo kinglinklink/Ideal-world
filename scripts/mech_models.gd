@@ -16,7 +16,7 @@ const Z := 2
 const IDS := [
 	"motor", "servo", "sweep_actuator", "door_hinge_servo", "hinge", "ball_joint", "bearing",
 	"piston", "solenoid", "spring", "gear", "bevel_gear", "rack", "pulley",
-	"crankshaft", "wheel", "linkage_bar", "clutch", "brake", "gyro",
+	"crankshaft", "wheel", "wheel_block", "linkage_bar", "clutch", "brake", "gyro",
 	"light_panel", "impact_detector", "explosive_block", "machine_gun", "hitscan_gun", "large_cannon", "ammo_generator",
 	"reload_gate", "ladder", "seeker", "radar", "countermeasures", "ecm_pod", "stealth_system", "hud_indicator",
 	"fluid_cylinder", "pump", "valve", "fluid_pipe", "fuel_tank", "pressure_tank",
@@ -211,6 +211,12 @@ static func build(part_id: String, options: Dictionary = {}) -> ArrayMesh:
 				# Four spokes on each face of the rim, so turning shows.
 				Kit.add_box(detail, Vector3.ZERO, Vector3(1.02, 0.08, 0.56))
 				Kit.add_box(detail, Vector3.ZERO, Vector3(1.02, 0.56, 0.08))
+		"wheel_block":
+			# The mount (Build 80): a plate on top, a housing, and the strut
+			# going down out of it. The wheel is drawn on its own.
+			Kit.add_box(body, Vector3(0.0, 0.375, 0.0), Vector3(1.0, 0.25, 1.0))
+			Kit.add_box(body, Vector3(0.0, 0.0, 0.0), Vector3(0.6, 0.5, 0.6))
+			Kit.add_cylinder(detail, Vector3(0.0, -0.375, 0.0), Y, 0.15, 0.25)
 		"linkage_bar":
 			# A bar along X with a band at each end where its joints go.
 			# Spawned, the bar and its two ends are separate pieces.

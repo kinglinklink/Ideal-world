@@ -51,6 +51,25 @@ const PORTS := {
 		["position", "Rod end position (m)", "number"], ["near_top", "Near the top", "bool"],
 	]},
 	"wheel": {"inputs": [], "outputs": SPEED_OUT},
+	"wheel_block": {
+		"inputs": [
+			["speed", "Motor speed", "number"],
+			["clockwise", "Motor clockwise", "bool"],
+			["counterclockwise", "Motor counterclockwise", "bool"],
+			["brake", "Brake (0 to 1)", "number"],
+			["go_positive", "Steer to positive target", "bool"],
+			["go_negative", "Steer to negative target", "bool"],
+			["angle", "Steering angle", "number"],
+			["retract", "Retract", "bool"],
+		],
+		"outputs": [
+			["speed", "Wheel speed", "number"], ["shaft_speed", "Shaft speed", "number"],
+			["angle", "Steering angle", "number"], ["length", "Spring length", "number"],
+			["travel", "Suspension travel (m)", "number"], ["load", "Load (N)", "number"],
+			["slip", "Tyre slip (m/s)", "number"], ["grounded", "On the ground", "bool"],
+			["retracted", "Retracted", "bool"],
+		],
+	},
 	"clutch": {"inputs": [["engage", "Engage", "bool"], ["amount", "Amount", "number"]], "outputs": []},
 	"brake": {"inputs": [["brake", "Brake", "bool"], ["amount", "Amount", "number"]], "outputs": []},
 	"gyro": {
