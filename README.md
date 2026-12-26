@@ -6,6 +6,23 @@ Ideal World is a single-player 3D physics sandbox built in Godot 4. Build machin
 
 Early development. **Milestone 1: Build mode** is mostly in place, and **Milestone 2: Spawn** has its first basic version.
 
+### New in Build 81
+
+The wheel block, the second of the two native blocks that take bodies and joints out of the physics engine. Comes after Build 80 (the control-surface hinges, PR #98), which it is branched from.
+
+A new part, **Wheel block** (Mechanical): one part for a wheel, its suspension, its hub motor and brake, and its steering. The part is the mount, welded to the chassis; the wheel hangs off it at its Wheel centre, its axle along the part's own X, its suspension and steering along the part's own +Y. Spawned, it has no body and no joint. Each tick it looks down its suspension for the ground (one ray), works the spring and damper out as a spring does (the same settings: length as built, rest length, stiffness, damping, held below what its share of the chassis can take in one tick, with a bump stop at Travel up), works the tyre's grip out from how much it slides (the friction is the tyre's and the ground's, the lower of the two, as everywhere in the game) and the motor's drive and the brake on the wheel's own spin (the motor's settings and inputs: max torque, which is also the brake, max speed, acceleration, target speed or throttle, clockwise and counterclockwise, with no input), solves all of a body's tyres together, and puts every force on the chassis where the tyre touches, and back on whatever it stands on if that moves. The steering works its angle out as a servo does (the same settings and inputs; Steers the other way for one built upside down). Retract (on) lifts the wheel off the ground by Retracts up by, at Retract speed (Retracted with Retract off for gear built the other way round): landing gear. It puts out the wheel's speed and shaft speed (rpm), the steering angle, the spring's length (blocks), how far the suspension has moved, the load on the tyre, how fast it slides, whether it is on the ground and whether it is up, so traction control and ABS read it as they read a motor and a spring. When the part breaks, the wheel comes off as a loose wheel, moving and spinning as it was.
+
+- **GDScript and C++.** spawner.gd `_find_wheels`, `_run_wheels` and `_solve_wheels` are the yardstick; `WheelKernel` (native/src/wheel_kernel.cpp) does the same sums in the same order. With `Native.cross_check` both run every tick and are compared, every wheel's state and every push (`Native.cross_wheels`). Without the library the GDScript runs.
+- **Plane gear.** A wheel block can stand for a gear leg: Raise and Lower inputs that hold, as a servo's Go to positive and negative target do (so gear sequenced with its doors still works); Retract angle down and up, to put out where the leg is for logic that waits on it; Steering pivot X and Z, for a leg with twin wheels that steers about its strut; and the wheel's own mass, of the part's, for how hard it spins up and what comes off.
+- **The rest of the game sees it as a wheel.** It squeals when its tyre slides and its hub motor hums (sound.gd), it throws dust and spray and leaves tyre marks where its wheel is (vfx.gd), and the flight HUD's gear light reads its Retract (flight_hud.gd). Its wheel is drawn where the suspension, steering and retraction have it, and rolls, from the C++ when that is what runs it.
+- **tools/wheel_block_test.gd** builds a 2.7 t box car on four wheel blocks and checks that the tyres carry its weight, that it drives, brakes and steers, that the wheels roll at the car's speed, that a wheel block broken off throws its wheel and leaves three, that Retract held lifts two wheels and a short Raise lifts and holds the other two until a short Lower, and that Retract angle reads the leg's angle. Both ways: C++ against GDScript every tick (5,280 wheel ticks, 0 differences), and with the C++ off.
+
+**Limits.** The wheel touches only what is under it, one ray down its suspension: a kerb or a wall at its side meets the chassis or the mount instead, and the mount collides as a box, as built. Its brake holds with the motor's max torque, as a motor's brake does.
+
+**Numbers.** In the test car, its four wheel blocks cost 170 microseconds a physics tick in GDScript and 38 in C++ (one ray each, the tyres solved together, the outputs). No save uses the wheel block yet: the converter is the next step.
+
+TESTS_LINE
+
 ### New in Build 80
 
 Control-surface hinges, the first of the two native blocks that take bodies and joints out of the physics engine. Comes after Build 78 (PR #96) and Build 79 (PR #97); this one was branched from main at Build 77.
