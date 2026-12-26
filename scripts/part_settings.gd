@@ -159,8 +159,10 @@ static func _build_table() -> void:
 		_number("speed", "Steering speed", "°/s", 240.0, 0.0, 10000.0, 1.0),
 		_number("easing", "Steering easing", "°/s²", 3000.0, 0.0, 100000.0, 1.0),
 		_choice("steer_idle", "Steering with no input", ["Return to default angle", "Hold position"]),
+		_flag("steer_reverse", "Steers the other way (about -Y)", false),
 		_number("retract_up", "Retracts up by", "blocks", 0.0, 0.0, 64.0, 0.005),
 		_number("retract_speed", "Retract speed", "blocks/s", 4.0, 0.0, 1000.0, 0.01),
+		_flag("retract_inverted", "Retracted with Retract off", false),
 	]
 	_table["pulley"] = [_number("belt", "Belt number (0 for no belt)", "", 1.0, 0.0, 99.0, 1.0)]
 	_table["linkage_bar"] = [

@@ -29,7 +29,7 @@ public:
 		int64_t uid, piece;
 		godot::Dictionary links;
 		// steering
-		bool steers, steer_hold_idle, has_angle;
+		bool steers, steer_hold_idle, has_angle, reverse, inverted;
 		double s_default, s_positive, s_negative, s_speed, s_easing;
 		// motor
 		double max_torque, max_speed, acceleration, hub_friction;

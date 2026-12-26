@@ -67,6 +67,8 @@ void WheelKernel::setup(const Array &p_wheels) {
 		w.piece = d[k_piece];
 		w.links = d[k_links];
 		w.steers = bool(props.get(String("steers"), false));
+		w.reverse = bool(props.get(String("steer_reverse"), false));
+		w.inverted = bool(props.get(String("retract_inverted"), false));
 		w.steer_hold_idle = String(props.get(String("steer_idle"), "Return to default angle")) == String("Hold position");
 		w.has_angle = w.links.has(String("angle"));
 		w.s_default = prop(props, "default_angle", 0.0);
@@ -222,6 +224,9 @@ PackedInt32Array WheelKernel::run(Object *p_spawner, double p_delta, bool p_stre
 			}
 			turned = w.setpoint;
 		}
+		if (w.reverse) {
+			turned = -turned;
+		}
 		// _wheel_drive
 		bool drive_on;
 		double drive_spin, drive_torque;
@@ -265,7 +270,7 @@ PackedInt32Array WheelKernel::run(Object *p_spawner, double p_delta, bool p_stre
 			}
 		}
 		// retraction
-		bool retracting = links.input(w.links, retract_in, 0.0) != 0.0;
+		bool retracting = (links.input(w.links, retract_in, 0.0) != 0.0) != w.inverted;
 		double lifted = Math::move_toward(w.retracted, retracting ? w.retract_up : 0.0, w.retract_rate * p_delta);
 		w.retracted = lifted;
 		Transform3D frame = body->get_global_transform();
@@ -493,7 +498,7 @@ PackedInt32Array WheelKernel::run(Object *p_spawner, double p_delta, bool p_stre
 			out[o_speed] = w.spin * 60.0 / D_TAU;
 			out[o_shaft] = w.spin * 60.0 / D_TAU;
 			out[o_angle] = Math::rad_to_deg(w.setpoint);
-			out[o_length] = w.built - w.travel;
+			out[o_length] = (w.built - w.travel) / 0.25;   // blocks (Units.CELL)
 			out[o_travel] = w.travel;
 			out[o_load] = w.load;
 			out[o_slip] = w.slip;

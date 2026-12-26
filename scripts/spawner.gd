@@ -5912,6 +5912,7 @@ func _find_wheels() -> void:
 			"retract_up": float(props.get("retract_up", 0.0)) * Units.CELL,
 			"retract_rate": float(props.get("retract_speed", 4.0)) * Units.CELL,
 			"look": entry.get("wheel", null), "tyre": tyre, "rot": rot,
+			"reverse": bool(props.get("steer_reverse", false)), "inverted": bool(props.get("retract_inverted", false)),
 			# state
 			"spin": 0.0, "turned": 0.0, "rate": 0.0,
 			"setpoint": 0.0, "steer_rate": 0.0, "hold": 0.0,
@@ -6018,9 +6019,11 @@ func _run_wheels(delta: float) -> void:
 		var body: RigidBody3D = (_pieces[wheel["piece"]] as Dictionary)["body"]
 		var props: Dictionary = wheel["props"]
 		var turned: float = _steer_wheel(wheel, delta)
+		if wheel["reverse"]:
+			turned = -turned
 		var drive: Array = _wheel_drive(wheel, delta)
 		# Retracting: up to Retracts up by, at Retract speed.
-		var retracting: bool = _input_value(wheel["links"], "retract", 0.0) != 0.0
+		var retracting: bool = (_input_value(wheel["links"], "retract", 0.0) != 0.0) != bool(wheel["inverted"])
 		var lifted: float = move_toward(float(wheel["retracted"]), float(wheel["retract_up"]) if retracting else 0.0,
 				float(wheel["retract_rate"]) * delta)
 		wheel["retracted"] = lifted
@@ -6096,7 +6099,7 @@ func _run_wheels(delta: float) -> void:
 		_outputs[wheel["uid"]] = {
 			"speed": spin * 60.0 / TAU, "shaft_speed": spin * 60.0 / TAU,
 			"angle": rad_to_deg(float(wheel["setpoint"])),
-			"length": float(wheel["built"]) - float(wheel["travel"]),
+			"length": (float(wheel["built"]) - float(wheel["travel"])) / Units.CELL,   # in blocks, as a spring's
 			"travel": wheel["travel"], "load": wheel["load"], "slip": wheel["slip"],
 			"grounded": 1.0 if wheel["grounded"] else 0.0,
 			"retracted": 1.0 if float(wheel["retracted"]) > 0.0 else 0.0,
@@ -6262,7 +6265,7 @@ func _draw_wheels(delta: float) -> void:
 			continue
 		wheel["turned"] = fposmod(float(wheel["turned"]) + float(wheel["spin"]) * delta, TAU)
 		var up: Vector3 = wheel["up"]
-		var steer := Basis(up, float(wheel["setpoint"]))
+		var steer := Basis(up, -float(wheel["setpoint"]) if wheel["reverse"] else float(wheel["setpoint"]))
 		var mount: Vector3 = wheel["mount"]
 		var rest: Vector3 = mount + steer * ((wheel["rest"] as Vector3) - mount)
 		var axle: Vector3 = wheel["axle"]
