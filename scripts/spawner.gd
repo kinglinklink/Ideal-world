@@ -234,6 +234,7 @@ var _own_meets: Dictionary = {}
 # through the sorting boxes again. Swapped in with `_shaped`.
 static var _near: Dictionary = {}
 var _own_near: Dictionary = {}
+var _merge_shares: Dictionary = {}   # Build 79: piece -> its share of its body's merged mesh (_rebuild_merge)
 static var _noting_near := false
 ## Drawing: the plain shapes of each body are merged into one mesh per
 ## material, so a big build is a few draw calls rather than one per part.
@@ -456,6 +457,7 @@ func spawn(grid: Node3D) -> Dictionary:
 	held_body = null
 	_merged.clear()
 	_unmerged.clear()
+	_merge_shares.clear()
 	_merged_for_stress = false
 
 	# Every piece and its box.
@@ -1751,7 +1753,7 @@ func _rebuild_merge(body: RigidBody3D) -> void:
 	var known: Array = _merged.get(body, [])
 	if not known.is_empty() and is_instance_valid(known[0]):
 		(known[0] as Node).free()
-	var groups: Dictionary = {}   # material -> [vertices, normals, colours, middles, sizes]
+	var groups: Dictionary = {}   # material -> the shares of the pieces drawn in it
 	var hidden: Array = []
 	# Build 62: with wear on, each vertex also carries where it is from its
 	# part's middle and the part's half size (CUSTOM0, CUSTOM1: the shader
@@ -1768,60 +1770,17 @@ func _rebuild_merge(body: RigidBody3D) -> void:
 			continue
 		var look: Material = shown.get_surface_override_material(0)
 		if not groups.has(look):
-			groups[look] = [PackedVector3Array(), PackedVector3Array(), PackedColorArray(), PackedFloat32Array(), PackedFloat32Array()]
-		var arrays := shown.mesh.surface_get_arrays(0)
+			groups[look] = []   # the pieces' shares, joined below
 		var place: Transform3D = shown.transform
-		var turn: Basis = place.basis.inverse().transposed()
-		var size := Units.to_metres(record["size"])
-		var rot: Basis = record["rot"]
-		var longest := rot.x * size.x
-		if size.y > longest.length():
-			longest = rot.y * size.y
-		if size.z > longest.length():
-			longest = rot.z * size.z
-		var flag := Color(0, 0, 0, 0)
-		var across := longest.abs()
-		if across.x >= across.y and across.x >= across.z:
-			flag = Color(1, 0, 0, 0)
-		elif across.z >= across.y:
-			flag = Color(0, 0, 1, 0)
-		var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-		var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
-		var indices: Variant = arrays[Mesh.ARRAY_INDEX]
-		var group: Array = groups[look]
-		var out_points: PackedVector3Array = group[0]
-		var out_normals: PackedVector3Array = group[1]
-		var out_colours: PackedColorArray = group[2]
-		var start := out_points.size()
-		if indices is PackedInt32Array and (indices as PackedInt32Array).size() > 0:
-			for index in (indices as PackedInt32Array):
-				out_points.append(place * points[index])
-				out_normals.append((turn * normals[index]).normalized())
-				out_colours.append(flag)
-		else:
-			for index in points.size():
-				out_points.append(place * points[index])
-				out_normals.append((turn * normals[index]).normalized())
-				out_colours.append(flag)
-		if worn:
-			var out_middles: PackedFloat32Array = group[3]
-			var out_sizes: PackedFloat32Array = group[4]
-			var b := place.basis
-			var half := Vector3(absf(b.x.x) + absf(b.y.x) + absf(b.z.x), absf(b.x.y) + absf(b.y.y) + absf(b.z.y),
-					absf(b.x.z) + absf(b.y.z) + absf(b.z.z)) * 0.5
-			var each := PackedFloat32Array([half.x, half.y, half.z, MaterialLibrary.part_seed(_uid_of(piece))])
-			for at in range(start, out_points.size()):
-				var from := out_points[at] - place.origin
-				out_middles.append(from.x)
-				out_middles.append(from.y)
-				out_middles.append(from.z)
-				out_middles.append(0.0)
-				out_sizes.append_array(each)
-			group[3] = out_middles
-			group[4] = out_sizes
-		group[0] = out_points
-		group[1] = out_normals
-		group[2] = out_colours
+		# Build 79: each piece's share of the merged mesh is kept, so a body
+		# that lost a part is merged again by joining the shares, not by
+		# working every vertex out again (10 to 20 ms on the F-35).
+		var share: Array = _merge_shares.get(piece, [])
+		if share.is_empty() or share[0] != place or share[1] != worn or share[2] != shown.mesh:
+			share = [place, worn, shown.mesh]
+			share.append_array(_merge_share(piece, shown, record, worn))
+			_merge_shares[piece] = share
+		(groups[look] as Array).append(share)
 		hidden.append(shown)
 	var count: int = (_body_pieces.get(body, []) as Array).size()
 	if hidden.size() < 2:
@@ -1831,7 +1790,20 @@ func _rebuild_merge(body: RigidBody3D) -> void:
 		return
 	var merged := ArrayMesh.new()
 	for look in groups:
-		var group: Array = groups[look]
+		var out_points := PackedVector3Array()
+		var out_normals := PackedVector3Array()
+		var out_colours := PackedColorArray()
+		var out_middles := PackedFloat32Array()
+		var out_sizes := PackedFloat32Array()
+		for item_share in groups[look]:
+			var share: Array = item_share
+			out_points.append_array(share[3])
+			out_normals.append_array(share[4])
+			out_colours.append_array(share[5])
+			if worn:
+				out_middles.append_array(share[6])
+				out_sizes.append_array(share[7])
+		var group: Array = [out_points, out_normals, out_colours, out_middles, out_sizes]
 		var arrays := []
 		arrays.resize(Mesh.ARRAY_MAX)
 		arrays[Mesh.ARRAY_VERTEX] = group[0]
@@ -1853,6 +1825,60 @@ func _rebuild_merge(body: RigidBody3D) -> void:
 		(shown as MeshInstance3D).visible = false
 		(shown as MeshInstance3D).set_meta("merged", true)
 	_merged[body] = [drawn, count, _merge_clock, worn]
+
+
+## One piece's share of its body's merged mesh: its vertices, normals and
+## colours in the body, and with wear on where each vertex is from the
+## piece's middle and its half size and number (`_rebuild_merge`).
+func _merge_share(piece: int, shown: MeshInstance3D, record: Dictionary, worn: bool) -> Array:
+	var out_points := PackedVector3Array()
+	var out_normals := PackedVector3Array()
+	var out_colours := PackedColorArray()
+	var out_middles := PackedFloat32Array()
+	var out_sizes := PackedFloat32Array()
+	var arrays := shown.mesh.surface_get_arrays(0)
+	var place: Transform3D = shown.transform
+	var turn: Basis = place.basis.inverse().transposed()
+	var size := Units.to_metres(record["size"])
+	var rot: Basis = record["rot"]
+	var longest := rot.x * size.x
+	if size.y > longest.length():
+		longest = rot.y * size.y
+	if size.z > longest.length():
+		longest = rot.z * size.z
+	var flag := Color(0, 0, 0, 0)
+	var across := longest.abs()
+	if across.x >= across.y and across.x >= across.z:
+		flag = Color(1, 0, 0, 0)
+	elif across.z >= across.y:
+		flag = Color(0, 0, 1, 0)
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	var indices: Variant = arrays[Mesh.ARRAY_INDEX]
+	var start := 0
+	if indices is PackedInt32Array and (indices as PackedInt32Array).size() > 0:
+		for index in (indices as PackedInt32Array):
+			out_points.append(place * points[index])
+			out_normals.append((turn * normals[index]).normalized())
+			out_colours.append(flag)
+	else:
+		for index in points.size():
+			out_points.append(place * points[index])
+			out_normals.append((turn * normals[index]).normalized())
+			out_colours.append(flag)
+	if worn:
+		var b := place.basis
+		var half := Vector3(absf(b.x.x) + absf(b.y.x) + absf(b.z.x), absf(b.x.y) + absf(b.y.y) + absf(b.z.y),
+				absf(b.x.z) + absf(b.y.z) + absf(b.z.z)) * 0.5
+		var each := PackedFloat32Array([half.x, half.y, half.z, MaterialLibrary.part_seed(_uid_of(piece))])
+		for at in range(start, out_points.size()):
+			var from := out_points[at] - place.origin
+			out_middles.append(from.x)
+			out_middles.append(from.y)
+			out_middles.append(from.z)
+			out_middles.append(0.0)
+			out_sizes.append_array(each)
+	return [out_points, out_normals, out_colours, out_middles, out_sizes]
 
 
 ## Every part that still exists: its uid.
