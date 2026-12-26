@@ -1308,7 +1308,7 @@ func _build_piece(body: RigidBody3D, piece: int, centre: Vector3) -> bool:
 			extras.append(collider)
 
 	if type == "wheel_block":
-		# Its wheel, drawn on its own and moved by _draw_wheels (Build 80).
+		# Its wheel, drawn on its own and moved by _draw_wheels (Build 81).
 		var wheel_look: MeshInstance3D = BuildGrid.wheel_look(record)
 		wheel_look.transform = place * wheel_look.transform
 		body.add_child(wheel_look)
@@ -5848,7 +5848,7 @@ func _drop_control_kernel() -> void:
 	_control_key = []
 
 
-# --- Wheel blocks (Build 80) ----------------------------------------------------
+# --- Wheel blocks (Build 81) ----------------------------------------------------
 # A wheel block is a wheel with its suspension, hub motor, brake and steering
 # in one part. The part is the mount, welded to the chassis like any part;
 # the wheel has no body and no joint. Every tick each wheel looks down its

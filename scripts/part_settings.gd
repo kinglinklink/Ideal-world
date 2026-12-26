@@ -128,7 +128,7 @@ static func _build_table() -> void:
 		_flag("free_spinning", "Spins freely on its own hub", true),
 		_number("friction", "Hub friction torque", "N·m", 0.0, 0.0, 100000.0, 0.1),
 	]
-	# Build 80: the wheel block. The wheel, then its hub motor (and brake),
+	# Build 81: the wheel block. The wheel, then its hub motor (and brake),
 	# its spring, its steering (a servo's settings) and its retraction.
 	_table["wheel_block"] = [
 		_number("wheel_x", "Wheel centre X", "blocks", 0.0, -64.0, 64.0, 0.005),

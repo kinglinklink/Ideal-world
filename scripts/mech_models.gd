@@ -212,7 +212,7 @@ static func build(part_id: String, options: Dictionary = {}) -> ArrayMesh:
 				Kit.add_box(detail, Vector3.ZERO, Vector3(1.02, 0.08, 0.56))
 				Kit.add_box(detail, Vector3.ZERO, Vector3(1.02, 0.56, 0.08))
 		"wheel_block":
-			# The mount (Build 80): a plate on top, a housing, and the strut
+			# The mount (Build 81): a plate on top, a housing, and the strut
 			# going down out of it. The wheel is drawn on its own.
 			Kit.add_box(body, Vector3(0.0, 0.375, 0.0), Vector3(1.0, 0.25, 1.0))
 			Kit.add_box(body, Vector3(0.0, 0.0, 0.0), Vector3(0.6, 0.5, 0.6))

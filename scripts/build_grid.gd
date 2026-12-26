@@ -232,13 +232,13 @@ static func mass_of(record: Dictionary) -> float:
 	if is_hidden_control(record):
 		return 0.0
 	if str(record["type"]) == "wheel_block":
-		# The wheel, hub and suspension it stands for (Build 80).
+		# The wheel, hub and suspension it stands for (Build 81).
 		return float((record.get("props", {}) as Dictionary).get("mass", 40.0))
 	return volume_of(record) * MaterialLibrary.density(record["material"])
 
 
 ## A wheel block's wheel, drawn where it hangs off the part as built, in
-## the part's own space (Build 80).
+## the part's own space (Build 81).
 static func wheel_look(record: Dictionary) -> MeshInstance3D:
 	var props: Dictionary = record.get("props", {})
 	var diameter: float = float(props.get("diameter", 2.6)) * Units.CELL
@@ -253,7 +253,7 @@ static func wheel_look(record: Dictionary) -> MeshInstance3D:
 
 
 ## A wheel block's wheel centre, as built, from the part's middle along its
-## own axes, in metres (Build 80).
+## own axes, in metres (Build 81).
 static func wheel_offset(record: Dictionary) -> Vector3:
 	var props: Dictionary = record.get("props", {})
 	return Vector3(float(props.get("wheel_x", 0.0)), float(props.get("wheel_y", -3.0)), float(props.get("wheel_z", 0.0))) * Units.CELL
@@ -262,7 +262,7 @@ static func wheel_offset(record: Dictionary) -> Vector3:
 ## A part's centre of mass in this node's local space, in metres.
 static func centroid_of(record: Dictionary) -> Vector3:
 	if str(record["type"]) == "wheel_block":
-		# Most of its mass is the wheel's (Build 80).
+		# Most of its mass is the wheel's (Build 81).
 		return Vector3(record["pos"] as Vector3i) * Units.UNIT + (record["rot"] as Basis) * wheel_offset(record)
 	var size_m := Units.to_metres(record["size"])
 	var offset := PartLibrary.unit_centroid(record["type"]) * size_m

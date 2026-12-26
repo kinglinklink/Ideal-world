@@ -63,7 +63,7 @@ static var cross_floats := 0         # floating bodies' checks compared (Build 7
 static var cross_targets := 0        # seekers' target lists compared (Build 77)
 static var cross_inputs := 0         # machines' key and mouse inputs compared (Build 77)
 static var cross_controls := 0       # control-surface hinge ticks compared (Build 80)
-static var cross_wheels := 0         # wheel block ticks compared (Build 80)
+static var cross_wheels := 0         # wheel block ticks compared (Build 81)
 
 static var _checked := false
 static var _loaded := false

@@ -56,7 +56,7 @@ const PARTS := {
 	"pulley": ["Belt pulley", "Mechanical", Vector3(1, 0.375, 1), 0.5, Vector3(0, 0, 0), "box"],
 	"crankshaft": ["Crankshaft", "Mechanical", Vector3(1, 1, 1), 0.5, Vector3(0, 0, 0), "box"],
 	"wheel": ["Wheel", "Mechanical", Vector3(0.5, 1, 1), 0.5, Vector3(0, 0, 0), "convex"],
-	# Build 80: a wheel with its suspension, hub motor and steering in one
+	# Build 81: a wheel with its suspension, hub motor and steering in one
 	# part with no body or joint of its own (spawner.gd, "Wheel blocks").
 	# The part is the mount; the wheel hangs off it by its settings.
 	"wheel_block": ["Wheel block", "Mechanical", Vector3(1, 1, 1), 1.0, Vector3(0, 0, 0), "box"],
