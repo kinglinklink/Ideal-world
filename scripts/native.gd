@@ -63,6 +63,7 @@ static var cross_floats := 0         # floating bodies' checks compared (Build 7
 static var cross_targets := 0        # seekers' target lists compared (Build 77)
 static var cross_rockets := 0        # rocket ticks compared, all of them (Build 78)
 static var cross_refreshes := 0      # bodies' masses, inertia and floats compared (Build 78)
+static var cross_respawns := 0       # builds spawned again with their weld groups kept, welded again (Build 79)
 static var cross_drags := 0          # bodies' outlines for drag compared (Build 79)
 static var cross_trees := 0          # load tree neighbours from the noted neighbours and found again (Build 79)
 static var cross_regroups := 0       # weld groups after a break, from the noted neighbours and sorted again (Build 79)
@@ -154,6 +155,7 @@ static func reset_check() -> void:
 	cross_regroups = 0
 	cross_trees = 0
 	cross_drags = 0
+	cross_respawns = 0
 	cross_rockets = 0
 	cross_targets = 0
 	cross_floats = 0

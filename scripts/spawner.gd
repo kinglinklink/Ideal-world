@@ -236,6 +236,11 @@ static var _near: Dictionary = {}
 var _own_near: Dictionary = {}
 var _merge_shares: Dictionary = {}   # Build 79: piece -> its share of its body's merged mesh (_rebuild_merge)
 static var _noting_near := false
+# Build 79: the weld groups, neighbours and meetings of the last few builds
+# spawned, by their parts (`spawn`): hash of the records, colours left out ->
+# [their uids in order, those records, the groups, the neighbours, the meetings].
+static var _weld_cache: Dictionary = {}
+const WELD_CACHE := 32
 ## Drawing: the plain shapes of each body are merged into one mesh per
 ## material, so a big build is a few draw calls rather than one per part.
 ## Their own meshes stay, hidden, and come back when a part needs its own
@@ -491,9 +496,49 @@ func spawn(grid: Node3D) -> Dictionary:
 
 	# Weld them into bodies.
 	var total_mass := 0.0
-	_noting_near = true
-	var welded: Array = weld_groups(all_pieces, _boxes)
-	_noting_near = false
+	# Build 79: a build spawned again exactly as before (most often a traffic
+	# car of a model already seen, or your build respawned) takes the weld
+	# groups worked out last time, and the neighbours and meetings noted.
+	# A part's colour is left out (each traffic car is painted its own), as
+	# welding never looks at it.
+	var weld_form: Dictionary = {}
+	for uid in _records:
+		var plain: Dictionary = (_records[uid] as Dictionary).duplicate()
+		plain.erase("color")
+		weld_form[uid] = plain
+	var weld_key: int = weld_form.hash()
+	var cached: Array = _weld_cache.get(weld_key, [])
+	var welded: Array
+	if not cached.is_empty() and cached[0] == _records.keys() and cached[1] == weld_form:
+		welded = (cached[2] as Array).duplicate(true)
+		_near = (cached[3] as Dictionary).duplicate(true)
+		_own_near = _near
+		_meets = (cached[4] as Dictionary).duplicate()
+		_own_meets = _meets
+		if Native.cross_check:
+			var near_kept := _near
+			var meets_kept := _meets
+			_near = {}
+			_meets = {}
+			_noting_near = true
+			var again: Array = weld_groups(all_pieces, _boxes)
+			_noting_near = false
+			Native.cross_respawns += 1
+			if again != welded or _near != near_kept:
+				Native.note_difference("spawn: the weld groups kept from last time differ (%d groups now, %d kept)" % [
+						again.size(), welded.size()])
+			_near = near_kept
+			_own_near = _near
+			_meets = meets_kept
+			_own_meets = _meets
+	else:
+		_noting_near = true
+		welded = weld_groups(all_pieces, _boxes)
+		_noting_near = false
+		if _weld_cache.size() >= WELD_CACHE:
+			_weld_cache.clear()
+		_weld_cache[weld_key] = [_records.keys(), weld_form, welded.duplicate(true), _near.duplicate(true),
+				_meets.duplicate()]
 	for group in _merge_forced(welded, forced):
 		var pieces: Array = group
 		# The engine gives one friction value to a whole body, so frictionless
