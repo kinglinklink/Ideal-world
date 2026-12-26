@@ -5867,6 +5867,9 @@ const WHEEL_STOP := 10.0            # the bump stop is this many times the sprin
 
 var _wheels: Array = []             # see _find_wheels
 var _wheel_kernel: Object = null    # the native WheelKernel, or null
+var _wheel_key: Array = []          # what it was set up for
+var _wheel_logging := false         # with the cross-check: note every push the GDScript puts on
+var _wheel_record: Array = []
 var _loose_wheels: Array = []       # wheels that broke off: RigidBody3D
 var _wheel_query: PhysicsRayQueryParameters3D = null
 var _wheel_exclude_key := -1        # _change_count the query's excluded bodies were set for
@@ -5995,6 +5998,14 @@ func _run_wheels(delta: float) -> void:
 		_wheel_query.exclude = rids
 		_wheel_exclude_key = _change_count
 	var stressed := Stress.view or Stress.failure
+	# How many wheels each body stands on: each spring is held below the
+	# stiffness its share of the body could take (as _run_spring holds it).
+	var shares: Dictionary = {}
+	for item in _wheels:
+		var entry: Variant = _pieces.get((item as Dictionary)["piece"])
+		if entry != null:
+			var owner: RigidBody3D = (entry as Dictionary)["body"]
+			shares[owner] = int(shares.get(owner, 0)) + 1
 	# Each wheel's ground and spring; the bodies' tyres to solve together.
 	var groups: Dictionary = {}   # body -> Array of contacts
 	var alive: Array = []
@@ -6063,7 +6074,7 @@ func _run_wheels(delta: float) -> void:
 		var length: float = float(wheel["built"]) - travel
 		var stiffness: float = float(props.get("stiffness", 50000.0))
 		var damping: float = float(props.get("damping", 2500.0))
-		var shared_mass: float = body.mass
+		var shared_mass: float = body.mass / float(shares[body])
 		stiffness = minf(stiffness, 0.25 * shared_mass / (delta * delta))
 		damping = minf(damping, 0.5 * shared_mass / delta)
 		var push: float = stiffness * (float(wheel["rest_length"]) - length) - damping * moving
@@ -6177,7 +6188,10 @@ func _solve_wheels(body: RigidBody3D, contacts: Array, delta: float, stressed: b
 		var wheel: Dictionary = row[0]
 		var solved: Array = rows[index]
 		if float(solved[8]) != 0.0:
-			body.apply_torque(-(row[3] as Vector3) * (float(solved[8]) / delta))
+			var torque: Vector3 = -(row[3] as Vector3) * (float(solved[8]) / delta)
+			body.apply_torque(torque)
+			if _wheel_logging:
+				_wheel_record.append_array([body.get_instance_id(), 1, torque, Vector3.ZERO])
 		if row[1] == null:
 			continue
 		var contact: Array = row[1]
@@ -6187,6 +6201,8 @@ func _solve_wheels(body: RigidBody3D, contacts: Array, delta: float, stressed: b
 		var force: Vector3 = (row[4] as Vector3) * float(contact[5]) \
 				+ (ahead * float(solved[6]) + side * float(solved[7])) / delta
 		body.apply_force(force, point - origin)
+		if _wheel_logging:
+			_wheel_record.append_array([body.get_instance_id(), 0, force, point - origin])
 		var here: Vector3 = velocity + spin.cross(solved[2] as Vector3) - (contact[2] as Vector3)
 		var forward_slip: float = here.dot(ahead) - float(wheel["radius"]) * float(wheel["spin"])
 		var side_slip: float = here.dot(side)
@@ -6195,6 +6211,8 @@ func _solve_wheels(body: RigidBody3D, contacts: Array, delta: float, stressed: b
 		if ground_body != null and not ground_body.freeze:
 			ground_body.apply_force(-force, point - ground_body.global_position)
 			ground_body.sleeping = false
+			if _wheel_logging:
+				_wheel_record.append_array([ground_body.get_instance_id(), 0, -force, point - ground_body.global_position])
 		if stressed:
 			applied[wheel["piece"]] = (applied.get(wheel["piece"], Vector3.ZERO) as Vector3) + force
 	body.sleeping = false
@@ -6255,6 +6273,102 @@ func _draw_wheels(delta: float) -> void:
 				rest + up * (float(wheel["travel"]) + float(wheel["retracted"])))
 
 
-## Runs the wheel blocks whichever way is switched on.
+## Runs the wheel blocks whichever way is switched on: the native
+## WheelKernel, both ways compared (Native.cross_check), or the GDScript.
 func _run_wheels_any(delta: float) -> void:
+	if not Native.active():
+		if _wheel_kernel != null:
+			_wheel_to_dicts()
+			_wheel_kernel = null
+		_run_wheels(delta)
+		return
+	if _wheel_kernel == null or _wheel_key != [generation, _change_count, _wheels.size()]:
+		_set_up_wheel_kernel()
+	if gate_outputs_stale and gate_flush.is_valid():
+		gate_flush.call()
+	var stressed := Stress.view or Stress.failure
+	if not Native.cross_check:
+		var broken: PackedInt32Array = _wheel_kernel.run(self, delta, stressed, applied, true)
+		if not broken.is_empty():
+			_wheel_to_dicts()
+			_wheel_kernel = null
+			var alive: Array = []
+			for index in _wheels.size():
+				if broken.has(index):
+					_break_off_wheel(_wheels[index])
+				else:
+					alive.append(_wheels[index])
+			_wheels = alive
+		return
+	# Both ways: the kernel works it out without putting anything on, then
+	# the GDScript runs as always; their states and pushes are compared.
+	_wheel_kernel.run(self, delta, stressed, applied, false)
+	var forces: Array = _wheel_kernel.last_forces()
+	var state: PackedFloat64Array = _wheel_kernel.state()
+	var count := _wheels.size()
+	_wheel_record = []
+	_wheel_logging = true
 	_run_wheels(delta)
+	_wheel_logging = false
+	Native.cross_wheels += 1
+	if _wheels.size() != count:
+		_wheel_kernel = null   # one broke off: set up again next tick
+		return
+	var mine := _wheel_state_of(_wheels)
+	var differ := ""
+	for n in mine.size():
+		if state[n] != mine[n]:
+			differ = "wheel %d field %d: native %s, GDScript %s" % [int(_wheels[n / 10]["uid"]), n % 10, state[n], mine[n]]
+			break
+	if differ == "" and forces != _wheel_record:
+		differ = "wheel pushes: native %s, GDScript %s" % [str(forces).left(300), str(_wheel_record).left(300)]
+	if differ != "":
+		Native.note_difference(differ)
+		_wheel_kernel.set_state(mine)
+
+
+## Each wheel's state as the kernel keeps it (10 a wheel).
+func _wheel_state_of(wheels: Array) -> PackedFloat64Array:
+	var out := PackedFloat64Array()
+	for item in wheels:
+		var wheel: Dictionary = item
+		out.append_array([float(wheel["spin"]), float(wheel["rate"]), float(wheel["setpoint"]), float(wheel["steer_rate"]),
+				float(wheel["hold"]), float(wheel["travel"]), float(wheel["load"]), float(wheel["slip"]),
+				float(wheel["retracted"]), 1.0 if wheel["grounded"] else 0.0])
+	return out
+
+
+func _set_up_wheel_kernel() -> void:
+	if _wheel_kernel != null:
+		_wheel_to_dicts()
+	_wheel_kernel = Native.make("WheelKernel")
+	_wheel_kernel.setup(_wheels)
+	var rids: Array = []
+	for item in _bodies:
+		if is_instance_valid(item):
+			rids.append((item as RigidBody3D).get_rid())
+	_wheel_kernel.set_exclude(rids)
+	_wheel_key = [generation, _change_count, _wheels.size()]
+
+
+## Puts the native wheels' state back in _wheels, for the GDScript (or a
+## wheel breaking off) to carry on from.
+func _wheel_to_dicts() -> void:
+	var state: PackedFloat64Array = _wheel_kernel.state()
+	var poses: PackedVector3Array = _wheel_kernel.poses()
+	for index in _wheels.size():
+		var wheel: Dictionary = _wheels[index]
+		var at := index * 10
+		wheel["spin"] = state[at]
+		wheel["rate"] = state[at + 1]
+		wheel["setpoint"] = state[at + 2]
+		wheel["steer_rate"] = state[at + 3]
+		wheel["hold"] = state[at + 4]
+		wheel["travel"] = state[at + 5]
+		wheel["load"] = state[at + 6]
+		wheel["slip"] = state[at + 7]
+		wheel["retracted"] = state[at + 8]
+		wheel["grounded"] = state[at + 9] != 0.0
+		wheel["centre"] = poses[index * 5]
+		wheel["velocity"] = poses[index * 5 + 1]
+		wheel["basis"] = Basis(poses[index * 5 + 2], poses[index * 5 + 3], poses[index * 5 + 4])
