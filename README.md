@@ -6,6 +6,25 @@ Ideal World is a single-player 3D physics sandbox built in Godot 4. Build machin
 
 Early development. **Milestone 1: Build mode** is mostly in place, and **Milestone 2: Spawn** has its first basic version.
 
+### New in Build 84
+
+Native sim kernel, round 2, step 5: the traffic (native/BRIEF.md). Comes after Build 79; numbered 84 because the blocks are Builds 80, 81 and 83 and step 4 (guns and explosives, #100) is Build 82. Nothing about how the traffic drives changed.
+
+Most of what step 5 asked for was already done in Build 75: the highway stand-ins, the planes, the town cars and the ground targets move in C++, and the drivers decide 10 times a second (traffic.gd and town_traffic.gd `THINK`) and the real cars' drivers drive 60 times a second (`DRIVE_EVERY`). Timing the traffic's tick call by call in viper_traffic (0.85 ms a tick for traffic and enemies) showed the biggest piece left was the cars' lamps: 0.18 ms a tick.
+
+- **The cars' lamps keep their state in C++ (`WorldKernel.run_lamps`, town_traffic.gd `_lights_tick`).** Every tick, for every town and highway car, the lamp's braking, signal and headlight flags were written, its blink read and written and what it shows read back, even when nothing it showed changed. The kernel now keeps each lamp's flags, blink and what it shows, writes a flag only when it changes and writes the blink only before the lamp's own update (the one thing that reads it); lamps gone are put right and forgotten once a second, and before the GDScript's loop runs (`flush_lamps`). After a seeded 10 s in town_traffic, every one of the 45 lamps ends in exactly the same state as on Build 82: the same blink to the last bit, the same flags, the same lit lamps. 0.18 to 0.12 ms a tick in viper_traffic.
+
+All 54 match runs pass with 0 differences, and town_traffic's cross-check shows none. The traffic, town and wanted tests all pass with the C++ on (33; highway, wanted_civilian and wanted_roads on a second, quieter run, as they do on Build 79), and the 10 town and traffic tests with it off.
+
+The deep benchmark, Build 79 against Build 84, three runs each in turn, the medians, ms per physics tick:
+
+| Scene | town_traffic.gd | Traffic and enemies | Mean ms a frame |
+|---|---:|---:|---:|
+| viper_traffic | 0.32 / 0.24 | 1.01 / 0.94 | 17.8 / 16.0 |
+| town_traffic | 0.13 / 0.10 | 0.66 / 0.63 | 6.9 / 6.9 |
+
+**What is left.** The round 2 target for traffic and enemies in viper_traffic was 0.4 ms. What remains is the highway stand-ins' C++ (0.16, mostly setting each car's place on its body), the ground targets (0.14 to 0.2, the same), the lamps' loop over the highway cars (0.12), the drivers' decisions (0.05) and the real cars' drivers (0.05). Getting near 0.4 would mean moving fewer cars' bodies each tick (for example the far ones less often), which changes how the traffic looks from close by, so it is for you to decide.
+
 ### New in Build 83
 
 The converter: it turns a jointed build into one with the two native blocks, keeping its links, sizes, materials and colours. Comes after Build 81 (the wheel block, PR #99), which it is branched from, and Build 82 (PR #100). No save is converted in this build; applying it to saves/ and traffic/ is the next step.

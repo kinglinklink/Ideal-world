@@ -3,6 +3,8 @@
 
 #include <godot_cpp/classes/node.hpp>
 #include <godot_cpp/classes/node3d.hpp>
+#include <godot_cpp/core/object.hpp>
+#include <iterator>
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/core/math.hpp>
 #include <godot_cpp/variant/basis.hpp>
@@ -92,14 +94,17 @@ Array WorldKernel::run_lamps(const Array &p_cars, const Array &p_fast, const Var
 		const Vector3 &p_here, bool p_night, double p_delta, bool p_sorting, bool p_apply, Object *p_owner) {
 	const Names &n = names();
 	Array out;
+	if (p_apply) {
+		lamp_pass++;
+	}
 	auto lamp = [&](Node3D *p_node, bool p_braking, int64_t p_signal) {
 		Variant node = p_node;
-		double blink = double(p_node->get(n.blink)) + p_delta;
-		bool on = p_signal != 0 && std::fmod(blink * BLINK, 1.0) < 0.5;
-		Dictionary shown = p_node->get(n.shown);
-		bool needed = bool(shown.get(n.k_braking, false)) != p_braking || int64_t(shown.get(n.k_signal, 0)) != p_signal
-				|| bool(shown.get(n.k_on, false)) != on || bool(shown.get(n.k_head, false)) != p_night;
 		if (!p_apply) {
+			double blink = double(p_node->get(n.blink)) + p_delta;
+			bool on = p_signal != 0 && std::fmod(blink * BLINK, 1.0) < 0.5;
+			Dictionary shown = p_node->get(n.shown);
+			bool needed = bool(shown.get(n.k_braking, false)) != p_braking || int64_t(shown.get(n.k_signal, 0)) != p_signal
+					|| bool(shown.get(n.k_on, false)) != on || bool(shown.get(n.k_head, false)) != p_night;
 			Array entry;
 			entry.append(node);
 			entry.append(p_braking);
@@ -108,14 +113,49 @@ Array WorldKernel::run_lamps(const Array &p_cars, const Array &p_fast, const Var
 			out.append(entry);
 			return;
 		}
-		p_node->set(n.p_braking, p_braking);
-		p_node->set(n.signal_side, p_signal);
-		p_node->set(n.headlights, p_night);
-		if (needed) {
-			p_node->call(n.update, p_delta);
-		} else {
-			p_node->set(n.blink, blink);
+		// Build 84: the lamp's flags, blink and what it shows are kept here,
+		// so a lamp that shows nothing new is no longer read or written
+		// every tick (0.1 to 0.2 ms a tick for the town and highway cars).
+		const uint64_t id = p_node->get_instance_id();
+		auto found = lamps.find(id);
+		const bool known = found != lamps.end();
+		Lamp &kept = known ? found->second : lamps[id];
+		if (!known) {
+			kept.blink = p_node->get(n.blink);
+			Dictionary shown = p_node->get(n.shown);
+			kept.shown_braking = shown.get(n.k_braking, false);
+			kept.shown_signal = shown.get(n.k_signal, 0);
+			kept.shown_on = shown.get(n.k_on, false);
+			kept.shown_head = shown.get(n.k_head, false);
 		}
+		kept.seen = lamp_pass;
+		double blink = kept.blink + p_delta;
+		bool on = p_signal != 0 && std::fmod(blink * BLINK, 1.0) < 0.5;
+		bool needed = kept.shown_braking != p_braking || kept.shown_signal != p_signal || kept.shown_on != on
+				|| kept.shown_head != p_night;
+		if (!known || kept.braking != p_braking) {
+			p_node->set(n.p_braking, p_braking);
+		}
+		if (!known || kept.signal != p_signal) {
+			p_node->set(n.signal_side, p_signal);
+		}
+		if (!known || kept.headlights != p_night) {
+			p_node->set(n.headlights, p_night);
+		}
+		kept.braking = p_braking;
+		kept.signal = p_signal;
+		kept.headlights = p_night;
+		if (needed) {
+			// The lamp's update adds the delta to its own _blink and brings
+			// what it shows up to the flags.
+			p_node->set(n.blink, kept.blink);
+			p_node->call(n.update, p_delta);
+			kept.shown_braking = p_braking;
+			kept.shown_signal = p_signal;
+			kept.shown_on = on;
+			kept.shown_head = p_night;
+		}
+		kept.blink = blink;
 		if (p_sorting) {
 			Array entry;
 			entry.append(double(p_node->get_global_position().distance_squared_to(p_here)));
@@ -133,6 +173,11 @@ Array WorldKernel::run_lamps(const Array &p_cars, const Array &p_fast, const Var
 		lamp(node, bool(car.get(n.braking, false)), int64_t(car.get(n.signal, 0)));
 	}
 	if (p_owner == nullptr) {
+		if (p_apply && p_sorting) {
+			for (auto it = lamps.begin(); it != lamps.end();) {
+				it = it->second.seen == lamp_pass ? std::next(it) : forget_lamp(it);
+			}
+		}
 		return out;
 	}
 	bool have_lanes = p_highways.get_type() != Variant::NIL;
@@ -171,7 +216,35 @@ Array WorldKernel::run_lamps(const Array &p_cars, const Array &p_fast, const Var
 		int64_t signal = highway_signal(car, p_highways, have_lanes, median, lane, true);
 		lamp(node, braking, signal);
 	}
+	if (p_apply && p_sorting) {
+		// Lamps gone (their cars dropped) are forgotten once a second.
+		for (auto it = lamps.begin(); it != lamps.end();) {
+			it = it->second.seen == lamp_pass ? std::next(it) : forget_lamp(it);
+		}
+	}
 	return out;
+}
+
+// A lamp not met this pass: its blink goes back on it, if it is still there.
+std::unordered_map<uint64_t, WorldKernel::Lamp>::iterator WorldKernel::forget_lamp(
+		std::unordered_map<uint64_t, Lamp>::iterator p_at) {
+	static const StringName blink = "_blink";
+	Object *node = ObjectDB::get_instance(ObjectID(p_at->first));
+	if (node != nullptr) {
+		node->set(blink, p_at->second.blink);
+	}
+	return lamps.erase(p_at);
+}
+
+void WorldKernel::flush_lamps() {
+	const StringName blink = "_blink";
+	for (const auto &item : lamps) {
+		Object *node = ObjectDB::get_instance(ObjectID(item.first));
+		if (node != nullptr) {
+			node->set(blink, item.second.blink);
+		}
+	}
+	lamps.clear();
 }
 
 
@@ -2033,6 +2106,7 @@ Array WorldKernel::check_bird_group(Dictionary p_group, double p_delta, const Ar
 }
 
 void WorldKernel::_bind_methods() {
+	ClassDB::bind_method(D_METHOD("flush_lamps"), &WorldKernel::flush_lamps);
 	ClassDB::bind_method(D_METHOD("run_lamps", "cars", "fast", "highways", "here", "night", "delta", "sorting", "apply", "owner"),
 			&WorldKernel::run_lamps);
 	ClassDB::bind_method(D_METHOD("run_highway", "fast", "delta", "tick", "shifted", "have_player", "player", "offset", "highways", "owner"),
