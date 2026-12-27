@@ -48,7 +48,7 @@ Array CombatKernel::run_guns(const Dictionary &p_guns, Object *p_spawner, Object
 	const Array keys = p_guns.keys();
 	for (int64_t n = 0; n < keys.size(); n++) {
 		const Variant uid = keys[n];
-		if (!records.has(uid)) {
+		if (!records.has(uid) || links.dead.has(uid)) {
 			continue;   // destroyed (record_of gives {})
 		}
 		Dictionary record = records[uid];
@@ -215,8 +215,8 @@ Array CombatKernel::run_explosives(const Array &p_explosives, Dictionary p_sourc
 		const Variant uid = p_explosives[n];
 		Array source = p_sources.get(uid, Array());
 		if (source.is_empty()) {
-			if (!links.records.has(uid)) {
-				gone = true;
+			if (!links.records.has(uid) || links.dead.has(uid)) {
+				gone = true;   // record_of gives {}
 				continue;
 			}
 			Dictionary record = links.records[uid];
