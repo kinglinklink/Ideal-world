@@ -64,7 +64,10 @@ func _process(delta: float) -> void:
 		if not _watched.has(spawner.get_instance_id()):
 			_watched[spawner.get_instance_id()] = true
 			spawner.part_destroyed.connect(_on_destroyed.bind(spawner))
-		for key in spawner.live_parts():
+		# Only the parts that have taken damage (Build 87): every other part
+		# is at full health, which shows nothing. Going over every live part
+		# of every machine took 6 ms 4 times a second in pad_battle.
+		for key in spawner.hurt_parts():
 			var uid := int(key)
 			var full: float = spawner.full_health_of(uid)
 			if is_inf(full) or full <= 0.0:
