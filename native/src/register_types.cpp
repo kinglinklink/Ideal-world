@@ -6,6 +6,7 @@
 #include "terrain_kernel.h"
 #include "world_kernel.h"
 #include "machine_kernel.h"
+#include "control_kernel.h"
 
 #include <gdextension_interface.h>
 #include <godot_cpp/core/class_db.hpp>
@@ -26,6 +27,7 @@ void initialize_iw_native(ModuleInitializationLevel p_level) {
 	GDREGISTER_CLASS(iw::TerrainKernel);
 	GDREGISTER_CLASS(iw::WorldKernel);
 	GDREGISTER_CLASS(iw::MachineKernel);
+	GDREGISTER_CLASS(iw::ControlKernel);
 }
 
 void uninitialize_iw_native(ModuleInitializationLevel p_level) {
