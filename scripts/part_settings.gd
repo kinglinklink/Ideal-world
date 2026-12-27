@@ -57,6 +57,12 @@ static func _build_table() -> void:
 		_number("max_torque", "Max torque", "N·m", 100.0, 0.0, 1000000.0, 1.0),
 		_choice("when_idle", "With no input", idle_angular),
 		_flag("control_surface", "Control surface (no joint)", false),
+		_number("drag_x", "Air drag outline it stands for, along X", "m²", 0.0, 0.0, 10000.0, 0.0001),
+		_number("drag_y", "Air drag outline it stands for, along Y", "m²", 0.0, 0.0, 10000.0, 0.0001),
+		_number("drag_z", "Air drag outline it stands for, along Z", "m²", 0.0, 0.0, 10000.0, 0.0001),
+		_number("drag_at_x", "Where that outline is: X", "blocks", 0.0, -1000.0, 1000.0, 0.005),
+		_number("drag_at_y", "Where that outline is: Y", "blocks", 0.0, -1000.0, 1000.0, 0.005),
+		_number("drag_at_z", "Where that outline is: Z", "blocks", 0.0, -1000.0, 1000.0, 0.005),
 	]
 	_table["servo"] = servo
 	# The sweep actuator: a servo strong enough to swing a fighter's wing
@@ -70,6 +76,12 @@ static func _build_table() -> void:
 		_number("max_torque", "Max torque", "N·m", 50000000.0, 0.0, 1000000000.0, 1000.0),
 		_choice("when_idle", "With no input", idle_angular),
 		_flag("control_surface", "Control surface (no joint)", false),
+		_number("drag_x", "Air drag outline it stands for, along X", "m²", 0.0, 0.0, 10000.0, 0.0001),
+		_number("drag_y", "Air drag outline it stands for, along Y", "m²", 0.0, 0.0, 10000.0, 0.0001),
+		_number("drag_z", "Air drag outline it stands for, along Z", "m²", 0.0, 0.0, 10000.0, 0.0001),
+		_number("drag_at_x", "Where that outline is: X", "blocks", 0.0, -1000.0, 1000.0, 0.005),
+		_number("drag_at_y", "Where that outline is: Y", "blocks", 0.0, -1000.0, 1000.0, 0.005),
+		_number("drag_at_z", "Where that outline is: Z", "blocks", 0.0, -1000.0, 1000.0, 0.005),
 	]
 	_table["door_hinge_servo"] = servo
 	_table["hinge"] = [
@@ -168,6 +180,12 @@ static func _build_table() -> void:
 		_flag("retract_inverted", "Retracted with Retract off", false),
 		_number("retract_from", "Retract angle down (output)", "°", 0.0, -360.0, 360.0, 1.0),
 		_number("retract_to", "Retract angle up (output)", "°", 0.0, -360.0, 360.0, 1.0),
+		_number("drag_x", "Air drag outline it stands for, along X", "m²", 0.0, 0.0, 10000.0, 0.0001),
+		_number("drag_y", "Air drag outline it stands for, along Y", "m²", 0.0, 0.0, 10000.0, 0.0001),
+		_number("drag_z", "Air drag outline it stands for, along Z", "m²", 0.0, 0.0, 10000.0, 0.0001),
+		_number("drag_at_x", "Where that outline is: X", "blocks", 0.0, -1000.0, 1000.0, 0.005),
+		_number("drag_at_y", "Where that outline is: Y", "blocks", 0.0, -1000.0, 1000.0, 0.005),
+		_number("drag_at_z", "Where that outline is: Z", "blocks", 0.0, -1000.0, 1000.0, 0.005),
 	]
 	_table["pulley"] = [_number("belt", "Belt number (0 for no belt)", "", 1.0, 0.0, 99.0, 1.0)]
 	_table["linkage_bar"] = [

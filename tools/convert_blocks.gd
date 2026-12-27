@@ -102,6 +102,7 @@ func _convert(path: String, names_path: String) -> void:
 		return
 	_spawn(true)
 	var bodies_before: int = spawner.all_bodies().size()
+	var outline_before: Vector3 = BlockConverter.total_outline(spawner)
 	var the_plan: Dictionary = BlockConverter.plan(spawner, grid)
 	_spawn(false)
 	if not hinges:
@@ -144,10 +145,18 @@ func _convert(path: String, names_path: String) -> void:
 		grid.update_parts(updates)
 		grid.end_batch()
 		line += "; %d loose parts folded into their wheel blocks" % loose.size()
+	# The air drag as it was: what the welded parts no longer catch, carried
+	# by the parts that took their places.
+	_spawn(true)
+	var lost: Vector3 = outline_before - BlockConverter.total_outline(spawner)
+	_spawn(false)
+	BlockConverter.keep_drag(grid, the_plan, lost)
 	_spawn(true)
 	var bodies_after: int = spawner.all_bodies().size()
+	var outline_after: Vector3 = BlockConverter.total_outline(spawner)
 	_spawn(false)
-	line += "; bodies %d -> %d" % [bodies_before, bodies_after]
+	line += "; bodies %d -> %d; outline (m², X Y Z) %.2f %.2f %.2f -> %.2f %.2f %.2f" % [bodies_before, bodies_after,
+			outline_before.x, outline_before.y, outline_before.z, outline_after.x, outline_after.y, outline_after.z]
 	for note in applied["notes"]:
 		line += "; " + str(note)
 	# Written as the game writes a build, then back where it was on the pad if

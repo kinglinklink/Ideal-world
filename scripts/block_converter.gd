@@ -56,6 +56,13 @@ static func plan(spawner: Node, grid: Node) -> Dictionary:
 		(around[a] as Array).append([b, joint])
 		(around[b] as Array).append([a, joint])
 	out["hinges"] = _plan_hinges(spawner, chassis, joints)
+	# The outline each hinge's moving side caught the air with, on its own.
+	var hinge_outline := {}
+	for joint in joints:
+		if (out["hinges"] as Array).has(int(joint["uid"])):
+			var moving: RigidBody3D = spawner.piece_body(joint["b"])
+			hinge_outline[int(joint["uid"])] = [outline(spawner, moving), outline_point(spawner, moving)]
+	out["hinge_outline"] = hinge_outline
 	var total_mass := 0.0
 	for body in spawner.all_bodies():
 		total_mass += (body as RigidBody3D).mass
@@ -89,6 +96,27 @@ static func plan(spawner: Node, grid: Node) -> Dictionary:
 		for body in bodies:
 			done[body] = true
 		var unit := _plan_unit(spawner, grid, chassis, bodies, unit_joints, total_mass)
+		var caught := Vector3.ZERO
+		var where := Vector3.ZERO
+		var weight := 0.0
+		for body in bodies:
+			var own := outline(spawner, body)
+			caught += own
+			where += outline_point(spawner, body) * (own.x + own.y + own.z)
+			weight += own.x + own.y + own.z
+		if weight > 0.0:
+			where /= weight
+		# A leg a servo swings up catches the air as it is up, where it flies.
+		if unit.has("swing"):
+			var turn: Basis = unit["swing"]
+			var swung := Vector3.ZERO
+			for row in 3:
+				for column in 3:
+					swung[row] += absf(turn[column][row]) * caught[column]
+			caught = swung
+			var pivot: Vector3 = unit["swing_pivot"]
+			where = pivot + turn * (where - pivot)
+		unit["outline"] = [caught, where]
 		if unit.has("why"):
 			out["skipped"].append([unit["what"], unit["why"]])
 		else:
@@ -112,6 +140,85 @@ static func plan(spawner: Node, grid: Node) -> Dictionary:
 				props["travel_up"] = 0.4
 				props["travel_down"] = 0.4
 	return out
+
+
+## A body's outline against the air along the build's three axes (m², as
+## spawner.gd's body drag counts it).
+static func outline(spawner: Node, body: RigidBody3D) -> Vector3:
+	if body == null:
+		return Vector3.ZERO
+	var axes: Array = (spawner.get("_drag").get(body, {}) as Dictionary).get("axes", [])
+	if axes.size() < 3:
+		return Vector3.ZERO
+	var own := Vector3(float(axes[0][0]), float(axes[1][0]), float(axes[2][0]))
+	return (body.global_transform.basis.orthonormalized() * own).abs()
+
+
+## Where a body's outline catches the air, in the build (metres, the pad's
+## frame): along each axis its outline's middle, put together.
+static func outline_point(spawner: Node, body: RigidBody3D) -> Vector3:
+	var axes: Array = (spawner.get("_drag").get(body, {}) as Dictionary).get("axes", [])
+	if body == null or axes.size() < 3:
+		return Vector3.ZERO
+	var x: Vector3 = axes[0][1]
+	var y: Vector3 = axes[1][1]
+	var z: Vector3 = axes[2][1]
+	var own := Vector3((y.x + z.x) * 0.5, (x.y + z.y) * 0.5, (x.z + y.z) * 0.5)
+	var frame: Transform3D = spawner.get("_grid_frame")
+	return frame.affine_inverse() * (body.global_transform * own)
+
+
+## Every body's outline, added up: what the whole build catches the air with.
+static func total_outline(spawner: Node) -> Vector3:
+	var sum := Vector3.ZERO
+	for body in spawner.all_bodies():
+		sum += outline(spawner, body)
+	return sum
+
+
+## The game counts each body's outline on its own, so parts welded into the
+## main body would catch less air than they did as bodies of their own: the
+## hinges and wheel blocks that took their places carry the difference, each
+## in proportion to the outline its own bodies had, where those caught it.
+## Changes the grid.
+static func keep_drag(grid: Node, the_plan: Dictionary, lost: Vector3) -> void:
+	var weights := Vector3.ZERO
+	var hinge_outline: Dictionary = the_plan.get("hinge_outline", {})
+	for uid in hinge_outline:
+		weights += hinge_outline[uid][0] as Vector3
+	for unit in the_plan["units"]:
+		weights += (unit.get("outline", [Vector3.ZERO, Vector3.ZERO]) as Array)[0] as Vector3
+	var updates := {}
+	var give := func(uid: int, own: Vector3, where: Vector3, share: int) -> void:
+		var part: Vector3 = Vector3.ZERO
+		for axis in 3:
+			if weights[axis] > 0.0 and lost[axis] > 0.0:
+				part[axis] = lost[axis] * own[axis] / weights[axis] / float(share)
+		if part == Vector3.ZERO or not grid.has_part(uid):
+			return
+		var record: Dictionary = (updates[uid] if updates.has(uid) else grid.get_part(uid)).duplicate(true)
+		var turned: Basis = record["rot"]
+		var local: Vector3 = (turned.transposed() * part).abs()
+		record["props"]["drag_x"] = snappedf(local.x, 0.0001)
+		record["props"]["drag_y"] = snappedf(local.y, 0.0001)
+		record["props"]["drag_z"] = snappedf(local.z, 0.0001)
+		var offset: Vector3 = turned.transposed() * (where - _centre(record) * CELL) / CELL
+		record["props"]["drag_at_x"] = snappedf(offset.x, 0.005)
+		record["props"]["drag_at_y"] = snappedf(offset.y, 0.005)
+		record["props"]["drag_at_z"] = snappedf(offset.z, 0.005)
+		updates[uid] = record
+	for uid in hinge_outline:
+		give.call(int(uid), hinge_outline[uid][0], hinge_outline[uid][1], 1)
+	for unit in the_plan["units"]:
+		var blocks: Array = unit.get("new_uids", [])
+		var caught: Array = unit.get("outline", [Vector3.ZERO, Vector3.ZERO])
+		for block_uid in blocks:
+			if int(block_uid) != 0:
+				give.call(int(block_uid), caught[0], caught[1], blocks.size())
+	if not updates.is_empty():
+		grid.begin_batch()
+		grid.update_parts(updates)
+		grid.end_batch()
 
 
 ## Servo-like parts whose moving side holds wings and plain shapes only, and
@@ -305,6 +412,8 @@ static func _plan_unit(spawner: Node, grid: Node, chassis: RigidBody3D, bodies: 
 	var blocks: Array = []
 	var owner := {}
 	var outputs := {}
+	var swing := Basis.IDENTITY
+	var swing_pivot := Vector3.ZERO
 	var dt := 1.0 / float(Engine.physics_ticks_per_second)
 	for index in wheels.size():
 		var wheel_uid: int = wheels[index]
@@ -457,6 +566,8 @@ static func _plan_unit(spawner: Node, grid: Node, chassis: RigidBody3D, bodies: 
 				props["retract_speed"] = snappedf(best / maxf(seconds, 0.05), 0.01)
 				props["retract_from"] = default
 				props["retract_to"] = target
+				swing = Basis((turn[0] as Vector3).round(), deg_to_rad(target - default))
+				swing_pivot = (turn[1] as Vector3) * CELL
 				var up_key := "go_positive" if target == float(mp.get("positive_angle", 0.0)) else "go_negative"
 				var down_key := "go_negative" if up_key == "go_positive" else "go_positive"
 				if ml.has(up_key):
@@ -488,8 +599,12 @@ static func _plan_unit(spawner: Node, grid: Node, chassis: RigidBody3D, bodies: 
 			_:
 				map = {"angle": "retract_angle" if uid == retract else "angle"}
 		outputs[uid] = map
-	return {"what": what, "wheels": wheels, "remove": remove, "keep": keep, "blocks": blocks,
+	var unit := {"what": what, "wheels": wheels, "remove": remove, "keep": keep, "blocks": blocks,
 			"owner": owner, "outputs": outputs, "places": places.slice(0, wheels.size())}
+	if swing != Basis.IDENTITY:
+		unit["swing"] = swing
+		unit["swing_pivot"] = swing_pivot
+	return unit
 
 
 ## Changes the grid as planned. Returns {"map": {old uid: new uid (0: gone)},
