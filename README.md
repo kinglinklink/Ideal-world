@@ -6,6 +6,27 @@ Ideal World is a single-player 3D physics sandbox built in Godot 4. Build machin
 
 Early development. **Milestone 1: Build mode** is mostly in place, and **Milestone 2: Spawn** has its first basic version.
 
+### New in Build 87
+
+Native sim kernel, round 2, step 7: the floor (native/BRIEF.md, phase F), each kept only if the benchmark and the physics tests agree. Comes after Build 86.
+
+- **Nodeless parts: not done.** `tools/xform_cost.gd` (with `--fixed-fps 240`, so it runs flat out headless) moves 36 bodies every tick: 0.230 ms a tick with nothing under them, 0.325 with 1,268 hidden part meshes and a collision shape each, 0.399 shown. Taking every part off its nodes would save at most about 0.1 ms a tick on a build that size, and every part of the game (drawing, the scorch marks, the inspector, the highlights) reads those nodes.
+- **Merged collision boxes: not repeated.** Round 1 tried it (Build 74's side branch): the F-35 went from 624 to 620 shapes and the frame time didn't move.
+- **Fewer solver steps for traffic cars: not possible here.** Godot's Jolt has the solver's step counts only for the whole world (`physics/jolt_physics_3d/simulation`), not per body, and fewer for everything would change how every machine behaves. Build 85 makes each traffic car one body with no joints anyway, which takes away the joints the extra steps were for.
+
+**Damage effects (damage_fx.gd), found while timing the frame.** Four times a second it went over every live part of every machine (1,400 in pad_battle) to find the damaged ones: about 6 ms each time, 1.6 ms a frame on average. Only a part that has taken damage can smoke or burn, so the spawner now keeps a list of those (`hurt_parts`, in the same order as `live_parts`) and damage_fx goes over that. A check run in pad_battle with parts hurt and broken at random compared the parts picked both ways on each of 1,175 passes: the same every time.
+
+Headless on the cloud computer, the script's time in ms a frame, Build 86 against Build 87, two runs each:
+
+| Scene | damage_fx.gd |
+|---|---:|
+| pad_battle | 1.58, 1.84 / 0.03, 0.02 |
+| f35_lake | 0.87, 0.96 / 0.02, 0.03 |
+
+The whole frame times of these runs aren't compared: another job was running on the cloud computer at the same time, and f35_lake took 25 to 36 ms a frame both ways against 12 to 14 an hour earlier.
+
+Tests on this build: camera, fuel, merge, eject (eject and fire), and the Wolf's and Apache's weapons pass.
+
 ### New in Build 86
 
 Native sim kernel, round 2, step 6: all machines in one call (native/BRIEF.md, phase E). Comes after Build 84; numbered 86 because converting the vehicles to the new blocks is Build 85. Everything gives exactly the same results as before, to the last bit.
