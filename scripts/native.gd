@@ -69,6 +69,7 @@ static var cross_trees := 0          # load tree neighbours from the noted neigh
 static var cross_regroups := 0       # weld groups after a break, from the noted neighbours and sorted again (Build 79)
 static var cross_inputs := 0         # machines' key and mouse inputs compared (Build 77)
 static var cross_controls := 0       # control-surface hinge ticks compared (Build 80)
+static var cross_wheels := 0         # wheel block ticks compared (Build 81)
 
 static var _checked := false
 static var _loaded := false
@@ -82,7 +83,8 @@ static func loaded() -> bool:
 				and ClassDB.class_exists("DriveKernel") and ClassDB.class_exists("SeekKernel") \
 				and ClassDB.class_exists("StressKernel") and ClassDB.class_exists("WorldKernel") \
 				and ClassDB.class_exists("TerrainKernel") \
-				and ClassDB.class_exists("MachineKernel") and ClassDB.class_exists("ControlKernel")
+				and ClassDB.class_exists("MachineKernel") and ClassDB.class_exists("ControlKernel") \
+				and ClassDB.class_exists("WheelKernel")
 	return _loaded
 
 
@@ -153,6 +155,7 @@ static func reset_check() -> void:
 	cross_birds = 0
 	cross_inputs = 0
 	cross_controls = 0
+	cross_wheels = 0
 	cross_refreshes = 0
 	cross_regroups = 0
 	cross_trees = 0
