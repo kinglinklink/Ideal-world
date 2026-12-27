@@ -1,0 +1,569 @@
+extends RefCounted
+## Build 82: turns a jointed build into one with the two native blocks.
+##   - Each servo, door hinge servo or sweep actuator whose moving side holds
+##     only wings and plain shapes becomes a control-surface hinge (its
+##     "Control surface (no joint)" switch on).
+##   - Each wheel with what makes it a wheel unit (its hub motor, spring,
+##     steering servo, gear-leg retract servo or piston, brake, and the
+##     uprights and arms between them) becomes a wheel block with the same
+##     settings, sizes, materials, colours and links.
+## Works on a build that is spawned as it was built (jointed): `plan` reads the
+## bodies and joints, `apply` changes the build grid. The caller saves.
+## Used by tools/convert_blocks.gd.
+
+const BuildGrid = preload("res://scripts/build_grid.gd")
+const PartLibrary = preload("res://scripts/part_library.gd")
+const MaterialLibrary = preload("res://scripts/material_library.gd")
+const Spawner = preload("res://scripts/spawner.gd")
+
+const PIECES := 8
+const UPC := 200.0                    # grid units per block (Units.UNITS_PER_CELL)
+const CELL := 0.25                    # metres per block
+const SERVO_LIKE := ["servo", "door_hinge_servo", "sweep_actuator"]
+## Parts that may ride on a wheel unit and stay where they are, welded on.
+const KEEPABLE := ["Basic", "Structural", "Advanced"]
+const KEEP_TYPES := ["launch_bar"]
+## Machines a wheel unit is made of (any other machine in it: not converted).
+const UNIT_MACHINES := ["wheel", "motor", "servo", "door_hinge_servo", "piston", "spring", "brake"]
+## Which machine's place a wheel block takes, best first.
+const MOUNT_ORDER := ["steer", "retract", "spring", "hub", "brake", "other"]
+## A wheel with no spring stands on a stiff one: this much give at its share
+## of the weight.
+const STIFF_GIVE := 0.02
+
+
+## What to change, worked out from the spawned (jointed) build:
+##   {"hinges": [uid], "units": [unit], "skipped": [[what, why]]}
+## A unit: {"wheels": [uid], "remove": [uid], "keep": [uid], "blocks": [record],
+##   "owner": {removed uid: index into blocks}, "outputs": {removed uid: {output: output}}}
+static func plan(spawner: Node, grid: Node) -> Dictionary:
+	var out := {"hinges": [], "units": [], "skipped": []}
+	var chassis: RigidBody3D = spawner.heaviest_body()
+	if chassis == null:
+		return out
+	var joints: Array = spawner.get("_joints")
+	# Which joint parts each body touches.
+	var around: Dictionary = {}   # body -> [[other body, joint entry]]
+	for joint in joints:
+		var a: RigidBody3D = spawner.piece_body(joint["a"])
+		var b: RigidBody3D = spawner.piece_body(joint["b"])
+		if a == null or b == null:
+			continue
+		if not around.has(a):
+			around[a] = []
+		if not around.has(b):
+			around[b] = []
+		(around[a] as Array).append([b, joint])
+		(around[b] as Array).append([a, joint])
+	out["hinges"] = _plan_hinges(spawner, chassis, joints)
+	var total_mass := 0.0
+	for body in spawner.all_bodies():
+		total_mass += (body as RigidBody3D).mass
+	var done: Dictionary = {}   # body -> true once in a unit
+	var units: Array = []
+	var uids: Array = grid.all_uids()
+	uids.sort()
+	for uid in uids:
+		if grid.type_of(uid) != "wheel":
+			continue
+		var wheel_body: RigidBody3D = _last_body(spawner, uid)
+		if wheel_body == null or done.has(wheel_body):
+			continue
+		if wheel_body == chassis:
+			out["skipped"].append(["wheel #%d" % uid, "welded to the main body"])
+			continue
+		# The unit: every body reached from the wheel's without going through
+		# the main body.
+		var bodies := {wheel_body: true}
+		var stack: Array = [wheel_body]
+		var unit_joints := {}
+		while not stack.is_empty():
+			var body: RigidBody3D = stack.pop_back()
+			for pair in around.get(body, []):
+				unit_joints[int((pair[1] as Dictionary)["uid"])] = pair[1]
+				var other: RigidBody3D = pair[0]
+				if other == chassis or bodies.has(other):
+					continue
+				bodies[other] = true
+				stack.append(other)
+		for body in bodies:
+			done[body] = true
+		var unit := _plan_unit(spawner, grid, chassis, bodies, unit_joints, total_mass)
+		if unit.has("why"):
+			out["skipped"].append([unit["what"], unit["why"]])
+		else:
+			units.append(unit)
+	out["units"] = units
+	# The stiff springs share the weight over every wheel block.
+	var count := 0
+	for unit in units:
+		count += (unit["blocks"] as Array).size()
+	for unit in units:
+		for record in unit["blocks"]:
+			var props: Dictionary = record["props"]
+			if props.has("_stiff"):
+				props.erase("_stiff")
+				var share := total_mass * 9.8 / maxf(count, 1)
+				var k := share / STIFF_GIVE
+				props["stiffness"] = snappedf(k, 1.0)
+				props["damping"] = snappedf(2.0 * 0.7 * sqrt(k * total_mass / maxf(count, 1)), 1.0)
+				props["spring_length"] = 1.0
+				props["rest_length"] = snappedf(1.0 + STIFF_GIVE / CELL, 0.005)
+				props["travel_up"] = 0.4
+				props["travel_down"] = 0.4
+	return out
+
+
+## Servo-like parts whose moving side holds wings and plain shapes only, and
+## nothing else hangs off it.
+static func _plan_hinges(spawner: Node, chassis: RigidBody3D, joints: Array) -> Array:
+	var picked: Array = []
+	for joint in joints:
+		var uid: int = joint["uid"]
+		var record: Dictionary = spawner.record_of(uid)
+		if not SERVO_LIKE.has(str(record["type"])):
+			continue
+		var b: RigidBody3D = spawner.piece_body(joint["b"])
+		if b == null or b == chassis:
+			continue
+		var ok := true
+		var wings := 0
+		for other in joints:
+			if other != joint and (spawner.piece_body(other["a"]) == b or spawner.piece_body(other["b"]) == b):
+				ok = false
+		for piece in spawner.body_pieces(b):
+			var type := str(spawner.record_of(int(piece) / PIECES)["type"])
+			if PartLibrary.is_aero_panel(type):
+				wings += 1
+			elif int(piece) / PIECES != uid and not KEEPABLE.has(PartLibrary.category(type)):
+				ok = false
+		if ok and wings > 0:
+			picked.append(uid)
+	picked.sort()
+	return picked
+
+
+static func _last_body(spawner: Node, uid: int) -> RigidBody3D:
+	var found: RigidBody3D = null
+	for index in PIECES:
+		var body: RigidBody3D = spawner.piece_body(uid * PIECES + index)
+		if body != null:
+			found = body
+	return found
+
+
+## A machine part's axis and the point it turns or slides about, in the build.
+static func _axis_of(record: Dictionary) -> Array:
+	var type := str(record["type"])
+	var rot: Basis = record["rot"]
+	var centre: Vector3 = Vector3(record["pos"] as Vector3i) / UPC
+	var spec: Array = (Spawner.MACHINES[type]["joints"] as Array)[0]
+	var size: Vector3 = Vector3(record["size"] as Vector3i) / UPC
+	return [rot[int(spec[3])], centre + rot * ((spec[4] as Vector3) * size)]
+
+
+static func _centre(record: Dictionary) -> Vector3:
+	return Vector3(record["pos"] as Vector3i) / UPC
+
+
+static func _plan_unit(spawner: Node, grid: Node, chassis: RigidBody3D, bodies: Dictionary,
+		unit_joints: Dictionary, _total_mass: float) -> Dictionary:
+	# Every part with a piece in the unit's bodies.
+	var parts := {}
+	for body in bodies:
+		for piece in spawner.body_pieces(body):
+			parts[int(piece) / PIECES] = true
+	var wheels: Array = []
+	var roles := {}   # uid -> role
+	for uid in parts:
+		var type: String = grid.type_of(uid)
+		if type == "wheel":
+			wheels.append(uid)
+		elif Spawner.MACHINES.has(type):
+			if not UNIT_MACHINES.has(type):
+				return {"what": "wheel #%d" % parts.keys()[0], "why": "its leg has a %s" % PartLibrary.part_name(type).to_lower()}
+		elif not KEEPABLE.has(PartLibrary.category(type)) and not KEEP_TYPES.has(type):
+			return {"what": "wheel unit with %s" % PartLibrary.part_name(type).to_lower(),
+					"why": "it carries a %s" % PartLibrary.part_name(type).to_lower()}
+	wheels.sort()
+	var what := "wheel #%d" % wheels[0]
+	var wheel_bodies := {}
+	for uid in wheels:
+		wheel_bodies[_last_body(spawner, uid)] = uid
+	# The machines' parts in it: what each one does.
+	var steer := 0
+	var retract := 0
+	var spring := 0
+	var hubs := {}     # wheel uid -> motor uid
+	var brakes := {}   # wheel uid -> brake uid
+	var others: Array = []
+	for uid in parts:
+		var type: String = grid.type_of(uid)
+		if not Spawner.MACHINES.has(type) or type == "wheel":
+			continue
+		var record: Dictionary = grid.get_part(uid)
+		var axis: Vector3 = _axis_of(record)[0]
+		if type == "motor":
+			var top: RigidBody3D = spawner.piece_body(uid * PIECES + 1)
+			if wheel_bodies.has(top):
+				hubs[wheel_bodies[top]] = uid
+				continue
+			return {"what": what, "why": "a motor in it drives something other than a wheel"}
+		if type == "brake":
+			var hub: RigidBody3D = spawner.piece_body(uid * PIECES + 1)
+			if wheel_bodies.has(hub):
+				brakes[wheel_bodies[hub]] = uid
+			else:
+				others.append(uid)   # a lock on the leg: the wheel block's latch holds it
+			continue
+		if type == "spring":
+			if spring != 0:
+				return {"what": what, "why": "two springs"}
+			spring = uid
+			continue
+		var links: Dictionary = record.get("links", {})
+		var is_retract: bool = type == "piston" or ((links.has("go_positive") or links.has("go_negative")) \
+				and not links.has("angle") and absf(axis.dot(Vector3.UP)) < 0.5)
+		if is_retract:
+			if retract != 0:
+				return {"what": what, "why": "two gear-leg movers"}
+			retract = uid
+		elif absf(axis.dot(Vector3.UP)) > 0.9 and SERVO_LIKE.has(type):
+			if steer != 0:
+				return {"what": what, "why": "two steering servos"}
+			steer = uid
+		else:
+			return {"what": what, "why": "a %s that neither steers nor raises the leg" % PartLibrary.part_name(type).to_lower()}
+	# Up: the steering axis, or the spring's, or the build's.
+	var up := Vector3.UP
+	var reverse := false
+	if steer != 0:
+		up = _axis_of(grid.get_part(steer))[0]
+		if up.dot(Vector3.UP) < 0.0:
+			up = -up
+			reverse = true
+	elif spring != 0:
+		up = _axis_of(grid.get_part(spring))[0]
+		if up.dot(Vector3.UP) < 0.0:
+			up = -up
+	up = up.round()
+	# Places the wheel blocks can take: the machines', best first.
+	var places: Array = []
+	if steer != 0:
+		places.append(steer)
+	if retract != 0:
+		places.append(retract)
+	if spring != 0:
+		places.append(spring)
+	for uid in wheels:
+		if hubs.has(uid):
+			places.append(hubs[uid])
+	for uid in wheels:
+		if brakes.has(uid):
+			places.append(brakes[uid])
+	places.append_array(others)
+	# More wheels than machines (twin wheels on one leg): the leg's own plain
+	# blocks nearest each extra wheel make room for its wheel block.
+	var taken := {}
+	for uid in places:
+		taken[uid] = true
+	var extra := wheels.size() - places.size()
+	while extra > 0:
+		var best := 0
+		var best_distance := INF
+		for uid in parts:
+			if taken.has(uid) or grid.type_of(uid) == "wheel" or Spawner.MACHINES.has(grid.type_of(uid)) \
+					or not KEEPABLE.has(PartLibrary.category(grid.type_of(uid))):
+				continue
+			var distance := _centre(grid.get_part(uid)).distance_to(_centre(grid.get_part(wheels[places.size()])))
+			if distance < best_distance:
+				best_distance = distance
+				best = uid
+		if best == 0:
+			return {"what": what, "why": "no place for each wheel's block (a wheel straight on the body)"}
+		places.append(best)
+		taken[best] = true
+		extra -= 1
+	# What goes: the wheels and every machine in the unit, and the joint parts
+	# that tie it to the body. The rest (uprights, arms, plates) stays, welded.
+	var remove: Array = []
+	var keep: Array = []
+	var removed_mass := 0.0
+	for uid in parts:
+		var type: String = grid.type_of(uid)
+		if Spawner.MACHINES.has(type) or taken.has(uid):
+			remove.append(uid)
+			removed_mass += BuildGrid.mass_of(grid.get_part(uid))
+		else:
+			keep.append(uid)
+	remove.sort()
+	keep.sort()
+	var weights := []
+	var wheel_mass_sum := 0.0
+	for uid in wheels:
+		wheel_mass_sum += BuildGrid.mass_of(grid.get_part(uid))
+	var blocks: Array = []
+	var owner := {}
+	var outputs := {}
+	var dt := 1.0 / float(Engine.physics_ticks_per_second)
+	for index in wheels.size():
+		var wheel_uid: int = wheels[index]
+		var wheel: Dictionary = grid.get_part(wheel_uid)
+		var mount: Dictionary = grid.get_part(places[index])
+		var wheel_props: Dictionary = wheel.get("props", {})
+		# Its axes: X the axle (the hub motor's turning way), Y up.
+		var axle: Vector3 = (wheel["rot"] as Basis).x
+		if hubs.has(wheel_uid):
+			axle = _axis_of(grid.get_part(hubs[wheel_uid]))[0]
+		axle = axle.round()
+		if absf(axle.dot(up)) > 0.01:
+			return {"what": what, "why": "its axle is not square to the leg"}
+		var rot := Basis(axle, up, axle.cross(up))
+		var mount_rot: Basis = mount["rot"]
+		var world_size: Vector3 = (mount_rot * Vector3(mount["size"] as Vector3i)).abs()
+		var size := Vector3i((rot.transposed() * world_size).abs().round())
+		var record := BuildGrid.make_record("wheel_block", mount["pos"], rot, size, str(mount.get("material", "steel")),
+				mount.get("color", Color(0.5, 0.5, 0.5)))
+		var props: Dictionary = record["props"]
+		var mount_centre := _centre(mount)
+		var offset: Vector3 = rot.transposed() * (_centre(wheel) - mount_centre)
+		props["wheel_x"] = snappedf(offset.x, 0.005)
+		props["wheel_y"] = snappedf(offset.y, 0.005)
+		props["wheel_z"] = snappedf(offset.z, 0.005)
+		var wheel_size: Vector3 = Vector3(wheel["size"] as Vector3i) / UPC
+		props["diameter"] = snappedf(wheel_size.y, 0.005)
+		props["width"] = snappedf(wheel_size.x, 0.005)
+		props["tyre_material"] = str(wheel.get("material", "rubber"))
+		props["tyre_color"] = wheel.get("color", Color(0.08, 0.08, 0.08))
+		var own := BuildGrid.mass_of(wheel)
+		props["wheel_mass"] = snappedf(own, 0.01)
+		props["mass"] = snappedf(own + (removed_mass - wheel_mass_sum) / wheels.size(), 0.01)
+		props["hub_friction"] = float(wheel_props.get("friction", 0.0)) if bool(wheel_props.get("free_spinning", true)) else 0.0
+		var links := {}
+		# The hub motor (and its brake).
+		props["max_torque"] = 0.0
+		if hubs.has(wheel_uid):
+			var motor: Dictionary = grid.get_part(hubs[wheel_uid])
+			var m: Dictionary = motor.get("props", {})
+			for key in ["max_torque", "max_speed", "acceleration", "when_idle", "speed_input"]:
+				if m.has(key):
+					props[key] = m[key]
+			for key in ["speed", "clockwise", "counterclockwise", "brake"]:
+				if (motor.get("links", {}) as Dictionary).has(key):
+					links[key] = motor["links"][key]
+		if brakes.has(wheel_uid):
+			var brake: Dictionary = grid.get_part(brakes[wheel_uid])
+			props["max_torque"] = maxf(float(props["max_torque"]), float(brake.get("props", {}).get("max_torque", 0.0)))
+			var brake_links: Dictionary = brake.get("links", {})
+			if brake_links.has("amount"):
+				links["brake"] = brake_links["amount"]
+			elif brake_links.has("brake"):
+				links["brake"] = brake_links["brake"]
+		# The spring: as the spring was, at the stiffness the spring could
+		# really reach (a spring is held below what its two bodies' masses
+		# can take in one tick, and so is a wheel block's, by other masses).
+		if spring != 0:
+			# What hung below the spring (the wheel, the upright) it never carried;
+			# in a wheel block all of it is on the chassis, so the spring is that
+			# much longer at rest to sit where it sat.
+			var below := {}
+			var stack: Array = []
+			for body in wheel_bodies:
+				below[body] = true
+				stack.append(body)
+			while not stack.is_empty():
+				var at: RigidBody3D = stack.pop_back()
+				for joint_uid in unit_joints:
+					if int(joint_uid) == spring:
+						continue
+					var joint: Dictionary = unit_joints[joint_uid]
+					var a: RigidBody3D = spawner.piece_body(joint["a"])
+					var b: RigidBody3D = spawner.piece_body(joint["b"])
+					for pair in [[a, b], [b, a]]:
+						if pair[0] == at and pair[1] != null and pair[1] != chassis and not below.has(pair[1]):
+							below[pair[1]] = true
+							stack.append(pair[1])
+			var unsprung := 0.0
+			for body in below:
+				unsprung += (body as RigidBody3D).mass
+			props["_unsprung"] = unsprung / wheels.size()
+			var sp: Dictionary = grid.get_part(spring)
+			var s: Dictionary = sp.get("props", {})
+			var built: float = Vector3(sp["size"] as Vector3i).y / UPC
+			var a: RigidBody3D = spawner.piece_body(spring * PIECES)
+			var b: RigidBody3D = spawner.piece_body(spring * PIECES + 1)
+			var looseness := 0.0
+			for body in [a, b]:
+				if body != null and not body.freeze:
+					looseness += 1.0 / body.mass
+			var shared := 1.0 / looseness if looseness > 0.0 else 1000.0
+			props["stiffness"] = minf(float(s.get("stiffness", 1000.0)), 0.25 * shared / (dt * dt))
+			props["damping"] = minf(float(s.get("damping", 10.0)), 0.5 * shared / dt)
+			props["spring_length"] = snappedf(built, 0.005)
+			props["rest_length"] = snappedf(float(s.get("rest_length", 1.0))
+					+ float(props["_unsprung"]) * 9.8 / maxf(float(props["stiffness"]), 1.0) / CELL, 0.001)
+			props.erase("_unsprung")
+			props["travel_up"] = snappedf(built + 0.4, 0.005)
+			props["travel_down"] = snappedf(maxf(float(s.get("rest_length", 1.0)) - built, 0.0) + 0.5, 0.005)
+		else:
+			props["_stiff"] = true
+		# The steering, as its servo.
+		if steer != 0:
+			var servo: Dictionary = grid.get_part(steer)
+			var sv: Dictionary = servo.get("props", {})
+			props["steers"] = true
+			for key in ["default_angle", "positive_angle", "negative_angle", "speed", "easing"]:
+				if sv.has(key):
+					props[key] = sv[key]
+			props["steer_idle"] = str(sv.get("when_idle", "Return to default angle"))
+			props["steer_reverse"] = reverse
+			var pivot: Vector3 = rot.transposed() * (_axis_of(servo)[1] - mount_centre)
+			props["pivot_x"] = snappedf(pivot.x, 0.005)
+			props["pivot_z"] = snappedf(pivot.z, 0.005)
+			for key in ["angle", "go_positive", "go_negative"]:
+				if (servo.get("links", {}) as Dictionary).has(key):
+					links[key] = servo["links"][key]
+		# The gear leg: up as far, and as fast, as its servo or piston took it.
+		if retract != 0:
+			var mover: Dictionary = grid.get_part(retract)
+			var mp: Dictionary = mover.get("props", {})
+			var ml: Dictionary = mover.get("links", {})
+			var centre := _centre(wheel)
+			if grid.type_of(retract) == "piston":
+				var axis: Vector3 = _axis_of(mover)[0]
+				var from := float(mp.get("current_length", 0.0))
+				var to := float(mp.get("target_length", 1.0))
+				var rise := axis.dot(Vector3.UP) * (to - from)
+				props["retract_up"] = snappedf(absf(rise), 0.005)
+				props["retract_speed"] = float(mp.get("speed", 0.5))
+				props["retract_from"] = from
+				props["retract_to"] = to
+				if ml.has("extend"):
+					links["retract"] = ml["extend"]
+				props["retract_inverted"] = rise < 0.0
+			else:
+				var turn: Array = _axis_of(mover)
+				var default := float(mp.get("default_angle", 0.0))
+				var best := 0.0
+				var target := default
+				for angle in [float(mp.get("positive_angle", 0.0)), float(mp.get("negative_angle", 0.0))]:
+					for sign in [1.0, -1.0]:
+						var moved: Vector3 = turn[1] + Basis(turn[0], sign * deg_to_rad(angle - default)) * (centre - turn[1])
+						if moved.y - centre.y > best:
+							best = moved.y - centre.y
+							target = angle
+				props["retract_up"] = snappedf(best, 0.005)
+				var seconds: float = absf(target - default) / maxf(float(mp.get("speed", 60.0)), 0.001)
+				props["retract_speed"] = snappedf(best / maxf(seconds, 0.05), 0.01)
+				props["retract_from"] = default
+				props["retract_to"] = target
+				var up_key := "go_positive" if target == float(mp.get("positive_angle", 0.0)) else "go_negative"
+				var down_key := "go_negative" if up_key == "go_positive" else "go_positive"
+				if ml.has(up_key):
+					links["raise"] = ml[up_key]
+				if ml.has(down_key):
+					links["lower"] = ml[down_key]
+		record["links"] = links
+		blocks.append(record)
+	# Which wheel block answers for each part that goes (for links read from
+	# it, and for names of parts): the nearest one.
+	for uid in remove:
+		var at := _centre(grid.get_part(uid))
+		var nearest := 0
+		for index in blocks.size():
+			if _centre(blocks[index]).distance_to(at) < _centre(blocks[nearest]).distance_to(at):
+				nearest = index
+		owner[uid] = nearest
+		var type: String = grid.type_of(uid)
+		var map := {}
+		match type:
+			"motor":
+				map = {"shaft_speed": "shaft_speed", "speed": "speed"}
+			"wheel":
+				map = {"speed": "speed", "shaft_speed": "shaft_speed"}
+			"spring":
+				map = {"length": "length"}
+			"piston":
+				map = {"length": "retract_angle"}
+			_:
+				map = {"angle": "retract_angle" if uid == retract else "angle"}
+		outputs[uid] = map
+	return {"what": what, "wheels": wheels, "remove": remove, "keep": keep, "blocks": blocks,
+			"owner": owner, "outputs": outputs, "places": places.slice(0, wheels.size())}
+
+
+## Changes the grid as planned. Returns {"map": {old uid: new uid (0: gone)},
+## "notes": [text]}: every old part's uid now (a removed part's: the wheel
+## block that took its place), and anything that did not carry over.
+static func apply(grid: Node, the_plan: Dictionary) -> Dictionary:
+	var notes: Array = []
+	var map := {}
+	for uid in grid.all_uids():
+		map[uid] = uid
+	# Every part's links as they are, before any part goes (removing a part
+	# drops the links that read it).
+	var before := {}
+	for uid in grid.all_uids():
+		before[uid] = (grid.get_part(uid).get("links", {}) as Dictionary).duplicate(true)
+	grid.begin_batch()
+	var updates := {}
+	for uid in the_plan["hinges"]:
+		var record: Dictionary = grid.get_part(uid).duplicate(true)
+		var props: Dictionary = record.get("props", {})
+		props["control_surface"] = true
+		record["props"] = props
+		updates[uid] = record
+	if not updates.is_empty():
+		var error: String = grid.update_parts(updates)
+		if error != "":
+			notes.append("hinges: " + error)
+	var removed := {}   # old uid -> [new block uid, output map]
+	for unit in the_plan["units"]:
+		var gone: Array = unit["remove"]
+		grid.remove_parts(gone)
+		var new_uids: Array = []
+		for record in unit["blocks"]:
+			var uid: int = grid.add_part(record)
+			if uid == 0:
+				notes.append("%s: a wheel block would not fit where its mount was" % unit["what"])
+			new_uids.append(uid)
+		for uid in gone:
+			var new_uid: int = new_uids[int(unit["owner"][uid])]
+			removed[uid] = [new_uid, unit["outputs"][uid]]
+			map[uid] = new_uid
+		unit["new_uids"] = new_uids
+	for unit in the_plan["units"]:
+		for index in (unit["new_uids"] as Array).size():
+			if int(unit["new_uids"][index]) != 0:
+				grid.set_links(unit["new_uids"][index], _remap(unit["blocks"][index]["links"], removed, notes))
+	# Links read from a part that went: from the wheel block now.
+	for uid in grid.all_uids():
+		if not before.has(uid):
+			continue
+		var links: Dictionary = before[uid]
+		var touched := false
+		for key in links:
+			if removed.has(int((links[key] as Dictionary).get("uid", 0))):
+				touched = true
+		if touched:
+			grid.set_links(uid, _remap(links, removed, notes))
+	grid.end_batch()
+	return {"map": map, "notes": notes}
+
+
+static func _remap(links: Dictionary, removed: Dictionary, notes: Array) -> Dictionary:
+	var out := {}
+	for key in links:
+		var link: Dictionary = links[key]
+		var source := int(link.get("uid", 0))
+		if not removed.has(source):
+			out[key] = link
+			continue
+		var entry: Array = removed[source]
+		var output := str(link.get("output", ""))
+		var outputs: Dictionary = entry[1]
+		if int(entry[0]) != 0 and outputs.has(output):
+			out[key] = {"uid": entry[0], "output": outputs[output]}
+		else:
+			notes.append("a link reading %s of a part that went is dropped" % output)
+	return out

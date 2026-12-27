@@ -207,6 +207,8 @@ func _teleport(map_spot: Vector3, along: Vector3, speed: float) -> void:
 			var rec: Dictionary = spawner.record_of(spawner._uid_of(piece))
 			if rec.get("type", "") == "wheel":
 				low = minf(low, (body as RigidBody3D).global_position.y)
+			elif rec.get("type", "") == "wheel_block":
+				low = minf(low, (spawner.part_place(spawner._uid_of(piece))[0] as Vector3).y)   # its wheel's centre
 	var drop := chassis.global_position.y - low   # tyre centres below the chassis' origin
 	var basis := Basis(along, Vector3.UP, along.cross(Vector3.UP).normalized())
 	# The build's +X is its nose: x = along, y = up, z = along x up (its right).
