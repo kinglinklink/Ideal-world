@@ -54,14 +54,13 @@ func start(the_spawner: Node3D, the_model: Dictionary, the_car: Dictionary, spee
 	var wheels := {}
 	for key in ["wheel_FL", "wheel_FR", "wheel_RL", "wheel_RR"]:
 		var place: Array = spawner.part_place(_uid(key))
-		if place.size() > 1 and place[1] != null and place[1] != chassis:
-			wheels[place[1]] = true   # a wheel block's is the chassis: it spins below
+		if place.size() > 1 and place[1] != null:
+			wheels[place[1]] = true
 	for item in spawner.all_bodies():
 		var body: RigidBody3D = item
 		body.linear_velocity = ahead * speed
 		body.angular_velocity = spin if wheels.has(body) else Vector3.ZERO
 		body.set_meta("traffic", true)
-	spawner.match_wheel_spin()   # wheel blocks (Build 82) roll at the car's speed
 	car["body"] = chassis
 
 

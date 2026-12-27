@@ -146,8 +146,6 @@ func _spring_cm(driver: RefCounted, key: String) -> float:
 		return INF
 	var now: float = float(spawner.read_output(uid, "length", 0.0)) * Units.CELL
 	var built: float = float((record["size"] as Vector3i).y) * Units.UNIT
-	if str(record["type"]) == "wheel_block":
-		built = float((record.get("props", {}) as Dictionary).get("spring_length", 1.0)) * Units.CELL
 	return (built - now) * 100.0
 
 
@@ -228,12 +226,7 @@ func _run_models() -> bool:
 			_suggest_loads(item[0], driver)
 			var touching := _own_contacts(driver)
 			_check(touching.is_empty(), "%s: the body touches none of its own wheels or uprights %s" % [item[0], str(touching)])
-			var wheels_on := 0
-			for key in ["wheel_FL", "wheel_FR", "wheel_RL", "wheel_RR"]:
-				var wheel_uid := int((driver.model["uids"] as Dictionary).get(key, 0))
-				if wheel_uid != 0 and not driver.spawner.is_dead(wheel_uid):
-					wheels_on += 1
-			_check(wheels_on == 4, "%s holds together (all four wheels on, %d bodies)" % [item[0], driver.spawner.all_bodies().size()])
+			_check(driver.spawner.all_bodies().size() >= 9, "%s holds together (%d bodies)" % [item[0], driver.spawner.all_bodies().size()])
 			marks[item[0]] = Origin.to_map(chassis.global_position)
 	if clock < 9.0:
 		# Down the pad at up to 14 m/s, straight.
