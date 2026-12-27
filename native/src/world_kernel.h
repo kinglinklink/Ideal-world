@@ -11,6 +11,9 @@
 #include <godot_cpp/variant/vector3.hpp>
 #include <godot_cpp/variant/vector4.hpp>
 
+#include <cstdint>
+#include <unordered_map>
+
 namespace iw {
 
 class WorldKernel : public godot::RefCounted {
@@ -136,8 +139,28 @@ public:
 	// for each bird].
 	godot::Array check_bird_group(godot::Dictionary p_group, double p_delta, const godot::Array &p_state, godot::Object *p_terrain);
 
+	// Build 84: puts every lamp's blink, kept here between its updates, back
+	// on the lamp, and forgets what was kept (before the GDScript's loop runs,
+	// or the lamps are looked at).
+	void flush_lamps();
+
 protected:
 	static void _bind_methods();
+
+private:
+	// What run_lamps last gave each lamp (by its object id): the flags it
+	// set, its blink, and what the lamp shows (the lamp's _shown, which only
+	// its update changes and which then matches the flags). A lamp's own
+	// _blink is written only before its update, which alone reads it.
+	struct Lamp {
+		bool braking = false, headlights = false, shown_braking = false, shown_on = false, shown_head = false;
+		int64_t signal = 0, shown_signal = 0;
+		double blink = 0.0;
+		uint64_t seen = 0;
+	};
+	std::unordered_map<uint64_t, Lamp> lamps;
+	uint64_t lamp_pass = 0;
+	std::unordered_map<uint64_t, Lamp>::iterator forget_lamp(std::unordered_map<uint64_t, Lamp>::iterator p_at);
 };
 
 } // namespace iw
