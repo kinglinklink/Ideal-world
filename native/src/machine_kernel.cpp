@@ -623,7 +623,80 @@ Variant MachineKernel::refresh_body(Object *p_body, const Array &p_pieces, const
 	return true;
 }
 
+// spawner.gd _drag_areas (Build 79): a body's outline along each of its own
+// axes, from its pieces' boxes (wing panels and propellers left out, as
+// their lift and thrust are worked out apart): the area of the 25 cm cells
+// it covers and their middle. The cells are added up in the order the
+// GDScript's dictionary has them (first met first), in float, as it does.
+Array MachineKernel::drag_areas(const Array &p_pieces, const Dictionary &p_entries, const Dictionary &p_records,
+		const Dictionary &p_boxes) {
+	static const Variant k_type = String("type"), k_place = String("place"), k_pos = String("pos");
+	static const String propeller = "propeller", aero_panel = "aero_panel";
+	constexpr double CELL = 0.25;          // units.gd
+	constexpr double UNIT = CELL / 200.0;  // units.gd
+	constexpr double PIECES = 8.0;         // spawner.gd
+	std::vector<AABB> boxes;
+	const int64_t count = p_pieces.size();
+	boxes.reserve(count);
+	for (int64_t i = 0; i < count; i++) {
+		const Variant piece = p_pieces[i];
+		const int64_t uid = (int64_t)std::floor((double)(int64_t)piece / PIECES);
+		Dictionary record = p_records[uid];
+		String type = record[k_type];
+		if (type.begins_with(aero_panel) || type == propeller || !p_boxes.has(piece)) {
+			continue;
+		}
+		Dictionary entry = p_entries[piece];
+		Transform3D place = entry[k_place];
+		AABB grid_box = p_boxes[piece];
+		Vector3 pos = Vector3(Vector3i(record[k_pos]));
+		Vector3 middle = place.origin + (grid_box.get_center() - pos * (real_t)UNIT);
+		boxes.push_back(AABB(middle - grid_box.size * (real_t)0.5, grid_box.size));
+	}
+	Array axes;
+	std::unordered_map<int64_t, char> seen;
+	std::vector<Vector2i> order;
+	for (int axis = 0; axis < 3; axis++) {
+		const int u_axis = (axis + 1) % 3;
+		const int v_axis = (axis + 2) % 3;
+		seen.clear();
+		order.clear();
+		for (const AABB &box : boxes) {
+			const Vector3 end = box.get_end();
+			const int64_t u0 = (int64_t)std::ceil((double)box.position[u_axis] / CELL - 0.5);
+			const int64_t u1 = (int64_t)std::floor((double)end[u_axis] / CELL - 0.5);
+			const int64_t v0 = (int64_t)std::ceil((double)box.position[v_axis] / CELL - 0.5);
+			const int64_t v1 = (int64_t)std::floor((double)end[v_axis] / CELL - 0.5);
+			for (int64_t u = u0; u <= u1; u++) {
+				for (int64_t v = v0; v <= v1; v++) {
+					const int64_t key = (int64_t)(((uint64_t)u << 32) ^ (uint64_t)(uint32_t)v);
+					if (seen.emplace(key, 1).second) {
+						order.push_back(Vector2i((int32_t)u, (int32_t)v));
+					}
+				}
+			}
+		}
+		const double area = (double)(int64_t)order.size() * CELL * CELL;
+		Vector2 sum;
+		for (const Vector2i &cell : order) {
+			sum += (Vector2(cell) + Vector2(0.5, 0.5)) * (real_t)CELL;
+		}
+		Vector3 point;
+		if (!order.empty()) {
+			sum /= (real_t)(int64_t)order.size();
+			point[u_axis] = sum.x;
+			point[v_axis] = sum.y;
+		}
+		Array item;
+		item.append(area);
+		item.append(point);
+		axes.append(item);
+	}
+	return axes;
+}
+
 void MachineKernel::_bind_methods() {
+	ClassDB::bind_method(D_METHOD("drag_areas", "pieces", "entries", "records", "boxes"), &MachineKernel::drag_areas);
 	ClassDB::bind_method(D_METHOD("refresh_body", "body", "pieces", "entries", "records", "boxes", "air", "materials", "default",
 								 "floats", "apply"),
 			&MachineKernel::refresh_body);
