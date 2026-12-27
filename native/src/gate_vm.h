@@ -59,7 +59,7 @@ public:
 	// What the gates read from outside and where their outputs go (Build 74):
 	// logic.gd _fill_gate_inputs and _write_gate_outputs, so a whole tick is
 	// one call (step).
-	godot::Array snap_dicts;
+	std::vector<godot::Dictionary> snap_dicts;   // held as Dictionaries, not read out of an Array each tick (Build 86)
 	std::vector<godot::Variant> snap_keys;
 	std::vector<int32_t> snap_slots;
 	std::vector<int64_t> ext_uid;

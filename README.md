@@ -6,6 +6,41 @@ Ideal World is a single-player 3D physics sandbox built in Godot 4. Build machin
 
 Early development. **Milestone 1: Build mode** is mostly in place, and **Milestone 2: Spawn** has its first basic version.
 
+### New in Build 86
+
+Native sim kernel, round 2, step 6: all machines in one call (native/BRIEF.md, phase E). Comes after Build 84; numbered 86 because converting the vehicles to the new blocks is Build 85. Everything gives exactly the same results as before, to the last bit.
+
+**Why the machines don't run side by side on the cores.** The plan was one native object a tick holding every machine, with the pure sums spread over `WorkerThreadPool` and the results the same on 1 thread and 16. Timing each piece first (a timer inside each kernel, pad_battle and f35_lake, 12 s) showed there is almost nothing to spread:
+
+| Per tick | pad_battle (Wolf, Apache, 10 traffic cars) | f35_lake |
+|---|---:|---:|
+| Wings' forces, the sums alone (`AeroKernel::forces`) | 0.001 ms | 0.011 ms |
+| Gates' program, the sums alone (`GateVM::tick`) | 0.016 ms | 0.017 ms |
+| Gates reading their inputs out of the parts' dictionaries | 0.092 ms | 0.034 ms |
+| Wings reading the bodies and the wind (`load_nodes`) | 0.075 ms | 0.044 ms |
+
+Each read of a GDScript dictionary from C++ costs about 0.1 to 0.5 microseconds, and the engine's nodes and physics server may only be used from the main thread, so the reading and writing that make up most of every kernel's time have to stay there. Handing the 0.02 to 0.03 ms of pure sums to other cores would cost more than it saves, as GDScript threads did in Build 59. So no threads were added.
+
+What the timing found instead, kept:
+
+- **The wind is unpacked once a call (`aero_kernel.cpp` `wind_state`).** `Weather.native_state()` was read again, item by item, for every body. pad_battle has 138 bodies across its 12 machines.
+- **A machine skips the passes it has no parts for (spawner.gd `_physics_process`).** The gears, thrusters, gyros and reload gates each cost a few microseconds a tick with nothing to do, and each traffic car paid that for every kind it lacks.
+- **The gates hold their input dictionaries directly (`gate_vm.cpp`).** Before, each was taken out of an Array on every read.
+
+Checks: all 52 match runs pass with 0 differences; with one worker thread and `IW_SEED=7`, every build in saves/ gives the same fingerprints as on Build 84, second by second, on the pad and in the air (47 of 47, the other 3 have nothing to trace). apache_fly, apache_weapons, f35_air, f35_missile, f35_bomb, kestrel, town_night, highway, the wheel block (cross) and the hinge tests pass with the C++ on; f35_air, f35_missile, apache_weapons and the wheel block (GDScript) pass with it off.
+
+Headless on the cloud computer (`tools/benchmark.gd -- <scene> 12 high deep`), Build 84 against Build 86, runs in turn, the medians (pad_battle 3 runs each, the others 2):
+
+| Scene | Machines, ms a tick | Mean ms a frame |
+|---|---:|---:|
+| pad_battle | 3.08 / 2.85 | 57.4 / 54.8 |
+| f35_lake | 1.03 / 0.99 | 13.9 / 12.2 |
+| viper_traffic | 0.66 / 0.70 | 11.6 / 12.2 |
+
+viper_traffic's runs differ by more than the change. f35_lake was already much faster on Build 84 than in Build 79's table, because Build 83 converted the F-35 to hinges (36 bodies to 10).
+
+**What is left.** Most of what the machines still cost is reading and writing GDScript dictionaries: the parts' outputs, the seekers' and detectors' state, the gates' inputs. The cure is the one step 2 aimed at: each machine's state kept in C++ for good, with the dictionaries filled only when GDScript asks, as the gates' outputs already are (Build 77).
+
 ### New in Build 84
 
 Native sim kernel, round 2, step 5: the traffic (native/BRIEF.md). Comes after Build 79; numbered 84 because the blocks are Builds 80, 81 and 83 and step 4 (guns and explosives, #100) is Build 82. Nothing about how the traffic drives changed.
