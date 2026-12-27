@@ -87,7 +87,7 @@ func _process(delta: float) -> bool:
 		Traffic.enabled = false
 	if frame == 8:
 		highways = main.get_node("Terrain").highways
-		var save_name := "_viper_test"
+		var save_name := "_viper_test_%d" % OS.get_process_id()   # two runs at once mustn't load each other's build
 		DirAccess.copy_absolute(ProjectSettings.globalize_path(file), SaveManager.path_for(save_name))
 		var result: Dictionary = SaveManager.load_build(grid, save_name)
 		DirAccess.remove_absolute(SaveManager.path_for(save_name))

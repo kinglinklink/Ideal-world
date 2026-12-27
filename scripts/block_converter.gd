@@ -1,5 +1,5 @@
 extends RefCounted
-## Build 82: turns a jointed build into one with the two native blocks.
+## Build 83: turns a jointed build into one with the two native blocks.
 ##   - Each servo, door hinge servo or sweep actuator whose moving side holds
 ##     only wings and plain shapes becomes a control-surface hinge (its
 ##     "Control surface (no joint)" switch on).
