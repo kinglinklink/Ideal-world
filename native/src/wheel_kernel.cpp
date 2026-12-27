@@ -352,7 +352,11 @@ PackedInt32Array WheelKernel::run(Object *p_spawner, double p_delta, bool p_stre
 			ground_velocity = ground_body->get_linear_velocity() + ground_body->get_angular_velocity().cross(
 					point - ground_body->get_global_transform().xform(ground_body->get_center_of_mass()));
 		}
-		double moving = -(double)(velocity - ground_velocity).dot(-up);
+		// How fast the wheel closes on the road, along the road's normal and
+		// put along the spring (spawner.gd: a car tilted at speed isn't
+		// a bump).
+		double facing = g_max((double)up.dot(normal), 0.1);
+		double moving = (double)(velocity - ground_velocity).dot(normal) / facing;
 		double length = w.built - travel;
 		double stiffness = w.stiffness;
 		double damping = w.damping;

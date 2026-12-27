@@ -6099,7 +6099,12 @@ func _run_wheels(delta: float) -> void:
 		if ground_body != null and not ground_body.freeze:
 			ground_velocity = ground_body.linear_velocity + ground_body.angular_velocity.cross(
 					point - ground_body.global_transform * ground_body.center_of_mass)
-		var moving: float = -(velocity - ground_velocity).dot(-up)   # the spring's length grows as the wheel drops
+		# How fast the spring's length grows: how fast the wheel's centre leaves
+		# the road along the road's normal, put along the spring. (Along the
+		# spring itself, a car nosed up 1 degree at 80 m/s read 1.4 m/s of
+		# bump and its dampers held it up.)
+		var facing: float = maxf(up.dot(normal), 0.1)
+		var moving: float = (velocity - ground_velocity).dot(normal) / facing
 		var length: float = float(wheel["built"]) - travel
 		var stiffness: float = float(props.get("stiffness", 50000.0))
 		var damping: float = float(props.get("damping", 2500.0))
