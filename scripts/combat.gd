@@ -68,6 +68,9 @@ static var _mouse_moved_at := -100000
 
 ## The mouse cursor becomes a crosshair while any hit-scan gun can be aimed.
 static var _crosshair_frame := -100
+var _combat_kernel: RefCounted = null   # Build 80: guns and explosives in C++
+var _gun_log: Variant = null            # the cross-check's record of each gun's tick
+var _explosives_gone := false
 static var _crosshair_on := false
 static var _crosshair_texture: ImageTexture = null
 
@@ -277,66 +280,136 @@ func _take_round(record: Dictionary) -> bool:
 # --- Guns --------------------------------------------------------------------
 
 func _run_guns(delta: float) -> void:
-	var aim: Dictionary = {}
-	var aimed := false
+	# In C++ (Build 80) for the guns that only wait, cool and aim; one that
+	# fires, locks on or is a cannon is handed back to _run_gun at its
+	# place in the loop, so everything happens in the same order.
+	if Native.active() and not _guns.is_empty():
+		if _combat_kernel == null:
+			_combat_kernel = Native.make("CombatKernel")
+		if Native.cross_check:
+			_cross_check_guns(delta)
+			return
+		var done: Array = _combat_kernel.run_guns(_guns, spawner, self, delta, [false, {}], true)
+		if bool(done[0]):
+			_crosshair_frame = Engine.get_physics_frames()
+		return
+	_run_guns_gd(delta)
+
+
+## The guns the GDScript way.
+func _run_guns_gd(delta: float) -> void:
+	var aim_state: Array = [false, {}]   # whether the aim was worked out this tick, and it
 	for key in _guns:
 		var uid: int = key
-		var gun: Dictionary = _guns[uid]
 		var record: Dictionary = spawner.record_of(uid)
 		if record.is_empty():
 			continue   # destroyed
-		var cooldown: float = maxf(float(gun["cooldown"]) - delta, -delta)
-		var links: Dictionary = record.get("links", {})
-		var firing: bool = spawner.input_value(links, "fire", 0.0) != 0.0
-		var props: Dictionary = record.get("props", {})
-		if record["type"] == "hitscan_gun":
-			if not aimed:
-				aimed = true
-				aim = _aim_point()
-			var own_aim := aim
-			var lock := {}
-			if str(props.get("aims", "")).begins_with("A target"):
-				lock = _lock_for(uid, record, aim)
-				if not lock.is_empty():
-					own_aim = {"point": lock["position"], "hit": true}
-					_gun_lock = {"target": lock, "tick": Engine.get_physics_frames()}
-			firing = _hitscan_wants(uid, record, own_aim, firing)
+		_run_gun(uid, _guns[uid], record, delta, aim_state)
+
+
+## One gun's tick.
+func _run_gun(uid: int, gun: Dictionary, record: Dictionary, delta: float, aim_state: Array) -> void:
+	var cooldown: float = maxf(float(gun["cooldown"]) - delta, -delta)
+	var links: Dictionary = record.get("links", {})
+	var firing: bool = spawner.input_value(links, "fire", 0.0) != 0.0
+	var props: Dictionary = record.get("props", {})
+	if record["type"] == "hitscan_gun":
+		if not bool(aim_state[0]):
+			aim_state[0] = true
+			aim_state[1] = _aim_point()
+		var aim: Dictionary = aim_state[1]
+		var own_aim := aim
+		var lock := {}
+		if str(props.get("aims", "")).begins_with("A target"):
+			lock = _lock_for(uid, record, aim)
 			if not lock.is_empty():
-				var distance := float(spawner.read_output(uid, "hit_distance", 0.0))
-				spawner.set_outputs(uid, {"firing": 1.0 if firing else 0.0, "hit_distance": distance,
-						"locked": 1.0, "lock_distance": distance})
-			gun["aim"] = own_aim.get("point", Vector3.ZERO)
-		if record["type"] == "large_cannon":
-			# Ready (loaded) and how long until it is, for a build's screen.
-			spawner.set_outputs(uid, {"ready": 1.0 if cooldown <= 0.0 else 0.0, "reload_left": maxf(cooldown, 0.0)})
-		if not firing:
-			gun["cooldown"] = maxf(cooldown, 0.0)
-			continue
-		var interval: float
-		if record["type"] == "machine_gun" or record["type"] == "hitscan_gun":
-			var rate: float = float(props.get("fire_rate", 10.0))
-			if rate <= 0.0:
-				gun["cooldown"] = 0.0
-				continue
-			interval = 1.0 / rate
+				own_aim = {"point": lock["position"], "hit": true}
+				_gun_lock = {"target": lock, "tick": Engine.get_physics_frames()}
+		firing = _hitscan_wants(uid, record, own_aim, firing)
+		if not lock.is_empty():
+			var distance := float(spawner.read_output(uid, "hit_distance", 0.0))
+			spawner.set_outputs(uid, {"firing": 1.0 if firing else 0.0, "hit_distance": distance,
+					"locked": 1.0, "lock_distance": distance})
+		gun["aim"] = own_aim.get("point", Vector3.ZERO)
+	if record["type"] == "large_cannon":
+		# Ready (loaded) and how long until it is, for a build's screen.
+		spawner.set_outputs(uid, {"ready": 1.0 if cooldown <= 0.0 else 0.0, "reload_left": maxf(cooldown, 0.0)})
+	if not firing:
+		gun["cooldown"] = maxf(cooldown, 0.0)
+		_log_gun(uid, gun, false)
+		return
+	var interval: float
+	if record["type"] == "machine_gun" or record["type"] == "hitscan_gun":
+		var rate: float = float(props.get("fire_rate", 10.0))
+		if rate <= 0.0:
+			gun["cooldown"] = 0.0
+			_log_gun(uid, gun, false)
+			return
+		interval = 1.0 / rate
+	else:
+		interval = float(cannon_ballistics(record)["interval"])
+	var fires := cooldown <= 0.0
+	if fires:
+		_log_gun(uid, gun, true)
+	_gun_shots(uid, gun, record, cooldown, interval)
+	if not fires:
+		_log_gun(uid, gun, false)
+
+
+## A gun's shots this tick, as many as its cooldown allows.
+func _gun_shots(uid: int, gun: Dictionary, record: Dictionary, cooldown: float, interval: float) -> void:
+	var shots := 0
+	while cooldown <= 0.0 and shots < MAX_SHOTS_PER_TICK:
+		if not _take_round(record):
+			cooldown = 0.0
+			break
+		if record["type"] == "machine_gun":
+			_fire_bullet(uid, record)
+		elif record["type"] == "hitscan_gun":
+			_fire_at(uid, record, gun["aim"])
 		else:
-			interval = float(cannon_ballistics(record)["interval"])
-		var shots := 0
-		while cooldown <= 0.0 and shots < MAX_SHOTS_PER_TICK:
-			if not _take_round(record):
-				cooldown = 0.0
-				break
-			if record["type"] == "machine_gun":
-				_fire_bullet(uid, record)
-			elif record["type"] == "hitscan_gun":
-				_fire_at(uid, record, gun["aim"])
-			else:
-				_fire_shell(uid, record)
-			cooldown += interval
-			shots += 1
-		gun["cooldown"] = cooldown
-		if record["type"] == "large_cannon" and shots > 0:
-			spawner.set_outputs(uid, {"ready": 0.0, "reload_left": maxf(cooldown, 0.0)})
+			_fire_shell(uid, record)
+		cooldown += interval
+		shots += 1
+	gun["cooldown"] = cooldown
+	if record["type"] == "large_cannon" and shots > 0:
+		spawner.set_outputs(uid, {"ready": 0.0, "reload_left": maxf(cooldown, 0.0)})
+
+
+## For the cross-check: what each gun ended the tick with.
+func _log_gun(uid: int, gun: Dictionary, fires: bool) -> void:
+	if _gun_log == null:
+		return
+	var record: Dictionary = spawner.record_of(uid)
+	var hitscan := str(record["type"]) == "hitscan_gun"
+	_gun_log.append([uid, null if fires else gun["cooldown"], spawner.outputs_of(uid).duplicate() if hitscan else null,
+			gun.get("aim") if hitscan else null, false, fires])
+
+
+## Both ways on one tick: the kernel's look at every gun first (it changes
+## nothing), then the GDScript's tick; what each gun ended with compared.
+## The guns the kernel hands back (cannons, guns that lock on) are left out.
+func _cross_check_guns(delta: float) -> void:
+	var would: Array = _combat_kernel.run_guns(_guns, spawner, self, delta, [false, {}], false)
+	_gun_log = []
+	_run_guns_gd(delta)
+	var got: Array = _gun_log
+	_gun_log = null
+	Native.cross_guns += 1
+	var handed: Dictionary = {}
+	var expected: Array = []
+	for item in would:
+		if bool(item[4]):
+			handed[item[0]] = true
+		else:
+			expected.append(item)
+	var compared: Array = []
+	for item in got:
+		if not handed.has(item[0]):
+			compared.append(item)
+	if expected != compared or str(expected) != str(compared):
+		Native.note_difference("tick %d, guns: native %s, GDScript %s" % [Engine.get_physics_frames(), str(expected).left(300),
+				str(compared).left(300)])
 
 
 ## A seat's Aim outputs, while you sit in it: the way from the seat to the
@@ -915,6 +988,36 @@ func _ground_hit_gd(from: Vector3, to: Vector3) -> Array:
 func _run_explosives() -> void:
 	var detonate: Array = []
 	var gone := false
+	if Native.active() and not _explosives.is_empty():
+		# The look over the detonate links in C++ (Build 80).
+		if _combat_kernel == null:
+			_combat_kernel = Native.make("CombatKernel")
+		var sources: Dictionary = _detonate_source.duplicate() if Native.cross_check else _detonate_source
+		var found: Array = _combat_kernel.run_explosives(_explosives, sources, spawner)
+		if Native.cross_check:
+			_explosives_gd(detonate)
+			Native.cross_explosives += 1
+			if found[0] != detonate or bool(found[1]) != _explosives_gone or sources != _detonate_source:
+				Native.note_difference("tick %d, explosives: native %s, GDScript %s" % [Engine.get_physics_frames(), found,
+						[detonate, _explosives_gone]])
+		else:
+			detonate = found[0]
+		gone = bool(found[1])
+	else:
+		_explosives_gd(detonate)
+		gone = _explosives_gone
+	for item in detonate:
+		var uid: int = item
+		spawner.destroy_part(uid)   # its blast follows from _on_part_destroyed
+	# Destroyed ones are dropped from the list now and then.
+	if gone and Engine.get_physics_frames() % 60 == 0:
+		_explosives = _explosives.filter(func(uid: int) -> bool: return not spawner.is_dead(uid))
+
+
+## The look over the explosives the GDScript way: those to set off go into
+## `detonate`; `_explosives_gone` says whether any is gone.
+func _explosives_gd(detonate: Array) -> void:
+	var gone := false
 	for item in _explosives:
 		var uid: int = item
 		var source: Array = _detonate_source.get(uid, [])
@@ -934,12 +1037,7 @@ func _run_explosives() -> void:
 			continue
 		if spawner.read_output(source[0], source[1], 0.0) != 0.0 and not spawner.is_payload_safe(uid):
 			detonate.append(uid)
-	for item in detonate:
-		var uid: int = item
-		spawner.destroy_part(uid)   # its blast follows from _on_part_destroyed
-	# Destroyed ones are dropped from the list now and then.
-	if gone and Engine.get_physics_frames() % 60 == 0:
-		_explosives = _explosives.filter(func(uid: int) -> bool: return not spawner.is_dead(uid))
+	_explosives_gone = gone
 
 
 func _on_part_destroyed(uid: int, type: String, at: Vector3, props: Dictionary) -> void:
