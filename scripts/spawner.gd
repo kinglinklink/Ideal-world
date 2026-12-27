@@ -5866,6 +5866,8 @@ func _drop_control_kernel() -> void:
 
 const WHEEL_ROUNDS := 8             # rounds of the tyre solver a tick
 const WHEEL_STOP := 10.0            # the bump stop is this many times the spring's stiffness
+const STOP_RECOVER := 20.0          # per second: how fast it takes back what the wheel went past it
+const STOP_SPEED := 0.5             # m/s, at most
 
 var _wheels: Array = []             # see _find_wheels
 var _wheel_kernel: Object = null    # the native WheelKernel, or null
@@ -6106,7 +6108,12 @@ func _run_wheels(delta: float) -> void:
 		damping = minf(damping, 0.5 * shared_mass / delta)
 		var push: float = stiffness * (float(wheel["rest_length"]) - length) - damping * moving
 		if travel > up_travel:
-			push += stiffness * WHEEL_STOP * (travel - up_travel)
+			# The bump stop: as stiff as ten springs, but never pushing harder than
+			# stops the wheel's closing and takes the rest back at 0.5 m/s (a kerb
+			# under a ray-cast wheel would otherwise throw the car).
+			var over: float = travel - up_travel
+			var closing: float = -moving + minf(over * STOP_RECOVER, STOP_SPEED)
+			push += minf(stiffness * WHEEL_STOP * over, maxf(shared_mass * closing / delta, 0.0))
 		push = maxf(push, 0.0)
 		wheel["load"] = push
 		wheel["grounded"] = true
@@ -6251,8 +6258,9 @@ func _solve_wheels(body: RigidBody3D, contacts: Array, delta: float, stressed: b
 			ground_body.sleeping = false
 			if _wheel_logging:
 				_wheel_record.append_array([ground_body.get_instance_id(), 0, -force, point - ground_body.global_position])
-		if stressed:
-			applied[wheel["piece"]] = (applied.get(wheel["piece"], Vector3.ZERO) as Vector3) + force
+		# As a jointed wheel's: its loads go into the chassis, not into the stress
+		# the chassis's own parts are checked for (a hard knock, as any part's,
+		# is what breaks it off).
 	body.sleeping = false
 
 
@@ -6332,6 +6340,31 @@ func _wheel_view() -> Array:
 		out.append([wheel["spin"], wheel["setpoint"], wheel["travel"], wheel["retracted"], wheel["centre"],
 				wheel["velocity"], wheel["basis"]])
 	return out
+
+
+## Spins every wheel block's wheel up to roll at the speed its body is moving
+## (a car placed already moving, as the traffic is).
+func match_wheel_spin() -> void:
+	var state := PackedFloat64Array()
+	var native: bool = _wheel_kernel != null and _wheel_key == [generation, _change_count, _wheels.size()]
+	if native:
+		state = _wheel_kernel.state()
+	for index in _wheels.size():
+		var wheel: Dictionary = _wheels[index]
+		var entry: Variant = _pieces.get(wheel["piece"])
+		if entry == null:
+			continue
+		var body: RigidBody3D = (entry as Dictionary)["body"]
+		var frame: Transform3D = body.global_transform
+		var centre: Vector3 = frame * (wheel["rest"] as Vector3)
+		var velocity: Vector3 = body.linear_velocity + body.angular_velocity.cross(centre - frame * body.center_of_mass)
+		var rolling: Vector3 = frame.basis * (wheel["axle"] as Vector3).cross(wheel["up"] as Vector3)
+		var spin: float = velocity.dot(rolling) / float(wheel["radius"])
+		wheel["spin"] = spin
+		if native:
+			state[index * 11] = spin
+	if native:
+		_wheel_kernel.set_state(state)
 
 
 ## A wheel block's wheel as it is now, for the dust, spray and tyre marks:

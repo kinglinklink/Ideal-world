@@ -17,11 +17,11 @@ A new part, **Wheel block** (Mechanical): one part for a wheel, its suspension, 
 - **The rest of the game sees it as a wheel.** It squeals when its tyre slides and its hub motor hums (sound.gd), it throws dust and spray and leaves tyre marks where its wheel is (vfx.gd), and the flight HUD's gear light reads its Retract (flight_hud.gd). Its wheel is drawn where the suspension, steering and retraction have it, and rolls, from the C++ when that is what runs it.
 - **tools/wheel_block_test.gd** builds a 2.7 t box car on four wheel blocks and checks that the tyres carry its weight, that it drives, brakes and steers, that the wheels roll at the car's speed, that a wheel block broken off throws its wheel and leaves three, that Retract held lifts two wheels and a short Raise lifts and holds the other two until a short Lower, and that Retract angle reads the leg's angle. Both ways: C++ against GDScript every tick (5,280 wheel ticks, 0 differences), and with the C++ off.
 
-**Limits.** The wheel touches only what is under it, one ray down its suspension: a kerb or a wall at its side meets the chassis or the mount instead, and the mount collides as a box, as built. Its brake holds with the motor's max torque, as a motor's brake does.
+**Limits.** The wheel touches only what is under it, one ray down its suspension: a kerb or a wall at its side meets the chassis or the mount instead, and the mount collides as a box, as built. Past Travel up it meets a bump stop as stiff as ten springs, which pushes no harder than it takes to stop the wheel closing in and lift the rest back at up to 0.5 m/s, so a kerb under the ray lifts the car rather than throwing it. Its brake holds with the motor's max torque, as a motor's brake does. Its loads go into the chassis, not into the stress its parts are checked for, as a jointed wheel's never did; a hard knock is what breaks it off, as for any part. `match_wheel_spin()` spins every wheel up to roll at its body's speed, for a car placed already moving.
 
 **Numbers.** In the test car, its four wheel blocks cost 170 microseconds a physics tick in GDScript and 38 in C++ (one ray each, the tyres solved together, the outputs). No save uses the wheel block yet: the converter is the next step.
 
-TESTS_LINE
+Tests on this build: tools/wheel_block_test.gd both ways; tools/native_match_test.gd on every save, ground and air (55 runs), 0 differences; tools/control_hinge_test.gd both ways; load_all, smoke, the F-35 on the ground and in the air, the Viper launch, the traffic models, the armed tank and Viper, and the wanted ground test all pass.
 
 ### New in Build 80
 

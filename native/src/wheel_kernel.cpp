@@ -21,6 +21,8 @@ namespace {
 
 constexpr int WHEEL_ROUNDS = 8;      // spawner.gd
 constexpr double WHEEL_STOP = 10.0;
+constexpr double STOP_RECOVER = 20.0;   // per second: how fast the bump stop takes back what the wheel went past it
+constexpr double STOP_SPEED = 0.5;      // m/s, at most
 constexpr double D_TAU = 6.2831853071795864769252867666;
 
 inline double g_sign(double v) { return v == 0 ? 0.0 : (v < 0 ? -1.0 : 1.0); }
@@ -365,7 +367,9 @@ PackedInt32Array WheelKernel::run(Object *p_spawner, double p_delta, bool p_stre
 		damping = g_min(damping, 0.5 * shared_mass / p_delta);
 		double push = stiffness * (w.rest_length - length) - damping * moving;
 		if (travel > w.up_travel) {
-			push += stiffness * WHEEL_STOP * (travel - w.up_travel);
+			double over = travel - w.up_travel;
+			double closing = -moving + g_min(over * STOP_RECOVER, STOP_SPEED);
+			push += g_min(stiffness * WHEEL_STOP * over, g_max(shared_mass * closing / p_delta, 0.0));
 		}
 		push = g_max(push, 0.0);
 		w.load = push;
@@ -496,10 +500,9 @@ PackedInt32Array WheelKernel::run(Object *p_spawner, double p_delta, bool p_stre
 				forces.append(-force);
 				forces.append(back);
 			}
-			if (p_stressed && p_apply) {
-				Variant key = w.piece;
-				p_applied[key] = Vector3(p_applied.get(key, Vector3())) + force;
-			}
+			// As a jointed wheel's: its loads go into the chassis, not into the
+			// stress the chassis's own parts are checked for (a hard knock, as
+			// any part's, is what breaks it off).
 		}
 		if (p_apply) {
 			body->set_sleeping(false);
