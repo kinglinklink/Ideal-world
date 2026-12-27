@@ -1060,7 +1060,7 @@ func _parts_of(spawner: Node) -> Array:
 	for key in spawner.call("live_parts"):
 		var uid: int = key
 		var type := str((spawner.call("record_of", uid) as Dictionary).get("type", ""))
-		if type == "wheel":
+		if type == "wheel" or type == "wheel_block":
 			wheels.append(uid)
 		elif type == "propeller":
 			rotors.append(uid)
@@ -1070,22 +1070,40 @@ func _parts_of(spawner: Node) -> Array:
 
 
 func _wheel(spawner: Node, uid: int, eye: Vector3, ground: Node, space: PhysicsDirectSpaceState3D) -> void:
-	var frame: Array = spawner.call("part_frame", uid)
-	if frame.is_empty():
-		return
-	var place: Transform3D = frame[0]
-	if place.origin.distance_to(eye) > SCAN_REACH:
-		return
-	var body: RigidBody3D = spawner.call("piece_body", uid * 8 + 1)
-	if body == null:
-		body = frame[1]
-	if body == null or not is_instance_valid(body) or body.freeze:
-		return
+	var centre: Vector3
+	var velocity: Vector3
+	var radius: float
+	var width: float
+	var axle: Vector3
 	var record: Dictionary = spawner.call("record_of", uid)
-	var size_m: Vector3 = Units.to_metres(record["size"] as Vector3i)
-	var radius := maxf(size_m.y, size_m.z) * 0.5
-	var centre := place.origin
-	var velocity := body.linear_velocity + body.angular_velocity.cross(centre - body.global_position)
+	if str(record.get("type", "")) == "wheel_block":
+		# A wheel block's wheel: where its suspension and steering have it.
+		var pose: Array = spawner.call("wheel_pose", uid)
+		if pose.is_empty() or (pose[0] as Vector3).distance_to(eye) > SCAN_REACH:
+			return
+		centre = pose[0]
+		axle = pose[1]
+		velocity = pose[2]
+		radius = pose[3]
+		width = pose[4]
+	else:
+		var frame: Array = spawner.call("part_frame", uid)
+		if frame.is_empty():
+			return
+		var place: Transform3D = frame[0]
+		if place.origin.distance_to(eye) > SCAN_REACH:
+			return
+		var body: RigidBody3D = spawner.call("piece_body", uid * 8 + 1)
+		if body == null:
+			body = frame[1]
+		if body == null or not is_instance_valid(body) or body.freeze:
+			return
+		var size_m: Vector3 = Units.to_metres(record["size"] as Vector3i)
+		radius = maxf(size_m.y, size_m.z) * 0.5
+		width = size_m.x
+		centre = place.origin
+		axle = place.basis.x.normalized()
+		velocity = body.linear_velocity + body.angular_velocity.cross(centre - body.global_position)
 	var speed := velocity.length()
 	if speed < 3.0:
 		return
@@ -1114,13 +1132,12 @@ func _wheel(spawner: Node, uid: int, eye: Vector3, ground: Node, space: PhysicsD
 	# Tyre marks where it slides on a hard surface.
 	if kind == 0 and not on_lake:
 		return
-	var axle := place.basis.x.normalized()
 	var sideways := absf(velocity.dot(axle))
 	var spin := absf(float((spawner.call("outputs_of", uid) as Dictionary).get("speed", 0.0))) * TAU / 60.0 * radius
 	var along := (velocity - axle * velocity.dot(axle)).length()
 	var skid := absf(along - spin) if (spawner.call("outputs_of", uid) as Dictionary).has("speed") else 0.0
 	if maxf(sideways, skid * 0.5) > 4.0 and not on_lake:
-		_skid(contact, velocity, clampf(size_m.x, 0.12, 0.8))
+		_skid(contact, velocity, clampf(width, 0.12, 0.8))
 
 
 func _skid(at: Vector3, velocity: Vector3, width: float) -> void:

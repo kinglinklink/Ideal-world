@@ -6,6 +6,46 @@ Ideal World is a single-player 3D physics sandbox built in Godot 4. Build machin
 
 Early development. **Milestone 1: Build mode** is mostly in place, and **Milestone 2: Spawn** has its first basic version.
 
+### New in Build 83
+
+The converter: it turns a jointed build into one with the two native blocks, keeping its links, sizes, materials and colours. Comes after Build 81 (the wheel block, PR #99), which it is branched from, and Build 82 (PR #100). No save is converted in this build; applying it to saves/ and traffic/ is the next step.
+
+`tools/convert_blocks.gd` (scripts/block_converter.gd does the work) reads each build, spawns it as built to find its bodies and joints, converts it, spawns it again to check nothing came loose, and writes it back. Run with no files, it converts every build in the game's own saves folder and first copies each to "<name> (jointed)". On a PC: `Godot.exe --headless --path <the game's folder> -s tools/convert_blocks.gd -- [--dry] [files]` (`--out` writes somewhere else, `--names` renumbers a names file, `--no-hinges` and `--no-wheels` leave that kind alone).
+
+- **Control surfaces.** A servo, door hinge servo or sweep actuator whose moving side holds only wings and plain shapes, and has nothing else hanging off it, gets its Control surface (no joint) switch turned on (Build 80).
+- **Wheels.** A wheel with the machines that hold it (its hub motor or the motor it hangs from, its brake, its spring, its steering servo, the servo or piston that folds a gear leg) becomes one wheel block in the place of the machine nearest the chassis, with all their settings: the motor's and brake's, the spring's (stiffness and damping held below what that spring's bodies could take, as the spring itself is; rest length so it sits where it sat, now that the wheel's weight hangs on the spring), the steering servo's (and Steers the other way for one built mirrored), and for gear, which input raises it, how far and how fast. A leg with two wheels gets a wheel block for each, the second in a plain block of the leg. The machines and the arms between them go; parts that were only carried on them (a light, a fairing) are kept on the chassis, and the mass of everything that went is the wheel block's.
+- **Links.** Every link that read a motor's speed, a spring's length, a steering servo's angle or a gear leg's angle reads the wheel block's, so traction control, ABS and gear logic keep working. A names file (as the Viper's) is renumbered with it.
+- **The air drag stays as it was.** The game counts each body's outline against the air on its own, so the parts welded into the main body would catch less: the outline they no longer catch is carried by the hinges and wheel blocks that took their places, each in proportion to what its own bodies caught, at the point they caught it (new settings on both: Air drag outline it stands for, along X, Y and Z, and where). A spinning wheel on its own body caught only 8 / (3π), about 85%, of its outline across its plane, as a body's drag is worked out along its own axes, which turn with it; a car's wheels are carried at that. Its outline against the air comes out the same along all three axes on the builds the test converts. The C++ outline (Build 79) counts it too, to the last bit.
+- **What it leaves.** A wheel straight on the body (Apache), a leg moved by a sweep actuator (Kestrel, Rampart), wishbones on hinges with active suspension (Speirling Strike) and gear that carries a dragless panel (Super Mustang, XQ-92) stay as they are, and the converter says so. Of the 27 saves, 19 have something to convert.
+
+Converting the Viper found two faults in the wheel block, fixed in Build 81: the tyre's pull counted twice about the axle (the nose lifted under power, 0-100 in 3.63 s), and the damper read the car's speed along a tilted spring as bump (it rode 3 to 6 cm high at speed).
+
+**How they drive and fly against the jointed builds.** On the cloud computer, the same tests on each:
+
+| Dodge Viper (13 bodies to 1) | Jointed | Converted |
+|---|---:|---:|
+| 0-100 km/h | 3.23 s | 3.20 s |
+| 0-200 km/h | 7.25 s | 7.22 s |
+| Top speed | 316 km/h | 312 km/h |
+| Braking from 260 km/h | 1.05 g | 1.06 g |
+| Lane change at 148 km/h | 0.64 g, 1.6° of roll | 0.62 g, 2.9° of roll |
+| Bridge road | 2509 of 2569 m in 59 s | the same |
+
+| F-35 (36 bodies to 10), `tools/f35_test.gd -- <jet> bench` | Jointed | Converted | |
+|---|---:|---:|---:|
+| Top speed | 1387 m/s | 1375 m/s | -0.9% |
+| Most climb | 878 m/s | 877 m/s | -0.1% |
+| Height gained in 10 s | 4955 m | 4933 m | -0.5% |
+| Turn rate, most | 18.1°/s | 18.1°/s | -0.2% |
+| Turned in 4 s | 57.2° | 56.8° | -0.7% |
+| Pitch rate, most | 39.9°/s | 40.0°/s | +0.2% |
+| Roll rate, most | 106.2°/s | 109.4°/s | +2.9% |
+| Hyper turn, turned in 4 s | 56.9° | 58.9° | +3.4% |
+
+The F-35 is within 1% on top speed, climb and turn. It rolls 3% faster because one of the jointed jet's aileron servos reaches only about 1° of the 21° asked of it in the roll (the air holds it back); a hinge is always on its angle. The Viper corners within 3%, but leans more: a wheel block pushes on the chassis where the tyre meets the road, while the jointed car's wishbones carried some of that through their own geometry. The traffic sedan goes from 11 bodies to 1.
+
+Tests on this build: tools/convert_test.gd converts the Viper, the F-35 and the traffic sedan as you would and checks their bodies, that every link reads a part and output that is there, the Viper's names file, their outlines against the air, and that the converted Viper stands level on its four wheel blocks at its built height with their loads adding up to its weight. tools/native_match_test.gd on the converted F-35 and Viper, ground and air: 0 differences. The F-35 and Viper tests above; load_all, smoke, both block tests both ways. tools/f35_test.gd and tools/viper_test.gd each copy their build under a name of their own now, so two runs at once don't load each other's (they did, and a first comparison of the F-35s compared the converted jet with itself).
+
 ### New in Build 82
 
 Native sim kernel, round 2, step 4: guns and explosives (native/BRIEF.md). Comes after Build 79; it is numbered 82 because the control-surface hinge (#98) and the wheel block (#99) are Builds 80 and 81. Everything moved gives exactly the GDScript's results, to the last bit, and the GDScript stays as the yardstick.
@@ -28,6 +68,41 @@ combat.gd's tick in pad_battle, every call of it timed: 0.95 to 0.56 ms a tick (
 Only combat.gd and the other scripts changed; the rest moved by the cloud computer's usual 10 to 30% from run to run, so the frame times don't show this step. The round 2 target for combat.gd in pad_battle was 0.4 ms: what is left is the aim point (a ray and a look along the ground), the seat's aim outputs, the blasts and the shells.
 
 The tests: 183 of the 186 pass with the C++ on (6 of them only when run alone; they fail when the computer is busy, as before). ladder, rampart_run and wolf_turns fail the same way on Build 79. With the C++ off, the 18 flying, floating and walking tests pass.
+
+### New in Build 81
+
+The wheel block, the second of the two native blocks that take bodies and joints out of the physics engine. Comes after Build 80 (the control-surface hinges, PR #98), which it is branched from.
+
+A new part, **Wheel block** (Mechanical): one part for a wheel, its suspension, its hub motor and brake, and its steering. The part is the mount, welded to the chassis; the wheel hangs off it at its Wheel centre, its axle along the part's own X, its suspension and steering along the part's own +Y. Spawned, it has no body and no joint. Each tick it looks down its suspension for the ground (one ray), works the spring and damper out as a spring does (the same settings: length as built, rest length, stiffness, damping, held below what its share of the chassis can take in one tick, with a bump stop at Travel up; the damper reads how fast the wheel nears the ground, along the ground's normal), works the tyre's grip out from how much it slides (the friction is the tyre's and the ground's, the lower of the two, as everywhere in the game) and the motor's drive and the brake on the wheel's own spin (the motor's settings and inputs: max torque, which is also the brake, max speed, acceleration, target speed or throttle, clockwise and counterclockwise, with no input), solves all of a body's tyres together, and puts the spring and the tyre's sideways grip on the chassis where the tyre touches, its pull along the road at the axle (its turn about the axle went into the wheel's spin, and the motor's and brake's push back is a torque of its own), and all of it back on whatever it stands on if that moves. The steering works its angle out as a servo does (the same settings and inputs; Steers the other way for one built upside down). Retract (on) lifts the wheel off the ground by Retracts up by, at Retract speed (Retracted with Retract off for gear built the other way round): landing gear. It puts out the wheel's speed and shaft speed (rpm), the steering angle, the spring's length (blocks), how far the suspension has moved, the load on the tyre, how fast it slides, whether it is on the ground and whether it is up, so traction control and ABS read it as they read a motor and a spring. When the part breaks, the wheel comes off as a loose wheel, moving and spinning as it was.
+
+- **GDScript and C++.** spawner.gd `_find_wheels`, `_run_wheels` and `_solve_wheels` are the yardstick; `WheelKernel` (native/src/wheel_kernel.cpp) does the same sums in the same order. With `Native.cross_check` both run every tick and are compared, every wheel's state and every push (`Native.cross_wheels`). Without the library the GDScript runs.
+- **Plane gear.** A wheel block can stand for a gear leg: Raise and Lower inputs that hold, as a servo's Go to positive and negative target do (so gear sequenced with its doors still works); Retract angle down and up, to put out where the leg is for logic that waits on it; Steering pivot X and Z, for a leg with twin wheels that steers about its strut; and the wheel's own mass, of the part's, for how hard it spins up and what comes off.
+- **The rest of the game sees it as a wheel.** It squeals when its tyre slides and its hub motor hums (sound.gd), it throws dust and spray and leaves tyre marks where its wheel is (vfx.gd), and the flight HUD's gear light reads its Retract (flight_hud.gd). Its wheel is drawn where the suspension, steering and retraction have it, and rolls, from the C++ when that is what runs it.
+- **tools/wheel_block_test.gd** builds a 2.7 t box car on four wheel blocks and checks that the tyres carry its weight, that it drives, brakes and steers, that the wheels roll at the car's speed, that a wheel block broken off throws its wheel and leaves three, that Retract held lifts two wheels and a short Raise lifts and holds the other two until a short Lower, and that Retract angle reads the leg's angle. Both ways: C++ against GDScript every tick (5,280 wheel ticks, 0 differences), and with the C++ off.
+
+**Limits.** The wheel touches only what is under it, one ray down its suspension: a kerb or a wall at its side meets the chassis or the mount instead, and the mount collides as a box, as built. Past Travel up it meets a bump stop as stiff as ten springs, which pushes no harder than it takes to stop the wheel closing in and lift the rest back at up to 0.5 m/s, so a kerb under the ray lifts the car rather than throwing it. Its brake holds with the motor's max torque, as a motor's brake does. Its loads go into the chassis, not into the stress its parts are checked for, as a jointed wheel's never did; a hard knock is what breaks it off, as for any part. `match_wheel_spin()` spins every wheel up to roll at its body's speed, for a car placed already moving.
+
+**Two fixes found by converting the Viper (Build 82).** The first version put the tyre's pull at the road as well as the motor's push back on the chassis, which counted the pull's turn about the axle twice and lifted the nose under power: the converted Viper's front wheels unloaded and spun, and it took 3.63 s to 100 km/h against the jointed car's 3.23. And its damper read the car's speed along its spring, so a car nosed up a degree at 80 m/s read 1.4 m/s of bump and was held 3 to 6 cm high. With both fixed the converted Viper does 0-100 in 3.20 s and sits within a centimetre of the jointed car at its top speed.
+
+**Numbers.** In the test car, its four wheel blocks cost 170 microseconds a physics tick in GDScript and 38 in C++ (one ray each, the tyres solved together, the outputs). No save uses the wheel block yet: the converter is the next step.
+
+Tests on this build: tools/wheel_block_test.gd both ways; tools/native_match_test.gd on every save, ground and air (55 runs), 0 differences; tools/control_hinge_test.gd both ways; load_all, smoke, the F-35 on the ground and in the air, the Viper launch, the traffic models, the armed tank and Viper, and the wanted ground test all pass.
+
+### New in Build 80
+
+Control-surface hinges, the first of the two native blocks that take bodies and joints out of the physics engine. Comes after Build 79 (PR #97).
+
+A servo, door hinge servo or sweep actuator has a new switch, **Control surface (no joint)**. Turned on, it is a hinge with no joint and no body of its own: it welds on both sides, so everything on its top stays part of the body its base is on, and the physics engine never sees it. It works its angle out exactly as a servo works out its setpoint (the same settings and inputs: Angle, Go to positive and negative target, speed, easing, default angle, With no input) and is always exactly there; it puts out its angle as a servo does. Whatever was welded to its top (found at spawn by splitting the hinge into its two halves, as a servo is split) turns with it in looks, and the aero panels among it make their lift and drag at the turned angle: each one's centre and face turn about the pin, every tick. What it carries still collides as built. A hinge shot off leaves its wings as built; a hinge whose top reaches round to its base again is locked, as a servo would be.
+
+- **GDScript and C++.** spawner.gd `_find_controls`, `_run_controls` and `_pose_control_panels` are the yardstick; `ControlKernel` (native/src/control_kernel.cpp) does the same sums in the same order and puts the turned wings straight into the wings' `AeroKernel`. With `Native.cross_check` both run every tick and are compared (`Native.cross_controls`). Without the library the GDScript runs, as before.
+- **tools/control_hinge_test.gd** sets the F-35's 18 servo-like parts whose moving side is only wings and plain shapes (the 14 flaps and ailerons on door hinge servos, the two rudders and the two all-moving tails, each tail with 48 wedges and a block besides its 32 panels) to control surfaces, flies it with the stick moving, checks every wing's face against its hinge's angle, shoots a hinge off, and runs both ways: 1,440 hinge ticks, 0 differences; and with the C++ off.
+- **tools/benchmark.gd** takes `BENCH_F35=<build.json>` to fly another build in f35_lake and jet_forest.
+
+Headless on the cloud computer, the F-35 against that copy of it, f35_lake, 12 s, High, three runs each in turn: 36 bodies became 18, and Jolt and the engine went from 1.37 to 1.25 ms a tick (medians; 1.36 to 1.41 against 1.21 to 1.37). The hinges themselves cost 71 microseconds a tick in GDScript and 18 in C++, all 18 of them with the stick moving. No save uses the switch yet: converting the builds is a later step.
+
+How the copy flies against the jointed F-35 (`tools/f35_test.gd -- <jet> bench`): top speed +0.5%, climb rate +0.1%, height gained in 10 s +0.6%, turn rate +2.1%, roll rate +3.3%; in the hyper turn it turned 8% less in 4 s. A servo follows its setpoint about 20 ms behind and can be held back by the air at its max torque; a hinge is always exactly on it. That is for the step that converts the builds to settle against the 1% you asked for.
+
+Tests on this build: tools/native_match_test.gd on every save, ground and air (55 runs), 0 differences; tools/control_hinge_test.gd both ways; load_all, smoke, the F-35 on the ground and in the air, the Viper launch, the traffic models, the armed tank and Viper, and the wanted ground test all pass.
 
 ### New in Build 79
 
