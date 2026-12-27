@@ -3694,13 +3694,19 @@ func _physics_process(delta: float) -> void:
 			_drop_drive_kernel()
 		_run_turners(delta)
 		_run_sliders(delta)
-	_run_gears()
+	# A machine with none of a kind of part skips its pass (Build 86): each
+	# pass with nothing to do still cost a few microseconds a tick, which a
+	# traffic car paid for every kind it lacks.
+	if not (_meshes.is_empty() and _racks.is_empty() and _gears.is_empty()):
+		_run_gears()
 	if not _wheels.is_empty():
 		_run_wheels_any(delta)
 	Profiler.add("drivetrain", started)
 	started = Profiler.start()
-	_run_thrusters()
-	_run_gyros()
+	if not _thrusters.is_empty():
+		_run_thrusters()
+	if not _gyros.is_empty():
+		_run_gyros()
 	_run_reload_gates(delta)
 	Profiler.add("fluids and engines", started)
 	started = Profiler.start()
@@ -4917,7 +4923,9 @@ func _parts_on_rail(uid: int, record: Dictionary) -> Array:
 ## Lets go of each loaded gate's payload while its Release is on, and makes
 ## the payload again once it has been gone for the reload time.
 func _run_reload_gates(delta: float) -> void:
-	if Native.active():
+	if _reload_gates.is_empty():
+		pass   # nothing to run either way (Build 86); the bodies changed are still weighed below
+	elif Native.active():
 		_drive_ready()
 		if Native.cross_check:
 			_cross_check_gates(delta)
