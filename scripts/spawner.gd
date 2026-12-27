@@ -1580,10 +1580,25 @@ func _inertia_of(pieces: Array, centre: Vector3, mass: float) -> Vector3:
 func _drag_areas(pieces: Array) -> Array:
 	var axes: Array = []
 	var boxes: Array = []
+	# Outline a part stands for besides its own box (Build 83: a wheel block or
+	# a control-surface hinge carries the outline the bodies it took the place
+	# of caught the air with, and no longer catch it with): [areas along the
+	# body's axes, where].
+	var extras: Array = []
 	for piece in pieces:
 		var uid: int = _uid_of(piece)
 		var record: Dictionary = _records[uid]
 		var type: String = record["type"]
+		var props: Dictionary = record.get("props", {})
+		if int(piece) % PIECES == 0 and props.has("drag_x") and _pieces.has(piece):
+			var own := Vector3(float(props.get("drag_x", 0.0)), float(props.get("drag_y", 0.0)), float(props.get("drag_z", 0.0)))
+			var turned: Basis = record["rot"]
+			var at: Vector3 = (_pieces[piece] as Dictionary)["place"].origin
+			if props.has("drag_at_x"):
+				at += turned * (Vector3(float(props.get("drag_at_x", 0.0)), float(props.get("drag_at_y", 0.0)),
+						float(props.get("drag_at_z", 0.0))) * Units.CELL)
+			if own != Vector3.ZERO:
+				extras.append([(turned * own).abs(), at])
 		if PartLibrary.is_aero_panel(type) or type == "propeller" or not _boxes.has(piece):
 			continue
 		var entry: Dictionary = _pieces[piece]
@@ -1616,6 +1631,16 @@ func _drag_areas(pieces: Array) -> Array:
 			sum /= cells.size()
 			point[u_axis] = sum.x
 			point[v_axis] = sum.y
+		if not extras.is_empty():
+			var weighted := Vector2(point[u_axis], point[v_axis]) * area
+			for item in extras:
+				var more: float = (item[0] as Vector3)[axis]
+				var where: Vector3 = item[1]
+				weighted += Vector2(where[u_axis], where[v_axis]) * more
+				area += more
+			if area > 0.0:
+				point[u_axis] = weighted.x / area
+				point[v_axis] = weighted.y / area
 		axes.append([area, point])
 	return axes
 

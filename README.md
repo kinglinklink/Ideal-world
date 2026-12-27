@@ -6,6 +6,46 @@ Ideal World is a single-player 3D physics sandbox built in Godot 4. Build machin
 
 Early development. **Milestone 1: Build mode** is mostly in place, and **Milestone 2: Spawn** has its first basic version.
 
+### New in Build 83
+
+The converter: it turns a jointed build into one with the two native blocks, keeping its links, sizes, materials and colours. Comes after Build 81 (the wheel block, PR #99), which it is branched from, and Build 82 (PR #100). No save is converted in this build; applying it to saves/ and traffic/ is the next step.
+
+`tools/convert_blocks.gd` (scripts/block_converter.gd does the work) reads each build, spawns it as built to find its bodies and joints, converts it, spawns it again to check nothing came loose, and writes it back. Run with no files, it converts every build in the game's own saves folder and first copies each to "<name> (jointed)". On a PC: `Godot.exe --headless --path <the game's folder> -s tools/convert_blocks.gd -- [--dry] [files]` (`--out` writes somewhere else, `--names` renumbers a names file, `--no-hinges` and `--no-wheels` leave that kind alone).
+
+- **Control surfaces.** A servo, door hinge servo or sweep actuator whose moving side holds only wings and plain shapes, and has nothing else hanging off it, gets its Control surface (no joint) switch turned on (Build 80).
+- **Wheels.** A wheel with the machines that hold it (its hub motor or the motor it hangs from, its brake, its spring, its steering servo, the servo or piston that folds a gear leg) becomes one wheel block in the place of the machine nearest the chassis, with all their settings: the motor's and brake's, the spring's (stiffness and damping held below what that spring's bodies could take, as the spring itself is; rest length so it sits where it sat, now that the wheel's weight hangs on the spring), the steering servo's (and Steers the other way for one built mirrored), and for gear, which input raises it, how far and how fast. A leg with two wheels gets a wheel block for each, the second in a plain block of the leg. The machines and the arms between them go; parts that were only carried on them (a light, a fairing) are kept on the chassis, and the mass of everything that went is the wheel block's.
+- **Links.** Every link that read a motor's speed, a spring's length, a steering servo's angle or a gear leg's angle reads the wheel block's, so traction control, ABS and gear logic keep working. A names file (as the Viper's) is renumbered with it.
+- **The air drag stays as it was.** The game counts each body's outline against the air on its own, so the parts welded into the main body would catch less: the outline they no longer catch is carried by the hinges and wheel blocks that took their places, each in proportion to what its own bodies caught, at the point they caught it (new settings on both: Air drag outline it stands for, along X, Y and Z, and where). A spinning wheel on its own body caught only 8 / (3π), about 85%, of its outline across its plane, as a body's drag is worked out along its own axes, which turn with it; a car's wheels are carried at that. Its outline against the air comes out the same along all three axes on the builds the test converts. The C++ outline (Build 79) counts it too, to the last bit.
+- **What it leaves.** A wheel straight on the body (Apache), a leg moved by a sweep actuator (Kestrel, Rampart), wishbones on hinges with active suspension (Speirling Strike) and gear that carries a dragless panel (Super Mustang, XQ-92) stay as they are, and the converter says so. Of the 27 saves, 19 have something to convert.
+
+Converting the Viper found two faults in the wheel block, fixed in Build 81: the tyre's pull counted twice about the axle (the nose lifted under power, 0-100 in 3.63 s), and the damper read the car's speed along a tilted spring as bump (it rode 3 to 6 cm high at speed).
+
+**How they drive and fly against the jointed builds.** On the cloud computer, the same tests on each:
+
+| Dodge Viper (13 bodies to 1) | Jointed | Converted |
+|---|---:|---:|
+| 0-100 km/h | 3.23 s | 3.20 s |
+| 0-200 km/h | 7.25 s | 7.22 s |
+| Top speed | 316 km/h | 312 km/h |
+| Braking from 260 km/h | 1.05 g | 1.06 g |
+| Lane change at 148 km/h | 0.64 g, 1.6° of roll | 0.62 g, 2.9° of roll |
+| Bridge road | 2509 of 2569 m in 59 s | the same |
+
+| F-35 (36 bodies to 10), `tools/f35_test.gd -- <jet> bench` | Jointed | Converted | |
+|---|---:|---:|---:|
+| Top speed | 1387 m/s | 1375 m/s | -0.9% |
+| Most climb | 878 m/s | 877 m/s | -0.1% |
+| Height gained in 10 s | 4955 m | 4933 m | -0.5% |
+| Turn rate, most | 18.1°/s | 18.1°/s | -0.2% |
+| Turned in 4 s | 57.2° | 56.8° | -0.7% |
+| Pitch rate, most | 39.9°/s | 40.0°/s | +0.2% |
+| Roll rate, most | 106.2°/s | 109.4°/s | +2.9% |
+| Hyper turn, turned in 4 s | 56.9° | 58.9° | +3.4% |
+
+The F-35 is within 1% on top speed, climb and turn. It rolls 3% faster because one of the jointed jet's aileron servos reaches only about 1° of the 21° asked of it in the roll (the air holds it back); a hinge is always on its angle. The Viper corners within 3%, but leans more: a wheel block pushes on the chassis where the tyre meets the road, while the jointed car's wishbones carried some of that through their own geometry. The traffic sedan goes from 11 bodies to 1.
+
+Tests on this build: tools/convert_test.gd converts the Viper, the F-35 and the traffic sedan as you would and checks their bodies, that every link reads a part and output that is there, the Viper's names file, their outlines against the air, and that the converted Viper stands level on its four wheel blocks at its built height with their loads adding up to its weight. tools/native_match_test.gd on the converted F-35 and Viper, ground and air: 0 differences. The F-35 and Viper tests above; load_all, smoke, both block tests both ways. tools/f35_test.gd and tools/viper_test.gd each copy their build under a name of their own now, so two runs at once don't load each other's (they did, and a first comparison of the F-35s compared the converted jet with itself).
+
 ### New in Build 81
 
 The wheel block, the second of the two native blocks that take bodies and joints out of the physics engine. Comes after Build 80 (the control-surface hinges, PR #98), which it is branched from.

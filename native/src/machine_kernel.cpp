@@ -631,11 +631,18 @@ Variant MachineKernel::refresh_body(Object *p_body, const Array &p_pieces, const
 Array MachineKernel::drag_areas(const Array &p_pieces, const Dictionary &p_entries, const Dictionary &p_records,
 		const Dictionary &p_boxes) {
 	static const Variant k_type = String("type"), k_place = String("place"), k_pos = String("pos");
+	static const Variant k_props = String("props"), k_rot = String("rot");
+	static const Variant k_drag_x = String("drag_x"), k_drag_y = String("drag_y"), k_drag_z = String("drag_z");
+	static const Variant k_at_x = String("drag_at_x"), k_at_y = String("drag_at_y"), k_at_z = String("drag_at_z");
 	static const String propeller = "propeller", aero_panel = "aero_panel";
 	constexpr double CELL = 0.25;          // units.gd
 	constexpr double UNIT = CELL / 200.0;  // units.gd
 	constexpr double PIECES = 8.0;         // spawner.gd
 	std::vector<AABB> boxes;
+	// Outline a part stands for besides its own box (Build 83: a wheel block
+	// or a control-surface hinge carries what the bodies it took the place of
+	// caught the air with): [along the body's axes, where].
+	std::vector<std::pair<Vector3, Vector3>> extras;
 	const int64_t count = p_pieces.size();
 	boxes.reserve(count);
 	for (int64_t i = 0; i < count; i++) {
@@ -643,6 +650,22 @@ Array MachineKernel::drag_areas(const Array &p_pieces, const Dictionary &p_entri
 		const int64_t uid = (int64_t)std::floor((double)(int64_t)piece / PIECES);
 		Dictionary record = p_records[uid];
 		String type = record[k_type];
+		if ((int64_t)piece % 8 == 0) {
+			Dictionary props = record.get(k_props, Dictionary());
+			if (props.has(k_drag_x) && p_entries.has(piece)) {
+				Vector3 own((real_t)(double)props.get(k_drag_x, 0.0), (real_t)(double)props.get(k_drag_y, 0.0),
+						(real_t)(double)props.get(k_drag_z, 0.0));
+				Basis turned = record[k_rot];
+				Vector3 at = Transform3D(Dictionary(p_entries[piece])[k_place]).origin;
+				if (props.has(k_at_x)) {
+					at += turned.xform(Vector3((real_t)(double)props.get(k_at_x, 0.0), (real_t)(double)props.get(k_at_y, 0.0),
+												(real_t)(double)props.get(k_at_z, 0.0)) * (real_t)CELL);
+				}
+				if (own != Vector3()) {
+					extras.push_back({ turned.xform(own).abs(), at });
+				}
+			}
+		}
 		if (type.begins_with(aero_panel) || type == propeller || !p_boxes.has(piece)) {
 			continue;
 		}
@@ -687,8 +710,22 @@ Array MachineKernel::drag_areas(const Array &p_pieces, const Dictionary &p_entri
 			point[u_axis] = sum.x;
 			point[v_axis] = sum.y;
 		}
+		double total = area;
+		if (!extras.empty()) {
+			Vector2 weighted = Vector2(point[u_axis], point[v_axis]) * (real_t)total;
+			for (const std::pair<Vector3, Vector3> &extra : extras) {
+				const double more = (double)extra.first[axis];
+				const Vector3 &where = extra.second;
+				weighted += Vector2(where[u_axis], where[v_axis]) * (real_t)more;
+				total += more;
+			}
+			if (total > 0.0) {
+				point[u_axis] = (real_t)((double)weighted.x / total);
+				point[v_axis] = (real_t)((double)weighted.y / total);
+			}
+		}
 		Array item;
-		item.append(area);
+		item.append(total);
 		item.append(point);
 		axes.append(item);
 	}
