@@ -244,31 +244,15 @@ func _tree_for(body: RigidBody3D, pieces: Array) -> Dictionary:
 	var boxes: Dictionary = spawner.piece_boxes()
 	var origin: Vector3 = spawner.body_origin_in_grid(body)
 	var centre: Vector3 = body.center_of_mass
-	# Neighbours, found through sorting boxes as in welding.
-	var buckets: Dictionary = {}
-	var near: Dictionary = {}
-	for item in pieces:
-		var piece: int = item
-		near[piece] = []
-		if not boxes.has(piece):
-			continue
-		var box: AABB = boxes[piece]
-		var low: Vector3 = (box.position / 1.0).floor()
-		var high: Vector3 = (box.end / 1.0).floor()
-		for x in range(int(low.x), int(high.x) + 1):
-			for y in range(int(low.y), int(high.y) + 1):
-				for z in range(int(low.z), int(high.z) + 1):
-					var key := Vector3i(x, y, z)
-					if not buckets.has(key):
-						buckets[key] = []
-					for other in buckets[key]:
-						var other_piece: int = other
-						if (near[other_piece] as Array).has(piece):
-							continue
-						if spawner.welds(piece, other_piece):
-							(near[piece] as Array).append(other_piece)
-							(near[other_piece] as Array).append(piece)
-					(buckets[key] as Array).append(piece)
+	var near: Dictionary = _near_noted(pieces, boxes)
+	if near.is_empty():
+		near = _near_by_buckets(pieces, boxes)
+	elif Native.cross_check:
+		var slow := _near_by_buckets(pieces, boxes)
+		Native.cross_trees += 1
+		if slow != near:
+			Native.note_difference("tick %d, load tree neighbours of a body of %d parts: from the noted neighbours they differ" % [
+					Engine.get_physics_frames(), pieces.size()])
 	# The root: the heaviest part within a metre of the centre of mass (a
 	# little sensor sitting right on it makes a poor hub), or if there is
 	# none, the nearest. Parts with no weight (logic) can't be it while there
@@ -332,6 +316,96 @@ func _tree_for(body: RigidBody3D, pieces: Array) -> Dictionary:
 	_pack(tree)
 	_trees[body] = tree
 	return tree
+
+
+## Each part's neighbours in the load tree, in the order the tree is grown
+## from: found through 1 m sorting boxes, each part against the parts before
+## it that reach into the same box, every welded pair once.
+func _near_by_buckets(pieces: Array, boxes: Dictionary) -> Dictionary:
+	# Neighbours, found through sorting boxes as in welding.
+	var buckets: Dictionary = {}
+	var near: Dictionary = {}
+	for item in pieces:
+		var piece: int = item
+		near[piece] = []
+		if not boxes.has(piece):
+			continue
+		var box: AABB = boxes[piece]
+		var low: Vector3 = (box.position / 1.0).floor()
+		var high: Vector3 = (box.end / 1.0).floor()
+		for x in range(int(low.x), int(high.x) + 1):
+			for y in range(int(low.y), int(high.y) + 1):
+				for z in range(int(low.z), int(high.z) + 1):
+					var key := Vector3i(x, y, z)
+					if not buckets.has(key):
+						buckets[key] = []
+					for other in buckets[key]:
+						var other_piece: int = other
+						if (near[other_piece] as Array).has(piece):
+							continue
+						if spawner.welds(piece, other_piece):
+							(near[piece] as Array).append(other_piece)
+							(near[other_piece] as Array).append(piece)
+					(buckets[key] as Array).append(piece)
+	return near
+
+
+## The same lists as `_near_by_buckets`, to the order (Build 79), from the
+## neighbours the spawner noted at spawn: a part meets each earlier part
+## first at the first sorting box they share (taking the boxes x, then y,
+## then z), the earlier parts in a box in the parts' order, and a later part
+## is added to its list when that part comes. Empty if a part wasn't there
+## at spawn (a reload gate's new payload): then it is `_near_by_buckets`.
+func _near_noted(pieces: Array, boxes: Dictionary) -> Dictionary:
+	var index: Dictionary = {}
+	var low: Dictionary = {}
+	var high: Dictionary = {}
+	var near: Dictionary = {}
+	for n in pieces.size():
+		var piece: int = pieces[n]
+		near[piece] = []
+		if not boxes.has(piece):
+			continue
+		if spawner.noted_near(piece) == null:
+			return {}
+		var box: AABB = boxes[piece]
+		index[piece] = n
+		low[piece] = Vector3i((box.position / 1.0).floor())
+		high[piece] = Vector3i((box.end / 1.0).floor())
+	for item in pieces:
+		var piece: int = item
+		if not index.has(piece):
+			continue
+		var mine: int = index[piece]
+		var met: Array = []
+		var piece_low: Vector3i = low[piece]
+		var piece_high: Vector3i = high[piece]
+		for other in spawner.noted_near(piece):
+			var other_piece: int = other
+			if not index.has(other_piece) or int(index[other_piece]) >= mine:
+				continue
+			var first := Vector3i(maxi(piece_low.x, (low[other_piece] as Vector3i).x), maxi(piece_low.y, (low[other_piece] as Vector3i).y),
+					maxi(piece_low.z, (low[other_piece] as Vector3i).z))
+			var last := Vector3i(mini(piece_high.x, (high[other_piece] as Vector3i).x), mini(piece_high.y, (high[other_piece] as Vector3i).y),
+					mini(piece_high.z, (high[other_piece] as Vector3i).z))
+			if first.x > last.x or first.y > last.y or first.z > last.z:
+				continue   # no sorting box in common, so never compared
+			if not spawner.chooses_both(piece, other_piece):
+				continue
+			met.append([first.x, first.y, first.z, int(index[other_piece]), other_piece])
+		met.sort_custom(_met_first)
+		for item_met in met:
+			var other_piece: int = item_met[4]
+			(near[piece] as Array).append(other_piece)
+			(near[other_piece] as Array).append(piece)
+	return near
+
+
+static func _met_first(a: Array, b: Array) -> bool:
+	for n in 4:
+		if int(a[n]) != int(b[n]):
+			return int(a[n]) < int(b[n])
+	return false
 
 
 ## The tree again as flat arrays, one slot per part in load order, so the
