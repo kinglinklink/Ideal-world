@@ -269,6 +269,13 @@ var _cameras: Dictionary = {}  # camera uid -> [the piece it rides on, its trans
 var _thrusters: Array = []     # [piece, transform inside the body, thrust in newtons, links, flame]
 var _gyros: Array = []         # gyro stabilisers: [piece, transform inside the body, props, links]
 var _panels: Array = []        # aero panels: [piece, centre inside the body, normal inside it, area, dragless, living skin]
+var _wheel_pose_frame := -1        # the physics frame _wheel_poses is from (wheel_pose)
+var _wheel_poses: Array = []
+var _controls: Array = []      # control-surface hinges (Build 80); see _find_controls
+var _control_kernel: Object = null   # the native ControlKernel, or null
+var _control_key: Array = []   # what it was set up for (see _control_kernel_key)
+var _control_moved: Dictionary = {}  # panel piece -> true: posed since spawning (for tests)
+var _control_seen := -1        # _change_count when the hinges last looked at what broke off
 # The native wings and body drag (Build 70, native.gd): an AeroKernel set up
 # for the bodies and panels as they stand, set up again when they change.
 var _machine_kernel: Object = null   # native.gd's MachineKernel (Build 77)
@@ -341,6 +348,8 @@ static func machine_of(record: Dictionary) -> Dictionary:
 	var type: String = record["type"]
 	if not MACHINES.has(type):
 		return {}
+	if is_control_surface(record):
+		return {}   # a hinge with no joint: one piece, welded both sides (Build 80)
 	if type == "wheel":
 		var props: Dictionary = record.get("props", {})
 		if not bool(props.get("free_spinning", true)):
@@ -598,6 +607,8 @@ func spawn(grid: Node3D) -> Dictionary:
 			_make_joint(machine_uid, machine_record, str(machine["role"]), spec, a, b)
 			free_joints += 1
 
+	_find_controls(all_pieces)
+	_find_wheels()
 	_find_cameras()
 	_check_reload_payloads()
 	_find_gears()
@@ -797,6 +808,16 @@ func despawn() -> void:
 	_thrusters.clear()
 	_gyros.clear()
 	_panels.clear()
+	_controls.clear()
+	_control_kernel = null
+	_wheels.clear()
+	_wheel_kernel = null
+	_wheel_query = null
+	_wheel_exclude_key = -1
+	for loose in _loose_wheels:
+		if is_instance_valid(loose):
+			(loose as Node).queue_free()
+	_loose_wheels.clear()
 	_inputs.clear()
 	_mice.clear()
 	_pads.clear()
@@ -1346,7 +1367,23 @@ func _build_piece(body: RigidBody3D, piece: int, centre: Vector3) -> bool:
 	var mesh: Mesh
 	var shape_key: String
 	var shape_place := place
-	if machine.is_empty():
+	var turning_top: MeshInstance3D = null
+	if machine.is_empty() and is_control_surface(record):
+		# A control-surface hinge (Build 80): its base as the piece's own
+		# look, and the top that turns as an extra.
+		mesh = PartLibrary.get_mesh(type, {"half": "base"})
+		shape_key = type + str(size_units)
+		if not _shapes.has(shape_key):
+			_shapes[shape_key] = PartLibrary.make_shapes(type, size_m, true)
+		turning_top = MeshInstance3D.new()
+		turning_top.mesh = PartLibrary.get_mesh(type, {"half": "top"})
+		turning_top.transform = Transform3D(Basis(rot.x * size_m.x, rot.y * size_m.y, rot.z * size_m.z), place.origin)
+		turning_top.set_surface_override_material(0, MaterialLibrary.surface(material, color))
+		turning_top.set_instance_shader_parameter("part_seed", MaterialLibrary.part_seed(uid))
+		body.add_child(turning_top)
+		extras.append(turning_top)
+		entry["top"] = turning_top
+	elif machine.is_empty():
 		mesh = PartLibrary.mesh_for_record(record)
 		shape_key = type + str(size_units)
 		if not _shapes.has(shape_key):
@@ -1408,6 +1445,13 @@ func _build_piece(body: RigidBody3D, piece: int, centre: Vector3) -> bool:
 		else:
 			extras.append(collider)
 
+	if type == "wheel_block":
+		# Its wheel, drawn on its own and moved by _draw_wheels (Build 81).
+		var wheel_look: MeshInstance3D = BuildGrid.wheel_look(record)
+		wheel_look.transform = place * wheel_look.transform
+		body.add_child(wheel_look)
+		extras.append(wheel_look)
+		entry["wheel"] = wheel_look
 	if type == "thruster":
 		var flame := _new_flame(place, size_m)
 		body.add_child(flame)
@@ -1536,10 +1580,25 @@ func _inertia_of(pieces: Array, centre: Vector3, mass: float) -> Vector3:
 func _drag_areas(pieces: Array) -> Array:
 	var axes: Array = []
 	var boxes: Array = []
+	# Outline a part stands for besides its own box (Build 83: a wheel block or
+	# a control-surface hinge carries the outline the bodies it took the place
+	# of caught the air with, and no longer catch it with): [areas along the
+	# body's axes, where].
+	var extras: Array = []
 	for piece in pieces:
 		var uid: int = _uid_of(piece)
 		var record: Dictionary = _records[uid]
 		var type: String = record["type"]
+		var props: Dictionary = record.get("props", {})
+		if int(piece) % PIECES == 0 and props.has("drag_x") and _pieces.has(piece):
+			var own := Vector3(float(props.get("drag_x", 0.0)), float(props.get("drag_y", 0.0)), float(props.get("drag_z", 0.0)))
+			var turned: Basis = record["rot"]
+			var at: Vector3 = (_pieces[piece] as Dictionary)["place"].origin
+			if props.has("drag_at_x"):
+				at += turned * (Vector3(float(props.get("drag_at_x", 0.0)), float(props.get("drag_at_y", 0.0)),
+						float(props.get("drag_at_z", 0.0))) * Units.CELL)
+			if own != Vector3.ZERO:
+				extras.append([(turned * own).abs(), at])
 		if PartLibrary.is_aero_panel(type) or type == "propeller" or not _boxes.has(piece):
 			continue
 		var entry: Dictionary = _pieces[piece]
@@ -1572,6 +1631,16 @@ func _drag_areas(pieces: Array) -> Array:
 			sum /= cells.size()
 			point[u_axis] = sum.x
 			point[v_axis] = sum.y
+		if not extras.is_empty():
+			var weighted := Vector2(point[u_axis], point[v_axis]) * area
+			for item in extras:
+				var more: float = (item[0] as Vector3)[axis]
+				var where: Vector3 = item[1]
+				weighted += Vector2(where[u_axis], where[v_axis]) * more
+				area += more
+			if area > 0.0:
+				point[u_axis] = weighted.x / area
+				point[v_axis] = weighted.y / area
 		axes.append([area, point])
 	return axes
 
@@ -3611,6 +3680,8 @@ func _physics_process(delta: float) -> void:
 	_update_inputs()
 	Profiler.add("logic", started)
 	started = Profiler.start()
+	if not _controls.is_empty():
+		_run_controls_any(delta)
 	if Native.active():
 		if Native.cross_check:
 			_cross_check_turners(delta)
@@ -3624,6 +3695,8 @@ func _physics_process(delta: float) -> void:
 		_run_turners(delta)
 		_run_sliders(delta)
 	_run_gears()
+	if not _wheels.is_empty():
+		_run_wheels_any(delta)
 	Profiler.add("drivetrain", started)
 	started = Profiler.start()
 	_run_thrusters()
@@ -3658,6 +3731,9 @@ func _physics_process(delta: float) -> void:
 func _process(delta: float) -> void:
 	if spawned:
 		_draw_belts()
+		_draw_controls()
+		if not _wheels.is_empty():
+			_draw_wheels(delta)
 		_run_merging(delta)
 
 
@@ -5052,6 +5128,8 @@ func _air_kernel_key() -> Array:
 
 
 func _set_up_air_kernel() -> void:
+	if _control_kernel != null and not Native.cross_check:
+		_control_to_dicts()   # the carried wings as the native hinges have turned them
 	_air_kernel = Native.make("AeroKernel")
 	_air_bodies = []
 	_air_owners = []
@@ -5143,6 +5221,7 @@ func _set_up_air_kernel() -> void:
 		_air_craft_of.append(craft_ids[root])
 	_air_kernel.set_crafts(_air_craft_of, craft_ids.size())
 	_air_key = _air_kernel_key()
+	_map_control_air()
 	_air_mass_seen = _mass_version
 
 
@@ -5169,6 +5248,8 @@ func _air_masses() -> void:
 ## on, surface height, span, aspect ratio, flatness) as _run_aero works them
 ## out, and runs the kernel.
 func _air_kernel_tick(delta: float, apply: bool, log: bool) -> void:
+	if _control_kernel != null:
+		_control_kernel.pose_into(_air_kernel)   # the wings on control-surface hinges, turned
 	# The kernel reads the bodies from their nodes and the wind at each
 	# (Weather.native_state()), and with terrain picks the first low body of
 	# each craft, asking surface_height as the GDScript did (Build 74).
@@ -5663,3 +5744,1031 @@ func _cross_check_gates(delta: float) -> void:
 			Native.note_difference("tick %d, reload gate %d: the kernel would hold it, the GDScript gave %s, waiting %s" % [
 					tick, uid, _outputs.get(uid), gate["waiting"]])
 
+
+
+# --- Control-surface hinges (Build 80) -----------------------------------------
+# A servo, door hinge servo or sweep actuator with "Control surface (no
+# joint)" on is one piece: it welds on both sides, so what is on its top is
+# part of the body its base is on, and the physics engine has no joint and no
+# body for it. It works its angle out as a servo works out its setpoint
+# (_ease_toward, the same settings and inputs) and is always exactly there.
+# Whatever was welded to its top as a servo (found at spawn, with the hinge
+# split into its two halves for the search) turns with it in looks, and the
+# aero panels among it make their lift and drag at the turned angle: their
+# centres and faces turn about the hinge's pin. Collision stays as built.
+
+const CONTROL_TYPES := ["servo", "door_hinge_servo", "sweep_actuator"]
+
+
+## True for a servo-like part set to be a control-surface hinge.
+static func is_control_surface(record: Dictionary) -> bool:
+	if not CONTROL_TYPES.has(str(record["type"])):
+		return false
+	var props: Dictionary = record.get("props", {})
+	return bool(props.get("control_surface", false))
+
+
+## The box one of a control-surface hinge's halves fills (as a servo's piece
+## would), in the grid's space.
+static func _control_half_box(index: int, record: Dictionary) -> AABB:
+	var spec: Array = (MACHINES[str(record["type"])]["pieces"] as Array)[index]
+	var rot: Basis = record["rot"]
+	var size_m: Vector3 = Units.to_metres(record["size"] as Vector3i)
+	var half: Vector3 = (spec[2] as Vector3) * size_m * 0.5
+	var reach: Vector3 = (rot.x * half.x).abs() + (rot.y * half.y).abs() + (rot.z * half.z).abs()
+	var centre: Vector3 = Vector3(record["pos"] as Vector3i) * Units.UNIT + rot * ((spec[1] as Vector3) * size_m)
+	return AABB(centre - reach, reach * 2.0)
+
+
+## Finds each control-surface hinge and what it carries: the weld group its
+## top would be in as a servo. A hinge whose top's group reaches back to its
+## base is locked and turns nothing (as a servo welded across would be).
+func _find_controls(all_pieces: Array) -> void:
+	_controls = []
+	_control_kernel = null
+	_control_key = []
+	_control_moved.clear()
+	var hinges: Array = []
+	for uid in _records:
+		var record: Dictionary = _records[uid]
+		if is_control_surface(record) and _pieces.has(int(uid) * PIECES):
+			hinges.append(int(uid))
+	if hinges.is_empty():
+		return
+	hinges.sort()
+	var is_hinge: Dictionary = {}
+	for uid in hinges:
+		is_hinge[uid] = true
+	var boxes: Dictionary = {}
+	var pieces: Array = []
+	for item in all_pieces:
+		var piece: int = item
+		if is_hinge.has(_uid_of(piece)):
+			continue
+		pieces.append(piece)
+		boxes[piece] = _boxes[piece]
+	for uid in hinges:
+		for index in 2:
+			var half: int = int(uid) * PIECES + index
+			boxes[half] = _control_half_box(index, _records[uid])
+			pieces.append(half)
+	_shaped = _own_shaped
+	var group_of: Dictionary = {}
+	for group in weld_groups(pieces, boxes):
+		var members: Dictionary = {}
+		for piece in group:
+			members[piece] = true
+		for piece in group:
+			group_of[piece] = members
+	var panel_of: Dictionary = {}
+	for panel in _panels:
+		panel_of[panel[0]] = panel
+	for uid in hinges:
+		var record: Dictionary = _records[uid]
+		var piece: int = int(uid) * PIECES
+		var top: Dictionary = group_of[piece + 1]
+		var entry: Dictionary = _pieces[piece]
+		var body: RigidBody3D = entry["body"]
+		var machine: Dictionary = MACHINES[str(record["type"])]
+		var spec: Array = (machine["joints"] as Array)[0]
+		var rot: Basis = record["rot"]
+		var size_m: Vector3 = Units.to_metres(record["size"] as Vector3i)
+		var place: Transform3D = entry["place"]
+		var control := {
+			"uid": uid, "piece": piece, "props": record.get("props", {}), "links": record.get("links", {}),
+			"axis": rot[int(spec[3])], "pivot": place.origin + rot * ((spec[4] as Vector3) * size_m),
+			"setpoint": 0.0, "rate": 0.0, "hold": 0.0, "posed": 0.0, "drawn": 0.0,
+			"looks": [], "panels": [], "carried": [],
+		}
+		var looks: Array = control["looks"]
+		if entry.has("top"):
+			looks.append([entry["top"], (entry["top"] as Node3D).transform, piece])
+		if not top.has(piece):
+			var carried: Array = []
+			for item in top:
+				var other: int = item
+				if is_hinge.has(_uid_of(other)) or not _pieces.has(other):
+					continue
+				var other_entry: Dictionary = _pieces[other]
+				if other_entry["body"] != body:
+					continue
+				carried.append(other)
+			carried.sort()
+			control["carried"] = carried
+			for other in carried:
+				var other_entry: Dictionary = _pieces[other]
+				var shown: Variant = other_entry["mesh"]
+				if shown != null:
+					looks.append([shown, (shown as Node3D).transform, other])
+				for extra in other_entry["extras"]:
+					if extra is GeometryInstance3D:
+						looks.append([extra, (extra as Node3D).transform, other])
+				_unmerged[other] = true
+				if panel_of.has(other):
+					var panel: Array = panel_of[other]
+					(control["panels"] as Array).append([panel, panel[1], panel[2], other])
+		_controls.append(control)
+	_control_seen = _change_count
+
+
+## One tick of every control-surface hinge, the GDScript way: the setpoint
+## as a servo's (_run_turners), its angle output, and the carried panels'
+## poses. Returns nothing; the panels' arrays in _panels are turned in place.
+func _run_controls(delta: float) -> void:
+	for item in _controls:
+		var control: Dictionary = item
+		if not _pieces.has(control["piece"]):
+			continue   # destroyed
+		var props: Dictionary = control["props"]
+		var links: Dictionary = control["links"]
+		var go_positive: bool = _input_value(links, "go_positive", 0.0) != 0.0
+		var go_negative: bool = _input_value(links, "go_negative", 0.0) != 0.0
+		var target: float = deg_to_rad(float(props.get("default_angle", 0.0)))
+		var commanded := true
+		if go_positive and not go_negative:
+			target = deg_to_rad(float(props.get("positive_angle", 90.0)))
+		elif go_negative and not go_positive:
+			target = deg_to_rad(float(props.get("negative_angle", -90.0)))
+		elif links.has("angle"):
+			target = deg_to_rad(_input_value(links, "angle", 0.0))
+		else:
+			commanded = false
+			if str(props.get("when_idle", "Return to default angle")) == "Hold position":
+				target = control["hold"]
+		var eased: Vector2 = _ease_toward(float(control["setpoint"]), float(control["rate"]), target,
+				deg_to_rad(float(props.get("speed", 90.0))), deg_to_rad(float(props.get("easing", 360.0))), delta)
+		control["setpoint"] = eased.x
+		control["rate"] = eased.y
+		if commanded:
+			control["hold"] = eased.x
+		var angle: float = eased.x
+		_outputs[control["uid"]] = {"angle": rad_to_deg(angle)}
+		if angle != float(control["posed"]):
+			control["posed"] = angle
+			_pose_control_panels(control)
+
+
+## Turns a hinge's carried panels to its posed angle: each panel's centre
+## and face turned about the pin. A panel no longer in the hinge's body
+## (broken off) goes back to how it was built.
+func _pose_control_panels(control: Dictionary) -> void:
+	var hinge: Variant = _pieces.get(control["piece"])
+	var body: Variant = null if hinge == null else (hinge as Dictionary)["body"]
+	var turn := Basis(control["axis"] as Vector3, float(control["posed"]))
+	var pivot: Vector3 = control["pivot"]
+	for item in control["panels"]:
+		var held: Array = item
+		var panel: Array = held[0]
+		var entry: Variant = _pieces.get(held[3])
+		if entry == null:
+			continue
+		if (entry as Dictionary)["body"] == body:
+			panel[1] = pivot + turn * ((held[1] as Vector3) - pivot)
+			panel[2] = turn * (held[2] as Vector3)
+		else:
+			panel[1] = held[1]
+			panel[2] = held[2]
+		_control_moved[held[3]] = true
+
+
+## Once a frame: the looks of what each hinge carries, turned to its angle.
+func _draw_controls() -> void:
+	var angles := PackedFloat64Array()
+	if _control_kernel != null:
+		angles = _control_kernel.angles()
+	for index in _controls.size():
+		var control: Dictionary = _controls[index]
+		var angle: float = control["posed"]
+		if index < angles.size():
+			angle = angles[index]
+		if angle == float(control["drawn"]):
+			continue
+		control["drawn"] = angle
+		var hinge: Variant = _pieces.get(control["piece"])
+		var body: Variant = null if hinge == null else (hinge as Dictionary)["body"]
+		var turn := Basis(control["axis"] as Vector3, angle)
+		var pivot: Vector3 = control["pivot"]
+		var moved := Transform3D(turn, pivot - turn * pivot)
+		for look in control["looks"]:
+			if not is_instance_valid(look[0]):
+				continue
+			var node := look[0] as Node3D
+			var entry: Variant = _pieces.get(look[2])
+			var same: bool = entry != null and (entry as Dictionary)["body"] == body
+			node.transform = (moved * (look[1] as Transform3D)) if same else (look[1] as Transform3D)
+
+
+## The angle a hinge is posed at, in radians.
+func _control_angle(control: Dictionary) -> float:
+	if _control_kernel != null:
+		var angles: PackedFloat64Array = _control_kernel.angles()
+		var index: int = _controls.find(control)
+		if index >= 0 and index < angles.size():
+			return angles[index]
+	return control["posed"]
+
+
+## What each control-surface hinge is doing: uid -> angle in degrees, for
+## the inspector and tests.
+func control_angles() -> Dictionary:
+	var out: Dictionary = {}
+	for control in _controls:
+		out[control["uid"]] = rad_to_deg(_control_angle(control))
+	return out
+
+
+## The carried parts of a control-surface hinge, by uid (tests, inspector).
+func control_carried(uid: int) -> Array:
+	for control in _controls:
+		if int(control["uid"]) == uid:
+			var out: Array = []
+			for piece in control["carried"]:
+				out.append(_uid_of(piece))
+			return out
+	return []
+
+
+## Runs the hinges whichever way is switched on: the native ControlKernel,
+## both ways compared (Native.cross_check), or the GDScript.
+func _run_controls_any(delta: float) -> void:
+	if _control_seen != _change_count:
+		if _control_kernel != null:
+			_control_to_dicts()
+			_control_kernel = null
+		_refresh_controls()
+	if not Native.active():
+		if _control_kernel != null:
+			_drop_control_kernel()
+		_run_controls(delta)
+		return
+	if _control_kernel == null or _control_key != _control_kernel_key():
+		_set_up_control_kernel()
+	if gate_outputs_stale and gate_flush.is_valid():
+		gate_flush.call()
+	if not Native.cross_check:
+		_control_kernel.run(self, delta)
+		return
+	# Both ways: the kernel first, then the GDScript, which has the last word.
+	_control_kernel.run(self, delta)
+	_run_controls(delta)
+	Native.cross_controls += 1
+	var state: PackedFloat64Array = _control_kernel.state()
+	var poses: PackedVector3Array = _control_kernel.poses()
+	var mine := PackedFloat64Array()
+	var at := 0
+	var differ := ""
+	for index in _controls.size():
+		var control: Dictionary = _controls[index]
+		mine.append_array([float(control["setpoint"]), float(control["rate"]), float(control["hold"]), float(control["posed"])])
+		for n in 4:
+			if differ == "" and state[index * 4 + n] != mine[index * 4 + n]:
+				differ = "control hinge %d field %d: native %s, GDScript %s" % [control["uid"], n, state[index * 4 + n], mine[index * 4 + n]]
+		for item in control["panels"]:
+			var panel: Array = (item as Array)[0]
+			if differ == "" and _pieces.has((item as Array)[3]) and (poses[at * 2] != panel[1] or poses[at * 2 + 1] != panel[2]):
+				differ = "control hinge %d panel %d: native %s %s, GDScript %s %s" % [control["uid"], (item as Array)[3],
+						poses[at * 2], poses[at * 2 + 1], panel[1], panel[2]]
+			at += 1
+	if differ != "":
+		Native.note_difference(differ)
+		_control_kernel.set_state(mine)
+
+
+func _control_kernel_key() -> Array:
+	return [generation, _control_seen, _controls.size()]
+
+
+## After parts break off: a hinge that is gone leaves what it carried as
+## built and is dropped; the rest pose their wings again (a wing that broke
+## away from its hinge's body goes back to as built).
+func _refresh_controls() -> void:
+	_control_seen = _change_count
+	var kept: Array = []
+	for item in _controls:
+		var control: Dictionary = item
+		if _pieces.has(control["piece"]):
+			_pose_control_panels(control)
+			control["drawn"] = INF
+			kept.append(control)
+			continue
+		for held in control["panels"]:
+			var panel: Array = (held as Array)[0]
+			panel[1] = (held as Array)[1]
+			panel[2] = (held as Array)[2]
+		for look in control["looks"]:
+			if is_instance_valid(look[0]):
+				(look[0] as Node3D).transform = look[1]
+	_controls = kept
+
+
+## Sets the native hinges up from _controls (after a part broke off, again,
+## carrying on from where the kernel was).
+func _set_up_control_kernel() -> void:
+	if _control_kernel != null:
+		_control_to_dicts()
+	_control_kernel = Native.make("ControlKernel")
+	var same := PackedInt32Array()
+	for item in _controls:
+		var control: Dictionary = item
+		var hinge: Variant = _pieces.get(control["piece"])
+		var body: Variant = null if hinge == null else (hinge as Dictionary)["body"]
+		for held in control["panels"]:
+			var entry: Variant = _pieces.get((held as Array)[3])
+			same.append(1 if entry != null and (entry as Dictionary)["body"] == body else 0)
+	_control_kernel.setup(_controls, same)
+	_control_key = _control_kernel_key()
+	_map_control_air()
+
+
+## Tells the native hinges where each of their panels is in the native
+## wings (after either is set up).
+func _map_control_air() -> void:
+	if _control_kernel == null:
+		return
+	var index_of: Dictionary = {}
+	if _air_kernel != null:
+		for n in _air_uids.size():
+			index_of[_air_uids[n]] = n
+	var air := PackedInt32Array()
+	for piece in _control_kernel.panel_pieces():
+		air.append(index_of.get(piece, -1))
+	_control_kernel.map_air(air)
+
+
+## Puts the native hinges' state back in _controls and their panels' poses
+## back in _panels, for the GDScript to carry on from.
+func _control_to_dicts() -> void:
+	var state: PackedFloat64Array = _control_kernel.state()
+	var poses: PackedVector3Array = _control_kernel.poses()
+	var at := 0
+	for index in _controls.size():
+		var control: Dictionary = _controls[index]
+		control["setpoint"] = state[index * 4]
+		control["rate"] = state[index * 4 + 1]
+		control["hold"] = state[index * 4 + 2]
+		control["posed"] = state[index * 4 + 3]
+		for item in control["panels"]:
+			var panel: Array = (item as Array)[0]
+			panel[1] = poses[at * 2]
+			panel[2] = poses[at * 2 + 1]
+			at += 1
+
+
+func _drop_control_kernel() -> void:
+	_control_to_dicts()
+	_control_kernel = null
+	_control_key = []
+
+
+# --- Wheel blocks (Build 81) ----------------------------------------------------
+# A wheel block is a wheel with its suspension, hub motor, brake and steering
+# in one part. The part is the mount, welded to the chassis like any part;
+# the wheel has no body and no joint. Every tick each wheel looks down its
+# suspension (the part's own -Y) for the ground, works its spring and damper
+# out as a spring does (_run_spring), and its tyre's grip, its motor and its
+# brake together for each body: the tyre slides until the ground's push on it
+# stops the slide, no harder than its load times the friction (the tyre's and
+# the ground's, as the physics engine takes them: the lower of the two body
+# frictions), solved a few rounds over the body's wheels as the engine's
+# contact solver would. Everything goes on the chassis where the tyre
+# touches; the wheel's spin is the wheel's own. A wheel block that breaks
+# leaves a loose wheel.
+
+const WHEEL_ROUNDS := 8             # rounds of the tyre solver a tick
+const WHEEL_STOP := 10.0            # the bump stop is this many times the spring's stiffness
+const STOP_RECOVER := 20.0          # per second: how fast it takes back what the wheel went past it
+const STOP_SPEED := 0.5             # m/s, at most
+
+var _wheels: Array = []             # see _find_wheels
+var _wheel_kernel: Object = null    # the native WheelKernel, or null
+var _wheel_key: Array = []          # what it was set up for
+var _wheel_logging := false         # with the cross-check: note every push the GDScript puts on
+var _wheel_record: Array = []
+var _loose_wheels: Array = []       # wheels that broke off: RigidBody3D
+var _wheel_query: PhysicsRayQueryParameters3D = null
+var _wheel_exclude_key := -1        # _change_count the query's excluded bodies were set for
+
+
+## Notes every wheel block: where it is in its body, its settings, its state.
+func _find_wheels() -> void:
+	_wheels = []
+	for uid in _records:
+		var record: Dictionary = _records[uid]
+		if str(record["type"]) != "wheel_block":
+			continue
+		var piece: int = int(uid) * PIECES
+		if not _pieces.has(piece):
+			continue
+		var entry: Dictionary = _pieces[piece]
+		var props: Dictionary = record.get("props", {})
+		var rot: Basis = record["rot"]
+		var place: Transform3D = entry["place"]
+		var radius: float = float(props.get("diameter", 2.6)) * Units.CELL * 0.5
+		var tyre: String = str(props.get("tyre_material", "rubber"))
+		if not MaterialLibrary.MATERIALS.has(tyre):
+			tyre = "rubber"
+		var grip: float = float(props.get("tyre_grip", 0.0))
+		if grip <= 0.0:
+			grip = float(MaterialLibrary.info(tyre)["friction"])
+		_wheels.append({
+			"uid": int(uid), "piece": piece, "props": props, "links": record.get("links", {}),
+			# The steering turns the wheel about the part's own +Y through its middle,
+			# or through Steering pivot X/Z (as a twin-wheel leg's strut).
+			"mount": place.origin + rot * (Vector3(float(props.get("pivot_x", 0.0)), 0.0,
+					float(props.get("pivot_z", 0.0))) * Units.CELL), "axle": rot.x, "up": rot.y,
+			"rest": place.origin + rot * BuildGrid.wheel_offset(record),   # the wheel's centre as built, in the body
+			"radius": radius, "width": float(props.get("width", 1.2)) * Units.CELL,
+			# The wheel turns as a solid disc of its own mass (0.6 of the part's if not set).
+			"spin_inertia": maxf(0.5 * _wheel_own_mass(props) * radius * radius, 0.0001),
+			"tyre_friction": sqrt(grip * Units.WORLD_FRICTION),
+			"built": float(props.get("spring_length", 1.0)) * Units.CELL,
+			"rest_length": float(props.get("rest_length", 1.0)) * Units.CELL,
+			"up_travel": float(props.get("travel_up", 1.0)) * Units.CELL,
+			"down_travel": float(props.get("travel_down", 1.0)) * Units.CELL,
+			"retract_up": float(props.get("retract_up", 0.0)) * Units.CELL,
+			"retract_rate": float(props.get("retract_speed", 4.0)) * Units.CELL,
+			"look": entry.get("wheel", null), "tyre": tyre, "rot": rot,
+			"reverse": bool(props.get("steer_reverse", false)), "inverted": bool(props.get("retract_inverted", false)),
+			# state
+			"spin": 0.0, "turned": 0.0, "rate": 0.0,
+			"setpoint": 0.0, "steer_rate": 0.0, "hold": 0.0,
+			"travel": 0.0, "load": 0.0, "slip": 0.0, "grounded": false, "retracted": 0.0, "latched": false,
+			"centre": Vector3.ZERO, "velocity": Vector3.ZERO, "basis": Basis.IDENTITY,
+		})
+
+
+## The wheel's own mass, of the part's: what spins, and what comes off.
+static func _wheel_own_mass(props: Dictionary) -> float:
+	var own := float(props.get("wheel_mass", 0.0))
+	return own if own > 0.0 else 0.6 * float(props.get("mass", 40.0))
+
+
+## Whether a wheel block is pulling its wheel up: Retract held on (or off,
+## inverted); or, with Raise and Lower linked instead, the last one that was
+## on, as a servo holds where its Go to positive or negative target left it.
+func _wheel_retracting(wheel: Dictionary) -> bool:
+	var links: Dictionary = wheel["links"]
+	if links.has("retract") or not (links.has("raise") or links.has("lower")):
+		return (_input_value(links, "retract", 0.0) != 0.0) != bool(wheel["inverted"])
+	if _input_value(links, "raise", 0.0) != 0.0:
+		wheel["latched"] = true
+	elif _input_value(links, "lower", 0.0) != 0.0:
+		wheel["latched"] = false
+	return wheel["latched"]
+
+
+## A wheel block's steering setpoint, as a servo's (_run_turners).
+func _steer_wheel(wheel: Dictionary, delta: float) -> float:
+	var props: Dictionary = wheel["props"]
+	if not bool(props.get("steers", false)):
+		return 0.0
+	var links: Dictionary = wheel["links"]
+	var go_positive: bool = _input_value(links, "go_positive", 0.0) != 0.0
+	var go_negative: bool = _input_value(links, "go_negative", 0.0) != 0.0
+	var target: float = deg_to_rad(float(props.get("default_angle", 0.0)))
+	var commanded := true
+	if go_positive and not go_negative:
+		target = deg_to_rad(float(props.get("positive_angle", 30.0)))
+	elif go_negative and not go_positive:
+		target = deg_to_rad(float(props.get("negative_angle", -30.0)))
+	elif links.has("angle"):
+		target = deg_to_rad(_input_value(links, "angle", 0.0))
+	else:
+		commanded = false
+		if str(props.get("steer_idle", "Return to default angle")) == "Hold position":
+			target = wheel["hold"]
+	var eased: Vector2 = _ease_toward(float(wheel["setpoint"]), float(wheel["steer_rate"]), target,
+			deg_to_rad(float(props.get("speed", 240.0))), deg_to_rad(float(props.get("easing", 3000.0))), delta)
+	wheel["setpoint"] = eased.x
+	wheel["steer_rate"] = eased.y
+	if commanded:
+		wheel["hold"] = eased.x
+	return eased.x
+
+
+## What the hub motor and brake ask of the wheel's spin this tick, as a
+## motor does it (_run_turners): [on, the spin to hold in rad/s, the most
+## torque to do it with]. A wheel with no motor turns against its hub
+## friction alone.
+func _wheel_drive(wheel: Dictionary, delta: float) -> Array:
+	var props: Dictionary = wheel["props"]
+	var links: Dictionary = wheel["links"]
+	var max_torque: float = float(props.get("max_torque", 0.0))
+	var spin: float = wheel["spin"]
+	if max_torque <= 0.0:
+		var friction: float = float(props.get("hub_friction", 0.0))
+		return [friction > 0.0, 0.0, friction]
+	var top_spin: float = float(props.get("max_speed", 600.0)) * TAU / 60.0
+	var ramp: float = float(props.get("acceleration", 600.0)) * TAU / 60.0
+	var command: float = clampf(_input_value(links, "speed", 0.0), -1.0, 1.0)
+	if _input_value(links, "counterclockwise", 0.0) != 0.0:
+		command += 1.0
+	if _input_value(links, "clockwise", 0.0) != 0.0:
+		command -= 1.0
+	command = clampf(command, -1.0, 1.0)
+	var braking: float = clampf(_input_value(links, "brake", 0.0), 0.0, 1.0)
+	if braking > 0.0:
+		wheel["rate"] = 0.0
+		return [true, 0.0, max_torque * braking]
+	if command == 0.0 and str(props.get("when_idle", "Spin freely")) == "Spin freely":
+		wheel["rate"] = spin
+		var friction: float = float(props.get("hub_friction", 0.0))
+		return [friction > 0.0, 0.0, friction]
+	if str(props.get("speed_input", "Target speed")) == "Torque (a throttle)":
+		wheel["rate"] = spin
+		return [true, signf(command) * top_spin, max_torque * absf(command)]
+	var rate: float = move_toward(float(wheel["rate"]), command * top_spin, ramp * delta)
+	wheel["rate"] = rate
+	return [true, rate, max_torque]
+
+
+## One tick of every wheel block, the GDScript way.
+func _run_wheels(delta: float) -> void:
+	var space := get_world_3d().direct_space_state
+	if _wheel_query == null:
+		_wheel_query = PhysicsRayQueryParameters3D.new()
+	if _wheel_exclude_key != _change_count:
+		var rids: Array[RID] = []
+		for item in _bodies:
+			if is_instance_valid(item):
+				rids.append((item as RigidBody3D).get_rid())
+		_wheel_query.exclude = rids
+		_wheel_exclude_key = _change_count
+	var stressed := Stress.view or Stress.failure
+	# How many wheels each body stands on: each spring is held below the
+	# stiffness its share of the body could take (as _run_spring holds it).
+	var shares: Dictionary = {}
+	for item in _wheels:
+		var entry: Variant = _pieces.get((item as Dictionary)["piece"])
+		if entry != null:
+			var owner: RigidBody3D = (entry as Dictionary)["body"]
+			shares[owner] = int(shares.get(owner, 0)) + 1
+	# Each wheel's ground and spring; the bodies' tyres to solve together.
+	var groups: Dictionary = {}   # body -> Array of contacts
+	var alive: Array = []
+	for item in _wheels:
+		var wheel: Dictionary = item
+		if not _pieces.has(wheel["piece"]):
+			_break_off_wheel(wheel)
+			continue
+		alive.append(wheel)
+		var body: RigidBody3D = (_pieces[wheel["piece"]] as Dictionary)["body"]
+		var props: Dictionary = wheel["props"]
+		var turned: float = _steer_wheel(wheel, delta)
+		if wheel["reverse"]:
+			turned = -turned
+		var drive: Array = _wheel_drive(wheel, delta)
+		# Retracting: up to Retracts up by, at Retract speed.
+		var retracting: bool = _wheel_retracting(wheel)
+		var lifted: float = move_toward(float(wheel["retracted"]), float(wheel["retract_up"]) if retracting else 0.0,
+				float(wheel["retract_rate"]) * delta)
+		wheel["retracted"] = lifted
+		var frame: Transform3D = body.global_transform
+		var up_local: Vector3 = wheel["up"]
+		var steer := Basis(up_local, turned)
+		var mount: Vector3 = wheel["mount"]
+		var rest: Vector3 = mount + steer * ((wheel["rest"] as Vector3) - mount)
+		var axle: Vector3 = frame.basis * (steer * (wheel["axle"] as Vector3))
+		var up: Vector3 = frame.basis * up_local
+		var radius: float = wheel["radius"]
+		var up_travel: float = wheel["up_travel"]
+		var down_travel: float = wheel["down_travel"]
+		var travel: float = -down_travel
+		var contact: Variant = null
+		if lifted <= 0.0 and not body.freeze:
+			var top: Vector3 = frame * (rest + up_local * up_travel)
+			_wheel_query.from = top
+			_wheel_query.to = top - up * (up_travel + down_travel + radius)
+			_wheel_query.collision_mask = body.collision_mask
+			var hit: Dictionary = space.intersect_ray(_wheel_query)
+			if not hit.is_empty():
+				var reach: float = (hit["position"] as Vector3).distance_to(top) - radius
+				travel = up_travel - reach
+				contact = hit
+		wheel["travel"] = travel
+		# The spring, as _run_spring: its length, and how fast it changes.
+		var centre: Vector3 = frame * (rest + up_local * (travel + lifted))
+		var com: Vector3 = frame * body.center_of_mass
+		var velocity: Vector3 = body.linear_velocity + body.angular_velocity.cross(centre - com)
+		wheel["centre"] = centre
+		wheel["velocity"] = velocity
+		wheel["basis"] = frame.basis * steer
+		if contact == null:
+			wheel["load"] = 0.0
+			wheel["grounded"] = false
+			wheel["slip"] = 0.0
+			groups[body] = groups.get(body, [])
+			(groups[body] as Array).append([wheel, null, drive, axle, up, centre])
+			continue
+		var hit: Dictionary = contact
+		var point: Vector3 = hit["position"]
+		var normal: Vector3 = hit["normal"]
+		var ground_velocity := Vector3.ZERO
+		var ground: Object = hit["collider"]
+		var ground_body: RigidBody3D = ground as RigidBody3D
+		if ground_body != null and not ground_body.freeze:
+			ground_velocity = ground_body.linear_velocity + ground_body.angular_velocity.cross(
+					point - ground_body.global_transform * ground_body.center_of_mass)
+		# How fast the spring's length grows: how fast the wheel's centre leaves
+		# the road along the road's normal, put along the spring. (Along the
+		# spring itself, a car nosed up 1 degree at 80 m/s read 1.4 m/s of
+		# bump and its dampers held it up.)
+		var facing: float = maxf(up.dot(normal), 0.1)
+		var moving: float = (velocity - ground_velocity).dot(normal) / facing
+		var length: float = float(wheel["built"]) - travel
+		var stiffness: float = float(props.get("stiffness", 50000.0))
+		var damping: float = float(props.get("damping", 2500.0))
+		var shared_mass: float = body.mass / float(shares[body])
+		stiffness = minf(stiffness, 0.25 * shared_mass / (delta * delta))
+		damping = minf(damping, 0.5 * shared_mass / delta)
+		var push: float = stiffness * (float(wheel["rest_length"]) - length) - damping * moving
+		if travel > up_travel:
+			# The bump stop: as stiff as ten springs, but never pushing harder than
+			# stops the wheel's closing and takes the rest back at 0.5 m/s (a kerb
+			# under a ray-cast wheel would otherwise throw the car).
+			var over: float = travel - up_travel
+			var closing: float = -moving + minf(over * STOP_RECOVER, STOP_SPEED)
+			push += minf(stiffness * WHEEL_STOP * over, maxf(shared_mass * closing / delta, 0.0))
+		push = maxf(push, 0.0)
+		wheel["load"] = push
+		wheel["grounded"] = true
+		var friction: float = minf(float(wheel["tyre_friction"]),
+				PhysicsServer3D.body_get_param(hit["rid"], PhysicsServer3D.BODY_PARAM_FRICTION))
+		groups[body] = groups.get(body, [])
+		(groups[body] as Array).append([wheel, [point, normal, ground_velocity, ground_body, friction, push], drive, axle, up, centre])
+	_wheels = alive
+	for key in groups:
+		_solve_wheels(key, groups[key], delta, stressed)
+	for item in _wheels:
+		var wheel: Dictionary = item
+		var spin: float = wheel["spin"]
+		_outputs[wheel["uid"]] = {
+			"speed": spin * 60.0 / TAU, "shaft_speed": spin * 60.0 / TAU,
+			"angle": rad_to_deg(float(wheel["setpoint"])),
+			"length": (float(wheel["built"]) - float(wheel["travel"])) / Units.CELL,   # in blocks, as a spring's
+			"travel": wheel["travel"], "load": wheel["load"], "slip": wheel["slip"],
+			"grounded": 1.0 if wheel["grounded"] else 0.0,
+			"retracted": 1.0 if float(wheel["retracted"]) > 0.0 else 0.0,
+			"retract_angle": _wheel_retract_angle(wheel),
+		}
+
+
+## How far a wheel block is up, as the angle of the gear leg it stands for:
+## Retract angle down, to Retract angle up as it reaches Retracts up by.
+func _wheel_retract_angle(wheel: Dictionary) -> float:
+	var props: Dictionary = wheel["props"]
+	var down := float(props.get("retract_from", 0.0))
+	var up := float(props.get("retract_to", 0.0))
+	var full: float = wheel["retract_up"]
+	return down + (up - down) * (float(wheel["retracted"]) / full if full > 0.0 else 0.0)
+
+
+## The tyres, motors and brakes of one body's wheels, solved together: a few
+## rounds over the wheels, each round pushing each tyre just enough to stop
+## its slide (no more than its grip allows) and each motor or brake just
+## enough to hold its spin (no more than its torque allows), on a copy of the
+## body's motion. The pushes found then go on the body as forces, with the
+## springs', and a motor's or brake's torque back on the body.
+func _solve_wheels(body: RigidBody3D, contacts: Array, delta: float, stressed: bool) -> void:
+	if body.freeze:
+		return
+	var state := PhysicsServer3D.body_get_direct_state(body.get_rid())
+	var inverse_inertia: Basis = state.inverse_inertia_tensor
+	var inverse_mass: float = 1.0 / body.mass
+	var com: Vector3 = body.global_transform * body.center_of_mass
+	var velocity: Vector3 = body.linear_velocity
+	var spin: Vector3 = body.angular_velocity
+	# Each wheel: [ahead, sideways, arm from the centre of mass, forward mass,
+	# sideways mass, grip limit, pushes so far: forward, sideways, motor].
+	var rows: Array = []
+	for item in contacts:
+		var row: Array = item
+		var wheel: Dictionary = row[0]
+		var contact: Variant = row[1]
+		if contact == null:
+			rows.append([Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, Vector3.ZERO])
+			continue
+		var axle: Vector3 = row[3]
+		var normal: Vector3 = (contact as Array)[1]
+		var arm: Vector3 = ((contact as Array)[0] as Vector3) - com
+		# The tyre's pull along the road reaches the chassis at the axle: its
+		# turn about the axle has gone into the wheel's spin, and the motor's
+		# or brake's push back on the chassis is put on as a torque of its own.
+		# Only the sideways grip, which the wheel can't turn away from, acts
+		# where the tyre meets the road.
+		var axle_arm: Vector3 = (row[5] as Vector3) - com
+		var side: Vector3 = axle - normal * axle.dot(normal)
+		if side.length_squared() < 0.000001:
+			side = normal.cross(Vector3.UP if absf(normal.y) < 0.9 else Vector3.RIGHT)
+		side = side.normalized()
+		var ahead: Vector3 = side.cross(normal)
+		var radius: float = wheel["radius"]
+		var forward_k: float = inverse_mass + ahead.dot((inverse_inertia * axle_arm.cross(ahead)).cross(axle_arm)) \
+				+ radius * radius / float(wheel["spin_inertia"])
+		var side_k: float = inverse_mass + side.dot((inverse_inertia * arm.cross(side)).cross(arm))
+		var limit: float = float((contact as Array)[4]) * float((contact as Array)[5]) * delta
+		rows.append([ahead, side, arm, 1.0 / forward_k, 1.0 / side_k, limit, 0.0, 0.0, 0.0, axle_arm])
+	for round_index in WHEEL_ROUNDS:
+		for index in contacts.size():
+			var row: Array = contacts[index]
+			var wheel: Dictionary = row[0]
+			var drive: Array = row[2]
+			var solved: Array = rows[index]
+			var inertia: float = wheel["spin_inertia"]
+			# The motor or brake: hold the wheel's spin, pushing back on the body.
+			if drive[0]:
+				var most: float = float(drive[2]) * delta
+				var total: float = clampf(float(solved[8]) + (float(drive[1]) - float(wheel["spin"])) * inertia, -most, most)
+				var step: float = total - float(solved[8])
+				solved[8] = total
+				wheel["spin"] = float(wheel["spin"]) + step / inertia
+				spin -= inverse_inertia * ((row[3] as Vector3) * step)
+			if row[1] == null:
+				continue
+			var contact: Array = row[1]
+			var ahead: Vector3 = solved[0]
+			var side: Vector3 = solved[1]
+			var arm: Vector3 = solved[2]
+			var radius: float = wheel["radius"]
+			# The tyre: how fast it slides over the ground, ahead and sideways.
+			var here: Vector3 = velocity + spin.cross(arm) - (contact[2] as Vector3)
+			var at_axle: Vector3 = velocity + spin.cross(solved[9] as Vector3) - (contact[2] as Vector3)
+			var forward: float = float(solved[6]) - (at_axle.dot(ahead) - radius * float(wheel["spin"])) * float(solved[3])
+			var sideways: float = float(solved[7]) - here.dot(side) * float(solved[4])
+			var size: float = sqrt(forward * forward + sideways * sideways)
+			var limit: float = solved[5]
+			if size > limit:
+				var share: float = limit / size
+				forward *= share
+				sideways *= share
+			var forward_step: float = forward - float(solved[6])
+			var pull: Vector3 = ahead * forward_step
+			var grip: Vector3 = side * (sideways - float(solved[7]))
+			solved[6] = forward
+			solved[7] = sideways
+			velocity += (pull + grip) * inverse_mass
+			spin += inverse_inertia * ((solved[9] as Vector3).cross(pull) + arm.cross(grip))
+			wheel["spin"] = float(wheel["spin"]) - radius * forward_step / inertia
+	# Put the pushes on the body, wheel by wheel, with the springs.
+	var origin: Vector3 = body.global_position
+	for index in contacts.size():
+		var row: Array = contacts[index]
+		var wheel: Dictionary = row[0]
+		var solved: Array = rows[index]
+		if float(solved[8]) != 0.0:
+			var torque: Vector3 = -(row[3] as Vector3) * (float(solved[8]) / delta)
+			body.apply_torque(torque)
+			if _wheel_logging:
+				_wheel_record.append_array([body.get_instance_id(), 1, torque, Vector3.ZERO])
+		if row[1] == null:
+			continue
+		var contact: Array = row[1]
+		var point: Vector3 = contact[0]
+		var ahead: Vector3 = solved[0]
+		var side: Vector3 = solved[1]
+		var force: Vector3 = (row[4] as Vector3) * float(contact[5]) + side * (float(solved[7]) / delta)
+		var pull: Vector3 = ahead * (float(solved[6]) / delta)
+		var axle_at: Vector3 = (row[5] as Vector3) - origin
+		body.apply_force(force, point - origin)
+		body.apply_force(pull, axle_at)
+		if _wheel_logging:
+			_wheel_record.append_array([body.get_instance_id(), 0, force, point - origin])
+			_wheel_record.append_array([body.get_instance_id(), 0, pull, axle_at])
+		var here: Vector3 = velocity + spin.cross(solved[2] as Vector3) - (contact[2] as Vector3)
+		var at_axle: Vector3 = velocity + spin.cross(solved[9] as Vector3) - (contact[2] as Vector3)
+		var forward_slip: float = at_axle.dot(ahead) - float(wheel["radius"]) * float(wheel["spin"])
+		var side_slip: float = here.dot(side)
+		wheel["slip"] = sqrt(forward_slip * forward_slip + side_slip * side_slip)
+		var ground_body: RigidBody3D = contact[3]
+		if ground_body != null and not ground_body.freeze:
+			ground_body.apply_force(-(force + pull), point - ground_body.global_position)
+			ground_body.sleeping = false
+			if _wheel_logging:
+				_wheel_record.append_array([ground_body.get_instance_id(), 0, -(force + pull), point - ground_body.global_position])
+		# As a jointed wheel's: its loads go into the chassis, not into the stress
+		# the chassis's own parts are checked for (a hard knock, as any part's,
+		# is what breaks it off).
+	body.sleeping = false
+
+
+## A wheel block that broke: its wheel comes off as a loose wheel, moving as
+## it was, spinning as it was.
+func _break_off_wheel(wheel: Dictionary) -> void:
+	var centre: Vector3 = wheel["centre"]
+	if centre == Vector3.ZERO:
+		return   # never ran: nothing to throw
+	var props: Dictionary = wheel["props"]
+	var loose := RigidBody3D.new()
+	loose.name = "LooseWheel%d" % int(wheel["uid"])
+	loose.mass = maxf(_wheel_own_mass(props), 0.1)
+	loose.physics_material_override = PhysicsMaterial.new()
+	loose.physics_material_override.friction = float(wheel["tyre_friction"])
+	var shape := CollisionShape3D.new()
+	var cylinder := CylinderShape3D.new()
+	cylinder.radius = wheel["radius"]
+	cylinder.height = wheel["width"]
+	shape.shape = cylinder
+	shape.transform = Transform3D(PartLibrary.WHEEL_TURN, Vector3.ZERO)
+	loose.add_child(shape)
+	var look := MeshInstance3D.new()
+	look.mesh = PartLibrary.get_mesh("wheel")
+	look.scale = Vector3(wheel["width"], 2.0 * float(wheel["radius"]), 2.0 * float(wheel["radius"]))
+	look.set_surface_override_material(0, MaterialLibrary.surface(str(wheel["tyre"]), props.get("tyre_color", Color(0.08, 0.08, 0.08))))
+	loose.add_child(look)
+	add_child(loose)
+	loose.global_transform = Transform3D((wheel["basis"] as Basis).orthonormalized(), centre)
+	loose.linear_velocity = wheel["velocity"]
+	loose.angular_velocity = (wheel["basis"] as Basis).x * float(wheel["spin"])
+	_loose_wheels.append(loose)
+	var look_node: Variant = wheel["look"]
+	if look_node != null and is_instance_valid(look_node):
+		(look_node as Node).queue_free()
+
+
+## Once a frame: each wheel drawn where its suspension, steering and
+## retraction have it, turned as far as it has rolled.
+func _draw_wheels(delta: float) -> void:
+	var view := _wheel_view()
+	for index in _wheels.size():
+		var wheel: Dictionary = _wheels[index]
+		var look_node: Variant = wheel["look"]
+		if look_node == null or not is_instance_valid(look_node):
+			continue
+		var now: Array = view[index]
+		wheel["turned"] = fposmod(float(wheel["turned"]) + float(now[0]) * delta, TAU)
+		var up: Vector3 = wheel["up"]
+		var steer := Basis(up, -float(now[1]) if wheel["reverse"] else float(now[1]))
+		var mount: Vector3 = wheel["mount"]
+		var rest: Vector3 = mount + steer * ((wheel["rest"] as Vector3) - mount)
+		var axle: Vector3 = wheel["axle"]
+		var rolled := Basis(axle, float(wheel["turned"]))
+		var size := Vector3(wheel["width"], 2.0 * float(wheel["radius"]), 2.0 * float(wheel["radius"]))
+		var frame: Basis = steer * rolled * (wheel["rot"] as Basis)
+		(look_node as Node3D).transform = Transform3D(frame * Basis.from_scale(size),
+				rest + up * (float(now[2]) + float(now[3])))
+
+
+## Each wheel block's wheel as it is now, from the native kernel if that is
+## what runs them (the GDScript's own copies then wait): [spin, steering
+## setpoint, travel, how far up, centre, velocity, basis] (the last three in
+## the world, as of the last tick).
+func _wheel_view() -> Array:
+	var out: Array = []
+	if _wheel_kernel != null and not Native.cross_check and _wheel_key == [generation, _change_count, _wheels.size()]:
+		var state: PackedFloat64Array = _wheel_kernel.state()
+		var poses: PackedVector3Array = _wheel_kernel.poses()
+		for index in _wheels.size():
+			var at := index * 11
+			out.append([state[at], state[at + 2], state[at + 5], state[at + 8], poses[index * 5], poses[index * 5 + 1],
+					Basis(poses[index * 5 + 2], poses[index * 5 + 3], poses[index * 5 + 4])])
+		return out
+	for item in _wheels:
+		var wheel: Dictionary = item
+		out.append([wheel["spin"], wheel["setpoint"], wheel["travel"], wheel["retracted"], wheel["centre"],
+				wheel["velocity"], wheel["basis"]])
+	return out
+
+
+## Spins every wheel block's wheel up to roll at the speed its body is moving
+## (a car placed already moving, as the traffic is).
+func match_wheel_spin() -> void:
+	var state := PackedFloat64Array()
+	var native: bool = _wheel_kernel != null and _wheel_key == [generation, _change_count, _wheels.size()]
+	if native:
+		state = _wheel_kernel.state()
+	for index in _wheels.size():
+		var wheel: Dictionary = _wheels[index]
+		var entry: Variant = _pieces.get(wheel["piece"])
+		if entry == null:
+			continue
+		var body: RigidBody3D = (entry as Dictionary)["body"]
+		var frame: Transform3D = body.global_transform
+		var centre: Vector3 = frame * (wheel["rest"] as Vector3)
+		var velocity: Vector3 = body.linear_velocity + body.angular_velocity.cross(centre - frame * body.center_of_mass)
+		var rolling: Vector3 = frame.basis * (wheel["axle"] as Vector3).cross(wheel["up"] as Vector3)
+		var spin: float = velocity.dot(rolling) / float(wheel["radius"])
+		wheel["spin"] = spin
+		if native:
+			state[index * 11] = spin
+	if native:
+		_wheel_kernel.set_state(state)
+
+
+## A wheel block's wheel as it is now, for the dust, spray and tyre marks:
+## [centre, axle, velocity, radius, width] in the world, or [] if it is gone
+## or has not run yet.
+func wheel_pose(uid: int) -> Array:
+	if _wheel_pose_frame != Engine.get_physics_frames():
+		_wheel_pose_frame = Engine.get_physics_frames()
+		_wheel_poses = _wheel_view()
+	for index in mini(_wheels.size(), _wheel_poses.size()):
+		var wheel: Dictionary = _wheels[index]
+		if int(wheel["uid"]) != uid:
+			continue
+		var now: Array = _wheel_poses[index]
+		if not _pieces.has(wheel["piece"]) or (now[4] as Vector3) == Vector3.ZERO:
+			return []
+		return [now[4], (now[6] as Basis).x.normalized(), now[5], wheel["radius"], wheel["width"]]
+	return []
+
+
+## Runs the wheel blocks whichever way is switched on: the native
+## WheelKernel, both ways compared (Native.cross_check), or the GDScript.
+func _run_wheels_any(delta: float) -> void:
+	if not Native.active():
+		if _wheel_kernel != null:
+			_wheel_to_dicts()
+			_wheel_kernel = null
+		_run_wheels(delta)
+		return
+	if _wheel_kernel == null or _wheel_key != [generation, _change_count, _wheels.size()]:
+		_set_up_wheel_kernel()
+	if gate_outputs_stale and gate_flush.is_valid():
+		gate_flush.call()
+	var stressed := Stress.view or Stress.failure
+	if not Native.cross_check:
+		var broken: PackedInt32Array = _wheel_kernel.run(self, delta, stressed, applied, true)
+		if not broken.is_empty():
+			_wheel_to_dicts()
+			_wheel_kernel = null
+			var alive: Array = []
+			for index in _wheels.size():
+				if broken.has(index):
+					_break_off_wheel(_wheels[index])
+				else:
+					alive.append(_wheels[index])
+			_wheels = alive
+		return
+	# Both ways: the kernel works it out without putting anything on, then
+	# the GDScript runs as always; their states and pushes are compared.
+	_wheel_kernel.run(self, delta, stressed, applied, false)
+	var forces: Array = _wheel_kernel.last_forces()
+	var state: PackedFloat64Array = _wheel_kernel.state()
+	var count := _wheels.size()
+	_wheel_record = []
+	_wheel_logging = true
+	_run_wheels(delta)
+	_wheel_logging = false
+	Native.cross_wheels += 1
+	if _wheels.size() != count:
+		_wheel_kernel = null   # one broke off: set up again next tick
+		return
+	var mine := _wheel_state_of(_wheels)
+	var differ := ""
+	for n in mine.size():
+		if state[n] != mine[n]:
+			differ = "wheel %d field %d: native %s, GDScript %s" % [int(_wheels[n / 11]["uid"]), n % 11, state[n], mine[n]]
+			break
+	if differ == "" and forces != _wheel_record:
+		differ = "wheel pushes: native %s, GDScript %s" % [str(forces).left(300), str(_wheel_record).left(300)]
+	if differ != "":
+		Native.note_difference(differ)
+		_wheel_kernel.set_state(mine)
+
+
+## Each wheel's state as the kernel keeps it (11 a wheel).
+func _wheel_state_of(wheels: Array) -> PackedFloat64Array:
+	var out := PackedFloat64Array()
+	for item in wheels:
+		var wheel: Dictionary = item
+		out.append_array([float(wheel["spin"]), float(wheel["rate"]), float(wheel["setpoint"]), float(wheel["steer_rate"]),
+				float(wheel["hold"]), float(wheel["travel"]), float(wheel["load"]), float(wheel["slip"]),
+				float(wheel["retracted"]), 1.0 if wheel["grounded"] else 0.0, 1.0 if wheel["latched"] else 0.0])
+	return out
+
+
+func _set_up_wheel_kernel() -> void:
+	if _wheel_kernel != null:
+		_wheel_to_dicts()
+	_wheel_kernel = Native.make("WheelKernel")
+	_wheel_kernel.setup(_wheels)
+	var rids: Array = []
+	for item in _bodies:
+		if is_instance_valid(item):
+			rids.append((item as RigidBody3D).get_rid())
+	_wheel_kernel.set_exclude(rids)
+	_wheel_key = [generation, _change_count, _wheels.size()]
+
+
+## Puts the native wheels' state back in _wheels, for the GDScript (or a
+## wheel breaking off) to carry on from.
+func _wheel_to_dicts() -> void:
+	var state: PackedFloat64Array = _wheel_kernel.state()
+	var poses: PackedVector3Array = _wheel_kernel.poses()
+	for index in _wheels.size():
+		var wheel: Dictionary = _wheels[index]
+		var at := index * 11
+		wheel["spin"] = state[at]
+		wheel["rate"] = state[at + 1]
+		wheel["setpoint"] = state[at + 2]
+		wheel["steer_rate"] = state[at + 3]
+		wheel["hold"] = state[at + 4]
+		wheel["travel"] = state[at + 5]
+		wheel["load"] = state[at + 6]
+		wheel["slip"] = state[at + 7]
+		wheel["retracted"] = state[at + 8]
+		wheel["grounded"] = state[at + 9] != 0.0
+		wheel["latched"] = state[at + 10] != 0.0
+		wheel["centre"] = poses[index * 5]
+		wheel["velocity"] = poses[index * 5 + 1]
+		wheel["basis"] = Basis(poses[index * 5 + 2], poses[index * 5 + 3], poses[index * 5 + 4])

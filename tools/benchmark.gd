@@ -30,6 +30,8 @@ extends SceneTree
 ## measures". With "nodes" last, it then switches each of the game's
 ## top-level nodes off in turn for a few seconds and prints how much frame
 ## time that saved: rough, as it can't pin a cost that builds up over time.
+## BENCH_F35=<build.json> flies another build in f35_lake and jet_forest
+## (Build 80: a copy with its servos made control-surface hinges).
 ## With "deep" (Build 75) every script's _process and _physics_process is
 ## timed on its own ("tick: x.gd" and "frame: x.gd" in the profiler), so the
 ## time no script accounts for is Jolt and the engine; the last lines then
@@ -226,7 +228,7 @@ func _set_up() -> void:
 		"pad":
 			pass
 		"f35_lake", "f35_break":
-			_load("res://saves/F-35 Lightning II.json")
+			_load(_f35())
 			var spot := _lake_spot(terrain)
 			var along := Vector3(1, 0, 0)
 			_move_build(Origin.to_world(Vector3(spot.x, MapInfo.LAKE_Y + 60.0, spot.z)), along, 150.0)
@@ -247,7 +249,7 @@ func _set_up() -> void:
 			var spot := Vector2(4400.0, 17900.0)
 			player.global_position = Origin.to_world(Vector3(spot.x, terrain.height_at(spot.x, spot.y) + 2.0, spot.y))
 		"jet_forest":
-			_load("res://saves/F-35 Lightning II.json")
+			_load(_f35())
 			var woods := _forest_spot(terrain)
 			_move_build(Origin.to_world(Vector3(woods.x, woods.y + 60.0, woods.z)), Vector3(1, 0, 0), 150.0)
 		"pad_battle":
@@ -459,7 +461,7 @@ func _report() -> void:
 				Native.cross_blimp_lists, Native.cross_planes, Native.cross_birds,
 				Native.cross_differences,
 				Native.cross_first])
-		print("BENCH: CROSS machines (Build 77): inputs %d, sensors %d, thrusters %d, floating checks %d, target lists %d, rocket ticks %d, body refreshes %d; weld regroupings (Build 79) %d, load trees %d, outlines %d, respawns %d" % [Native.cross_inputs, Native.cross_sensors, Native.cross_thrusters, Native.cross_floats, Native.cross_targets, Native.cross_rockets, Native.cross_refreshes, Native.cross_regroups, Native.cross_trees, Native.cross_drags, Native.cross_respawns])
+		print("BENCH: CROSS machines (Build 77): inputs %d, sensors %d, thrusters %d, floating checks %d, target lists %d, rocket ticks %d, body refreshes %d; weld regroupings (Build 79) %d, load trees %d, outlines %d, respawns %d; combat (Build 80): gun ticks %d, explosive ticks %d" % [Native.cross_inputs, Native.cross_sensors, Native.cross_thrusters, Native.cross_floats, Native.cross_targets, Native.cross_rockets, Native.cross_refreshes, Native.cross_regroups, Native.cross_trees, Native.cross_drags, Native.cross_respawns, Native.cross_guns, Native.cross_explosives])
 	print("BENCH: RESULT ", JSON.stringify(result))
 
 
@@ -555,3 +557,9 @@ func _traffic_line() -> String:
 				break
 	return "%d real (cap %d), %d wrecks, %d real builds awake" % [int(traffic.get("_real_count")), int(traffic.get("max_real")),
 			(traffic.get("_wrecks") as Array).size(), moving]
+
+
+## The build f35_lake and jet_forest fly: BENCH_F35, or the F-35.
+func _f35() -> String:
+	var other := OS.get_environment("BENCH_F35")
+	return other if other != "" else "res://saves/F-35 Lightning II.json"

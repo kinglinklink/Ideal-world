@@ -231,11 +231,39 @@ static func is_hidden_control(record: Dictionary) -> bool:
 static func mass_of(record: Dictionary) -> float:
 	if is_hidden_control(record):
 		return 0.0
+	if str(record["type"]) == "wheel_block":
+		# The wheel, hub and suspension it stands for (Build 81).
+		return float((record.get("props", {}) as Dictionary).get("mass", 40.0))
 	return volume_of(record) * MaterialLibrary.density(record["material"])
+
+
+## A wheel block's wheel, drawn where it hangs off the part as built, in
+## the part's own space (Build 81).
+static func wheel_look(record: Dictionary) -> MeshInstance3D:
+	var props: Dictionary = record.get("props", {})
+	var diameter: float = float(props.get("diameter", 2.6)) * Units.CELL
+	var width: float = float(props.get("width", 1.2)) * Units.CELL
+	var look := MeshInstance3D.new()
+	look.name = "Wheel"
+	look.mesh = PartLibrary.get_mesh("wheel")
+	look.transform = Transform3D(Basis.from_scale(Vector3(width, diameter, diameter)), wheel_offset(record))
+	look.set_surface_override_material(0, MaterialLibrary.surface(str(props.get("tyre_material", "rubber")),
+			props.get("tyre_color", Color(0.08, 0.08, 0.08))))
+	return look
+
+
+## A wheel block's wheel centre, as built, from the part's middle along its
+## own axes, in metres (Build 81).
+static func wheel_offset(record: Dictionary) -> Vector3:
+	var props: Dictionary = record.get("props", {})
+	return Vector3(float(props.get("wheel_x", 0.0)), float(props.get("wheel_y", -3.0)), float(props.get("wheel_z", 0.0))) * Units.CELL
 
 
 ## A part's centre of mass in this node's local space, in metres.
 static func centroid_of(record: Dictionary) -> Vector3:
+	if str(record["type"]) == "wheel_block":
+		# Most of its mass is the wheel's (Build 81).
+		return Vector3(record["pos"] as Vector3i) * Units.UNIT + (record["rot"] as Basis) * wheel_offset(record)
 	var size_m := Units.to_metres(record["size"])
 	var offset := PartLibrary.unit_centroid(record["type"]) * size_m
 	var rot: Basis = record["rot"]
@@ -520,6 +548,8 @@ func _rebuild_node(uid: int) -> void:
 	# is surface 1 and keeps its own look.
 	mesh_instance.set_surface_override_material(0, MaterialLibrary.surface(record["material"], record["color"]))
 	body.add_child(mesh_instance)
+	if type == "wheel_block":
+		body.add_child(wheel_look(record))
 
 	var collider := CollisionShape3D.new()
 	collider.shape = PartLibrary.make_shape(type, size_m)

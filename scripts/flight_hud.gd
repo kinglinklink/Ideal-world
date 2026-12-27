@@ -254,6 +254,21 @@ func _gear(vehicle: Node, seat: Transform3D) -> String:
 		var frame: Array = vehicle.part_frame(int(key))
 		if frame.is_empty():
 			continue
+		if str((records[key] as Dictionary)["type"]) == "wheel_block":
+			# A wheel block says itself whether its wheel is up (Build 81).
+			if float(((records[key] as Dictionary).get("props", {}) as Dictionary).get("retract_up", 0.0)) <= 0.0:
+				continue
+			var lifted := float((vehicle.outputs_of(int(key)) as Dictionary).get("retract_angle", 0.0))
+			var props: Dictionary = (records[key] as Dictionary).get("props", {})
+			var down := float(props.get("retract_from", 0.0))
+			var full := float(props.get("retract_to", 0.0)) - down
+			var share := (lifted - down) / full if full != 0.0 else float((vehicle.outputs_of(int(key)) as Dictionary).get("retracted", 0.0))
+			count += 1
+			if share >= 0.999:
+				up_count += 1
+			elif share > 0.001:
+				return "TRANSIT"   # on its way
+			continue
 		var height := (into * (frame[0] as Transform3D).origin).y
 		if not _wheel_rest.has(key):
 			_wheel_rest[key] = height
@@ -284,7 +299,7 @@ func _kinds(records: Dictionary) -> Array:
 			var type := str((records[key] as Dictionary)["type"])
 			if type == "thruster" or type == "combustor":
 				engines.append(key)
-			elif type == "wheel":
+			elif type == "wheel" or type == "wheel_block":
 				wheels.append(key)
 		_kinds_found = [engines, wheels]
 		_kinds_of = records

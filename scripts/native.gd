@@ -63,11 +63,15 @@ static var cross_floats := 0         # floating bodies' checks compared (Build 7
 static var cross_targets := 0        # seekers' target lists compared (Build 77)
 static var cross_rockets := 0        # rocket ticks compared, all of them (Build 78)
 static var cross_refreshes := 0      # bodies' masses, inertia and floats compared (Build 78)
+static var cross_guns := 0           # combat ticks with the guns compared (Build 80)
+static var cross_explosives := 0     # combat ticks with the explosives' detonate links compared (Build 80)
 static var cross_respawns := 0       # builds spawned again with their weld groups kept, welded again (Build 79)
 static var cross_drags := 0          # bodies' outlines for drag compared (Build 79)
 static var cross_trees := 0          # load tree neighbours from the noted neighbours and found again (Build 79)
 static var cross_regroups := 0       # weld groups after a break, from the noted neighbours and sorted again (Build 79)
 static var cross_inputs := 0         # machines' key and mouse inputs compared (Build 77)
+static var cross_controls := 0       # control-surface hinge ticks compared (Build 80)
+static var cross_wheels := 0         # wheel block ticks compared (Build 81)
 
 static var _checked := false
 static var _loaded := false
@@ -81,7 +85,8 @@ static func loaded() -> bool:
 				and ClassDB.class_exists("DriveKernel") and ClassDB.class_exists("SeekKernel") \
 				and ClassDB.class_exists("StressKernel") and ClassDB.class_exists("WorldKernel") \
 				and ClassDB.class_exists("TerrainKernel") \
-				and ClassDB.class_exists("MachineKernel")
+				and ClassDB.class_exists("MachineKernel") and ClassDB.class_exists("ControlKernel") \
+				and ClassDB.class_exists("WheelKernel")
 	return _loaded
 
 
@@ -151,11 +156,15 @@ static func reset_check() -> void:
 	cross_planes = 0
 	cross_birds = 0
 	cross_inputs = 0
+	cross_controls = 0
+	cross_wheels = 0
 	cross_refreshes = 0
 	cross_regroups = 0
 	cross_trees = 0
 	cross_drags = 0
 	cross_respawns = 0
+	cross_guns = 0
+	cross_explosives = 0
 	cross_rockets = 0
 	cross_targets = 0
 	cross_floats = 0

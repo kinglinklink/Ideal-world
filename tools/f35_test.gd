@@ -402,7 +402,7 @@ func _process(delta: float) -> bool:
 	if frame == 8:
 		if no_fail:
 			load("res://scripts/stress.gd").failure = false
-		var save_name := "_f35_test"
+		var save_name := "_f35_test_%d" % OS.get_process_id()   # two runs at once mustn't load each other's build
 		DirAccess.copy_absolute(file, SaveManager.path_for(save_name))
 		var result: Dictionary = SaveManager.load_build(grid, save_name)
 		DirAccess.remove_absolute(SaveManager.path_for(save_name))
