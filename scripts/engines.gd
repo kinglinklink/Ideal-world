@@ -40,6 +40,7 @@ const BuildGrid = preload("res://scripts/build_grid.gd")
 const Units = preload("res://scripts/units.gd")
 const Origin = preload("res://scripts/origin.gd")
 const Aero = preload("res://scripts/aero.gd")
+const Stress = preload("res://scripts/stress.gd")
 const Sound = preload("res://scripts/sound.gd")
 const Profiler = preload("res://scripts/profiler.gd")
 const Vfx = preload("res://scripts/vfx.gd")
@@ -66,6 +67,7 @@ const AIR_PER_JET_FUEL := 15.0
 
 const Native = preload("res://scripts/native.gd")
 
+var _rocket_log = null   # Native.cross_check: uid -> what _run_rocket did (Build 78)
 var spawner: Node3D = null    # spawner.gd
 
 var _generation := -1
@@ -703,19 +705,38 @@ func _start_rocket(uid: int, record: Dictionary, props: Dictionary) -> void:
 
 
 func _run_rockets(delta: float) -> void:
-	# The native kernel does the tick of every rocket that is only waiting
-	# (unlit, Ignite off) and hands the rest back to _run_rocket (Build 72).
+	# The native kernel does the tick of every rocket (Build 78; only the
+	# waiting ones from Build 72) and hands back the ones that light or let
+	# go of their smoke to _run_rocket.
 	if Native.active() and spawner.has_method("_drive_ready"):
 		spawner._drive_ready()
 		var kernel: Object = spawner.get("_drive_kernel")
+		var note: bool = Stress.view or Stress.failure
 		if not Native.cross_check:
-			kernel.run_rockets(delta, int(spawner.occupied_seat), self, true)
+			# Every rocket, waiting, burning or burnt out, in C++ (Build 78);
+			# one that lights or lets go of its smoke this tick is handed to
+			# _run_rocket.
+			kernel.run_all_rockets(delta, int(spawner.occupied_seat), self, spawner, note, spawner.applied, true)
 			return
+		var would: Array = kernel.run_all_rockets(delta, int(spawner.occupied_seat), self, spawner, note, spawner.applied, false)
 		var sorted: PackedInt32Array = kernel.run_rockets(delta, int(spawner.occupied_seat), self, false)
 		var native_outs: Dictionary = kernel.pass_outputs()
 		var uids: Array = _rockets.keys()
+		_rocket_log = {}
 		for key in _rockets:
 			_run_rocket(key, delta)
+		var did: Dictionary = _rocket_log
+		_rocket_log = null
+		Native.cross_rockets += 1
+		for entry in would:
+			var uid: int = entry[0]
+			if bool(entry[1]):
+				continue   # handed to _run_rocket: nothing to compare
+			var mine: Array = did.get(uid, [])
+			if mine != entry.slice(2):
+				Native.note_difference("tick %d, rocket %d: native %s, GDScript %s" % [Engine.get_physics_frames(), uid,
+						entry.slice(2), mine])
+				break
 		if sorted.size() != uids.size():
 			Native.note_difference("rockets: %d in the kernel, %d in the GDScript" % [sorted.size(), uids.size()])
 			return
@@ -753,6 +774,9 @@ func _run_rocket(uid: int, delta: float) -> void:
 	var thrust: float = rocket["thrust"] if burning else 0.0
 	spawner.set_outputs(uid, {"thrust": thrust})
 	var mass: float = float(rocket["shell"]) + float(rocket["propellant"]) * clampf(float(rocket["left"]) / float(rocket["burn"]), 0.0, 1.0)
+	if _rocket_log != null:
+		# Native.cross_check: [thrust, the mass set (or -1), force, point]
+		_rocket_log[uid] = [thrust, mass if absf(mass - float(rocket["shown"])) > 0.5 else -1.0, null, null]
 	if absf(mass - float(rocket["shown"])) > 0.5:
 		rocket["shown"] = mass
 		spawner.set_part_mass(uid, mass)
@@ -770,3 +794,6 @@ func _run_rocket(uid: int, delta: float) -> void:
 	body.sleeping = false
 	body.apply_force(-frame.basis.z.normalized() * thrust, frame.origin - body.global_position)
 	spawner.note_force(uid * 8, -frame.basis.z.normalized() * thrust)
+	if _rocket_log != null:
+		(_rocket_log[uid] as Array)[2] = -frame.basis.z.normalized() * thrust
+		(_rocket_log[uid] as Array)[3] = frame.origin - body.global_position

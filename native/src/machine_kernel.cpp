@@ -10,6 +10,11 @@
 #include <godot_cpp/variant/basis.hpp>
 #include <godot_cpp/variant/transform3d.hpp>
 
+#include <godot_cpp/classes/physics_server3d.hpp>
+#include <godot_cpp/variant/aabb.hpp>
+#include <godot_cpp/variant/vector3i.hpp>
+#include <unordered_map>
+#include <vector>
 #include <cmath>
 
 using namespace godot;
@@ -471,7 +476,230 @@ Array MachineKernel::floats_near(const Dictionary &p_floats, double p_surface, b
 	return out;
 }
 
+// spawner.gd _refresh_body, up to its drag (Build 78): the body's mass,
+// centre of mass, friction and inertia from its pieces (_inertia_of), and
+// its floats (_rebuild_floats). p_materials: material_library.gd MATERIALS,
+// p_default its DEFAULT_ID. False if the pieces weigh nothing (nothing done).
+Variant MachineKernel::refresh_body(Object *p_body, const Array &p_pieces, const Dictionary &p_entries, const Dictionary &p_records,
+		const Dictionary &p_boxes, const Dictionary &p_air, const Dictionary &p_materials, const String &p_default,
+		Dictionary p_floats, bool p_apply) {
+	Array would;   // with p_apply off: [mass, centre, friction, inertia, new speed or null, floats]
+	static const Variant k_mass = String("mass"), k_centre = String("centre"), k_friction = String("friction"),
+			k_material = String("material"), k_density = String("density");
+	static const StringName physics_material_override = "physics_material_override", friction = "friction";
+	constexpr double CELL = 0.25;          // units.gd
+	constexpr double WORLD_FRICTION = 1.0; // units.gd
+	constexpr double FLOAT_CELL = 1.0;     // spawner.gd
+	RigidBody3D *body = Object::cast_to<RigidBody3D>(p_body);
+	double mass = 0.0;
+	Vector3 moment;
+	double grip = 0.0;
+	const int64_t count = p_pieces.size();
+	for (int64_t i = 0; i < count; i++) {
+		Dictionary entry = p_entries[p_pieces[i]];
+		double piece_mass = entry[k_mass];
+		Vector3 piece_centre = entry[k_centre];
+		mass += piece_mass;
+		moment += piece_centre * (real_t)piece_mass;
+		grip += link_to_double(entry[k_friction]) * piece_mass;
+	}
+	if (mass <= 0.0) {
+		return false;
+	}
+	Variant new_speed;
+	Vector3 centre = moment / (real_t)mass;
+	if (body->is_inside_tree() && !body->is_freeze_enabled()) {
+		Vector3 shift = body->get_global_transform().basis.xform(centre - body->get_center_of_mass());
+		if ((double)shift.length_squared() > 0.000000000001) {
+			PhysicsServer3D *server = PhysicsServer3D::get_singleton();
+			Vector3 speed = server->body_get_state(body->get_rid(), PhysicsServer3D::BODY_STATE_LINEAR_VELOCITY);
+			Vector3 spin = server->body_get_state(body->get_rid(), PhysicsServer3D::BODY_STATE_ANGULAR_VELOCITY);
+			new_speed = speed + spin.cross(shift);
+			if (p_apply) {
+				body->set_linear_velocity(speed + spin.cross(shift));
+			}
+		}
+	}
+	const double grip_now = std::sqrt(maxd(grip / mass, 0.0) * WORLD_FRICTION);
+	if (p_apply) {
+		body->set_mass(maxd(mass, 0.001));
+		body->set_center_of_mass(centre);
+		Object *material = Variant(body->get(physics_material_override)).get_validated_object();
+		if (material != nullptr) {
+			material->set(friction, grip_now);
+		}
+	}
+	// _inertia_of
+	Vector3 total;
+	for (int64_t i = 0; i < count; i++) {
+		Variant piece = p_pieces[i];
+		Dictionary entry = p_entries[piece];
+		double piece_mass = entry[k_mass];
+		Vector3 size = p_boxes.has(piece) ? AABB(p_boxes[piece]).size : Vector3(1, 1, 1) * (real_t)CELL;
+		Vector3 away = Vector3(entry[k_centre]) - centre;
+		// GDScript reads each component as a 64-bit float, so the squares and
+		// sums are 64-bit; the Vector3 rounds them.
+		const double sx = size.x, sy = size.y, sz = size.z, ax = away.x, ay = away.y, az = away.z;
+		total += Vector3((real_t)(sy * sy + sz * sz), (real_t)(sx * sx + sz * sz), (real_t)(sx * sx + sy * sy))
+				* (real_t)(piece_mass / 12.0);
+		total += Vector3((real_t)(ay * ay + az * az), (real_t)(ax * ax + az * az), (real_t)(ax * ax + ay * ay)) * (real_t)piece_mass;
+	}
+	double least = maxd(mass, 0.001) * 0.0001;
+	const Vector3 inertia((real_t)maxd(total.x, least), (real_t)maxd(total.y, least), (real_t)maxd(total.z, least));
+	if (p_apply) {
+		body->set_inertia(inertia);
+	}
+	// _rebuild_floats, the cubes in the order they are first met.
+	std::vector<Vector3i> keys;
+	std::vector<double> volumes;
+	std::vector<Vector3> sums;
+	std::unordered_map<int64_t, size_t> index_of;
+	auto add = [&](const Vector3 &p_point, double p_volume) {
+		Vector3 cell = (p_point / (real_t)FLOAT_CELL).floor();
+		Vector3i key((int32_t)cell.x, (int32_t)cell.y, (int32_t)cell.z);
+		int64_t hash = ((int64_t)(key.x & 0x1fffff) << 42) | ((int64_t)(key.y & 0x1fffff) << 21) | (int64_t)(key.z & 0x1fffff);
+		auto found = index_of.find(hash);
+		size_t at;
+		if (found == index_of.end()) {
+			at = keys.size();
+			index_of[hash] = at;
+			keys.push_back(key);
+			volumes.push_back(0.0);
+			sums.push_back(Vector3());
+		} else {
+			at = found->second;
+		}
+		volumes[at] = volumes[at] + p_volume;
+		sums[at] = sums[at] + p_point * (real_t)p_volume;
+	};
+	for (int64_t i = 0; i < count; i++) {
+		Variant piece = p_pieces[i];
+		Dictionary entry = p_entries[piece];
+		Dictionary record = p_records[Variant(int64_t(std::floor(double(int64_t(piece)) / 8.0)))];
+		String material_id = record[k_material];
+		Dictionary info = p_materials.has(material_id) ? Dictionary(p_materials[material_id]) : Dictionary(p_materials[p_default]);
+		double density = link_to_double(info[k_density]);
+		if (density <= 0.0) {
+			continue;
+		}
+		add(Vector3(entry[k_centre]), double(entry[k_mass]) / density);
+	}
+	Variant body_key = p_body;
+	if (p_air.has(body_key)) {
+		Array air = p_air[body_key];
+		PackedVector3Array points = air[0];
+		PackedFloat32Array air_volumes = air[1];
+		for (int64_t i = 0; i < points.size(); i++) {
+			add(points[i], (double)air_volumes[i]);
+		}
+	}
+	PackedVector3Array out_points;
+	PackedFloat32Array out_volumes;
+	double reach = 0.0;
+	for (size_t i = 0; i < keys.size(); i++) {
+		double volume = volumes[i];
+		if (volume <= 0.0) {
+			continue;
+		}
+		Vector3 point = sums[i] / (real_t)volume;
+		out_points.push_back(point);
+		out_volumes.push_back((float)volume);
+		reach = maxd(reach, (double)point.length());
+	}
+	Array floats;
+	floats.push_back(out_points);
+	floats.push_back(out_volumes);
+	floats.push_back(reach + FLOAT_CELL);
+	if (!p_apply) {
+		would.push_back((double)(real_t)maxd(mass, 0.001));   // as the body keeps it
+		would.push_back(centre);
+		would.push_back((double)(real_t)grip_now);
+		would.push_back(inertia);
+		would.push_back(new_speed);
+		would.push_back(floats);
+		return would;
+	}
+	p_floats[body_key] = floats;
+	return true;
+}
+
+// spawner.gd _drag_areas (Build 79): a body's outline along each of its own
+// axes, from its pieces' boxes (wing panels and propellers left out, as
+// their lift and thrust are worked out apart): the area of the 25 cm cells
+// it covers and their middle. The cells are added up in the order the
+// GDScript's dictionary has them (first met first), in float, as it does.
+Array MachineKernel::drag_areas(const Array &p_pieces, const Dictionary &p_entries, const Dictionary &p_records,
+		const Dictionary &p_boxes) {
+	static const Variant k_type = String("type"), k_place = String("place"), k_pos = String("pos");
+	static const String propeller = "propeller", aero_panel = "aero_panel";
+	constexpr double CELL = 0.25;          // units.gd
+	constexpr double UNIT = CELL / 200.0;  // units.gd
+	constexpr double PIECES = 8.0;         // spawner.gd
+	std::vector<AABB> boxes;
+	const int64_t count = p_pieces.size();
+	boxes.reserve(count);
+	for (int64_t i = 0; i < count; i++) {
+		const Variant piece = p_pieces[i];
+		const int64_t uid = (int64_t)std::floor((double)(int64_t)piece / PIECES);
+		Dictionary record = p_records[uid];
+		String type = record[k_type];
+		if (type.begins_with(aero_panel) || type == propeller || !p_boxes.has(piece)) {
+			continue;
+		}
+		Dictionary entry = p_entries[piece];
+		Transform3D place = entry[k_place];
+		AABB grid_box = p_boxes[piece];
+		Vector3 pos = Vector3(Vector3i(record[k_pos]));
+		Vector3 middle = place.origin + (grid_box.get_center() - pos * (real_t)UNIT);
+		boxes.push_back(AABB(middle - grid_box.size * (real_t)0.5, grid_box.size));
+	}
+	Array axes;
+	std::unordered_map<int64_t, char> seen;
+	std::vector<Vector2i> order;
+	for (int axis = 0; axis < 3; axis++) {
+		const int u_axis = (axis + 1) % 3;
+		const int v_axis = (axis + 2) % 3;
+		seen.clear();
+		order.clear();
+		for (const AABB &box : boxes) {
+			const Vector3 end = box.get_end();
+			const int64_t u0 = (int64_t)std::ceil((double)box.position[u_axis] / CELL - 0.5);
+			const int64_t u1 = (int64_t)std::floor((double)end[u_axis] / CELL - 0.5);
+			const int64_t v0 = (int64_t)std::ceil((double)box.position[v_axis] / CELL - 0.5);
+			const int64_t v1 = (int64_t)std::floor((double)end[v_axis] / CELL - 0.5);
+			for (int64_t u = u0; u <= u1; u++) {
+				for (int64_t v = v0; v <= v1; v++) {
+					const int64_t key = (int64_t)(((uint64_t)u << 32) ^ (uint64_t)(uint32_t)v);
+					if (seen.emplace(key, 1).second) {
+						order.push_back(Vector2i((int32_t)u, (int32_t)v));
+					}
+				}
+			}
+		}
+		const double area = (double)(int64_t)order.size() * CELL * CELL;
+		Vector2 sum;
+		for (const Vector2i &cell : order) {
+			sum += (Vector2(cell) + Vector2(0.5, 0.5)) * (real_t)CELL;
+		}
+		Vector3 point;
+		if (!order.empty()) {
+			sum /= (real_t)(int64_t)order.size();
+			point[u_axis] = sum.x;
+			point[v_axis] = sum.y;
+		}
+		Array item;
+		item.append(area);
+		item.append(point);
+		axes.append(item);
+	}
+	return axes;
+}
+
 void MachineKernel::_bind_methods() {
+	ClassDB::bind_method(D_METHOD("drag_areas", "pieces", "entries", "records", "boxes"), &MachineKernel::drag_areas);
+	ClassDB::bind_method(D_METHOD("refresh_body", "body", "pieces", "entries", "records", "boxes", "air", "materials", "default",
+								 "floats", "apply"),
+			&MachineKernel::refresh_body);
 	ClassDB::bind_method(D_METHOD("floats_near", "floats", "surface", "calm", "clear_above"), &MachineKernel::floats_near);
 	ClassDB::bind_method(D_METHOD("thruster_force", "body", "place", "push"), &MachineKernel::thruster_force);
 	ClassDB::bind_method(D_METHOD("run_thrusters", "thrusters", "spawner", "engines", "delta", "note", "applied", "apply"),
