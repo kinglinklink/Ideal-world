@@ -6,6 +6,29 @@ Ideal World is a single-player 3D physics sandbox built in Godot 4. Build machin
 
 Early development. **Milestone 1: Build mode** is mostly in place, and **Milestone 2: Spawn** has its first basic version.
 
+### New in Build 82
+
+Native sim kernel, round 2, step 4: guns and explosives (native/BRIEF.md). Comes after Build 79; it is numbered 82 because the control-surface hinge (#98) and the wheel block (#99) are Builds 80 and 81. Everything moved gives exactly the GDScript's results, to the last bit, and the GDScript stays as the yardstick.
+
+- **The guns' tick in C++ (combat.gd `_run_guns`, `CombatKernel.run_guns`).** In pad_battle the Wolf and the Apache have 40 hit-scan guns between them, and each tick every one read its Fire link, its trigger and the mouse, worked out its muzzle, aimed and wrote its outputs: 0.63 ms a tick. That is now C++ for every machine gun and hit-scan gun that doesn't fire this tick. A gun that fires, a gun that locks on and a cannon are handed back to the GDScript (`_run_gun`, `_gun_shots`) at their place in the loop, so everything still happens in the same order. Within a tick, the mouse buttons, the control under the mouse and whether the build has a seat are asked once, and again after any gun fires (a shot could break a seat).
+- **The explosives' detonate links in C++ (combat.gd `_run_explosives`, `CombatKernel.run_explosives`).** The 46 explosives looked at their Detonate links every tick (0.12 ms). Setting them off stays GDScript.
+- **The shells in flight stay GDScript** (0.03 ms a tick in pad_battle): they are few and cast rays.
+- **The cross-check** compares what every gun ended each tick with (cooldown, outputs, aim, whether it fired) and the explosives' look. Deliberate errors in a gun's aiming cone and in the explosives' safe time were caught (in the Wolf's weapons test and the Apache's). It also caught a real mistake on the way: the C++ still looked at guns and explosives that had been destroyed, which record_of passes over. All 54 match runs pass with 0 differences (47,784 gun ticks and 65,732 explosive ticks compared), and the Wolf's and Apache's weapons tests pass with the cross-check on.
+
+Every build in saves/ gives the same body fingerprints, second by second, as on Build 79 (50 of 50, parts breaking halfway), and the same with the C++ on and off (47).
+
+combat.gd's tick in pad_battle, every call of it timed: 0.95 to 0.56 ms a tick (the guns 0.63 to 0.26, of which finding the aim point under the crosshair is 0.10; the explosives 0.12 to 0.09). The deep benchmark, Build 79 against Build 82, three runs each in turn, the medians, ms per physics tick:
+
+| Scene | combat.gd | Other scripts | Machines | Mean ms a frame |
+|---|---:|---:|---:|---:|
+| pad_battle | 0.95 / 0.73 | 1.11 / 0.92 | 2.96 / 3.28 | 57.0 / 60.0 |
+| f35_lake | 0.06 / 0.05 | 0.21 / 0.21 | 1.00 / 1.08 | 15.3 / 21.1 |
+| viper_traffic | 0.03 / 0.04 | 0.15 / 0.16 | 0.63 / 0.69 | 12.1 / 11.6 |
+
+Only combat.gd and the other scripts changed; the rest moved by the cloud computer's usual 10 to 30% from run to run, so the frame times don't show this step. The round 2 target for combat.gd in pad_battle was 0.4 ms: what is left is the aim point (a ray and a look along the ground), the seat's aim outputs, the blasts and the shells.
+
+The tests: 183 of the 186 pass with the C++ on (6 of them only when run alone; they fail when the computer is busy, as before). ladder, rampart_run and wolf_turns fail the same way on Build 79. With the C++ off, the 18 flying, floating and walking tests pass.
+
 ### New in Build 79
 
 Native sim kernel, round 2, step 3: the hitches when parts break (native/BRIEF.md). Comes after Build 78 (#96). Everything gives exactly the same results as before, to the last bit, and the old way stays as the yardstick, cross-checked.
