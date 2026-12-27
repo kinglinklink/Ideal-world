@@ -44,7 +44,7 @@ struct Contact {
 	double drive_spin, drive_torque;
 	Vector3 axle, up, centre;
 	// solver rows
-	Vector3 ahead, side, arm;
+	Vector3 ahead, side, arm, axle_arm;
 	double forward_mass, side_mass, limit, forward, sideways, motor;
 };
 
@@ -408,6 +408,10 @@ PackedInt32Array WheelKernel::run(Object *p_spawner, double p_delta, bool p_stre
 				continue;
 			}
 			Vector3 arm = c.point - com;
+			// The pull along the road reaches the chassis at the axle (its turn
+			// went into the wheel's spin); only the sideways grip acts at the
+			// tyre's patch (spawner.gd's _solve_wheels).
+			Vector3 axle_arm = c.centre - com;
 			Vector3 side = c.axle - c.normal * c.axle.dot(c.normal);
 			if (side.length_squared() < 0.000001) {
 				side = c.normal.cross(std::fabs((double)c.normal.y) < 0.9 ? Vector3(0, 1, 0) : Vector3(1, 0, 0));
@@ -415,13 +419,14 @@ PackedInt32Array WheelKernel::run(Object *p_spawner, double p_delta, bool p_stre
 			side = side.normalized();
 			Vector3 ahead = side.cross(c.normal);
 			double radius = w.radius;
-			double forward_k = inverse_mass + (double)ahead.dot(inverse_inertia.xform(arm.cross(ahead)).cross(arm))
+			double forward_k = inverse_mass + (double)ahead.dot(inverse_inertia.xform(axle_arm.cross(ahead)).cross(axle_arm))
 					+ radius * radius / w.spin_inertia;
 			double side_k = inverse_mass + (double)side.dot(inverse_inertia.xform(arm.cross(side)).cross(arm));
 			c.limit = c.friction * c.push * p_delta;
 			c.ahead = ahead;
 			c.side = side;
 			c.arm = arm;
+			c.axle_arm = axle_arm;
 			c.forward_mass = 1.0 / forward_k;
 			c.side_mass = 1.0 / side_k;
 		}
@@ -442,7 +447,8 @@ PackedInt32Array WheelKernel::run(Object *p_spawner, double p_delta, bool p_stre
 				}
 				double radius = w.radius;
 				Vector3 here = velocity + spin.cross(c.arm) - c.ground_velocity;
-				double forward = c.forward - ((double)here.dot(c.ahead) - radius * w.spin) * c.forward_mass;
+				Vector3 at_axle = velocity + spin.cross(c.axle_arm) - c.ground_velocity;
+				double forward = c.forward - ((double)at_axle.dot(c.ahead) - radius * w.spin) * c.forward_mass;
 				double sideways = c.sideways - (double)here.dot(c.side) * c.side_mass;
 				double size = std::sqrt(forward * forward + sideways * sideways);
 				double limit = c.limit;
@@ -452,11 +458,12 @@ PackedInt32Array WheelKernel::run(Object *p_spawner, double p_delta, bool p_stre
 					sideways *= share;
 				}
 				double forward_step = forward - c.forward;
-				Vector3 push = c.ahead * (real_t)forward_step + c.side * (real_t)(sideways - c.sideways);
+				Vector3 pull = c.ahead * (real_t)forward_step;
+				Vector3 grip = c.side * (real_t)(sideways - c.sideways);
 				c.forward = forward;
 				c.sideways = sideways;
-				velocity += push * (real_t)inverse_mass;
-				spin += inverse_inertia.xform(c.arm.cross(push));
+				velocity += (pull + grip) * (real_t)inverse_mass;
+				spin += inverse_inertia.xform(c.axle_arm.cross(pull) + c.arm.cross(grip));
 				w.spin = w.spin - radius * forward_step / inertia;
 			}
 		}
@@ -476,28 +483,36 @@ PackedInt32Array WheelKernel::run(Object *p_spawner, double p_delta, bool p_stre
 			if (!c.on) {
 				continue;
 			}
-			Vector3 force = c.up * (real_t)c.push + (c.ahead * (real_t)c.forward + c.side * (real_t)c.sideways) / (real_t)p_delta;
+			Vector3 force = c.up * (real_t)c.push + c.side * (real_t)(c.sideways / p_delta);
+			Vector3 pull = c.ahead * (real_t)(c.forward / p_delta);
 			Vector3 offset = c.point - origin;
+			Vector3 axle_at = c.centre - origin;
 			if (p_apply) {
 				body->apply_force(force, offset);
+				body->apply_force(pull, axle_at);
 			}
 			forces.append((int64_t)body->get_instance_id());
 			forces.append(0);
 			forces.append(force);
 			forces.append(offset);
+			forces.append((int64_t)body->get_instance_id());
+			forces.append(0);
+			forces.append(pull);
+			forces.append(axle_at);
 			Vector3 here = velocity + spin.cross(c.arm) - c.ground_velocity;
-			double forward_slip = (double)here.dot(c.ahead) - w.radius * w.spin;
+			Vector3 at_axle = velocity + spin.cross(c.axle_arm) - c.ground_velocity;
+			double forward_slip = (double)at_axle.dot(c.ahead) - w.radius * w.spin;
 			double side_slip = (double)here.dot(c.side);
 			w.slip = std::sqrt(forward_slip * forward_slip + side_slip * side_slip);
 			if (c.ground != nullptr && !c.ground->is_freeze_enabled()) {
 				Vector3 back = c.point - c.ground->get_global_position();
 				if (p_apply) {
-					c.ground->apply_force(-force, back);
+					c.ground->apply_force(-(force + pull), back);
 					c.ground->set_sleeping(false);
 				}
 				forces.append((int64_t)c.ground->get_instance_id());
 				forces.append(0);
-				forces.append(-force);
+				forces.append(-(force + pull));
 				forces.append(back);
 			}
 			// As a jointed wheel's: its loads go into the chassis, not into the

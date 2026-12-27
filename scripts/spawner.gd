@@ -6171,22 +6171,28 @@ func _solve_wheels(body: RigidBody3D, contacts: Array, delta: float, stressed: b
 		var wheel: Dictionary = row[0]
 		var contact: Variant = row[1]
 		if contact == null:
-			rows.append([Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
+			rows.append([Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, Vector3.ZERO])
 			continue
 		var axle: Vector3 = row[3]
 		var normal: Vector3 = (contact as Array)[1]
 		var arm: Vector3 = ((contact as Array)[0] as Vector3) - com
+		# The tyre's pull along the road reaches the chassis at the axle: its
+		# turn about the axle has gone into the wheel's spin, and the motor's
+		# or brake's push back on the chassis is put on as a torque of its own.
+		# Only the sideways grip, which the wheel can't turn away from, acts
+		# where the tyre meets the road.
+		var axle_arm: Vector3 = (row[5] as Vector3) - com
 		var side: Vector3 = axle - normal * axle.dot(normal)
 		if side.length_squared() < 0.000001:
 			side = normal.cross(Vector3.UP if absf(normal.y) < 0.9 else Vector3.RIGHT)
 		side = side.normalized()
 		var ahead: Vector3 = side.cross(normal)
 		var radius: float = wheel["radius"]
-		var forward_k: float = inverse_mass + ahead.dot((inverse_inertia * arm.cross(ahead)).cross(arm)) \
+		var forward_k: float = inverse_mass + ahead.dot((inverse_inertia * axle_arm.cross(ahead)).cross(axle_arm)) \
 				+ radius * radius / float(wheel["spin_inertia"])
 		var side_k: float = inverse_mass + side.dot((inverse_inertia * arm.cross(side)).cross(arm))
 		var limit: float = float((contact as Array)[4]) * float((contact as Array)[5]) * delta
-		rows.append([ahead, side, arm, 1.0 / forward_k, 1.0 / side_k, limit, 0.0, 0.0, 0.0])
+		rows.append([ahead, side, arm, 1.0 / forward_k, 1.0 / side_k, limit, 0.0, 0.0, 0.0, axle_arm])
 	for round_index in WHEEL_ROUNDS:
 		for index in contacts.size():
 			var row: Array = contacts[index]
@@ -6211,7 +6217,8 @@ func _solve_wheels(body: RigidBody3D, contacts: Array, delta: float, stressed: b
 			var radius: float = wheel["radius"]
 			# The tyre: how fast it slides over the ground, ahead and sideways.
 			var here: Vector3 = velocity + spin.cross(arm) - (contact[2] as Vector3)
-			var forward: float = float(solved[6]) - (here.dot(ahead) - radius * float(wheel["spin"])) * float(solved[3])
+			var at_axle: Vector3 = velocity + spin.cross(solved[9] as Vector3) - (contact[2] as Vector3)
+			var forward: float = float(solved[6]) - (at_axle.dot(ahead) - radius * float(wheel["spin"])) * float(solved[3])
 			var sideways: float = float(solved[7]) - here.dot(side) * float(solved[4])
 			var size: float = sqrt(forward * forward + sideways * sideways)
 			var limit: float = solved[5]
@@ -6220,11 +6227,12 @@ func _solve_wheels(body: RigidBody3D, contacts: Array, delta: float, stressed: b
 				forward *= share
 				sideways *= share
 			var forward_step: float = forward - float(solved[6])
-			var push: Vector3 = ahead * forward_step + side * (sideways - float(solved[7]))
+			var pull: Vector3 = ahead * forward_step
+			var grip: Vector3 = side * (sideways - float(solved[7]))
 			solved[6] = forward
 			solved[7] = sideways
-			velocity += push * inverse_mass
-			spin += inverse_inertia * arm.cross(push)
+			velocity += (pull + grip) * inverse_mass
+			spin += inverse_inertia * ((solved[9] as Vector3).cross(pull) + arm.cross(grip))
 			wheel["spin"] = float(wheel["spin"]) - radius * forward_step / inertia
 	# Put the pushes on the body, wheel by wheel, with the springs.
 	var origin: Vector3 = body.global_position
@@ -6243,21 +6251,25 @@ func _solve_wheels(body: RigidBody3D, contacts: Array, delta: float, stressed: b
 		var point: Vector3 = contact[0]
 		var ahead: Vector3 = solved[0]
 		var side: Vector3 = solved[1]
-		var force: Vector3 = (row[4] as Vector3) * float(contact[5]) \
-				+ (ahead * float(solved[6]) + side * float(solved[7])) / delta
+		var force: Vector3 = (row[4] as Vector3) * float(contact[5]) + side * (float(solved[7]) / delta)
+		var pull: Vector3 = ahead * (float(solved[6]) / delta)
+		var axle_at: Vector3 = (row[5] as Vector3) - origin
 		body.apply_force(force, point - origin)
+		body.apply_force(pull, axle_at)
 		if _wheel_logging:
 			_wheel_record.append_array([body.get_instance_id(), 0, force, point - origin])
+			_wheel_record.append_array([body.get_instance_id(), 0, pull, axle_at])
 		var here: Vector3 = velocity + spin.cross(solved[2] as Vector3) - (contact[2] as Vector3)
-		var forward_slip: float = here.dot(ahead) - float(wheel["radius"]) * float(wheel["spin"])
+		var at_axle: Vector3 = velocity + spin.cross(solved[9] as Vector3) - (contact[2] as Vector3)
+		var forward_slip: float = at_axle.dot(ahead) - float(wheel["radius"]) * float(wheel["spin"])
 		var side_slip: float = here.dot(side)
 		wheel["slip"] = sqrt(forward_slip * forward_slip + side_slip * side_slip)
 		var ground_body: RigidBody3D = contact[3]
 		if ground_body != null and not ground_body.freeze:
-			ground_body.apply_force(-force, point - ground_body.global_position)
+			ground_body.apply_force(-(force + pull), point - ground_body.global_position)
 			ground_body.sleeping = false
 			if _wheel_logging:
-				_wheel_record.append_array([ground_body.get_instance_id(), 0, -force, point - ground_body.global_position])
+				_wheel_record.append_array([ground_body.get_instance_id(), 0, -(force + pull), point - ground_body.global_position])
 		# As a jointed wheel's: its loads go into the chassis, not into the stress
 		# the chassis's own parts are checked for (a hard knock, as any part's,
 		# is what breaks it off).
