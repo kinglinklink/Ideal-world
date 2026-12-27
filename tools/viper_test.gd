@@ -61,7 +61,10 @@ func _initialize() -> void:
 			modes.append(arg)
 	if modes.is_empty():
 		modes = ["pad"]
-	var names_file := ProjectSettings.globalize_path("res://tools/viper.names.json")
+	# A build with its own names file beside it (X.names.json) uses that one.
+	var names_file := ProjectSettings.globalize_path(file).get_basename() + ".names.json"
+	if not FileAccess.file_exists(names_file):
+		names_file = ProjectSettings.globalize_path("res://tools/viper.names.json")
 	if FileAccess.file_exists(names_file):
 		names = JSON.parse_string(FileAccess.get_file_as_string(names_file))
 	main = load("res://scenes/main.tscn").instantiate()
@@ -207,6 +210,8 @@ func _teleport(map_spot: Vector3, along: Vector3, speed: float) -> void:
 			var rec: Dictionary = spawner.record_of(spawner._uid_of(piece))
 			if rec.get("type", "") == "wheel":
 				low = minf(low, (body as RigidBody3D).global_position.y)
+			elif rec.get("type", "") == "wheel_block":
+				low = minf(low, (spawner.part_place(spawner._uid_of(piece))[0] as Vector3).y)   # its wheel's centre
 	var drop := chassis.global_position.y - low   # tyre centres below the chassis' origin
 	var basis := Basis(along, Vector3.UP, along.cross(Vector3.UP).normalized())
 	# The build's +X is its nose: x = along, y = up, z = along x up (its right).
@@ -329,7 +334,7 @@ func _run(which: String, delta: float) -> bool:
 			return true
 		"launch":
 			Gamepad.fake = {RT: 1.0, LX: _keep_lane(0, 1)} if clock > 1.0 else {}
-			if OS.get_environment("VIPER_TRACE") != "" and int(clock * 240.0) % 12 == 0:
+			if OS.get_environment("VIPER_TRACE") != "" and int(clock * 4.0) != int((clock - delta) * 4.0):
 				_wheel_trace()
 			if clock > 1.0 and not marks.has("100") and _speed() >= 100.0 / 3.6:
 				marks["100"] = clock - 1.0
@@ -569,6 +574,13 @@ func _wheel_trace() -> void:
 			_out("spring_RL", "length") * 25.0 - 8.0, _out("spring_RR", "length") * 25.0 - 8.0]
 	line += " | alpha %.1f tc %.2f %.2f %.2f %.2f" % [(spin_now - last).length() / 0.05, _out("tc_FL", "result"),
 			_out("tc_FR", "result"), _out("tc_RL", "result"), _out("tc_RR", "result")]
+	var weight := 0.0
+	for b in spawner.all_bodies():
+		weight += (b as RigidBody3D).mass * 9.8
+	line += " | load %.0f %.0f %.0f %.0f of %.0f" % [_out("spring_FL", "load"), _out("spring_FR", "load"), _out("spring_RL", "load"), _out("spring_RR", "load"), weight]
+	line += " | wingA %.3f splA %.3f" % [_out("wing_servo", "angle"), _out("splitter_servo", "angle")]
+	line += " | shaft %.1f %.1f %.1f %.1f" % [_out("motor_FL", "shaft_speed"), _out("motor_FR", "shaft_speed"),
+			_out("motor_RL", "shaft_speed"), _out("motor_RR", "shaft_speed")]
 	for contact in state.get_contact_count():
 		var at := chassis.global_transform.affine_inverse() * state.get_contact_local_position(contact)
 		var obj = state.get_contact_collider_object(contact)

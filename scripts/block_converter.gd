@@ -168,6 +168,38 @@ static func outline_point(spawner: Node, body: RigidBody3D) -> Vector3:
 	return frame.affine_inverse() * (body.global_transform * own)
 
 
+## A wheel spinning on its own body catches less of the air than it would
+## standing still: the game resolves a body's drag along the body's own axes,
+## and those turn with the wheel, so across the wheel's plane its outline
+## counts, on average over a turn, (|cos|³ + |sin|³) of itself = 8 / (3π).
+const SPINNING_SEEN := 8.0 / (3.0 * PI)
+
+
+## How much less than its outline a jointed build's wheels caught at speed:
+## the part across each turning wheel's plane, (1 - SPINNING_SEEN) of it, for
+## the wheels of units that are not landing gear (a plane's wheels stand
+## still in the air it flies in, folded or not).
+static func spinning_discount(spawner: Node, the_plan: Dictionary) -> Vector3:
+	var less := Vector3.ZERO
+	var chassis: RigidBody3D = spawner.heaviest_body()
+	var frame: Transform3D = spawner.get("_grid_frame")
+	for unit in the_plan["units"]:
+		var gear := false
+		for record in unit["blocks"]:
+			if float((record as Dictionary).get("props", {}).get("retract_up", 0.0)) > 0.0:
+				gear = true
+		if gear:
+			continue
+		for wheel_uid in unit["wheels"]:
+			var body: RigidBody3D = spawner.piece_body(int(wheel_uid) * PIECES)
+			if body == null or body == chassis:
+				continue
+			var axle: Vector3 = (frame.basis * (spawner.record_of(int(wheel_uid))["rot"] as Basis) * Vector3.RIGHT).normalized().abs()
+			var own: Vector3 = outline(spawner, body)
+			less += own * (Vector3.ONE - axle) * (1.0 - SPINNING_SEEN)
+	return less
+
+
 ## Every body's outline, added up: what the whole build catches the air with.
 static func total_outline(spawner: Node) -> Vector3:
 	var sum := Vector3.ZERO
@@ -188,12 +220,19 @@ static func keep_drag(grid: Node, the_plan: Dictionary, lost: Vector3) -> void:
 		weights += hinge_outline[uid][0] as Vector3
 	for unit in the_plan["units"]:
 		weights += (unit.get("outline", [Vector3.ZERO, Vector3.ZERO]) as Array)[0] as Vector3
+	# An axis none of them faced (a sedan's wheels show the air nothing from
+	# above) is shared out evenly between them.
+	var takers := maxi(hinge_outline.size() + (the_plan["units"] as Array).size(), 1)
 	var updates := {}
 	var give := func(uid: int, own: Vector3, where: Vector3, share: int) -> void:
 		var part: Vector3 = Vector3.ZERO
 		for axis in 3:
-			if weights[axis] > 0.0 and lost[axis] > 0.0:
+			if lost[axis] <= 0.0:
+				continue
+			if weights[axis] > 0.0:
 				part[axis] = lost[axis] * own[axis] / weights[axis] / float(share)
+			else:
+				part[axis] = lost[axis] / float(takers) / float(share)
 		if part == Vector3.ZERO or not grid.has_part(uid):
 			return
 		var record: Dictionary = (updates[uid] if updates.has(uid) else grid.get_part(uid)).duplicate(true)

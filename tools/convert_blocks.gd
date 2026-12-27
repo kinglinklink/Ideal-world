@@ -102,13 +102,14 @@ func _convert(path: String, names_path: String) -> void:
 		return
 	_spawn(true)
 	var bodies_before: int = spawner.all_bodies().size()
-	var outline_before: Vector3 = BlockConverter.total_outline(spawner)
 	var the_plan: Dictionary = BlockConverter.plan(spawner, grid)
-	_spawn(false)
 	if not hinges:
 		the_plan["hinges"] = []
 	if not wheels:
 		the_plan["units"] = []
+	# What its outline caught the air with, its cars' turning wheels at 85%.
+	var outline_before: Vector3 = BlockConverter.total_outline(spawner) - BlockConverter.spinning_discount(spawner, the_plan)
+	_spawn(false)
 	var line := "%s: %d hinges, %d wheel units (%d wheel blocks)" % [path.get_file(), (the_plan["hinges"] as Array).size(),
 			(the_plan["units"] as Array).size(), _block_count(the_plan)]
 	for item in the_plan["skipped"]:

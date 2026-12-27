@@ -1580,7 +1580,7 @@ func _inertia_of(pieces: Array, centre: Vector3, mass: float) -> Vector3:
 func _drag_areas(pieces: Array) -> Array:
 	var axes: Array = []
 	var boxes: Array = []
-	# Outline a part stands for besides its own box (Build 82: a wheel block or
+	# Outline a part stands for besides its own box (Build 83: a wheel block or
 	# a control-surface hinge carries the outline the bodies it took the place
 	# of caught the air with, and no longer catch it with): [areas along the
 	# body's axes, where].
@@ -1597,8 +1597,6 @@ func _drag_areas(pieces: Array) -> Array:
 			if props.has("drag_at_x"):
 				at += turned * (Vector3(float(props.get("drag_at_x", 0.0)), float(props.get("drag_at_y", 0.0)),
 						float(props.get("drag_at_z", 0.0))) * Units.CELL)
-			elif type == "wheel_block":
-				at += turned * BuildGrid.wheel_offset(record)
 			if own != Vector3.ZERO:
 				extras.append([(turned * own).abs(), at])
 		if PartLibrary.is_aero_panel(type) or type == "propeller" or not _boxes.has(piece):
