@@ -19,6 +19,7 @@ namespace iw {
 
 namespace {
 
+constexpr double WHEEL_SLIDE = 1.0;   // spawner.gd
 constexpr int WHEEL_ROUNDS = 8;      // spawner.gd
 constexpr double WHEEL_STOP = 10.0;
 constexpr double STOP_RECOVER = 20.0;   // per second: how fast the bump stop takes back what the wheel went past it
@@ -133,7 +134,7 @@ PackedInt32Array WheelKernel::run(Object *p_spawner, double p_delta, bool p_stre
 			k_collider = String("collider"), k_rid = String("rid");
 	static const String go_positive = "go_positive", go_negative = "go_negative", angle_in = "angle", speed_in = "speed",
 			ccw_in = "counterclockwise", cw_in = "clockwise", brake_in = "brake", retract_in = "retract",
-			raise_in = "raise", lower_in = "lower";
+			raise_in = "raise", lower_in = "lower", push_in = "push";
 	static const Variant o_speed = String("speed"), o_shaft = String("shaft_speed"), o_angle = String("angle"),
 			o_length = String("length"), o_travel = String("travel"), o_load = String("load"), o_slip = String("slip"),
 			o_grounded = String("grounded"), o_retracted = String("retracted"),
@@ -369,7 +370,7 @@ PackedInt32Array WheelKernel::run(Object *p_spawner, double p_delta, bool p_stre
 		double shared_mass = (double)body->get_mass() / (double)share_count[s];
 		stiffness = g_min(stiffness, 0.25 * shared_mass / (p_delta * p_delta));
 		damping = g_min(damping, 0.5 * shared_mass / p_delta);
-		double push = stiffness * (w.rest_length - length) - damping * moving;
+		double push = stiffness * (w.rest_length - length) - damping * moving + links.input(w.links, push_in, 0.0);
 		if (travel > w.up_travel) {
 			double over = travel - w.up_travel;
 			double closing = -moving + g_min(over * STOP_RECOVER, STOP_SPEED);
@@ -457,9 +458,18 @@ PackedInt32Array WheelKernel::run(Object *p_spawner, double p_delta, bool p_stre
 				double size = std::sqrt(forward * forward + sideways * sideways);
 				double limit = c.limit;
 				if (size > limit) {
-					double share = limit / size;
-					forward *= share;
-					sideways *= share;
+					// Sliding: back against the slide, as far as the grip goes (spawner.gd).
+					double slide_f = (double)at_axle.dot(c.ahead) - radius * w.spin;
+					double slide_s = (double)here.dot(c.side);
+					double slide = std::sqrt(slide_f * slide_f + slide_s * slide_s);
+					if (slide > WHEEL_SLIDE) {
+						forward = -limit * slide_f / slide;
+						sideways = -limit * slide_s / slide;
+					} else {
+						double share = limit / size;
+						forward *= share;
+						sideways *= share;
+					}
 				}
 				double forward_step = forward - c.forward;
 				Vector3 pull = c.ahead * (real_t)forward_step;

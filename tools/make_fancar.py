@@ -2,6 +2,15 @@
 double-wishbone suspension, that can flip its fans and hover, and is armed.
 
     python3 tools/make_fancar.py [out.json]     (default saves/Speirling Strike.json)
+    python3 tools/make_fancar.py --jointed [out.json]   (the wishbones as below,
+                                    joints and all: "Speirling Strike (jointed)")
+
+Since Build 85 each corner is one wheel block (the game's native wheel and
+suspension, with no body or joint) with the same tyre, hub motor, steering
+and mass; the spring and damper are the wheel block's, and the logic adds
+the corner's share of the weight and the fans' push through its Push input,
+so it still holds its height under any downforce. --jointed builds the
+wishbones described below.
 
 - Four-wheel drive by hub motors held to 1 MW; two fans in the sidepods hold
   it down with 2 t at any speed. 0-100 km/h in about 1.4 s, 320 km/h.
@@ -37,7 +46,8 @@ from build_kit import Build, IDENT, cross  # noqa: E402
 
 ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = ARGS[0] if ARGS else os.path.join(HERE, "..", "saves", "Speirling Strike.json")
+JOINTED = "--jointed" in sys.argv
+OUT = ARGS[0] if ARGS else os.path.join(HERE, "..", "saves", "Speirling Strike (jointed).json" if JOINTED else "Speirling Strike.json")
 MAT = "cobalt_titanium"
 
 
@@ -146,6 +156,8 @@ TOP_SPEED = 89.0                 # m/s at the hub motors' max speed: 320 km/h, a
 TORQUE_F, TORQUE_R = 2600.0, 3200.0
 SUS_TORQUE = 8000.0              # N m: the most the spring motors push
 STEER_TORQUE = 3000.0           # N m: the steering servos (a stiffer one only fights the arms)
+K_SPRING = float(os.environ.get("FANCAR_K", "150000"))   # N/m at the wheel (the suspension, below)
+C_HEAVE = float(os.environ.get("FANCAR_CH", "4000"))     # N s/m at each wheel
 
 
 def rpm_for(diameter):
@@ -226,9 +238,59 @@ def corner(s, end):
     CORNERS[(s, end)] = c
 
 
+def wheel_block(s, end):
+    """Swaps a corner's wishbones, upright, hub motor, tyre and steering servo
+    for one wheel block in the place of the lower arm's spring motor, at the
+    tub: the same tyre where it was, the same motor and steering, all their
+    mass. Its spring and damper do what the logic's did (the stiffness and
+    the heave damping); the load the logic added comes in at its Push input."""
+    c = CORNERS[(s, end)]
+    front = end == "F"
+    a_c = c["a"]
+    D, W, tin, T = (D_F, W_F, IN_F, T_F) if front else (D_R, W_R, IN_R, T_R)
+    start = c["tyre"]
+    def kg(parts_):
+        return sum(p_["size"][0] * p_["size"][1] * p_["size"][2] / 64.0 * FILL.get(p_["type"], 1.0)
+                   * material_density(p_["material"]) for p_ in parts_)
+    corner_kg = kg(b.parts[start:])
+    tyre_kg = kg([b.parts[c["tyre"]]])
+    tyre_at = b.parts[c["tyre"]]["pos"]
+    del b.parts[start:]
+    x_axis, y_axis = side(s), UP
+    axes = axes_from(x_axis, y_axis)
+    mount = sbox(s, T, T + 0.12, a_c + 0.14, a_c + 0.28, H_LO - 0.06, H_LO + 0.06)
+    middle = [(mount[0] + mount[1]) / 2.0, (mount[2] + mount[3]) / 2.0, (mount[4] + mount[5]) / 2.0]
+    d = [tyre_at[i] - middle[i] for i in range(3)]
+    off = [sum(d[i] * ax[i] for i in range(3)) for ax in axes]
+    bump = math.radians(14.0) * c["arm_upper"] * M
+    droop = math.radians(20.0) * c["arm_upper"] * M
+    settings = {
+        "wheel_x": round(off[0], 3), "wheel_y": round(off[1], 3), "wheel_z": round(off[2], 3),
+        "diameter": D * M, "width": W * M, "tyre_material": "rubber", "tyre_color": TYRE,
+        "mass": round(corner_kg, 2), "wheel_mass": round(tyre_kg, 2), "hub_friction": 0.0,
+        "max_torque": TORQUE_F if front else TORQUE_R, "max_speed": rpm_for(D), "acceleration": 100000.0,
+        "when_idle": "Spin freely", "speed_input": "Torque (a throttle)",
+        "spring_length": 1.0, "rest_length": 1.0, "stiffness": K_SPRING, "damping": C_HEAVE,
+        "travel_up": round(bump, 3), "travel_down": round(droop, 3),
+    }
+    if front:
+        settings.update({"steers": True, "default_angle": 0.0, "positive_angle": 30.0, "negative_angle": -30.0,
+                         "speed": 300.0, "easing": 4000.0, "steer_idle": "Return to default angle",
+                         "steer_reverse": True,   # the servo stood upside down over the tyre
+                         "pivot_x": round(off[0], 3), "pivot_z": round(off[2], 3)})
+    block = part("wheel_block", mount, axes, BLACK, material=STEEL_M, settings=settings)
+    for k_ in ("tyre", "hub", "spring", "hinge"):
+        c[k_] = block
+    if front:
+        c["steer"] = block
+    c["parts"] = [block]
+
+
 for s in SIDES:
     for end in ("F", "R"):
         corner(s, end)
+        if not JOINTED:
+            wheel_block(s, end)
 
 # ---------------------------------------------------------------------------
 # The body. The tub runs down the middle: the nose and the front bulkhead the
@@ -539,10 +601,16 @@ def weigh(parts, only=None):
         if material not in DENSITY:
             DENSITY[material] = material_density(material)
         m = sx * sy * sz / 64.0 * FILL.get(p_["type"], 1.0) * DENSITY[material]
+        at = list(p_["pos"])
+        if p_["type"] == "wheel_block":
+            m = p_["settings"]["mass"]   # all it stands for: wheel, hub, upright, arms, at its wheel
+            st = p_["settings"]
+            for k_, ax in (("wheel_x", "x_axis"), ("wheel_y", "y_axis"), ("wheel_z", "z_axis")):
+                at = [at[i] + st[k_] * p_[ax][i] for i in range(3)]
         mass += m
-        mx += m * p_["pos"][0]
-        my += m * p_["pos"][1]
-        mz += m * p_["pos"][2]
+        mx += m * at[0]
+        my += m * at[1]
+        mz += m * at[2]
     return mass, (mx / mass, my / mass, mz / mass)
 
 
@@ -640,7 +708,8 @@ def scaled(src, k):
 # hubs, uprights, knuckles and arms).
 UNSPRUNG = set()
 for c in CORNERS.values():
-    UNSPRUNG.update(c["parts"])
+    if JOINTED:   # a wheel block's spring carries its wheel too
+        UNSPRUNG.update(c["parts"])
 TOTAL_KG, TOTAL_CG = weigh(b.parts)
 SPRUNG_KG, SPRUNG_CG = weigh([p_ for i, p_ in enumerate(b.parts) if i not in UNSPRUNG])
 SPRUNG_A = (XN - SPRUNG_CG[0]) / M
@@ -736,8 +805,6 @@ fans_down = scaled(R(per_fan), -2.0)          # what the fans press the car down
 # without the car's own small roll inertia making the damping ring.
 # A motor's positive torque turns its output about its own +Y (forward):
 # the left arm up, the right arm down; so the left's push is negative.
-K_SPRING = float(os.environ.get("FANCAR_K", "150000"))   # N/m at the wheel
-C_HEAVE = float(os.environ.get("FANCAR_CH", "4000"))     # N s/m at each wheel
 C_PITCH = float(os.environ.get("FANCAR_CP", "4000"))
 C_ROLL = float(os.environ.get("FANCAR_CR", "2000"))
 C_TWIST = float(os.environ.get("FANCAR_CW", "1500"))
@@ -745,34 +812,50 @@ SHARE_W = (A_R - SPRUNG_A) / WB        # the front's share of the sprung weight
 SHARE_F = (A_R - FAN_A) / WB           # and of the fans' push
 SPRING_GATES = {}
 RATES, TRAVELS = {}, {}
-for (s, end), c in CORNERS.items():
-    TRAVELS[(s, end)] = gate("Multiply", (c["hinge"], "angle"), value=math.pi / 180.0 * c["arm_upper"])
-    RATES[(s, end)] = gate("Multiply", (c["spring"], "shaft_speed"), value=2.0 * math.pi / 60.0 * c["arm_lower"] * s)
-r_ = {k: R(v) for k, v in RATES.items()}
-FL_, FR_, RL_, RR_ = (1, "F"), (-1, "F"), (1, "R"), (-1, "R")
-sum4 = gate("Add", R(gate("Add", r_[FL_], r_[FR_])), R(gate("Add", r_[RL_], r_[RR_])))
-heave = scaled(R(sum4), 0.25)
-pitch_m = scaled(R(gate("Subtract", R(gate("Add", r_[FL_], r_[FR_])), R(gate("Add", r_[RL_], r_[RR_])))), 0.25)
-roll_m = scaled(R(gate("Subtract", R(gate("Add", r_[FL_], r_[RL_])), R(gate("Add", r_[FR_], r_[RR_])))), 0.25)
-twist_m = scaled(R(gate("Subtract", R(gate("Add", r_[FL_], r_[RR_])), R(gate("Add", r_[FR_], r_[RL_])))), 0.25)
-damp_h = scaled(R(heave), C_HEAVE)
-damp_p = scaled(R(pitch_m), C_PITCH)
-damp_r = scaled(R(roll_m), C_ROLL)
-damp_w = scaled(R(twist_m), C_TWIST)
-for (s, end), c in CORNERS.items():
-    front = end == "F"
-    share_w = (SHARE_W if front else 1.0 - SHARE_W) / 2.0
-    share_f = (SHARE_F if front else 1.0 - SHARE_F) / 2.0
-    load = gate("Add", R(scaled(R(fans_down), share_f)), value=share_w * SPRUNG_KG * G)
-    travel = TRAVELS[(s, end)]
-    force = gate("Add", R(scaled(R(travel), K_SPRING)), R(load))
-    d_ = gate("Add", R(damp_h), R(scaled(R(damp_p), 1.0 if front else -1.0)))
-    d_ = gate("Add", R(d_), R(scaled(R(damp_r), float(s))))
-    d_ = gate("Add", R(d_), R(scaled(R(damp_w), float(s) * (1.0 if front else -1.0))))
-    force = gate("Max", R(gate("Add", R(force), R(d_))), value=0.0)
-    torque = gate("Multiply", R(force), value=-s * c["arm_lower"] / SUS_TORQUE)
-    b.link(c["spring"], "speed", torque, "result")
-    SPRING_GATES[(s, end)] = (travel, force, RATES[(s, end)], torque)
+if JOINTED:
+    for (s, end), c in CORNERS.items():
+        TRAVELS[(s, end)] = gate("Multiply", (c["hinge"], "angle"), value=math.pi / 180.0 * c["arm_upper"])
+        RATES[(s, end)] = gate("Multiply", (c["spring"], "shaft_speed"), value=2.0 * math.pi / 60.0 * c["arm_lower"] * s)
+    r_ = {k: R(v) for k, v in RATES.items()}
+    FL_, FR_, RL_, RR_ = (1, "F"), (-1, "F"), (1, "R"), (-1, "R")
+    sum4 = gate("Add", R(gate("Add", r_[FL_], r_[FR_])), R(gate("Add", r_[RL_], r_[RR_])))
+    heave = scaled(R(sum4), 0.25)
+    pitch_m = scaled(R(gate("Subtract", R(gate("Add", r_[FL_], r_[FR_])), R(gate("Add", r_[RL_], r_[RR_])))), 0.25)
+    roll_m = scaled(R(gate("Subtract", R(gate("Add", r_[FL_], r_[RL_])), R(gate("Add", r_[FR_], r_[RR_])))), 0.25)
+    twist_m = scaled(R(gate("Subtract", R(gate("Add", r_[FL_], r_[RR_])), R(gate("Add", r_[FR_], r_[RL_])))), 0.25)
+    damp_h = scaled(R(heave), C_HEAVE)
+    damp_p = scaled(R(pitch_m), C_PITCH)
+    damp_r = scaled(R(roll_m), C_ROLL)
+    damp_w = scaled(R(twist_m), C_TWIST)
+    for (s, end), c in CORNERS.items():
+        front = end == "F"
+        share_w = (SHARE_W if front else 1.0 - SHARE_W) / 2.0
+        share_f = (SHARE_F if front else 1.0 - SHARE_F) / 2.0
+        load = gate("Add", R(scaled(R(fans_down), share_f)), value=share_w * SPRUNG_KG * G)
+        travel = TRAVELS[(s, end)]
+        force = gate("Add", R(scaled(R(travel), K_SPRING)), R(load))
+        d_ = gate("Add", R(damp_h), R(scaled(R(damp_p), 1.0 if front else -1.0)))
+        d_ = gate("Add", R(d_), R(scaled(R(damp_r), float(s))))
+        d_ = gate("Add", R(d_), R(scaled(R(damp_w), float(s) * (1.0 if front else -1.0))))
+        force = gate("Max", R(gate("Add", R(force), R(d_))), value=0.0)
+        torque = gate("Multiply", R(force), value=-s * c["arm_lower"] / SUS_TORQUE)
+        b.link(c["spring"], "speed", torque, "result")
+        SPRING_GATES[(s, end)] = (travel, force, RATES[(s, end)], torque)
+
+else:
+    # Wheel blocks: the spring and the heave damping are their own; the logic
+    # adds what it added before, the corner's share of the weight and of the
+    # fans' push, at each one's Push input. Travel (bump +) is their output.
+    heave = gate("Constant", value=0.0)
+    for (s, end), c in CORNERS.items():
+        front = end == "F"
+        share_w = (SHARE_W if front else 1.0 - SHARE_W) / 2.0
+        share_f = (SHARE_F if front else 1.0 - SHARE_F) / 2.0
+        load = gate("Add", R(scaled(R(fans_down), share_f)), value=share_w * SPRUNG_KG * G)
+        b.link(c["spring"], "push", load, "result")
+        travel = gate("Multiply", (c["hinge"], "travel"), value=1.0)
+        force = gate("Add", R(scaled(R(travel), K_SPRING)), R(load))   # what the spring and Push give, for the tests
+        SPRING_GATES[(s, end)] = (travel, force, load, load)
 
 # ---------------------------------------------------------------------------
 # Driving (the Viper's): RT gas, LT brake (held at a stop it backs up), RB the
@@ -1096,7 +1179,7 @@ def main():
         names["force_" + tag] = SPRING_GATES[(s, end)][1]
         names["rate_" + tag] = SPRING_GATES[(s, end)][2]
         names["torque_" + tag] = SPRING_GATES[(s, end)][3]
-    names_path = OUT + ".names.json" if ARGS else os.path.join(HERE, "fancar.names.json")
+    names_path = OUT + ".names.json" if ARGS else os.path.join(HERE, "fancar_jointed.names.json" if JOINTED else "fancar.names.json")
     with open(names_path, "w") as f:
         json.dump(names, f)
     mass, cg = weigh(b.parts)

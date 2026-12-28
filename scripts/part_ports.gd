@@ -62,6 +62,7 @@ const PORTS := {
 			["angle", "Steering angle", "number"],
 			["retract", "Retract", "bool"],
 			["raise", "Raise (stays up)", "bool"], ["lower", "Lower (stays down)", "bool"],
+			["push", "Spring push added (N)", "number"],
 		],
 		"outputs": [
 			["speed", "Wheel speed", "number"], ["shaft_speed", "Shaft speed", "number"],

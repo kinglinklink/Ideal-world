@@ -180,6 +180,9 @@ static func _build_table() -> void:
 		_flag("retract_inverted", "Retracted with Retract off", false),
 		_number("retract_from", "Retract angle down (output)", "°", 0.0, -360.0, 360.0, 1.0),
 		_number("retract_to", "Retract angle up (output)", "°", 0.0, -360.0, 360.0, 1.0),
+		_number("fold_x", "Folded mass X (where its mass goes up)", "blocks", 0.0, -10000.0, 10000.0, 0.005),
+		_number("fold_y", "Folded mass Y (all 0: straight up by Retracts up by)", "blocks", 0.0, -10000.0, 10000.0, 0.005),
+		_number("fold_z", "Folded mass Z", "blocks", 0.0, -10000.0, 10000.0, 0.005),
 		_number("drag_x", "Air drag outline it stands for, along X", "m²", 0.0, 0.0, 10000.0, 0.0001),
 		_number("drag_y", "Air drag outline it stands for, along Y", "m²", 0.0, 0.0, 10000.0, 0.0001),
 		_number("drag_z", "Air drag outline it stands for, along Z", "m²", 0.0, 0.0, 10000.0, 0.0001),
@@ -495,6 +498,14 @@ static func sanitize(type: String, raw: Variant) -> Dictionary:
 			values[id] = clean_value(setting, given[id])
 		else:
 			values[id] = setting["default"]
+	# A converted gear leg's fold (Build 85), on any kind of part: written by
+	# the converter, never shown, kept only whole (10 numbers).
+	var fold: Variant = given.get("leg_fold")
+	if fold is Array and (fold as Array).size() == 10:
+		var clean: Array = []
+		for value in fold:
+			clean.append(float(value) if (value is float or value is int) else 0.0)
+		values["leg_fold"] = clean
 	return values
 
 

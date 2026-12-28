@@ -249,7 +249,7 @@ func _process(delta: float) -> bool:
 			load("res://scripts/stress.gd").failure = false
 		if OS.get_environment("B2_STRESS") != "":
 			load("res://scripts/stress.gd").view = true
-		var save_name := "_b2_test"
+		var save_name := "_b2_test_%d" % OS.get_process_id()   # two runs at once mustn't load each other's build
 		DirAccess.copy_absolute(file, SaveManager.path_for(save_name))
 		print("B2: loaded ", SaveManager.load_build(grid, save_name))
 		DirAccess.remove_absolute(SaveManager.path_for(save_name))

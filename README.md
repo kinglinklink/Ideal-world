@@ -6,6 +6,54 @@ Ideal World is a single-player 3D physics sandbox built in Godot 4. Build machin
 
 Early development. **Milestone 1: Build mode** is mostly in place, and **Milestone 2: Spawn** has its first basic version.
 
+### New in Build 85
+
+Every vehicle converted to the native blocks (Builds 80, 81 and 83): control surfaces on hinges, wheel units as wheel blocks. Merged after Build 87; the kernel work kept this number for it.
+
+**What changed, save by save** (bodies as spawned, jointed → converted):
+
+| Save | Hinges | Wheel blocks | Bodies |
+|---|---:|---:|---:|
+| F-35 Lightning II | 18 | 4 | 36 → 10 |
+| F-14 Tomcat (and Marks 2, 3) | 14 | 4 | 34 → 12 |
+| J-27 (and Mark 2) | 20 | 4 | 38 → 10 |
+| SR-71 Blackbird, SR-72 | 8 | 4 | 26 → 10 |
+| B-1B Lancer (and Mark 2) | 11 | 6 | 39 → 18 |
+| B-2 Spirit (and Mark 2) | 8 | 6 | 27 → 9 |
+| Dart | 24 | 4 | 38 → 6 |
+| Super Mustang | 10 | 0 | 20 → 10 |
+| XQ-92 | 6 | 0 | 19 → 13 |
+| Skimmer | 3 | 0 | 4 → 1 |
+| Dodge Viper | 2 | 4 | 13 → 1 |
+| Viper Interceptor | 2 | 4 | 14 → 2 |
+| Heavy Tank | 0 | 14 | 31 → 3 |
+| Speirling Strike (tools/make_fancar.py) | 0 | 4 | 23 → 5 |
+| Traffic: sedan, hatchback, SUV, pickup, box van (tools/make_traffic.py) | 0 | 4 each | 11 → 1 each |
+
+The jointed originals of the Dodge Viper and the Speirling Strike are kept as **Dodge Viper (jointed)** and **Speirling Strike (jointed)** (`python3 tools/make_fancar.py --jointed`). Left as they were: the Apache (its wheels sit straight on the body, with no leg to put a wheel block in), the Kestrel and the Rampart (their legs have sweep actuators), the Super Mustang's and XQ-92's wheels (their units carry a dragless panel), and the Wolf, which has nothing to convert.
+
+**Against the jointed builds**, the same tests, same seed:
+
+| | Jointed | Converted |
+|---|---:|---:|
+| F-35 bench: speed after 60 s flat out | 1387 m/s | 1399 (+0.8%) |
+| F-35 bench: best climb rate / height in 10 s | 877.8 m/s / 4906 m | 877.6 (-0.02%) / 4891 (-0.3%) |
+| F-35 bench: turn rate / turned in 4 s / g | 18.03 °/s / 56.7° / 9.19 | 18.03 / 56.3 (-0.8%) / 9.23 |
+| Dodge Viper: 0-100 / top / braking / lane change | 3.23 s / 316 km/h / 1.05 g / 0.64 g | 3.20 s / 312 / 1.06 / 0.62 |
+| Speirling Strike: 0-100 / top / braking / lane change | 1.40 s / 320 km/h / 2.22 g / 1.26 g | 1.35 s / 320 / 2.19 / 1.19 |
+
+Each plane's own top-speed run (`fast`, with the test pilot holding height), jointed / converted: B-1B 744 / 736 m/s (-1.1%), F-14 746 / 744 (-0.3%), F-14 Mark 2 616 / 652 (+5.8%), F-14 Mark 3 931 / 917 (-1.6%), J-27 393 / 394 (+0.4%), SR-71 832 / 824 (-1.0%). Cruising with the pilot holding height (`air`) every plane is within 0.5%, the B-2 within 2.2%. These runs aren't as steady as the F-35 bench: the same jointed F-14 run gave 718 and 746 m/s on two builds, and the jointed J-27 and F-14 Mark 3 crash in some of their own runs. The F-14 Mark 2's +5.8% I haven't pinned down; my guess is that at Mach 1.8 the jointed jet's surfaces blow back against their servos while a hinge holds the angle it is asked for.
+
+**Fixes this needed** (each in GDScript and, where the C++ runs it, C++):
+
+- **Load tree (stress.gd):** a hinge's carried surfaces, a converted gear leg's parts and every wheel block load nothing in the body. In the jointed build they were on bodies of their own, whose loads came in through a joint that the load tree never counted; welded in, the B-2's drag rudders tore its balsa wing off and the SR-71's nose gear mount broke at top speed. They still break off when shot, crushed or, a wheel block, knocked hard. Between joints of the same area a part now hangs from the stronger one.
+- **Gear legs fold:** the plain parts of a gear leg that the converter keeps are drawn folding up with their wheel block, each as its jointed body turned (part setting `leg_fold`, written by the converter, kept whole on any part). The converter raises each jointed gear once to see where its weight, its drag and its legs go, jammed where it jams.
+- **Sliding tyre:** a wheel block's tyre sliding faster than 1 m/s pushes back along its slide. Without it the converted Heavy Tank couldn't skid round; now it turns 145° on the spot in 4 s.
+- **Push input** on the wheel block ("Spring push added (N)"), which the Speirling's logic uses for its load.
+- **To runway** and the plane tests' runway placement stand wheel blocks on their tyres, not their blocks.
+
+Tests on this build: the 91 vehicle runs (Viper, Speirling both ways, tank, traffic, F-35, converter, hinges, wheel blocks, the 50 C++ match runs: 49 with 0 differences, the Wolf has nothing that flies), every plane's own ground, takeoff, air, fast and gear runs, and the F-35 bench: all pass.
+
 ### New in Build 87
 
 Native sim kernel, round 2, step 7: the floor (native/BRIEF.md, phase F), each kept only if the benchmark and the physics tests agree. Comes after Build 86.

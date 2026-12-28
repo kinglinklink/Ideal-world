@@ -1,4 +1,6 @@
 extends SceneTree
+
+const Native = preload("res://scripts/native.gd")
 ## Build 83: converts builds to the two native blocks (scripts/block_converter.gd):
 ## servo-like parts carrying only wings become control-surface hinges, and
 ## each wheel with its hub motor, spring, steering servo and gear-leg mover
@@ -64,18 +66,28 @@ func _initialize() -> void:
 	root.add_child(main)
 
 
+var busy := false
+var next_job := 0
+
+
 func _process(_delta: float) -> bool:
 	frame += 1
 	if frame == 5:
 		main.get_node("Menus").start_game()
-	if frame >= 8 and (frame - 8) % 4 == 0:
-		var at := (frame - 8) / 4
-		if at >= jobs.size():
+	if frame >= 8 and not busy:
+		if next_job >= jobs.size():
 			print("CONVERT: done, %d failed" % failed)
 			quit(1 if failed > 0 else 0)
 			return true
-		_convert(str(jobs[at][0]), str(jobs[at][1]))
+		_run(next_job)
+		next_job += 1
 	return false
+
+
+func _run(at: int) -> void:
+	busy = true
+	await _convert(str(jobs[at][0]), str(jobs[at][1]))
+	busy = false
 
 
 func _spawn(on: bool) -> void:
@@ -107,8 +119,40 @@ func _convert(path: String, names_path: String) -> void:
 		the_plan["hinges"] = []
 	if not wheels:
 		the_plan["units"] = []
+	# Which kept parts sat on a jointed body of the unit's own (a leg, an arm,
+	# a steering head), not on the chassis: their loads came in through a
+	# joint, so as part of the body they load nothing either (Build 85).
+	var chassis_now: RigidBody3D = spawner.heaviest_body()
+	for unit in the_plan["units"]:
+		var off := {}
+		for uid in unit["keep"]:
+			var kb: RigidBody3D = spawner.piece_body(int(uid) * BlockConverter.PIECES)
+			if kb != null and kb != chassis_now:
+				off[int(uid)] = true
+		unit["off_chassis"] = off
+	# Gear that folds: raise the jointed legs once, the rest held still, and
+	# see where their weight goes and how far up the wheels really get.
+	var outline_up := Vector3.INF
+	if not dry:
+		var native_was: bool = Native.enabled
+		Native.enabled = false
+		_spawn(false)
+		_spawn(true)
+		var started: Dictionary = BlockConverter.fold_start(spawner, grid, the_plan)
+		if not started.is_empty():
+			for tick in int(float(started["seconds"]) * Engine.physics_ticks_per_second):
+				await physics_frame
+			BlockConverter.fold_finish(spawner, the_plan, started)
+			# The air it catches as it flies, its gear up (Build 85): what the
+			# wheel blocks carry is the up gear's, as the jointed legs had then.
+			outline_up = BlockConverter.total_outline(spawner)
+		_spawn(false)
+		Native.enabled = native_was
+		_spawn(true)
+		BlockConverter.set_folds(the_plan)
 	# What its outline caught the air with, its cars' turning wheels at 85%.
-	var outline_before: Vector3 = BlockConverter.total_outline(spawner) - BlockConverter.spinning_discount(spawner, the_plan)
+	var outline_before: Vector3 = (outline_up if outline_up != Vector3.INF else BlockConverter.total_outline(spawner)) \
+			- BlockConverter.spinning_discount(spawner, the_plan)
 	_spawn(false)
 	var line := "%s: %d hinges, %d wheel units (%d wheel blocks)" % [path.get_file(), (the_plan["hinges"] as Array).size(),
 			(the_plan["units"] as Array).size(), _block_count(the_plan)]
@@ -122,6 +166,21 @@ func _convert(path: String, names_path: String) -> void:
 		return
 	var applied: Dictionary = BlockConverter.apply(grid, the_plan)
 	var map: Dictionary = applied["map"]
+	# The leg parts a folding gear kept go up with it (Build 85): each its own
+	# fold, as its jointed body turned.
+	var leg_updates := {}
+	for unit in the_plan["units"]:
+		var folds: Dictionary = unit.get("leg_folds", {})
+		var off: Dictionary = unit.get("off_chassis", {})
+		for uid in unit["keep"]:
+			if (folds.has(int(uid)) or off.has(int(uid))) and grid.get_part(int(uid)) != null and not (grid.get_part(int(uid)) as Dictionary).is_empty():
+				var record: Dictionary = grid.get_part(int(uid)).duplicate(true)
+				var props: Dictionary = record.get("props", {})
+				props["leg_fold"] = folds[int(uid)][1] if folds.has(int(uid)) else [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+				record["props"] = props
+				leg_updates[int(uid)] = record
+	if not leg_updates.is_empty():
+		grid.update_parts(leg_updates)
 	# Anything that came loose (an arm whose spring went): off too, its mass
 	# on the wheel block that took that unit's place.
 	for attempt in 3:

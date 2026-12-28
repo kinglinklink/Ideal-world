@@ -1,7 +1,8 @@
 extends SceneTree
 ## Tests for the Spéirling Strike (tools/make_fancar.py):
 ##     godot --headless --path . -s tools/fancar_test.gd -- [saves/Speirling Strike.json] [mode ...|all]
-## (the part names come from <file>.names.json, or tools/fancar.names.json)
+## (the part names come from <file>.names.json, or tools/fancar.names.json;
+## for "Speirling Strike (jointed)", tools/fancar_jointed.names.json)
 ## pad: on the pad, the bodies it comes apart into, a short drive and a stop.
 ## launch: on a long straight of the lake loop, 0-100 km/h and 0-200 km/h.
 ## top: flat out until it stops gaining: the top speed.
@@ -58,6 +59,7 @@ var worst_tilt := 0.0
 var worst_hop := 0.0
 var highways: Node
 var names: Dictionary = {}
+var spawned_bodies := 23
 var uids: Dictionary = {}
 var logged := 0
 
@@ -75,6 +77,8 @@ func _initialize() -> void:
 	var names_file := ProjectSettings.globalize_path(file) + ".names.json"
 	if not FileAccess.file_exists(names_file):
 		names_file = ProjectSettings.globalize_path("res://tools/fancar.names.json")
+		if file.contains("(jointed)"):
+			names_file = ProjectSettings.globalize_path("res://tools/fancar_jointed.names.json")   # its wishbones, joints and all
 	if FileAccess.file_exists(names_file):
 		names = JSON.parse_string(FileAccess.get_file_as_string(names_file))
 	main = load("res://scenes/main.tscn").instantiate()
@@ -235,7 +239,7 @@ func _weapons(which: String, delta: float) -> bool:
 			if not marks.has("gone"):
 				marks["gone"] = true
 				_check(_loaded("vrack_", 8) == 0, "D-pad up: all eight go (%d left)" % _loaded("vrack_", 8))
-				_check(chassis.linear_velocity.length() < 1.0 and spawner.all_bodies().size() >= 20,
+				_check(chassis.linear_velocity.length() < 1.0 and spawner.all_bodies().size() >= spawned_bodies - 3,
 						"and the car shrugs it off")
 			if clock < 18.0 and _blimp_health(id) > 0.0:
 				return false
@@ -269,7 +273,7 @@ func _process(delta: float) -> bool:
 		Traffic.enabled = false
 	if frame == 8:
 		highways = main.get_node("Terrain").highways
-		var save_name := "_fancar_test"
+		var save_name := "_fancar_test_%d" % OS.get_process_id()   # two runs at once mustn't load each other's build
 		DirAccess.copy_absolute(ProjectSettings.globalize_path(file), SaveManager.path_for(save_name))
 		var result: Dictionary = SaveManager.load_build(grid, save_name)
 		DirAccess.remove_absolute(SaveManager.path_for(save_name))
@@ -278,6 +282,7 @@ func _process(delta: float) -> bool:
 		main.get_node("BuildController").toggle_spawn()
 		chassis = spawner.heaviest_body()
 		print("FANCAR: %d bodies" % spawner.all_bodies().size())
+		spawned_bodies = spawner.all_bodies().size()   # 23 jointed, 5 on wheel blocks (Build 85)
 		for item in spawner.all_bodies():
 			var body := item as RigidBody3D
 			var kinds := {}
@@ -504,6 +509,8 @@ func _teleport(map_spot: Vector3, along: Vector3, speed: float) -> void:
 			var rec: Dictionary = spawner.record_of(spawner._uid_of(piece))
 			if rec.get("type", "") == "wheel":
 				low = minf(low, (body as RigidBody3D).global_position.y)
+			elif rec.get("type", "") == "wheel_block":
+				low = minf(low, (spawner.part_place(spawner._uid_of(piece))[0] as Vector3).y)   # its wheel's centre
 	var drop := chassis.global_position.y - low   # tyre centres below the chassis' origin
 	var basis := Basis(along, Vector3.UP, along.cross(Vector3.UP).normalized())
 	# The build's +X is its nose: x = along, y = up, z = along x up (its right).
@@ -873,7 +880,7 @@ func _run(which: String, delta: float) -> bool:
 			_check(_out("g_height", "result") < 0.25 and _out("g_lifting", "result") == 0.0,
 					"Y again: it lets itself down onto its wheels (%.2f m)" % _out("g_height", "result"))
 			_check(float(marks["land_v"]) > -4.5, "gently (%.1f m/s down at most)" % float(marks["land_v"]))
-			_check(spawner.all_bodies().size() >= 20, "in one piece (%d bodies)" % spawner.all_bodies().size())
+			_check(spawner.all_bodies().size() >= spawned_bodies - 3, "in one piece (%d bodies of %d)" % [spawner.all_bodies().size(), spawned_bodies])
 			return true
 		"fly":
 			# On a straight: lift, RT forward, the stick turns it, LT stops it,
