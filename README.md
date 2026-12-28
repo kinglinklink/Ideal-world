@@ -52,6 +52,18 @@ Each plane's own top-speed run (`fast`, with the test pilot holding height), joi
 - **Push input** on the wheel block ("Spring push added (N)"), which the Speirling's logic uses for its load.
 - **To runway** and the plane tests' runway placement stand wheel blocks on their tyres, not their blocks.
 
+**Before and after, measured** (`tools/benchmark.gd -- <scene> 30 none deep`, headless on the cloud computer, Build 87 against Build 85 on top of it, two runs each, ms per physics tick):
+
+| Per tick | f35_lake | viper_traffic | pad_battle |
+|---|---:|---:|---:|
+| Jolt and the engine | 1.29, 1.36 / 1.18, 1.16 | 1.63, 1.68 / 1.37, 1.34 | 2.07, 1.96 / 1.39, 1.49 |
+| Machines (the kernels) | 0.95, 1.14 / 1.17, 1.26 | 0.80, 0.79 / 0.99, 0.96 | 3.21, 2.97 / 3.36, 3.60 |
+| All of it: machines, traffic and enemies, other scripts, Jolt | 3.04, 3.43 / 3.11, 3.24 | 3.54, 3.74 / 3.54, 3.48 | 6.81, 6.38 / 6.22, 6.64 |
+
+Jolt and the engine take 12 to 30% less a tick with fewer bodies and joints. The hinges and wheel blocks now run in the machines' kernels instead, which costs about as much again, so the whole tick is much the same. In plain runs (no deep timing), viper_traffic went from 13.7 and 15.0 to 11.9 and 13.7 ms a frame, f35_lake from 8.7 and 8.1 to 7.6 and 9.9, and pad_battle from 49.8 and 50.7 to 48.9 and 53.5: within the runs' own spread.
+
+**Real highway cars:** a real car is now 1 body instead of 11. viper_traffic had up to 6 real at once before and up to 8 after. The cap (`MAX_REAL` in traffic.gd, 8) stays as it is: runs with 12 and 16 never went past 8. The game's own guard brings the cap down whenever the frame rate drops under 45, and on the cloud computer it held 2 to 8. Whether a bigger cap pays needs a run on a real PC.
+
 Tests on this build: the 91 vehicle runs (Viper, Speirling both ways, tank, traffic, F-35, converter, hinges, wheel blocks, the 50 C++ match runs: 49 with 0 differences, the Wolf has nothing that flies), every plane's own ground, takeoff, air, fast and gear runs, and the F-35 bench: all pass.
 
 ### New in Build 87
