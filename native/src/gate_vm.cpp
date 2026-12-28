@@ -284,7 +284,10 @@ void GateVM::set_io(const Array &p_snap_dicts, const Array &p_snap_keys, const P
 		const PackedInt64Array &p_ext_uids, const Array &p_ext_keys, const PackedFloat64Array &p_ext_unlinked,
 		const PackedInt32Array &p_ext_slots, const PackedInt32Array &p_ext_kinds, const PackedFloat64Array &p_ext_consts,
 		const PackedInt32Array &p_write_back, const Array &p_vout) {
-	snap_dicts = p_snap_dicts;
+	snap_dicts.clear();
+	for (int64_t i = 0; i < p_snap_dicts.size(); i++) {
+		snap_dicts.push_back(p_snap_dicts[i]);
+	}
 	snap_keys.clear();
 	snap_slots.clear();
 	for (int64_t i = 0; i < p_snap_slots.size(); i++) {
@@ -332,7 +335,7 @@ PackedFloat64Array GateVM::step(const PackedFloat64Array &p_registers, double de
 	copy_in(reg, p_registers);
 	// logic.gd _fill_gate_inputs
 	for (size_t n = 0; n < snap_slots.size(); n++) {
-		Dictionary d = snap_dicts[n];
+		const Dictionary &d = snap_dicts[n];
 		at(snap_slots[n]) = v_to_double(d.get(snap_keys[n], 0.0));
 	}
 	static const String occupied_name("occupied");

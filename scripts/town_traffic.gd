@@ -1677,6 +1677,8 @@ func _lights_tick(delta: float) -> void:
 		lamps = _lamp_kernel.run_lamps(cars, fast, highways, here, night, delta, sorting, true,
 				self if traffic != null and not fast.is_empty() else null)
 	else:
+		if _lamp_kernel != null:
+			_lamp_kernel.flush_lamps()   # the lamps' own blinks up to date for the GDScript's loop (Build 84)
 		var plan: Variant = null
 		if Native.cross_check and Native.loaded():
 			if _lamp_kernel == null:

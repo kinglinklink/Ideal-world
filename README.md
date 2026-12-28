@@ -6,6 +6,81 @@ Ideal World is a single-player 3D physics sandbox built in Godot 4. Build machin
 
 Early development. **Milestone 1: Build mode** is mostly in place, and **Milestone 2: Spawn** has its first basic version.
 
+### New in Build 87
+
+Native sim kernel, round 2, step 7: the floor (native/BRIEF.md, phase F), each kept only if the benchmark and the physics tests agree. Comes after Build 86.
+
+- **Nodeless parts: not done.** `tools/xform_cost.gd` (with `--fixed-fps 240`, so it runs flat out headless) moves 36 bodies every tick: 0.230 ms a tick with nothing under them, 0.325 with 1,268 hidden part meshes and a collision shape each, 0.399 shown. Taking every part off its nodes would save at most about 0.1 ms a tick on a build that size, and every part of the game (drawing, the scorch marks, the inspector, the highlights) reads those nodes.
+- **Merged collision boxes: not repeated.** Round 1 tried it (Build 74's side branch): the F-35 went from 624 to 620 shapes and the frame time didn't move.
+- **Fewer solver steps for traffic cars: not possible here.** Godot's Jolt has the solver's step counts only for the whole world (`physics/jolt_physics_3d/simulation`), not per body, and fewer for everything would change how every machine behaves. Build 85 makes each traffic car one body with no joints anyway, which takes away the joints the extra steps were for.
+
+**Damage effects (damage_fx.gd), found while timing the frame.** Four times a second it went over every live part of every machine (1,400 in pad_battle) to find the damaged ones: about 6 ms each time, 1.6 ms a frame on average. Only a part that has taken damage can smoke or burn, so the spawner now keeps a list of those (`hurt_parts`, in the same order as `live_parts`) and damage_fx goes over that. A check run in pad_battle with parts hurt and broken at random compared the parts picked both ways on each of 1,175 passes: the same every time.
+
+Headless on the cloud computer, the script's time in ms a frame, Build 86 against Build 87, two runs each:
+
+| Scene | damage_fx.gd |
+|---|---:|
+| pad_battle | 1.58, 1.84 / 0.03, 0.02 |
+| f35_lake | 0.87, 0.96 / 0.02, 0.03 |
+
+The whole frame times of these runs aren't compared: another job was running on the cloud computer at the same time, and f35_lake took 25 to 36 ms a frame both ways against 12 to 14 an hour earlier.
+
+Tests on this build: camera, fuel, merge, eject (eject and fire), and the Wolf's and Apache's weapons pass.
+
+### New in Build 86
+
+Native sim kernel, round 2, step 6: all machines in one call (native/BRIEF.md, phase E). Comes after Build 84; numbered 86 because converting the vehicles to the new blocks is Build 85. Everything gives exactly the same results as before, to the last bit.
+
+**Why the machines don't run side by side on the cores.** The plan was one native object a tick holding every machine, with the pure sums spread over `WorkerThreadPool` and the results the same on 1 thread and 16. Timing each piece first (a timer inside each kernel, pad_battle and f35_lake, 12 s) showed there is almost nothing to spread:
+
+| Per tick | pad_battle (Wolf, Apache, 10 traffic cars) | f35_lake |
+|---|---:|---:|
+| Wings' forces, the sums alone (`AeroKernel::forces`) | 0.001 ms | 0.011 ms |
+| Gates' program, the sums alone (`GateVM::tick`) | 0.016 ms | 0.017 ms |
+| Gates reading their inputs out of the parts' dictionaries | 0.092 ms | 0.034 ms |
+| Wings reading the bodies and the wind (`load_nodes`) | 0.075 ms | 0.044 ms |
+
+Each read of a GDScript dictionary from C++ costs about 0.1 to 0.5 microseconds, and the engine's nodes and physics server may only be used from the main thread, so the reading and writing that make up most of every kernel's time have to stay there. Handing the 0.02 to 0.03 ms of pure sums to other cores would cost more than it saves, as GDScript threads did in Build 59. So no threads were added.
+
+What the timing found instead, kept:
+
+- **The wind is unpacked once a call (`aero_kernel.cpp` `wind_state`).** `Weather.native_state()` was read again, item by item, for every body. pad_battle has 138 bodies across its 12 machines.
+- **A machine skips the passes it has no parts for (spawner.gd `_physics_process`).** The gears, thrusters, gyros and reload gates each cost a few microseconds a tick with nothing to do, and each traffic car paid that for every kind it lacks.
+- **The gates hold their input dictionaries directly (`gate_vm.cpp`).** Before, each was taken out of an Array on every read.
+
+Checks: all 52 match runs pass with 0 differences; with one worker thread and `IW_SEED=7`, every build in saves/ gives the same fingerprints as on Build 84, second by second, on the pad and in the air (47 of 47, the other 3 have nothing to trace). apache_fly, apache_weapons, f35_air, f35_missile, f35_bomb, kestrel, town_night, highway, the wheel block (cross) and the hinge tests pass with the C++ on; f35_air, f35_missile, apache_weapons and the wheel block (GDScript) pass with it off.
+
+Headless on the cloud computer (`tools/benchmark.gd -- <scene> 12 high deep`), Build 84 against Build 86, runs in turn, the medians (pad_battle 3 runs each, the others 2):
+
+| Scene | Machines, ms a tick | Mean ms a frame |
+|---|---:|---:|
+| pad_battle | 3.08 / 2.85 | 57.4 / 54.8 |
+| f35_lake | 1.03 / 0.99 | 13.9 / 12.2 |
+| viper_traffic | 0.66 / 0.70 | 11.6 / 12.2 |
+
+viper_traffic's runs differ by more than the change. f35_lake was already much faster on Build 84 than in Build 79's table, because Build 83 converted the F-35 to hinges (36 bodies to 10).
+
+**What is left.** Most of what the machines still cost is reading and writing GDScript dictionaries: the parts' outputs, the seekers' and detectors' state, the gates' inputs. The cure is the one step 2 aimed at: each machine's state kept in C++ for good, with the dictionaries filled only when GDScript asks, as the gates' outputs already are (Build 77).
+
+### New in Build 84
+
+Native sim kernel, round 2, step 5: the traffic (native/BRIEF.md). Comes after Build 79; numbered 84 because the blocks are Builds 80, 81 and 83 and step 4 (guns and explosives, #100) is Build 82. Nothing about how the traffic drives changed.
+
+Most of what step 5 asked for was already done in Build 75: the highway stand-ins, the planes, the town cars and the ground targets move in C++, and the drivers decide 10 times a second (traffic.gd and town_traffic.gd `THINK`) and the real cars' drivers drive 60 times a second (`DRIVE_EVERY`). Timing the traffic's tick call by call in viper_traffic (0.85 ms a tick for traffic and enemies) showed the biggest piece left was the cars' lamps: 0.18 ms a tick.
+
+- **The cars' lamps keep their state in C++ (`WorldKernel.run_lamps`, town_traffic.gd `_lights_tick`).** Every tick, for every town and highway car, the lamp's braking, signal and headlight flags were written, its blink read and written and what it shows read back, even when nothing it showed changed. The kernel now keeps each lamp's flags, blink and what it shows, writes a flag only when it changes and writes the blink only before the lamp's own update (the one thing that reads it); lamps gone are put right and forgotten once a second, and before the GDScript's loop runs (`flush_lamps`). After a seeded 10 s in town_traffic, every one of the 45 lamps ends in exactly the same state as on Build 82: the same blink to the last bit, the same flags, the same lit lamps. 0.18 to 0.12 ms a tick in viper_traffic.
+
+All 54 match runs pass with 0 differences, and town_traffic's cross-check shows none. The traffic, town and wanted tests all pass with the C++ on (33; highway, wanted_civilian and wanted_roads on a second, quieter run, as they do on Build 79), and the 10 town and traffic tests with it off.
+
+The deep benchmark, Build 79 against Build 84, three runs each in turn, the medians, ms per physics tick:
+
+| Scene | town_traffic.gd | Traffic and enemies | Mean ms a frame |
+|---|---:|---:|---:|
+| viper_traffic | 0.32 / 0.24 | 1.01 / 0.94 | 17.8 / 16.0 |
+| town_traffic | 0.13 / 0.10 | 0.66 / 0.63 | 6.9 / 6.9 |
+
+**What is left.** The round 2 target for traffic and enemies in viper_traffic was 0.4 ms. What remains is the highway stand-ins' C++ (0.16, mostly setting each car's place on its body), the ground targets (0.14 to 0.2, the same), the lamps' loop over the highway cars (0.12), the drivers' decisions (0.05) and the real cars' drivers (0.05). Getting near 0.4 would mean moving fewer cars' bodies each tick (for example the far ones less often), which changes how the traffic looks from close by, so it is for you to decide.
+
 ### New in Build 83
 
 The converter: it turns a jointed build into one with the two native blocks, keeping its links, sizes, materials and colours. Comes after Build 81 (the wheel block, PR #99), which it is branched from, and Build 82 (PR #100). No save is converted in this build; applying it to saves/ and traffic/ is the next step.
@@ -46,6 +121,29 @@ The F-35 is within 1% on top speed, climb and turn. It rolls 3% faster because o
 
 Tests on this build: tools/convert_test.gd converts the Viper, the F-35 and the traffic sedan as you would and checks their bodies, that every link reads a part and output that is there, the Viper's names file, their outlines against the air, and that the converted Viper stands level on its four wheel blocks at its built height with their loads adding up to its weight. tools/native_match_test.gd on the converted F-35 and Viper, ground and air: 0 differences. The F-35 and Viper tests above; load_all, smoke, both block tests both ways. tools/f35_test.gd and tools/viper_test.gd each copy their build under a name of their own now, so two runs at once don't load each other's (they did, and a first comparison of the F-35s compared the converted jet with itself).
 
+### New in Build 82
+
+Native sim kernel, round 2, step 4: guns and explosives (native/BRIEF.md). Comes after Build 79; it is numbered 82 because the control-surface hinge (#98) and the wheel block (#99) are Builds 80 and 81. Everything moved gives exactly the GDScript's results, to the last bit, and the GDScript stays as the yardstick.
+
+- **The guns' tick in C++ (combat.gd `_run_guns`, `CombatKernel.run_guns`).** In pad_battle the Wolf and the Apache have 40 hit-scan guns between them, and each tick every one read its Fire link, its trigger and the mouse, worked out its muzzle, aimed and wrote its outputs: 0.63 ms a tick. That is now C++ for every machine gun and hit-scan gun that doesn't fire this tick. A gun that fires, a gun that locks on and a cannon are handed back to the GDScript (`_run_gun`, `_gun_shots`) at their place in the loop, so everything still happens in the same order. Within a tick, the mouse buttons, the control under the mouse and whether the build has a seat are asked once, and again after any gun fires (a shot could break a seat).
+- **The explosives' detonate links in C++ (combat.gd `_run_explosives`, `CombatKernel.run_explosives`).** The 46 explosives looked at their Detonate links every tick (0.12 ms). Setting them off stays GDScript.
+- **The shells in flight stay GDScript** (0.03 ms a tick in pad_battle): they are few and cast rays.
+- **The cross-check** compares what every gun ended each tick with (cooldown, outputs, aim, whether it fired) and the explosives' look. Deliberate errors in a gun's aiming cone and in the explosives' safe time were caught (in the Wolf's weapons test and the Apache's). It also caught a real mistake on the way: the C++ still looked at guns and explosives that had been destroyed, which record_of passes over. All 54 match runs pass with 0 differences (47,784 gun ticks and 66,149 explosive ticks compared), and the Wolf's and Apache's weapons tests pass with the cross-check on.
+
+Every build in saves/ gives the same body fingerprints, second by second, as on Build 79 (50 of 50, parts breaking halfway), and the same with the C++ on and off (47).
+
+combat.gd's tick in pad_battle, every call of it timed: 0.95 to 0.56 ms a tick (the guns 0.63 to 0.26, of which finding the aim point under the crosshair is 0.10; the explosives 0.12 to 0.09). The deep benchmark, Build 79 against Build 82, three runs each in turn, the medians, ms per physics tick:
+
+| Scene | combat.gd | Other scripts | Machines | Mean ms a frame |
+|---|---:|---:|---:|---:|
+| pad_battle | 0.95 / 0.73 | 1.11 / 0.92 | 2.96 / 3.28 | 57.0 / 60.0 |
+| f35_lake | 0.06 / 0.05 | 0.21 / 0.21 | 1.00 / 1.08 | 15.3 / 21.1 |
+| viper_traffic | 0.03 / 0.04 | 0.15 / 0.16 | 0.63 / 0.69 | 12.1 / 11.6 |
+
+Only combat.gd and the other scripts changed; the rest moved by the cloud computer's usual 10 to 30% from run to run, so the frame times don't show this step. The round 2 target for combat.gd in pad_battle was 0.4 ms: what is left is the aim point (a ray and a look along the ground), the seat's aim outputs, the blasts and the shells.
+
+The tests: 183 of the 186 pass with the C++ on (6 of them only when run alone; they fail when the computer is busy, as before). ladder, rampart_run and wolf_turns fail the same way on Build 79. With the C++ off, the 18 flying, floating and walking tests pass.
+
 ### New in Build 81
 
 The wheel block, the second of the two native blocks that take bodies and joints out of the physics engine. Comes after Build 80 (the control-surface hinges, PR #98), which it is branched from.
@@ -80,6 +178,7 @@ Headless on the cloud computer, the F-35 against that copy of it, f35_lake, 12 s
 How the copy flies against the jointed F-35 (`tools/f35_test.gd -- <jet> bench`): top speed +0.5%, climb rate +0.1%, height gained in 10 s +0.6%, turn rate +2.1%, roll rate +3.3%; in the hyper turn it turned 8% less in 4 s. A servo follows its setpoint about 20 ms behind and can be held back by the air at its max torque; a hinge is always exactly on it. That is for the step that converts the builds to settle against the 1% you asked for.
 
 Tests on this build: tools/native_match_test.gd on every save, ground and air (55 runs), 0 differences; tools/control_hinge_test.gd both ways; load_all, smoke, the F-35 on the ground and in the air, the Viper launch, the traffic models, the armed tank and Viper, and the wanted ground test all pass.
+
 ### New in Build 79
 
 Native sim kernel, round 2, step 3: the hitches when parts break (native/BRIEF.md). Comes after Build 78 (#96). Everything gives exactly the same results as before, to the last bit, and the old way stays as the yardstick, cross-checked.

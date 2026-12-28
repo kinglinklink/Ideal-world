@@ -188,6 +188,7 @@ var occupied_seat := 0         # uid of the seat the character is sitting in; se
 var _records: Dictionary = {}      # uid -> part record, as spawned
 var _dead: Dictionary = {}         # uid -> true for parts that have been destroyed
 var _health: Dictionary = {}       # uid -> health points left
+var _hurt: Dictionary = {}         # uid -> true for the parts that have taken damage (hurt_parts, Build 87)
 var _boxes: Dictionary = {}        # piece -> its bounding box in the grid's space, for welding
 var _pieces: Dictionary = {}       # piece -> {"uid", "body", "mesh", "collider", "extras", "mass", "friction", "centre", "place"}
 var _bodies: Array = []            # every RigidBody3D
@@ -485,6 +486,7 @@ func spawn(grid: Node3D) -> Dictionary:
 	for uid in _records:
 		var part_uid: int = uid
 		var record: Dictionary = _records[part_uid]
+		_hurt.erase(part_uid)
 		if is_hidden_control(record):
 			_health[part_uid] = INF
 			continue
@@ -797,6 +799,7 @@ func despawn() -> void:
 	_records = {}
 	_dead.clear()
 	_health.clear()
+	_hurt.clear()
 	_boxes.clear()
 	_pieces.clear()
 	_bodies.clear()
@@ -2001,6 +2004,18 @@ func live_parts() -> Array:
 	return _health.keys()
 
 
+## The live parts that have taken damage, in live_parts() order (Build 87):
+## the rest are at full health, which damage_fx.gd passes over anyway.
+func hurt_parts() -> Array:
+	var hurt: Array = []
+	if _hurt.is_empty():
+		return hurt
+	for key in _health:
+		if _hurt.has(key):
+			hurt.append(key)
+	return hurt
+
+
 ## Takes health from a part. Returns true if that destroyed it.
 func damage_part(uid: int, amount: float) -> bool:
 	var destroyed: Array = damage_parts({uid: amount})
@@ -2020,6 +2035,7 @@ func damage_parts(amounts: Dictionary) -> Array:
 		var left: float = float(_health[uid]) - amount
 		if left > 0.0:
 			_health[uid] = left
+			_hurt[uid] = true
 		else:
 			doomed.append(uid)
 	_destroy_parts(doomed)
@@ -2059,6 +2075,7 @@ func _remove_part(uid: int, touched: Array, gone: Array) -> void:
 		at = place[0]
 	_dead[uid] = true
 	_health.erase(uid)
+	_hurt.erase(uid)
 	_seats.erase(uid)
 	_outputs.erase(uid)
 	_gears.erase(uid)
@@ -3695,14 +3712,20 @@ func _physics_process(delta: float) -> void:
 			_drop_drive_kernel()
 		_run_turners(delta)
 		_run_sliders(delta)
-	_run_gears()
+	# A machine with none of a kind of part skips its pass (Build 86): each
+	# pass with nothing to do still cost a few microseconds a tick, which a
+	# traffic car paid for every kind it lacks.
+	if not (_meshes.is_empty() and _racks.is_empty() and _gears.is_empty()):
+		_run_gears()
 	if not _wheels.is_empty():
 		_run_wheels_any(delta)
 		_move_gear_mass()
 	Profiler.add("drivetrain", started)
 	started = Profiler.start()
-	_run_thrusters()
-	_run_gyros()
+	if not _thrusters.is_empty():
+		_run_thrusters()
+	if not _gyros.is_empty():
+		_run_gyros()
 	_run_reload_gates(delta)
 	Profiler.add("fluids and engines", started)
 	started = Profiler.start()
@@ -4919,7 +4942,9 @@ func _parts_on_rail(uid: int, record: Dictionary) -> Array:
 ## Lets go of each loaded gate's payload while its Release is on, and makes
 ## the payload again once it has been gone for the reload time.
 func _run_reload_gates(delta: float) -> void:
-	if Native.active():
+	if _reload_gates.is_empty():
+		pass   # nothing to run either way (Build 86); the bodies changed are still weighed below
+	elif Native.active():
 		_drive_ready()
 		if Native.cross_check:
 			_cross_check_gates(delta)
@@ -5098,6 +5123,7 @@ func _remake_payload(gate: Dictionary, gate_body: RigidBody3D) -> Array:
 				link["uid"] = renamed[source]
 		var new_uid: int = renamed[old_uid]
 		_records[new_uid] = record
+		_hurt.erase(new_uid)
 		var material: String = record["material"]
 		if MaterialLibrary.is_immovable(material):
 			_health[new_uid] = INF

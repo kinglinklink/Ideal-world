@@ -350,39 +350,66 @@ void AeroKernel::load(const PackedVector3Array &p_winds, const PackedByteArray &
 // weather.gd wind_at, from Weather.native_state(): [has an instance,
 // tunnel_radius, tunnel_centre, tunnel_air, Origin.offset, the wind speed
 // (the override or the weather's own), gust, wind_angle, _time, sources].
-Vector3 wind_at(const Vector3 &p_world, const Array &p_weather) {
-	double tunnel_radius = p_weather[1];
-	Vector3 offset = p_weather[4];
-	if (tunnel_radius > 0.0) {
-		Vector3 centre = p_weather[2];
-		if ((double)(p_world + offset).distance_to(centre) < tunnel_radius) {
-			return p_weather[3];
+// Weather.native_state() read once (Build 86): the Array's items were read
+// again for every body, which took most of the wings' upkeep.
+struct WindState {
+	bool has = false;
+	double tunnel_radius = 0.0;
+	Vector3 tunnel_centre, tunnel_air, offset;
+	double base = 0.0, gust = 0.0, angle = 0.0, time = 0.0;
+	Array sources;
+	int64_t source_count = 0;
+};
+
+static WindState wind_state(const Array &p_weather) {
+	WindState w;
+	w.tunnel_radius = p_weather[1];
+	w.offset = p_weather[4];
+	if (w.tunnel_radius > 0.0) {
+		w.tunnel_centre = p_weather[2];
+		w.tunnel_air = p_weather[3];
+	}
+	w.has = p_weather[0];
+	if (w.has) {
+		w.base = p_weather[5];
+		w.gust = p_weather[6];
+		w.angle = p_weather[7];
+		w.time = p_weather[8];
+		w.sources = p_weather[9];
+		w.source_count = w.sources.size();
+	}
+	return w;
+}
+
+static Vector3 wind_from(const Vector3 &p_world, const WindState &w) {
+	if (w.tunnel_radius > 0.0) {
+		if ((double)(p_world + w.offset).distance_to(w.tunnel_centre) < w.tunnel_radius) {
+			return w.tunnel_air;
 		}
 	}
-	if (!(bool)p_weather[0]) {
+	if (!w.has) {
 		return Vector3();
 	}
-	double base = p_weather[5];
-	double gust = p_weather[6];
-	double angle = p_weather[7];
-	double time = p_weather[8];
 	double height = g_max((double)p_world.y - (-20.40), 2.0);
 	double rise = UtilityFunctions::pow(height / 10.0, 1.0 / 7.0);
 	rise = rise < 0.6 ? 0.6 : (rise > 2.0 ? 2.0 : rise);
-	Vector3 map = p_world + offset;
-	double gusting = 1.0 + gust * (0.6 * UtilityFunctions::sin(0.31 * time + (double)map.x * 0.0021)
-			+ 0.4 * UtilityFunctions::sin(0.83 * time + 1.7 + (double)map.z * 0.0033));
-	double speed = base * gusting * rise;
-	Vector3 wind = Vector3((real_t)UtilityFunctions::cos(angle), 0.0, (real_t)UtilityFunctions::sin(angle)) * (real_t)speed;
-	Array sources = p_weather[9];
-	for (int64_t i = 0; i < sources.size(); i++) {
-		Variant item = sources[i];
+	Vector3 map = p_world + w.offset;
+	double gusting = 1.0 + w.gust * (0.6 * UtilityFunctions::sin(0.31 * w.time + (double)map.x * 0.0021)
+			+ 0.4 * UtilityFunctions::sin(0.83 * w.time + 1.7 + (double)map.z * 0.0033));
+	double speed = w.base * gusting * rise;
+	Vector3 wind = Vector3((real_t)UtilityFunctions::cos(w.angle), 0.0, (real_t)UtilityFunctions::sin(w.angle)) * (real_t)speed;
+	for (int64_t i = 0; i < w.source_count; i++) {
+		Variant item = w.sources[i];
 		Object *source = item.get_validated_object();
 		if (source != nullptr) {
 			wind += (Vector3)source->call("wind_at", p_world);
 		}
 	}
 	return wind;
+}
+
+Vector3 wind_at(const Vector3 &p_world, const Array &p_weather) {
+	return wind_from(p_world, wind_state(p_weather));
 }
 
 PackedInt32Array AeroKernel::load_nodes(const Array &p_bodies, const Array &p_weather, Object *p_spawner, bool p_terrain,
@@ -394,6 +421,7 @@ PackedInt32Array AeroKernel::load_nodes(const Array &p_bodies, const Array &p_we
 	flags.resize(count);
 	PackedVector3Array states;
 	states.resize(count * 6);
+	const WindState weather = wind_state(p_weather);
 	for (int64_t i = 0; i < count; i++) {
 		Variant item = p_bodies[i];
 		Object *object = item.get_validated_object();
@@ -404,7 +432,7 @@ PackedInt32Array AeroKernel::load_nodes(const Array &p_bodies, const Array &p_we
 		}
 		Transform3D frame = body->get_global_transform();
 		Vector3 at = frame.origin;
-		winds[i] = wind_at(at, p_weather);
+		winds[i] = wind_from(at, weather);
 		flags[i] = (body->is_freeze_enabled() ? 1 : 0) | (body->is_sleeping() ? 2 : 0);
 		int64_t base = i * 6;
 		states[base] = frame.basis.get_column(0);
