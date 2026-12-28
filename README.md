@@ -62,7 +62,7 @@ Each plane's own top-speed run (`fast`, with the test pilot holding height), joi
 
 Jolt and the engine take 12 to 30% less a tick with fewer bodies and joints. The hinges and wheel blocks now run in the machines' kernels instead, which costs about as much again, so the whole tick is much the same. In plain runs (no deep timing), viper_traffic went from 13.7 and 15.0 to 11.9 and 13.7 ms a frame, f35_lake from 8.7 and 8.1 to 7.6 and 9.9, and pad_battle from 49.8 and 50.7 to 48.9 and 53.5: within the runs' own spread.
 
-**Real highway cars:** a real car is now 1 body instead of 11. viper_traffic had up to 6 real at once before and up to 8 after. The cap (`MAX_REAL` in traffic.gd, 8) stays as it is: runs with 12 and 16 never went past 8. The game's own guard brings the cap down whenever the frame rate drops under 45, and on the cloud computer it held 2 to 8. Whether a bigger cap pays needs a run on a real PC.
+**Real highway cars:** a real car is now 1 body instead of 11. In viper_traffic, up to 6 were real at once before and up to 5 after with the same cap of 8. With the cap raised to 12, one run reached 8. The cap (`MAX_REAL` in traffic.gd, 8) stays as it is: runs with 12 and 16 never went past 8. The game's own guard brings the cap down whenever the frame rate drops under 45, and on the cloud computer it held 2 to 8. Whether a bigger cap pays needs a run on a real PC.
 
 Tests on this build: the 91 vehicle runs (Viper, Speirling both ways, tank, traffic, F-35, converter, hinges, wheel blocks, the 50 C++ match runs: 49 with 0 differences, the Wolf has nothing that flies), every plane's own ground, takeoff, air, fast and gear runs, and the F-35 bench: all pass.
 
