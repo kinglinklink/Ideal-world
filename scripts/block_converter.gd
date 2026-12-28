@@ -117,6 +117,26 @@ static func plan(spawner: Node, grid: Node) -> Dictionary:
 			var pivot: Vector3 = unit["swing_pivot"]
 			where = pivot + turn * (where - pivot)
 		unit["outline"] = [caught, where]
+		# Gear that folds takes its weight up with it (Build 84): where its
+		# bodies' mass goes as it folds. A guess from how its mover turns or
+		# slides; tools/convert_blocks.gd then raises the jointed gear and
+		# measures it (measure_folds), and set_folds writes it down.
+		if (unit.has("swing") or unit.has("lift")) and not unit.has("why"):
+			var frame: Transform3D = spawner.get("_grid_frame")
+			var moved := Vector3.ZERO
+			var pieces: Array = []
+			for body in bodies:
+				var rb: RigidBody3D = body
+				var at: Vector3 = frame.affine_inverse() * (rb.global_transform * rb.center_of_mass)
+				var went: Vector3 = unit.get("lift", Vector3.ZERO)
+				if unit.has("swing"):
+					went = (unit["swing_pivot"] as Vector3) + (unit["swing"] as Basis) * (at - (unit["swing_pivot"] as Vector3)) - at
+				moved += went * rb.mass
+				var own: Array = spawner.body_pieces(rb)
+				if not own.is_empty():
+					pieces.append(int(own[0]))
+			unit["moved"] = moved
+			unit["fold_pieces"] = pieces
 		if unit.has("why"):
 			out["skipped"].append([unit["what"], unit["why"]])
 		else:
@@ -198,6 +218,189 @@ static func spinning_discount(spawner: Node, the_plan: Dictionary) -> Vector3:
 			var own: Vector3 = outline(spawner, body)
 			less += own * (Vector3.ONE - axle) * (1.0 - SPINNING_SEEN)
 	return less
+
+
+## Raises each unit's jointed gear leg, as its mover would, with the rest of
+## the build held still, and returns how far each unit's bodies' mass went
+## and how far its wheels rose: {unit index: [moved (kg m, the build's
+## frame), [rise of each wheel (m)]]}. Needs the build spawned as built, with
+## the C++ off (the sliders' and servos' state is read and set here), and
+## physics_frame waited out by the caller: call start, wait, then finish.
+static func fold_start(spawner: Node, grid: Node, the_plan: Dictionary) -> Dictionary:
+	var movers := {}
+	for index in (the_plan["units"] as Array).size():
+		var unit: Dictionary = the_plan["units"][index]
+		if unit.has("mover") and int(unit["mover"]) != 0:
+			movers[int(unit["mover"])] = index
+	if movers.is_empty():
+		return {}
+	var frame: Transform3D = spawner.get("_grid_frame")
+	var before := {}
+	for index in movers.values():
+		var unit: Dictionary = the_plan["units"][index]
+		var at: Array = []
+		for piece in unit.get("fold_pieces", []):
+			var rb: RigidBody3D = spawner.piece_body(int(piece))
+			at.append(frame.affine_inverse() * (rb.global_transform * rb.center_of_mass) if rb != null else Vector3.INF)
+		var wheels_at: Array = []
+		for wheel_uid in unit["wheels"]:
+			var wb: RigidBody3D = spawner.piece_body(int(wheel_uid) * PIECES)
+			wheels_at.append(frame.affine_inverse() * wb.global_position if wb != null else Vector3.INF)
+		# Each kept leg part's body, and each wheel block's place's: where they
+		# start, to see how the jointed leg turns going up.
+		var legs := {}
+		for uid in (unit["keep"] as Array) + (unit["places"] as Array):
+			var lb: RigidBody3D = spawner.piece_body(int(uid) * PIECES)
+			if lb != null:
+				legs[int(uid)] = lb.global_transform
+		before[index] = [at, wheels_at, legs]
+	var longest := 1.0
+	for slider in spawner.get("_sliders"):
+		if movers.has(int(slider["uid"])):
+			var props: Dictionary = slider["props"]
+			(slider["links"] as Dictionary).clear()
+			props["when_idle"] = "Hold position"
+			slider["hold"] = float(props.get("target_length", 1.0)) * CELL - float(slider["start"])
+			longest = maxf(longest, absf(float(slider["hold"])) / maxf(float(props.get("speed", 0.5)) * CELL, 0.01))
+	for turner in spawner.get("_turners"):
+		if movers.has(int(turner["uid"])):
+			var unit: Dictionary = the_plan["units"][movers[int(turner["uid"])]]
+			var props: Dictionary = turner["props"]
+			(turner["links"] as Dictionary).clear()
+			props["when_idle"] = "Return to default angle"
+			props["default_angle"] = float(unit["blocks"][0]["props"].get("retract_to", 0.0))
+			longest = maxf(longest, absf(float(unit["blocks"][0]["props"].get("retract_to", 0.0))
+					- float(unit["blocks"][0]["props"].get("retract_from", 0.0))) / maxf(float(props.get("speed", 60.0)), 1.0))
+	var chassis: RigidBody3D = spawner.heaviest_body()
+	chassis.freeze = true
+	# The legs pass through everything but the chassis (doors, which the
+	# build's own logic opens first in flight, would stop them here), and
+	# the brakes that lock them down let go.
+	var folding := {}
+	for index in movers.values():
+		for piece in (the_plan["units"][index] as Dictionary).get("fold_pieces", []):
+			var rb: RigidBody3D = spawner.piece_body(int(piece))
+			if rb != null and rb != chassis:
+				folding[rb] = true
+	for body in folding:
+		for other in spawner.all_bodies():
+			if other != chassis and not folding.has(other):
+				(body as RigidBody3D).add_collision_exception_with(other)
+	for turner in spawner.get("_turners"):
+		if str(turner["role"]) == "brake":
+			var ta: RigidBody3D = spawner.piece_body(int(turner["a"])) if turner.has("a") else null
+			var tb: RigidBody3D = spawner.piece_body(int(turner["b"])) if turner.has("b") else null
+			if folding.has(ta) or folding.has(tb):
+				(turner["links"] as Dictionary).clear()
+	return {"movers": movers, "before": before, "seconds": minf(longest + 3.0, 20.0)}
+
+
+static func fold_finish(spawner: Node, the_plan: Dictionary, started: Dictionary) -> void:
+	var frame: Transform3D = spawner.get("_grid_frame")
+	for index in (started["before"] as Dictionary):
+		var unit: Dictionary = the_plan["units"][index]
+		var before: Array = started["before"][index]
+		var moved := Vector3.ZERO
+		var pieces: Array = unit.get("fold_pieces", [])
+		var ok := true
+		for at in pieces.size():
+			var rb: RigidBody3D = spawner.piece_body(int(pieces[at]))
+			if rb == null or (before[0][at] as Vector3) == Vector3.INF:
+				ok = false
+				break
+			moved += (frame.affine_inverse() * (rb.global_transform * rb.center_of_mass) - (before[0][at] as Vector3)) * rb.mass
+		var rises: Array = []
+		for at in (unit["wheels"] as Array).size():
+			var wb: RigidBody3D = spawner.piece_body(int(unit["wheels"][at]) * PIECES)
+			if wb == null or (before[1][at] as Vector3) == Vector3.INF:
+				ok = false
+				break
+			var up: Vector3 = (unit["blocks"][at]["rot"] as Basis).y
+			rises.append((frame.affine_inverse() * wb.global_position - (before[1][at] as Vector3)).dot(up))
+		if ok:
+			unit["moved"] = moved
+			unit["rises"] = rises
+			var chassis: RigidBody3D = spawner.heaviest_body()
+			var folds := {}
+			var legs: Dictionary = before[2] if before.size() > 2 else {}
+			for uid in legs:
+				var lb: RigidBody3D = spawner.piece_body(int(uid) * PIECES)
+				if lb == null or lb == chassis:
+					continue
+				var record: Dictionary = spawner.record_of(int(uid))
+				var middle := Vector3(record["pos"] as Vector3i) * CELL / UPC
+				var move: Transform3D = frame.affine_inverse() * lb.global_transform * (legs[uid] as Transform3D).affine_inverse() * frame
+				folds[int(uid)] = [move, leg_fold(move, middle)]
+			unit["leg_folds"] = folds
+			# And the air it catches as it is up, where it is up.
+			var caught := Vector3.ZERO
+			var where := Vector3.ZERO
+			var weight := 0.0
+			for piece in pieces:
+				var body: RigidBody3D = spawner.piece_body(int(piece))
+				var own := outline(spawner, body)
+				caught += own
+				where += outline_point(spawner, body) * (own.x + own.y + own.z)
+				weight += own.x + own.y + own.z
+			if weight > 0.0:
+				unit["outline"] = [caught, where / weight]
+
+
+## A jointed leg's move going up (in the build's axes, metres) as a part's
+## Leg fold setting: [axis x y z, pin relative to the part's middle x y z,
+## angle (radians), slide x y z]; a turn about the pin and a slide along it.
+static func leg_fold(move: Transform3D, middle: Vector3) -> Array:
+	var turn: Quaternion = move.basis.orthonormalized().get_rotation_quaternion()
+	var angle: float = turn.get_angle()
+	var axis := Vector3.ZERO
+	var pin := middle
+	var slide: Vector3 = move.origin
+	if angle > 0.002:
+		axis = turn.get_axis().normalized()
+		if angle > PI:
+			angle = TAU - angle
+			axis = -axis
+		slide = axis * move.origin.dot(axis)
+		var across: Vector3 = move.origin - slide
+		pin = 0.5 * (across + axis.cross(across) / tan(angle * 0.5))   # on the axis: (1 - turn) pin = across
+		pin += axis * (middle - pin).dot(axis)   # the point of the axis nearest the part
+	var out: Array = [axis.x, axis.y, axis.z]
+	for value in [pin.x - middle.x, pin.y - middle.y, pin.z - middle.z, angle, slide.x, slide.y, slide.z]:
+		out.append(snappedf(float(value), 0.0001))
+	for i in 3:
+		out[i] = snappedf(float(out[i]), 0.0001)
+	return out
+
+
+## Writes each folding unit's wheel blocks' Folded mass (and, measured, how
+## far up the wheel really goes: the jointed leg can stop short against the
+## airframe) into the plan's blocks.
+static func set_folds(the_plan: Dictionary) -> void:
+	for unit in the_plan["units"]:
+		if not unit.has("moved"):
+			continue
+		var carried := 0.0
+		for record in unit["blocks"]:
+			carried += float(record["props"].get("mass", 0.0))
+		if carried <= 0.0:
+			continue
+		for index in (unit["blocks"] as Array).size():
+			var record: Dictionary = unit["blocks"][index]
+			var fold: Vector3 = (record["rot"] as Basis).transposed() * (unit["moved"] as Vector3) / carried / CELL
+			record["props"]["fold_x"] = snappedf(fold.x, 0.005)
+			record["props"]["fold_y"] = snappedf(fold.y, 0.005)
+			record["props"]["fold_z"] = snappedf(fold.z, 0.005)
+			var leg_folds: Dictionary = unit.get("leg_folds", {})
+			var places: Array = unit.get("places", [])
+			if index < places.size() and leg_folds.has(int(places[index])):
+				record["props"]["leg_fold"] = leg_fold(leg_folds[int(places[index])][0], Vector3(record["pos"] as Vector3i) * CELL / UPC)
+			var rises: Array = unit.get("rises", [])
+			if index < rises.size() and float(rises[index]) > 0.05:
+				var up: float = float(rises[index]) / CELL
+				var asked: float = float(record["props"].get("retract_up", 0.0))
+				if up < asked:
+					record["props"]["retract_speed"] = snappedf(float(record["props"].get("retract_speed", 1.0)) * up / asked, 0.01)
+					record["props"]["retract_up"] = snappedf(up, 0.005)
 
 
 ## Every body's outline, added up: what the whole build catches the air with.
@@ -453,6 +656,7 @@ static func _plan_unit(spawner: Node, grid: Node, chassis: RigidBody3D, bodies: 
 	var outputs := {}
 	var swing := Basis.IDENTITY
 	var swing_pivot := Vector3.ZERO
+	var lift := Vector3.ZERO
 	var dt := 1.0 / float(Engine.physics_ticks_per_second)
 	for index in wheels.size():
 		var wheel_uid: int = wheels[index]
@@ -589,23 +793,26 @@ static func _plan_unit(spawner: Node, grid: Node, chassis: RigidBody3D, bodies: 
 				if ml.has("extend"):
 					links["retract"] = ml["extend"]
 				props["retract_inverted"] = rise < 0.0
+				lift = Vector3.UP * absf(rise) * CELL
 			else:
 				var turn: Array = _axis_of(mover)
 				var default := float(mp.get("default_angle", 0.0))
 				var best := 0.0
 				var target := default
+				var way := 1.0
 				for angle in [float(mp.get("positive_angle", 0.0)), float(mp.get("negative_angle", 0.0))]:
 					for sign in [1.0, -1.0]:
 						var moved: Vector3 = turn[1] + Basis(turn[0], sign * deg_to_rad(angle - default)) * (centre - turn[1])
 						if moved.y - centre.y > best:
 							best = moved.y - centre.y
 							target = angle
+							way = sign
 				props["retract_up"] = snappedf(best, 0.005)
 				var seconds: float = absf(target - default) / maxf(float(mp.get("speed", 60.0)), 0.001)
 				props["retract_speed"] = snappedf(best / maxf(seconds, 0.05), 0.01)
 				props["retract_from"] = default
 				props["retract_to"] = target
-				swing = Basis((turn[0] as Vector3).round(), deg_to_rad(target - default))
+				swing = Basis((turn[0] as Vector3).round(), way * deg_to_rad(target - default))   # the way that raised it
 				swing_pivot = (turn[1] as Vector3) * CELL
 				var up_key := "go_positive" if target == float(mp.get("positive_angle", 0.0)) else "go_negative"
 				var down_key := "go_negative" if up_key == "go_positive" else "go_positive"
@@ -643,6 +850,10 @@ static func _plan_unit(spawner: Node, grid: Node, chassis: RigidBody3D, bodies: 
 	if swing != Basis.IDENTITY:
 		unit["swing"] = swing
 		unit["swing_pivot"] = swing_pivot
+	if lift != Vector3.ZERO:
+		unit["lift"] = lift
+	if swing != Basis.IDENTITY or lift != Vector3.ZERO:
+		unit["mover"] = retract
 	return unit
 
 

@@ -291,7 +291,7 @@ func _process(delta: float) -> bool:
 	if frame == 8:
 		if no_fail:
 			load("res://scripts/stress.gd").failure = false
-		var save_name := "_b1_test"
+		var save_name := "_b1_test_%d" % OS.get_process_id()   # two runs at once mustn't load each other's build
 		DirAccess.copy_absolute(file, SaveManager.path_for(save_name))
 		var result: Dictionary = SaveManager.load_build(grid, save_name)
 		DirAccess.remove_absolute(SaveManager.path_for(save_name))
@@ -504,6 +504,9 @@ func _to_runway() -> void:
 	var low := INF
 	for body in spawner.all_bodies():
 		low = minf(low, (body as RigidBody3D).global_position.y)
+		for piece in spawner._body_pieces.get(body, []):   # a wheel block's wheel: its centre, not the body's
+			if spawner.record_of(spawner._uid_of(piece)).get("type", "") == "wheel_block":
+				low = minf(low, (spawner.part_place(spawner._uid_of(piece))[0] as Vector3).y)
 	var pivot: Vector3 = main_body.global_position
 	var nose: Vector3 = main_body.global_transform.basis.z
 	var turn := Basis(Vector3.UP, atan2(along.x, along.y) - atan2(nose.x, nose.z))

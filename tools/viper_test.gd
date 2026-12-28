@@ -61,10 +61,13 @@ func _initialize() -> void:
 			modes.append(arg)
 	if modes.is_empty():
 		modes = ["pad"]
-	# A build with its own names file beside it (X.names.json) uses that one.
+	# A build with its own names file beside it (X.names.json) uses that one;
+	# the jointed Viper kept beside the converted one, its own.
 	var names_file := ProjectSettings.globalize_path(file).get_basename() + ".names.json"
 	if not FileAccess.file_exists(names_file):
 		names_file = ProjectSettings.globalize_path("res://tools/viper.names.json")
+	if file.contains("(jointed)"):
+		names_file = ProjectSettings.globalize_path("res://tools/viper_jointed.names.json")   # the Viper as built, joints and all
 	if FileAccess.file_exists(names_file):
 		names = JSON.parse_string(FileAccess.get_file_as_string(names_file))
 	main = load("res://scenes/main.tscn").instantiate()

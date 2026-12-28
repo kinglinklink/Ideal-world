@@ -757,6 +757,7 @@ func _build_corners() -> PackedVector3Array:
 			var to_world: Transform3D = collider.global_transform
 			for index in 8:
 				corners.append(to_world * box.get_endpoint(index))
+	corners.append_array(_spawner.wheel_bottoms())   # wheel blocks stand on tyres below their blocks
 	return corners
 
 

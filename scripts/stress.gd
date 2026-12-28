@@ -285,13 +285,16 @@ func _tree_for(body: RigidBody3D, pieces: Array) -> Dictionary:
 	# part's load goes in by the path whose narrowest joint is the widest:
 	# a wall welded along its whole edge hangs from that edge, not from a
 	# corner it happens to touch nearer the root.
+	# A control surface on a hinge loads nothing in the body (see _joined).
+	var carriers: Dictionary = spawner.control_carriers() if spawner.has_method("control_carriers") else {}
 	var order: Array = [root]
 	var parent: Dictionary = {root: -1}
 	var point: Dictionary = {}
 	var area: Dictionary = {}
 	var heap: Array = []    # [joint area, part, the tree part it would hang from]
 	for other in near[root]:
-		_heap_push(heap, [spawner.contact_area(root, other), other, root])
+		if _joined(carriers, root, other):
+			_heap_push(heap, [_joint_key(root, other), other, root])
 	while not heap.is_empty():
 		var best_joint: Array = _heap_pop(heap)
 		var child: int = best_joint[1]
@@ -307,15 +310,31 @@ func _tree_for(body: RigidBody3D, pieces: Array) -> Dictionary:
 			# Touching faces have no volume in common; take the box between their middles.
 			shared = AABB((a.get_center() + b.get_center()) * 0.5, Vector3.ZERO)
 		point[child] = shared.get_center() - origin
-		area[child] = maxf(float(best_joint[0]), 0.0001)
+		area[child] = maxf(spawner.contact_area(piece, child), 0.0001)
 		for other in near[child]:
-			if not parent.has(other):
-				_heap_push(heap, [spawner.contact_area(child, other), other, child])
+			if not parent.has(other) and _joined(carriers, child, other):
+				_heap_push(heap, [_joint_key(child, other), other, child])
 	# Parts the tree could not reach (welded only through a machine) count alone.
 	var tree := {"count": pieces.size(), "order": order, "parent": parent, "point": point, "area": area}
 	_pack(tree)
 	_trees[body] = tree
 	return tree
+
+
+## How good a joint is to hang a part from: its area, and between joints of
+## the same area the stronger (a steel block welded to a steel mount and a
+## balsa skin alike hangs from the mount, Build 88).
+func _joint_key(a: int, b: int) -> float:
+	var strength := minf(strength_of(spawner.material_of_piece(a)), strength_of(spawner.material_of_piece(b)))
+	return spawner.contact_area(a, b) + minf(strength, 1.0e10) * 1.0e-16
+
+
+## Whether two welded pieces carry load between them. A hinge's carried
+## surface carries none into the body, as a servo's joint carried none into
+## the parts it was welded to: it stays out of the load tree (it still goes
+## when it, or its hinge, is shot off or crushed).
+static func _joined(carriers: Dictionary, a: int, b: int) -> bool:
+	return carriers.is_empty() or not (carriers.has(a) or carriers.has(b))
 
 
 ## Each part's neighbours in the load tree, in the order the tree is grown

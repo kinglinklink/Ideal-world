@@ -723,7 +723,7 @@ func _bench(delta: float) -> bool:
 		bench_phase = "next"
 	if bench_phase == "next":
 		bench_i += 1
-		while bench_i < BENCH.size() and only != "" and String(BENCH[bench_i][0]) != only:
+		while bench_i < BENCH.size() and only != "" and not only.split(",").has(String(BENCH[bench_i][0])):
 			bench_i += 1
 		if bench_i >= BENCH.size():
 			print("F35: BENCH RESULTS ", JSON.stringify(results))

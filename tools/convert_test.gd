@@ -1,6 +1,9 @@
 extends SceneTree
 ## Converter test (Build 83): runs tools/convert_blocks.gd, as you would, on
-## copies of the Dodge Viper, the F-35 and the traffic sedan, and checks:
+## copies of the Dodge Viper, the F-35 and the traffic sedan as they were
+## built, joints and all (since Build 84 the saves are converted: the jointed
+## Viper is kept in saves/, the F-35 and the sedan in tools/fixtures/), and
+## checks:
 ##   - each comes down to the bodies it should (the wheels and moving
 ##     surfaces no longer bodies of their own);
 ##   - every link in the converted file reads a part and an output that are
@@ -18,9 +21,9 @@ const BlockConverter = preload("res://scripts/block_converter.gd")
 
 const BUILDS := [
 	# file, bodies after, wheel blocks, hinges, names file
-	["res://saves/Dodge Viper.json", 1, 4, 2, "res://tools/viper.names.json"],
-	["res://saves/F-35 Lightning II.json", 10, 4, 18, ""],
-	["res://traffic/sedan.json", 1, 4, 0, ""],
+	["res://saves/Dodge Viper (jointed).json", 1, 4, 2, "res://tools/viper_jointed.names.json"],
+	["res://tools/fixtures/F-35 Lightning II (jointed).json", 10, 4, 18, ""],
+	["res://tools/fixtures/sedan (jointed).json", 1, 4, 0, ""],
 ]
 
 var main: Node

@@ -2,6 +2,12 @@
 SUV, a pickup and a box truck, each a car you could have built on the pad.
 
     python3 tools/make_traffic.py            (writes traffic/*.json)
+    python3 tools/make_traffic.py --jointed  (the same cars as built, joints and all)
+
+Since Build 84 each wheel unit (wheel, hub motor, spring, steering servo and
+the steel between them) is then swapped for a wheel block by the game's own
+converter (tools/convert_blocks.gd), which needs Godot: the GODOT
+environment variable, or godot on the PATH.
 
 Near you, traffic.gd spawns these as working vehicles (traffic_driver.gd
 drives them); far off it draws the same parts as one mesh sliding along its
@@ -29,7 +35,10 @@ Car coordinates in metres: a back from the front bumper, w out to the left
 """
 import json
 import os
+import shutil
+import subprocess
 import sys
+import tempfile
 
 sys.path.insert(0, os.path.dirname(__file__))
 from build_kit import Build, IDENT, cross  # noqa: E402
@@ -361,6 +370,31 @@ MODELS = {
 }
 
 
+def convert(index):
+    """Swaps each car's wheel units for wheel blocks with tools/convert_blocks.gd,
+    and renumbers the parts the driver names to match."""
+    godot = os.environ.get("GODOT") or shutil.which("godot")
+    if not godot:
+        sys.exit("make_traffic: no Godot to convert the wheels with (set GODOT, or run with --jointed)")
+    project = os.path.join(HERE, "..")
+    args = [godot, "--headless", "--path", project, "-s", "tools/convert_blocks.gd", "--"]
+    temp = tempfile.mkdtemp()
+    for name, meta in index.items():
+        names = os.path.join(temp, name + ".names.json")
+        with open(names, "w") as f:
+            json.dump(meta["names"], f)
+        args += [os.path.abspath(os.path.join(OUT_DIR, meta["file"])), "--names", names]
+    run = subprocess.run(args, capture_output=True, text=True)
+    lines = [line for line in run.stdout.splitlines() if line.startswith("CONVERT")]
+    print("\n".join(lines))
+    if run.returncode != 0 or not any("done, 0 failed" in line for line in lines):
+        sys.exit("make_traffic: the converter failed\n" + run.stdout[-2000:] + run.stderr[-2000:])
+    for name, meta in index.items():
+        with open(os.path.join(temp, name + ".names.json")) as f:
+            meta["names"] = json.load(f)
+    shutil.rmtree(temp)
+
+
 def main():
     os.makedirs(OUT_DIR, exist_ok=True)
     index = {}
@@ -370,6 +404,8 @@ def main():
         car.b.write(os.path.join(OUT_DIR, meta["file"]))
         index[name] = meta
         print("%-7s %3d parts" % (name, len(car.b.parts)))
+    if "--jointed" not in sys.argv:
+        convert(index)
     with open(os.path.join(OUT_DIR, "models.json"), "w") as f:
         json.dump(index, f, indent=1)
 

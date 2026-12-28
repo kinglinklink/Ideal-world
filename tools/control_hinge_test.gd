@@ -19,7 +19,7 @@ const Gamepad = preload("res://scripts/gamepad.gd")
 const Native = preload("res://scripts/native.gd")
 const PartLibrary = preload("res://scripts/part_library.gd")
 
-const BUILD := "res://saves/F-35 Lightning II.json"
+const BUILD := "res://tools/fixtures/F-35 Lightning II (jointed).json"   # as built: its servos still servos
 const SECONDS := 6.0
 
 var main: Node
