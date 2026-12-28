@@ -454,6 +454,20 @@ func _process(delta: float) -> bool:
 		_pad_y = Origin.to_map(main_body.global_position).y
 		_reset_to(Origin.to_map(main_body.global_position) + Vector3(0, _cruise_height(), 0),
 				_flat(main_body.global_transform.basis.z), cruise)
+	# F35_GEAR=1: once a second, where each wheel's body sits in the main
+	# body's frame (how far the gear really goes up in flight).
+	if OS.get_environment("F35_GEAR") != "" and frame % 60 == 0 and main_body != null and is_instance_valid(main_body):
+		var gear_line := "F35: gear f%d" % frame
+		for item in spawner.all_bodies():
+			var gear_body := item as RigidBody3D
+			if gear_body == main_body:
+				continue
+			for piece in spawner._body_pieces.get(gear_body, []):
+				if spawner.record_of(int(piece) / 8).get("type", "") == "wheel":
+					var at: Vector3 = main_body.global_transform.affine_inverse() * gear_body.global_position
+					gear_line += " | %d (%.2f %.2f %.2f)" % [int(piece) / 8, at.x, at.y, at.z]
+					break
+		print(gear_line)
 	if OS.get_environment("F35_WHEEL") != "" and frame >= 9 and frame <= 500 and frame % 3 == 0:
 		var line := "F35: f%d main vy %.2f |" % [frame, main_body.linear_velocity.y]
 		for item in spawner.sliders():

@@ -61,7 +61,7 @@ func start(the_spawner: Node3D, the_model: Dictionary, the_car: Dictionary, spee
 		body.linear_velocity = ahead * speed
 		body.angular_velocity = spin if wheels.has(body) else Vector3.ZERO
 		body.set_meta("traffic", true)
-	spawner.match_wheel_spin()   # wheel blocks (Build 84) roll at the car's speed
+	spawner.match_wheel_spin()   # wheel blocks (Build 85) roll at the car's speed
 	car["body"] = chassis
 
 

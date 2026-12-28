@@ -6871,7 +6871,7 @@
 				"drag_at_z": -0.055,
 				"drag_x": 0.0,
 				"drag_y": 0.0,
-				"drag_z": 0.5294,
+				"drag_z": 0.4975,
 				"easing": 1000.0,
 				"max_torque": 600000.0,
 				"negative_angle": -60.0,
@@ -6923,7 +6923,7 @@
 				"drag_at_z": -0.055,
 				"drag_x": 0.0,
 				"drag_y": 0.0,
-				"drag_z": 0.5294,
+				"drag_z": 0.4975,
 				"easing": 1000.0,
 				"max_torque": 600000.0,
 				"negative_angle": -60.0,
@@ -7249,7 +7249,7 @@
 				"drag_at_z": -0.055,
 				"drag_x": 0.0,
 				"drag_y": 0.0,
-				"drag_z": 0.5294,
+				"drag_z": 0.4975,
 				"easing": 1000.0,
 				"max_torque": 600000.0,
 				"negative_angle": -60.0,
@@ -7301,7 +7301,7 @@
 				"drag_at_z": -0.055,
 				"drag_x": 0.0,
 				"drag_y": 0.0,
-				"drag_z": 0.5294,
+				"drag_z": 0.4975,
 				"easing": 1000.0,
 				"max_torque": 600000.0,
 				"negative_angle": -60.0,
@@ -7477,7 +7477,7 @@
 				"drag_at_z": -0.055,
 				"drag_x": 0.0,
 				"drag_y": 0.0,
-				"drag_z": 0.4632,
+				"drag_z": 0.4353,
 				"easing": 1000.0,
 				"max_torque": 600000.0,
 				"negative_angle": -60.0,
@@ -7529,7 +7529,7 @@
 				"drag_at_z": -0.055,
 				"drag_x": 0.0,
 				"drag_y": 0.0,
-				"drag_z": 0.4632,
+				"drag_z": 0.4353,
 				"easing": 1000.0,
 				"max_torque": 600000.0,
 				"negative_angle": -60.0,
@@ -7641,7 +7641,7 @@
 				"drag_at_z": -0.055,
 				"drag_x": 0.0,
 				"drag_y": 0.0,
-				"drag_z": 0.4632,
+				"drag_z": 0.4353,
 				"easing": 1000.0,
 				"max_torque": 600000.0,
 				"negative_angle": -60.0,
@@ -7693,7 +7693,7 @@
 				"drag_at_z": -0.055,
 				"drag_x": 0.0,
 				"drag_y": 0.0,
-				"drag_z": 0.4632,
+				"drag_z": 0.4353,
 				"easing": 1000.0,
 				"max_torque": 600000.0,
 				"negative_angle": -60.0,
@@ -8121,6 +8121,20 @@
 				12.2,
 				171.0
 			],
+			"settings": {
+				"leg_fold": [
+					1.0,
+					0.0,
+					0.0002,
+					0.0,
+					-0.0005,
+					0.0002,
+					0.0823,
+					0.0,
+					0.0,
+					0.0
+				]
+			},
 			"size": [
 				1.0,
 				1.0,
@@ -8257,6 +8271,20 @@
 				7.575,
 				171.0
 			],
+			"settings": {
+				"leg_fold": [
+					1.0,
+					0.0,
+					0.0002,
+					0.0,
+					1.1557,
+					0.0002,
+					0.0823,
+					0.0,
+					0.0,
+					0.0
+				]
+			},
 			"size": [
 				0.7,
 				8.25,
@@ -8287,6 +8315,20 @@
 				1.65,
 				171.0
 			],
+			"settings": {
+				"leg_fold": [
+					1.0,
+					0.0,
+					0.0009,
+					0.0001,
+					2.6345,
+					0.0004,
+					0.0824,
+					0.0,
+					0.0,
+					0.0
+				]
+			},
 			"size": [
 				1.4,
 				1.2,
@@ -8631,6 +8673,20 @@
 				7.075,
 				108.0
 			],
+			"settings": {
+				"leg_fold": [
+					-1.0,
+					0.0,
+					0.0,
+					0.0,
+					1.2937,
+					0.0,
+					1.5708,
+					0.0,
+					0.0,
+					0.0
+				]
+			},
 			"size": [
 				0.8,
 				11.95,
@@ -8661,6 +8717,20 @@
 				1.7,
 				108.0
 			],
+			"settings": {
+				"leg_fold": [
+					-1.0,
+					0.0,
+					0.0,
+					0.0,
+					2.6375,
+					0.0,
+					1.5708,
+					0.0,
+					0.0,
+					0.0
+				]
+			},
 			"size": [
 				0.2,
 				1.2,
@@ -8721,6 +8791,20 @@
 				7.075,
 				108.0
 			],
+			"settings": {
+				"leg_fold": [
+					-1.0,
+					0.0,
+					0.0,
+					0.0,
+					1.2937,
+					0.0,
+					1.5708,
+					0.0,
+					0.0,
+					0.0
+				]
+			},
 			"size": [
 				0.8,
 				11.95,
@@ -8751,6 +8835,20 @@
 				1.7,
 				108.0
 			],
+			"settings": {
+				"leg_fold": [
+					-1.0,
+					0.0,
+					0.0,
+					0.0,
+					2.6375,
+					0.0,
+					1.5708,
+					0.0,
+					0.0,
+					0.0
+				]
+			},
 			"size": [
 				0.2,
 				1.2,
@@ -22375,16 +22473,28 @@
 				"default_angle": 0.0,
 				"diameter": 3.0,
 				"drag_at_x": 0.005,
-				"drag_at_y": 9.315,
-				"drag_at_z": -9.105,
-				"drag_x": 0.8839,
-				"drag_y": 0.1324,
-				"drag_z": 0.4375,
+				"drag_at_y": 0.305,
+				"drag_at_z": -0.71,
+				"drag_x": 0.8847,
+				"drag_y": 0.1138,
+				"drag_z": 0.5182,
 				"easing": 400.0,
 				"fold_x": 0.0,
-				"fold_y": 15.6,
-				"fold_z": -15.6,
+				"fold_y": 0.055,
+				"fold_z": -1.28,
 				"hub_friction": 20.0,
+				"leg_fold": [
+					1.0,
+					0.0,
+					0.0002,
+					0.0001,
+					2.337,
+					0.0002,
+					0.0823,
+					0.0,
+					0.0,
+					0.0
+				],
 				"mass": 285.17,
 				"max_speed": 600.0,
 				"max_torque": 0.0,
@@ -22395,9 +22505,9 @@
 				"rest_length": 1.08,
 				"retract_from": 0.0,
 				"retract_inverted": false,
-				"retract_speed": 5.25,
+				"retract_speed": 5.35,
 				"retract_to": 90.0,
-				"retract_up": 10.49,
+				"retract_up": 10.7,
 				"speed": 60.0,
 				"speed_input": "Target speed",
 				"spring_length": 1.0,
@@ -22467,15 +22577,15 @@
 				"default_angle": 0.0,
 				"diameter": 3.0,
 				"drag_at_x": 1.005,
-				"drag_at_y": -0.035,
-				"drag_at_z": -9.105,
-				"drag_x": 0.8839,
-				"drag_y": 0.1324,
-				"drag_z": 0.4375,
+				"drag_at_y": -9.045,
+				"drag_at_z": -0.71,
+				"drag_x": 0.8847,
+				"drag_y": 0.1138,
+				"drag_z": 0.5182,
 				"easing": 400.0,
 				"fold_x": 0.0,
-				"fold_y": 15.6,
-				"fold_z": -15.6,
+				"fold_y": 0.055,
+				"fold_z": -1.28,
 				"hub_friction": 20.0,
 				"mass": 285.17,
 				"max_speed": 600.0,
@@ -22487,9 +22597,9 @@
 				"rest_length": 1.08,
 				"retract_from": 0.0,
 				"retract_inverted": false,
-				"retract_speed": 5.25,
+				"retract_speed": 5.35,
 				"retract_to": 90.0,
-				"retract_up": 10.49,
+				"retract_up": 10.7,
 				"speed": 60.0,
 				"speed_input": "Target speed",
 				"spring_length": 1.0,
@@ -22553,9 +22663,9 @@
 				"drag_at_x": 1.995,
 				"drag_at_y": 0.0,
 				"drag_at_z": 7.545,
-				"drag_x": 1.1786,
-				"drag_y": 0.1324,
-				"drag_z": 0.6562,
+				"drag_x": 1.1795,
+				"drag_y": 0.1244,
+				"drag_z": 0.7204,
 				"easing": 3000.0,
 				"fold_x": 0.0,
 				"fold_y": 15.175,
@@ -22637,9 +22747,9 @@
 				"drag_at_x": -1.995,
 				"drag_at_y": 0.0,
 				"drag_at_z": 7.545,
-				"drag_x": 1.1786,
-				"drag_y": 0.1324,
-				"drag_z": 0.6562,
+				"drag_x": 1.1795,
+				"drag_y": 0.1244,
+				"drag_z": 0.7204,
 				"easing": 3000.0,
 				"fold_x": 0.0,
 				"fold_y": 15.175,

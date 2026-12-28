@@ -323,7 +323,7 @@ func _tree_for(body: RigidBody3D, pieces: Array) -> Dictionary:
 
 ## How good a joint is to hang a part from: its area, and between joints of
 ## the same area the stronger (a steel block welded to a steel mount and a
-## balsa skin alike hangs from the mount, Build 88).
+## balsa skin alike hangs from the mount, Build 85).
 func _joint_key(a: int, b: int) -> float:
 	var strength := minf(strength_of(spawner.material_of_piece(a)), strength_of(spawner.material_of_piece(b)))
 	return spawner.contact_area(a, b) + minf(strength, 1.0e10) * 1.0e-16

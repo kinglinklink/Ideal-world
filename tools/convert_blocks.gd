@@ -121,7 +121,7 @@ func _convert(path: String, names_path: String) -> void:
 		the_plan["units"] = []
 	# Which kept parts sat on a jointed body of the unit's own (a leg, an arm,
 	# a steering head), not on the chassis: their loads came in through a
-	# joint, so as part of the body they load nothing either (Build 88).
+	# joint, so as part of the body they load nothing either (Build 85).
 	var chassis_now: RigidBody3D = spawner.heaviest_body()
 	for unit in the_plan["units"]:
 		var off := {}
@@ -132,6 +132,7 @@ func _convert(path: String, names_path: String) -> void:
 		unit["off_chassis"] = off
 	# Gear that folds: raise the jointed legs once, the rest held still, and
 	# see where their weight goes and how far up the wheels really get.
+	var outline_up := Vector3.INF
 	if not dry:
 		var native_was: bool = Native.enabled
 		Native.enabled = false
@@ -142,12 +143,16 @@ func _convert(path: String, names_path: String) -> void:
 			for tick in int(float(started["seconds"]) * Engine.physics_ticks_per_second):
 				await physics_frame
 			BlockConverter.fold_finish(spawner, the_plan, started)
+			# The air it catches as it flies, its gear up (Build 85): what the
+			# wheel blocks carry is the up gear's, as the jointed legs had then.
+			outline_up = BlockConverter.total_outline(spawner)
 		_spawn(false)
 		Native.enabled = native_was
 		_spawn(true)
 		BlockConverter.set_folds(the_plan)
 	# What its outline caught the air with, its cars' turning wheels at 85%.
-	var outline_before: Vector3 = BlockConverter.total_outline(spawner) - BlockConverter.spinning_discount(spawner, the_plan)
+	var outline_before: Vector3 = (outline_up if outline_up != Vector3.INF else BlockConverter.total_outline(spawner)) \
+			- BlockConverter.spinning_discount(spawner, the_plan)
 	_spawn(false)
 	var line := "%s: %d hinges, %d wheel units (%d wheel blocks)" % [path.get_file(), (the_plan["hinges"] as Array).size(),
 			(the_plan["units"] as Array).size(), _block_count(the_plan)]
@@ -161,7 +166,7 @@ func _convert(path: String, names_path: String) -> void:
 		return
 	var applied: Dictionary = BlockConverter.apply(grid, the_plan)
 	var map: Dictionary = applied["map"]
-	# The leg parts a folding gear kept go up with it (Build 88): each its own
+	# The leg parts a folding gear kept go up with it (Build 85): each its own
 	# fold, as its jointed body turned.
 	var leg_updates := {}
 	for unit in the_plan["units"]:

@@ -5,7 +5,7 @@ double-wishbone suspension, that can flip its fans and hover, and is armed.
     python3 tools/make_fancar.py --jointed [out.json]   (the wishbones as below,
                                     joints and all: "Speirling Strike (jointed)")
 
-Since Build 84 each corner is one wheel block (the game's native wheel and
+Since Build 85 each corner is one wheel block (the game's native wheel and
 suspension, with no body or joint) with the same tyre, hub motor, steering
 and mass; the spring and damper are the wheel block's, and the logic adds
 the corner's share of the weight and the fans' push through its Push input,

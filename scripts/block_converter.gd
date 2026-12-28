@@ -117,7 +117,7 @@ static func plan(spawner: Node, grid: Node) -> Dictionary:
 			var pivot: Vector3 = unit["swing_pivot"]
 			where = pivot + turn * (where - pivot)
 		unit["outline"] = [caught, where]
-		# Gear that folds takes its weight up with it (Build 84): where its
+		# Gear that folds takes its weight up with it (Build 85): where its
 		# bodies' mass goes as it folds. A guess from how its mover turns or
 		# slides; tools/convert_blocks.gd then raises the jointed gear and
 		# measures it (measure_folds), and set_folds writes it down.
@@ -273,19 +273,17 @@ static func fold_start(spawner: Node, grid: Node, the_plan: Dictionary) -> Dicti
 					- float(unit["blocks"][0]["props"].get("retract_from", 0.0))) / maxf(float(props.get("speed", 60.0)), 1.0))
 	var chassis: RigidBody3D = spawner.heaviest_body()
 	chassis.freeze = true
-	# The legs pass through everything but the chassis (doors, which the
-	# build's own logic opens first in flight, would stop them here), and
-	# the brakes that lock them down let go.
+	# The legs meet what they meet (the airframe, the doors as built): a leg
+	# that jams there leaves its weight and its drag where it stopped, which
+	# is what kept the converted F-35 within 1% of the jointed one on the
+	# bench (with the legs let through, 3 to 11% fast). The brakes that lock
+	# them down let go.
 	var folding := {}
 	for index in movers.values():
 		for piece in (the_plan["units"][index] as Dictionary).get("fold_pieces", []):
 			var rb: RigidBody3D = spawner.piece_body(int(piece))
 			if rb != null and rb != chassis:
 				folding[rb] = true
-	for body in folding:
-		for other in spawner.all_bodies():
-			if other != chassis and not folding.has(other):
-				(body as RigidBody3D).add_collision_exception_with(other)
 	for turner in spawner.get("_turners"):
 		if str(turner["role"]) == "brake":
 			var ta: RigidBody3D = spawner.piece_body(int(turner["a"])) if turner.has("a") else null
@@ -303,11 +301,15 @@ static func fold_finish(spawner: Node, the_plan: Dictionary, started: Dictionary
 		var moved := Vector3.ZERO
 		var pieces: Array = unit.get("fold_pieces", [])
 		var ok := true
+		var counted := {}   # each body once, however many of its pieces are listed
 		for at in pieces.size():
 			var rb: RigidBody3D = spawner.piece_body(int(pieces[at]))
 			if rb == null or (before[0][at] as Vector3) == Vector3.INF:
 				ok = false
 				break
+			if counted.has(rb):
+				continue
+			counted[rb] = true
 			moved += (frame.affine_inverse() * (rb.global_transform * rb.center_of_mass) - (before[0][at] as Vector3)) * rb.mass
 		var rises: Array = []
 		for at in (unit["wheels"] as Array).size():
@@ -336,8 +338,7 @@ static func fold_finish(spawner: Node, the_plan: Dictionary, started: Dictionary
 			var caught := Vector3.ZERO
 			var where := Vector3.ZERO
 			var weight := 0.0
-			for piece in pieces:
-				var body: RigidBody3D = spawner.piece_body(int(piece))
+			for body in counted:
 				var own := outline(spawner, body)
 				caught += own
 				where += outline_point(spawner, body) * (own.x + own.y + own.z)

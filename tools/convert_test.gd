@@ -1,7 +1,7 @@
 extends SceneTree
 ## Converter test (Build 83): runs tools/convert_blocks.gd, as you would, on
 ## copies of the Dodge Viper, the F-35 and the traffic sedan as they were
-## built, joints and all (since Build 84 the saves are converted: the jointed
+## built, joints and all (since Build 85 the saves are converted: the jointed
 ## Viper is kept in saves/, the F-35 and the sedan in tools/fixtures/), and
 ## checks:
 ##   - each comes down to the bodies it should (the wheels and moving

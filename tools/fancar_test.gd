@@ -282,7 +282,7 @@ func _process(delta: float) -> bool:
 		main.get_node("BuildController").toggle_spawn()
 		chassis = spawner.heaviest_body()
 		print("FANCAR: %d bodies" % spawner.all_bodies().size())
-		spawned_bodies = spawner.all_bodies().size()   # 23 jointed, 5 on wheel blocks (Build 84)
+		spawned_bodies = spawner.all_bodies().size()   # 23 jointed, 5 on wheel blocks (Build 85)
 		for item in spawner.all_bodies():
 			var body := item as RigidBody3D
 			var kinds := {}

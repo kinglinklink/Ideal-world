@@ -498,7 +498,7 @@ static func sanitize(type: String, raw: Variant) -> Dictionary:
 			values[id] = clean_value(setting, given[id])
 		else:
 			values[id] = setting["default"]
-	# A converted gear leg's fold (Build 88), on any kind of part: written by
+	# A converted gear leg's fold (Build 85), on any kind of part: written by
 	# the converter, never shown, kept only whole (10 numbers).
 	var fold: Variant = given.get("leg_fold")
 	if fold is Array and (fold as Array).size() == 10:

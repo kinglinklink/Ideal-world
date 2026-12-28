@@ -6005,9 +6005,12 @@ func control_angles() -> Dictionary:
 	return out
 
 
-## Which hinge carries each carried piece: piece -> the hinge's uid. A
-## carried surface's air load goes into the body through its hinge's pin,
-## not through the wing it happens to lie against (the load tree, Build 84).
+## The pieces that load nothing in their body (the load tree, Build 85):
+## each hinge's carried surfaces (piece -> the hinge's uid), each converted
+## gear leg part (-1) and each wheel block (-2). In the jointed build they
+## were on bodies of their own, whose loads came in through a joint, which
+## the load tree never counted; as parts of the body they still break off
+## when shot, crushed or, a wheel block, knocked hard.
 func control_carriers() -> Dictionary:
 	var out: Dictionary = {}
 	for control in _controls:
@@ -6179,7 +6182,7 @@ func _drop_control_kernel() -> void:
 # leaves a loose wheel.
 
 const WHEEL_ROUNDS := 8             # rounds of the tyre solver a tick
-const WHEEL_SLIDE := 1.0           # m/s: a tyre sliding faster pushes back along its slide (Build 84)
+const WHEEL_SLIDE := 1.0           # m/s: a tyre sliding faster pushes back along its slide (Build 85)
 const WHEEL_STOP := 10.0            # the bump stop is this many times the spring's stiffness
 const STOP_RECOVER := 20.0          # per second: how fast it takes back what the wheel went past it
 const STOP_SPEED := 0.5             # m/s, at most
@@ -6232,7 +6235,7 @@ func _find_wheels() -> void:
 			"up_travel": float(props.get("travel_up", 1.0)) * Units.CELL,
 			"down_travel": float(props.get("travel_down", 1.0)) * Units.CELL,
 			"retract_up": float(props.get("retract_up", 0.0)) * Units.CELL,
-			# Where its mass goes when it is up (Build 84): Folded mass X/Y/Z, or
+			# Where its mass goes when it is up (Build 85): Folded mass X/Y/Z, or
 			# straight up with the wheel.
 			"fold": rot * (_wheel_fold(props) * Units.CELL),
 			"retract_rate": float(props.get("retract_speed", 4.0)) * Units.CELL,
@@ -6430,7 +6433,7 @@ func _run_wheels(delta: float) -> void:
 		var shared_mass: float = body.mass / float(shares[body])
 		stiffness = minf(stiffness, 0.25 * shared_mass / (delta * delta))
 		damping = minf(damping, 0.5 * shared_mass / delta)
-		# Push (Build 84): force the logic adds to the spring's, for suspension
+		# Push (Build 85): force the logic adds to the spring's, for suspension
 		# it works itself (the Speirling's holds its height under its fans).
 		var push: float = stiffness * (float(wheel["rest_length"]) - length) - damping * moving \
 				+ _input_value(wheel["links"], "push", 0.0)
@@ -6550,7 +6553,7 @@ func _solve_wheels(body: RigidBody3D, contacts: Array, delta: float, stressed: b
 			var size: float = sqrt(forward * forward + sideways * sideways)
 			var limit: float = solved[5]
 			if size > limit:
-				# Sliding (Build 84): the tyre pushes back against the way it
+				# Sliding (Build 85): the tyre pushes back against the way it
 				# slides, as far as its grip goes. (Scaling what it would take
 				# to stop each way down to the grip let a heavy, slow sideways
 				# slide outweigh a fast spin: a tank's wheels held it straight.)
@@ -6648,7 +6651,7 @@ func _break_off_wheel(wheel: Dictionary) -> void:
 		(look_node as Node).queue_free()
 
 
-## Gear legs (Build 88): the parts a converted gear leg kept, welded into the
+## Gear legs (Build 85): the parts a converted gear leg kept, welded into the
 ## body, that the jointed leg carried up as it folded. Each has its fold as
 ## a part setting (leg_fold: the turn's axis, its pin relative to the part's
 ## middle, the angle, and any slide, all in the build's axes and metres, as
@@ -6839,7 +6842,7 @@ func wheel_pose(uid: int) -> Array:
 
 ## Runs the wheel blocks whichever way is switched on: the native
 ## WheelKernel, both ways compared (Native.cross_check), or the GDScript.
-## Gear that folds takes its weight with it (Build 84): each body's centre of
+## Gear that folds takes its weight with it (Build 85): each body's centre of
 ## mass moves as its wheel blocks go up and down, by where their mass goes
 ## (Folded mass X/Y/Z) times how far up they are. Only while that changes.
 static func _wheel_fold(props: Dictionary) -> Vector3:

@@ -4,7 +4,7 @@ SUV, a pickup and a box truck, each a car you could have built on the pad.
     python3 tools/make_traffic.py            (writes traffic/*.json)
     python3 tools/make_traffic.py --jointed  (the same cars as built, joints and all)
 
-Since Build 84 each wheel unit (wheel, hub motor, spring, steering servo and
+Since Build 85 each wheel unit (wheel, hub motor, spring, steering servo and
 the steel between them) is then swapped for a wheel block by the game's own
 converter (tools/convert_blocks.gd), which needs Godot: the GODOT
 environment variable, or godot on the PATH.
