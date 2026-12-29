@@ -6,6 +6,17 @@ Ideal World is a single-player 3D physics sandbox built in Godot 4. Build machin
 
 Early development. **Milestone 1: Build mode** is mostly in place, and **Milestone 2: Spawn** has its first basic version.
 
+### New in Build 88
+
+The seekers' and impact detectors' state kept in C++ (the first piece of keeping every part's outputs in C++, as the gates' outputs already are since Build 77). Comes after Builds 85 to 87. Everything gives exactly the same results as before, to the last bit.
+
+- **Seekers (`SeekKernel::run_seekers`, `Held`).** Each tick the kernel read every seeker's twelve settings and four state values out of its dictionary, asked spawner.gd's `input_value` (a call into GDScript) for its On link, and wrote all seven outputs back, changed or not. It now holds the settings and the state between ticks, reads the On link in C++ (`links.h`; a link from a gate whose outputs still wait in the VM goes through `input_value` as before, which puts them out), and writes an output or a state value into its dictionary only when it changed, compared to the bit. The dictionaries stay exactly what they were, so everything that reads them (the gates, the HUD, `chasing`) sees the same. logic.gd raises `_seekers_version` whenever its list changes, the GDScript runs the seekers, or the cross-check does, and the kernel loads everything again then.
+- **Impact detectors (`SeekKernel::run_detectors`, `HeldDetector`).** The same: settings and state held, Triggered and the state written only when they change (the speed and Acceleration change every tick and are still written each time). `_detectors_version` is also raised on a teleport, which resets every detector.
+
+Checks: in pad_battle with `IW_SEED=7` and one worker thread, every seeker's and every detector's dictionary was compared with Build 87's every 30 ticks for 20 s, through a salvo and its hits: the same all 583 times. All 56 match runs pass with 0 differences; every build in saves/ gives the same fingerprints as on Build 87, second by second (51 of 51).
+
+Timed in pad_battle (logic.gd `_run_seekers` wrapped, 10 s): the Wolf's and the Apache's 48 seekers take 0.18 ms a tick against 0.33 on Build 87. The whole frame times aren't given: the test list for the next build was running on the same computer.
+
 ### New in Build 85
 
 Every vehicle converted to the native blocks (Builds 80, 81 and 83): control surfaces on hinges, wheel units as wheel blocks. Merged after Build 87; the kernel work kept this number for it.
