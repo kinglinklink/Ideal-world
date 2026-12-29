@@ -332,7 +332,7 @@ func _build() -> void:
 	_fps.toggled.connect(_on_fps)
 	display.add_child(_fps)
 
-	display.add_child(_note("Low suits a laptop on built-in graphics, High is the usual, Ultra a strong graphics\ncard. Auto quality lowers these a step at a time (resolution first) while the game runs\nbelow your frame rate, and puts them back when there is room; it never goes above\nwhat you set and never saves its changes. Upscaling stretches a lower resolution to\nthe screen. View distance is how far buildings, towns, roads and lakes are drawn;\nthe ground always reaches the horizon. Real cars are nearby highway cars built of\nparts. Physics always runs 240 steps a second, whatever you pick."))
+	display.add_child(_note("Low suits a laptop on built-in graphics, High is the usual, Ultra a strong graphics\ncard. Auto quality lowers these a step at a time (resolution first) while the game runs\nbelow your frame rate, and puts them back when there is room; it never goes above\nwhat you set and never saves its changes. Upscaling stretches a lower resolution to\nthe screen. View distance is how far buildings, towns, roads and lakes are drawn;\nthe ground always reaches the horizon. Real cars are nearby highway cars built of\nparts. Physics runs 240 steps a second, whatever you pick (120 with the switch in World)."))
 
 	# --- Sound ---
 	var sound := _page(tabs, "Sound")
@@ -383,12 +383,13 @@ func _build() -> void:
 	_check(world, "ground_targets", "Ground targets: armoured vehicles at a few sites round you, with health to bomb")
 	_check(world, "enemy_jets", "Enemy jets: MiG-29s and Su-47s that dogfight you when you fly")
 	_check(world, "enemy_fire", "Enemies fire back: jets, SAM sites, tanks and armoured carriers shoot at you")
-	_check(world, "logic_thread", "Logic gates on their own thread (to try: a little faster on many cores, but gates react 1/240 s later)")
+	_check(world, "logic_thread", "Logic gates on their own thread (to try: a little faster on many cores, but gates react one physics step later)")
 	var native_box := _check(world, "native_kernel", "Native physics kernel (the gates, wings and drag in C++: the same results, faster)")
 	if not Native.loaded():
 		native_box.disabled = true
 		native_box.text += "  (its library didn't load: the GDScript way)"
 	_check(world, "hold_frame_rate", "Hold the frame rate under load (at most 5 physics steps a frame, not 8: the world slows a little instead)")
+	_check(world, "physics_120", "Physics at 120 steps a second, not 240 (to try: about half the physics cost; crashes and some jointed builds behave a little differently)")
 	var events_row := _row(world, "Event distance")
 	_events = OptionButton.new()
 	_events.focus_mode = Control.FOCUS_NONE

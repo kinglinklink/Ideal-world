@@ -149,7 +149,7 @@ func _process(_delta: float) -> bool:
 		var burner: Node3D = flame_low.get_node("Burner")
 		Vfx.jet_exhaust(flame_low, 1.0)
 		_check(not burner.visible, "low effects: no afterburner cone")
-		_check(Engine.physics_ticks_per_second == 240, "physics still 240 steps a second")
+		_check(Engine.physics_ticks_per_second == int(ProjectSettings.get_setting("physics/common/physics_ticks_per_second")), "physics still the project's physics rate")
 		Vfx.set_level("high")
 		print("VFX: %d failures" % failures)
 		return true

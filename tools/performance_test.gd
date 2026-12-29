@@ -91,7 +91,7 @@ func _process(_delta: float) -> bool:
 				if child is OccluderInstance3D:
 					occluders += 1
 		_check(occluders > 0, "the town's built squares have building occluders (%d)" % occluders)
-		_check(Engine.physics_ticks_per_second == 240, "physics still 240 steps a second")
+		_check(Engine.physics_ticks_per_second == int(ProjectSettings.get_setting("physics/common/physics_ticks_per_second")), "physics still the project's physics rate")
 		print("PERF: %d failures" % failures)
 		return true
 	return false

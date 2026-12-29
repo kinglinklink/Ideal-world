@@ -74,7 +74,7 @@ extends RefCounted
 ##   structural_failure  whether overloaded parts break (stress.gd)
 ##   player_damage  whether the character can be hurt
 ##
-## The physics always runs 240 steps a second, whatever the frame rate.
+## The physics runs 240 steps a second (120 with "physics_120", Build 89), whatever the frame rate.
 
 const Sound = preload("res://scripts/sound.gd")
 const Spawner = preload("res://scripts/spawner.gd")
@@ -149,6 +149,7 @@ const DEFAULTS := {
 	"logic_thread": false,
 	"native_kernel": true,
 	"hold_frame_rate": false,
+	"physics_120": false,
 	"blimps": true,
 	"ground_targets": true,
 	"enemy_jets": true,
@@ -443,6 +444,10 @@ static func apply(chosen: Dictionary, forest: Node) -> void:
 	# With this on, at most 5 steps a frame (not 8): the world runs a little
 	# slower for a moment instead.
 	Engine.max_physics_steps_per_frame = HELD_STEPS if bool(values.get("hold_frame_rate", false)) else FREE_STEPS
+	# Physics at 120 steps a second, not 240 (Build 89): about half the cost
+	# of each second's physics and machines, but builds behave a little
+	# differently (see the README).
+	Engine.physics_ticks_per_second = 120 if bool(values.get("physics_120", false)) else 240
 	Blimps.enabled = bool(values["blimps"])
 	GroundTargets.enabled = bool(values["ground_targets"])
 	EnemyJets.enabled = bool(values["enemy_jets"])

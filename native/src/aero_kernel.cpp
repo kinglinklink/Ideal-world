@@ -1,5 +1,6 @@
 #include "aero_kernel.h"
 
+#include <godot_cpp/classes/engine.hpp>
 #include <godot_cpp/classes/rigid_body3d.hpp>
 
 #include <godot_cpp/classes/physics_server3d.hpp>
@@ -267,7 +268,7 @@ void AeroKernel::drag(bool p_apply, bool p_log) {
 				continue;
 			}
 			double force = 0.5 * b.density * body_drag * area * speed * std::fabs(speed);
-			force = g_min(std::fabs(force), b.mass * std::fabs(speed) * 240.0 * 0.5) * g_sign(force);
+			force = g_min(std::fabs(force), b.mass * std::fabs(speed) * (double)Engine::get_singleton()->get_physics_ticks_per_second() * 0.5) * g_sign(force);
 			const Vector3 push = -direction * (real_t)force;
 			if (p_apply) {
 				server->body_apply_force(b.rid, push, arm);
