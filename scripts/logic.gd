@@ -43,6 +43,7 @@ var _generation := -1
 var _gates: Array = []        # uids, in the order they run
 var _compiled: Array = []     # one entry per gate in _gates: see _compile
 var _detectors: Array = []    # impact detectors: [uid, state, outputs, threshold, pulse]
+var _detectors_version := 0   # raised whenever _detectors or their state change outside the kernel (Build 88)
 var _order_dirty := false     # gates were added: put them in order again before the next tick
 var _looping := false         # some gates are in a loop and need the extra passes
 var _owned: Dictionary = {}   # uid -> the outputs dictionary logic fills in place (gates, sensors, seekers)
@@ -57,6 +58,7 @@ var _vanish: Array = []       # {"uid", "gone"}
 var _props: Array = []        # {"uid", "radius", "advance", "factor"}
 var _tanks: Array = []        # {"uid", "lift"}
 var _seekers: Array = []      # see _new_seeker
+var _seekers_version := 0     # raised whenever _seekers changes: SeekKernel holds their state between (Build 88)
 var defence: RefCounted = null   # defence.gd: radars, countermeasures, ECM, stealth, HUD indicators
 var _air_frame := -1          # the physics frame _air and _ground were gathered on
 var _air: Array = []          # every air target (blimps.gd air_targets) this tick
@@ -289,6 +291,7 @@ func _on_teleported() -> void:
 		var state: Variant = _state[key]
 		if state is Dictionary and (state as Dictionary).has("primed"):
 			state["primed"] = false
+	_detectors_version += 1
 
 
 ## A destroyed gate or sensor reads zero from then on: links read its
@@ -338,6 +341,7 @@ func _add_part(uid: int, record: Dictionary) -> void:
 		spawner.set_outputs(uid, out)
 		_owned[uid] = out
 		_state[uid] = {"velocity": Vector3.ZERO, "primed": false, "pulse": 0.0}
+		_detectors_version += 1
 		_detectors.append([uid, _state[uid], out, float(props.get("threshold", 10.0)),
 				float(props.get("pulse", 0.1))])
 	elif SENSORS.has(type):
@@ -350,6 +354,7 @@ func _add_part(uid: int, record: Dictionary) -> void:
 		_owned[uid] = sensor_out
 	elif type == "seeker":
 		_seekers.append(_new_seeker(uid, props))
+		_seekers_version += 1
 		_owned[uid] = spawner.outputs_of(uid)
 	elif Defence.handles(type):
 		_owned[uid] = defence.add(uid, type, props)
@@ -398,6 +403,7 @@ func _clear() -> void:
 	_gates.clear()
 	_compiled.clear()
 	_detectors.clear()
+	_detectors_version += 1
 	_state.clear()
 	_sensors.clear()
 	_lights.clear()
@@ -405,6 +411,7 @@ func _clear() -> void:
 	_props.clear()
 	_tanks.clear()
 	_seekers.clear()
+	_seekers_version += 1
 	if defence != null:
 		defence.clear()
 	_owned.clear()
@@ -928,12 +935,14 @@ func _run_detectors(delta: float) -> void:
 				Native.note_difference("tick %d, impact detector %d: GDScript %s %s, native %s %s" % [
 						Engine.get_physics_frames(), int(want[0]), want[1], want[2], got[1], got[2]])
 		return
-	var keep: bool = _detect.run_detectors(_detectors, _dead_table, spawner._pieces, spawner.PIECES, delta)
+	var keep: bool = _detect.run_detectors(_detectors, _dead_table, spawner._pieces, spawner.PIECES, delta, _detectors_version)
 	if keep and Engine.get_physics_frames() % 60 == 0:
 		_detectors = _detectors.filter(func(entry: Array) -> bool: return not _dead_table.has(int(entry[0])))
+		_detectors_version += 1
 
 
 func _run_detectors_gd(delta: float) -> void:
+	_detectors_version += 1   # what the kernel holds is out of date after this
 	var keep := false
 	for entry in _detectors:
 		var uid: int = entry[0]
@@ -1316,16 +1325,18 @@ func _run_seekers(delta: float) -> void:
 		_cross_check_seekers(delta, kernel)
 		return
 	var gone: bool = kernel.run_seekers(_seekers, spawner._records, spawner._dead, spawner._pieces,
-			spawner._payload_safe, spawner.PIECES, spawner, self, defence, delta, true)
+			spawner._payload_safe, spawner.PIECES, spawner, self, defence, delta, true, _seekers_version)
 	if gone and Engine.get_physics_frames() % 60 == 0:
 		_seekers = _seekers.filter(func(entry: Dictionary) -> bool:
 			return not spawner.record_of(int(entry["uid"])).is_empty())
+		_seekers_version += 1
 
 
 ## Both ways on the same tick: the kernel works on copies of the seekers and
 ## notes its pushes instead of putting them on, the GDScript runs as always,
 ## and every seeker, every output and every push are compared.
 func _cross_check_seekers(delta: float, kernel: Object) -> void:
+	_seekers_version += 1   # the GDScript runs on the real ones below
 	var copies: Array = []
 	for item in _seekers:
 		var copy: Dictionary = (item as Dictionary).duplicate()
@@ -1379,6 +1390,7 @@ func _cross_check_seekers(delta: float, kernel: Object) -> void:
 
 
 func _run_seekers_gd(delta: float) -> void:
+	_seekers_version += 1   # what the kernel holds is out of date after this
 	var lists := {false: _targets(false), true: _targets(true)}
 	var ids := {false: {}, true: {}}
 	for ground in [false, true]:

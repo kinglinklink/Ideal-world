@@ -12,6 +12,9 @@
 #include <utility>
 
 #include <cmath>
+#include <cstring>
+
+#include "links.h"
 
 using namespace godot;
 
@@ -348,14 +351,70 @@ static void steer(RigidBody3D *p_body, const Vector3 &p_from, const Vector3 &p_n
 
 bool SeekKernel::run_seekers(const Array &p_seekers, const Dictionary &p_records, const Dictionary &p_dead,
 		const Dictionary &p_pieces, const Dictionary &p_payload_safe, int64_t p_pieces_per_part,
-		Object *p_spawner, Object *p_logic, Object *p_defence, double p_delta, bool p_apply) {
+		Object *p_spawner, Object *p_logic, Object *p_defence, double p_delta, bool p_apply, int64_t p_version) {
 	const Keys &K = keys();
+	int64_t count = p_seekers.size();
+	// Build 88: the seekers' settings and state held here (Held), loaded
+	// again whenever logic.gd's list changed; p_version < 0 (the
+	// cross-check's copies) reads and writes the dictionaries as before.
+	const bool holding = p_version >= 0;
+	if (holding && (p_version != held_version || held.size() != (size_t)count)) {
+		held_version = p_version;
+		held.assign((size_t)count, Held());
+		const Variant *slots[7] = { &K.locked, &K.bearing, &K.elevation, &K.distance, &K.closing, &K.health, &K.near };
+		for (int64_t i = 0; i < count; i++) {
+			Held &h = held[i];
+			h.dict = p_seekers[i];
+			h.uid = h.dict[K.uid];
+			h.out = h.dict[K.out];
+			h.target = h.dict[K.target];
+			h.dropped = h.dict[K.dropped];
+			h.since = to_double(h.dict[K.since]);
+			h.ground = h.dict[K.ground];
+			h.fallback = h.dict[K.fallback];
+			h.spread = h.dict[K.spread];
+			h.aim = h.dict[K.aim];
+			h.steer = h.dict[K.steer];
+			h.all_round = to_double(h.dict[K.all_round]);
+			h.range = to_double(h.dict[K.range]);
+			h.cone = to_double(h.dict[K.cone]);
+			h.turn_g = to_double(h.dict[K.turn_g]);
+			h.delay = to_double(h.dict[K.delay]);
+			h.fuse = to_double(h.dict[K.fuse]);
+			// The outputs are held only when they are exactly the seven
+			// _new_seeker makes, in its order (zero_out goes by the keys).
+			Array names = h.out.keys();
+			h.outs_held = names.size() == 7;
+			for (int k = 0; h.outs_held && k < 7; k++) {
+				if (names[k] != *slots[k]) {
+					h.outs_held = false;
+				}
+			}
+			for (int k = 0; h.outs_held && k < 7; k++) {
+				Variant v = h.out[*slots[k]];
+				h.shown_known[k] = v.get_type() == Variant::FLOAT;
+				h.shown[k] = h.shown_known[k] ? (double)v : 0.0;
+			}
+		}
+	}
+	// The "on" link read in C++ (links.h), unless it comes from a gate whose
+	// outputs wait in the VM (then spawner.gd's input_value flushes them).
+	static const StringName n_stale("gate_outputs_stale"), n_waiting("gate_waiting");
+	static const String on_name("on");
+	Links links_now;
+	bool links_loaded = false;
 	steer_log.clear();
 	steer_bodies.clear();
 	// What the seekers already let go are after, for the others to split from.
 	std::unordered_map<int64_t, int64_t> claims;
-	int64_t count = p_seekers.size();
 	for (int64_t i = 0; i < count; i++) {
+		if (holding) {
+			const Held &h = held[i];
+			if (h.dropped && h.target >= 0) {
+				claims[claim_key(h.ground, h.target)] += 1;
+			}
+			continue;
+		}
 		Dictionary seeker = p_seekers[i];
 		if ((bool)seeker[K.dropped] && (int64_t)seeker[K.target] >= 0) {
 			claims[claim_key((bool)seeker[K.ground], (int64_t)seeker[K.target])] += 1;
@@ -368,9 +427,10 @@ bool SeekKernel::run_seekers(const Array &p_seekers, const Dictionary &p_records
 	bool contacts_read = false;
 	Array contacts;
 	for (int64_t i = 0; i < count; i++) {
-		Dictionary seeker = p_seekers[i];
-		int64_t uid = seeker[K.uid];
-		bool ground = seeker[K.ground];
+		Held *h = holding ? &held[i] : nullptr;
+		Dictionary seeker = holding ? h->dict : (Dictionary)p_seekers[i];
+		int64_t uid = holding ? h->uid : (int64_t)seeker[K.uid];
+		bool ground = holding ? h->ground : (bool)seeker[K.ground];
 		// spawner.record_of and part_frame
 		if (!p_records.has(uid) || p_dead.has(uid)) {
 			gone = true;
@@ -386,33 +446,90 @@ bool SeekKernel::run_seekers(const Array &p_seekers, const Dictionary &p_records
 		RigidBody3D *body = Object::cast_to<RigidBody3D>((Object *)entry[K.body]);
 		Transform3D place = entry[K.place];
 		Transform3D frame = body->get_global_transform() * place;
-		Dictionary out = seeker[K.out];
-		bool was_dropped = seeker[K.dropped];
+		Dictionary out = holding ? h->out : (Dictionary)seeker[K.out];
+		bool was_dropped = holding ? h->dropped : (bool)seeker[K.dropped];
 		bool dropped = p_payload_safe.has(uid) && to_double(p_payload_safe[uid]) != INFINITY;
-		seeker[K.dropped] = dropped;
-		if (dropped) {
-			seeker[K.since] = to_double(seeker[K.since]) + p_delta;
+		if (!holding) {
+			seeker[K.dropped] = dropped;
+		} else if (h->dropped != dropped) {
+			h->dropped = dropped;
+			seeker[K.dropped] = dropped;
 		}
-		int64_t old = seeker[K.target];
+		if (dropped) {
+			if (holding) {
+				h->since = h->since + p_delta;
+				seeker[K.since] = h->since;
+			} else {
+				seeker[K.since] = to_double(seeker[K.since]) + p_delta;
+			}
+		}
+		const double since_now = holding ? h->since : 0.0;
+		int64_t old = holding ? h->target : (int64_t)seeker[K.target];
+		// What each output is set to: in its dictionary only where it changed
+		// (to the bit) when held, every time otherwise.
+		const Variant *out_keys[7] = { &K.locked, &K.bearing, &K.elevation, &K.distance, &K.closing, &K.health, &K.near };
+		auto put = [&](int k, double v) {
+			if (holding && h->outs_held) {
+				if (h->shown_known[k] && std::memcmp(&h->shown[k], &v, sizeof(double)) == 0) {
+					return;
+				}
+				h->shown[k] = v;
+				h->shown_known[k] = true;
+			}
+			out[*out_keys[k]] = v;
+		};
+		auto clear_out = [&]() {
+			if (holding && h->outs_held) {
+				for (int k = 0; k < 7; k++) {
+					put(k, 0.0);
+				}
+			} else {
+				zero_out(out);
+			}
+		};
+		auto set_target = [&](int64_t v) {
+			if (!holding) {
+				seeker[K.target] = v;
+			} else if (h->target != v) {
+				h->target = v;
+				seeker[K.target] = v;
+			}
+		};
 		// spawner.input_value(record.get("links", {}), "on", 1.0)
 		double on = 1.0;
 		if (record.has(K.links)) {
 			Dictionary links = record[K.links];
 			if (links.has(K.on)) {
-				on = to_double(p_spawner->call("input_value", links, "on", 1.0));
+				bool through_gdscript = !holding;
+				if (holding) {
+					Dictionary link = links[K.on];
+					int64_t source = int64_t(link.get(K.uid, 0));
+					if ((bool)p_spawner->get(n_stale) && ((Dictionary)p_spawner->get(n_waiting)).has(source)) {
+						through_gdscript = true;
+					}
+				}
+				if (through_gdscript) {
+					on = to_double(p_spawner->call("input_value", links, "on", 1.0));
+				} else {
+					if (!links_loaded) {
+						links_now.load(p_spawner);
+						links_loaded = true;
+					}
+					on = links_now.input(links, on_name, 1.0);
+				}
 			}
 		}
 		if (on == 0.0) {
 			if (was_dropped && old >= 0) {
 				claims[claim_key(ground, old)] -= 1;
 			}
-			seeker[K.target] = (int64_t)-1;
-			zero_out(out);
+			set_target(-1);
+			clear_out();
 			continue;
 		}
 		Vector3 from = frame.origin;
 		Vector3 nose = -frame.basis.get_column(2).normalized();
-		bool guided = seeker[K.aim];
+		bool guided = holding ? h->aim : (bool)seeker[K.aim];
 		Vector3 look = nose;
 		if (guided) {
 			if (!aim_read) {
@@ -426,10 +543,11 @@ bool SeekKernel::run_seekers(const Array &p_seekers, const Dictionary &p_records
 				look = (aim_point - from).normalized();
 			}
 		}
-		double reach = to_double(seeker[K.range]);
-		double cone = to_double(seeker[K.cone]);
-		double all_round = to_double(seeker[K.all_round]);
-		int64_t steer_mode = seeker[K.steer];
+		double reach = holding ? h->range : to_double(seeker[K.range]);
+		double cone = holding ? h->cone : to_double(seeker[K.cone]);
+		double all_round = holding ? h->all_round : to_double(seeker[K.all_round]);
+		int64_t steer_mode = holding ? h->steer : (int64_t)seeker[K.steer];
+		const bool fallback_on = holding ? h->fallback : (bool)seeker[K.fallback];
 		bool steering = steer_mode == 1 || (steer_mode == 0 && dropped);
 		int list = ground ? 1 : 0;
 		const Target *current = nullptr;
@@ -446,7 +564,7 @@ bool SeekKernel::run_seekers(const Array &p_seekers, const Dictionary &p_records
 					&& off_nose(steering ? nose : look, from, *current)
 					<= (steering ? g_max(cone * 1.25, Math::deg_to_rad(75.0)) : cone * 1.25));
 		}
-		if ((bool)seeker[K.fallback] && keep && ground && any_in_sight(false, look, from, all_round, reach, cone)) {
+		if (fallback_on && keep && ground && any_in_sight(false, look, from, all_round, reach, cone)) {
 			keep = false;
 		}
 		if (dropped && !was_dropped) {
@@ -457,11 +575,11 @@ bool SeekKernel::run_seekers(const Array &p_seekers, const Dictionary &p_records
 				claims[claim_key(ground, old)] -= 1;
 			}
 			int64_t best = -1;
-			bool fallback = seeker[K.fallback];
+			bool fallback = fallback_on;
 			bool kinds[2] = { false, true };
 			int first_kind = fallback ? 0 : (ground ? 1 : 0);
 			int kind_count = fallback ? 2 : 1;
-			bool spread = seeker[K.spread];
+			bool spread = holding ? h->spread : (bool)seeker[K.spread];
 			for (int k = 0; k < kind_count; k++) {
 				bool kind = fallback ? kinds[k] : (first_kind == 1);
 				best = choose_in(kind ? 1 : 0, look, from, all_round, cone, reach, dropped, spread, claims);
@@ -517,8 +635,13 @@ bool SeekKernel::run_seekers(const Array &p_seekers, const Dictionary &p_records
 					}
 				}
 			}
-			seeker[K.ground] = ground;
-			seeker[K.target] = best;
+			if (!holding) {
+				seeker[K.ground] = ground;
+			} else if (h->ground != ground) {
+				h->ground = ground;
+				seeker[K.ground] = ground;
+			}
+			set_target(best);
 			if (dropped && best >= 0) {
 				claims[claim_key(ground, best)] += 1;
 			}
@@ -529,10 +652,12 @@ bool SeekKernel::run_seekers(const Array &p_seekers, const Dictionary &p_records
 				current = &lists[list][found->second];
 			}
 		}
-		double turn_g = to_double(seeker[K.turn_g]);
+		double turn_g = holding ? h->turn_g : to_double(seeker[K.turn_g]);
+		const double since = holding ? since_now : to_double(seeker[K.since]);
+		const double delay = holding ? h->delay : to_double(seeker[K.delay]);
 		if (!current) {
-			zero_out(out);
-			if (guided && steering && dropped && aim_point != inf && to_double(seeker[K.since]) >= to_double(seeker[K.delay])) {
+			clear_out();
+			if (guided && steering && dropped && aim_point != inf && since >= delay) {
 				Vector3 velocity_now = velocity_at(body, from);
 				Vector3 line = (aim_point - from).normalized();
 				steer(body, from, nose, velocity_now, aim_point, Vector3(), (double)velocity_now.dot(line), turn_g, true,
@@ -548,16 +673,16 @@ bool SeekKernel::run_seekers(const Array &p_seekers, const Dictionary &p_records
 		Vector3 local = frame.basis.orthonormalized().inverse().xform(to);
 		double surface = surface_distance(*current, from);
 		double closing = -(double)(to / (real_t)g_max(distance, 0.001)).dot(target_velocity - own_velocity);
-		out[K.locked] = 1.0;
-		out[K.bearing] = Math::rad_to_deg(UtilityFunctions::atan2((double)local.x, (double)-local.z));
-		out[K.elevation] = Math::rad_to_deg(UtilityFunctions::atan2((double)local.y, (double)Vector2(local.x, local.z).length()));
-		out[K.distance] = surface;
-		out[K.closing] = closing;
-		out[K.health] = current->health;
+		put(0, 1.0);
+		put(1, Math::rad_to_deg(UtilityFunctions::atan2((double)local.x, (double)-local.z)));
+		put(2, Math::rad_to_deg(UtilityFunctions::atan2((double)local.y, (double)Vector2(local.x, local.z).length())));
+		put(3, surface);
+		put(4, closing);
+		put(5, current->health);
 		bool armed = dropped || steer_mode != 0;
-		double fuse = to_double(seeker[K.fuse]);
-		out[K.near] = (armed && fuse > 0.0 && surface <= fuse) ? 1.0 : 0.0;
-		if (steering && (!dropped || to_double(seeker[K.since]) >= to_double(seeker[K.delay]))) {
+		double fuse = holding ? h->fuse : to_double(seeker[K.fuse]);
+		put(6, (armed && fuse > 0.0 && surface <= fuse) ? 1.0 : 0.0);
+		if (steering && (!dropped || since >= delay)) {
 			steer(body, from, nose, own_velocity, target_at, target_velocity, closing, turn_g, guided,
 					p_apply, steer_log, steer_bodies);
 		}
@@ -567,13 +692,72 @@ bool SeekKernel::run_seekers(const Array &p_seekers, const Dictionary &p_records
 
 
 bool SeekKernel::run_detectors(const Array &p_detectors, const Dictionary &p_dead, const Dictionary &p_pieces,
-		int64_t p_pieces_per_part, double p_delta) {
+		int64_t p_pieces_per_part, double p_delta, int64_t p_version) {
 	static const Variant k_primed = String("primed"), k_velocity = String("velocity"), k_pulse = String("pulse"),
 			k_triggered = String("triggered"), k_acceleration = String("acceleration"), k_body = String("body"),
 			k_place = String("place");
 	bool keep = false;
 	int64_t count = p_detectors.size();
+	const bool holding = p_version >= 0;
+	if (holding && (p_version != held_detectors_version || held_detectors.size() != (size_t)count)) {
+		held_detectors_version = p_version;
+		held_detectors.assign((size_t)count, HeldDetector());
+		for (int64_t i = 0; i < count; i++) {
+			Array entry = p_detectors[i];
+			HeldDetector &h = held_detectors[i];
+			h.uid = entry[0];
+			h.state = entry[1];
+			h.out = entry[2];
+			h.threshold = to_double(entry[3]);
+			h.pulse_for = to_double(entry[4]);
+			h.primed = h.state[k_primed];
+			h.velocity = h.state[k_velocity];
+			h.pulse = to_double(h.state[k_pulse]);
+			Variant t = h.out.get(k_triggered, Variant());
+			h.triggered_known = t.get_type() == Variant::FLOAT;
+			h.triggered = h.triggered_known ? (double)t : 0.0;
+		}
+	}
 	for (int64_t i = 0; i < count; i++) {
+		if (holding) {
+			HeldDetector &h = held_detectors[i];
+			if (p_dead.has(h.uid)) {
+				keep = true;
+				continue;
+			}
+			int64_t piece = h.uid * p_pieces_per_part;
+			if (!p_pieces.has(piece)) {
+				continue;
+			}
+			Dictionary part = p_pieces[piece];
+			RigidBody3D *body = Object::cast_to<RigidBody3D>((Object *)part[k_body]);
+			Transform3D place = part[k_place];
+			Transform3D frame = body->get_global_transform() * place;
+			Vector3 velocity = velocity_at(body, frame.origin);
+			double g = 0.0;
+			if (h.primed) {
+				g = (double)(velocity - h.velocity).length() / g_max(p_delta, 1e-6) / GRAVITY;
+			}
+			h.velocity = velocity;
+			h.state[k_velocity] = velocity;
+			if (!h.primed) {
+				h.primed = true;
+				h.state[k_primed] = true;
+			}
+			double pulse = g >= h.threshold ? g_max(h.pulse_for, p_delta) : g_max(h.pulse - p_delta, 0.0);
+			if (std::memcmp(&pulse, &h.pulse, sizeof(double)) != 0) {
+				h.pulse = pulse;
+				h.state[k_pulse] = pulse;
+			}
+			double triggered = h.pulse > 0.0 ? 1.0 : 0.0;
+			if (!h.triggered_known || std::memcmp(&triggered, &h.triggered, sizeof(double)) != 0) {
+				h.triggered = triggered;
+				h.triggered_known = true;
+				h.out[k_triggered] = triggered;
+			}
+			h.out[k_acceleration] = g;
+			continue;
+		}
 		Array entry = p_detectors[i];
 		int64_t uid = entry[0];
 		if (p_dead.has(uid)) {
@@ -617,9 +801,9 @@ Array SeekKernel::steer_actions() const {
 
 void SeekKernel::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("set_targets", "ground", "positions", "axes", "radii", "half_lengths", "ids", "velocities", "healths"), &SeekKernel::set_targets);
-	ClassDB::bind_method(D_METHOD("run_seekers", "seekers", "records", "dead", "pieces", "payload_safe", "pieces_per_part", "spawner", "logic", "defence", "delta", "apply"), &SeekKernel::run_seekers);
+	ClassDB::bind_method(D_METHOD("run_seekers", "seekers", "records", "dead", "pieces", "payload_safe", "pieces_per_part", "spawner", "logic", "defence", "delta", "apply", "version"), &SeekKernel::run_seekers, DEFVAL(-1));
 	ClassDB::bind_method(D_METHOD("steer_actions"), &SeekKernel::steer_actions);
-	ClassDB::bind_method(D_METHOD("run_detectors", "detectors", "dead", "pieces", "pieces_per_part", "delta"), &SeekKernel::run_detectors);
+	ClassDB::bind_method(D_METHOD("run_detectors", "detectors", "dead", "pieces", "pieces_per_part", "delta", "version"), &SeekKernel::run_detectors, DEFVAL(-1));
 	ClassDB::bind_method(D_METHOD("target_count", "ground"), &SeekKernel::target_count);
 	ClassDB::bind_method(D_METHOD("load_targets", "ground", "targets"), &SeekKernel::load_targets);
 	ClassDB::bind_method(D_METHOD("clear_targets"), &SeekKernel::clear_targets);

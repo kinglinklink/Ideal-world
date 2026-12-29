@@ -56,12 +56,39 @@ public:
 	// logic.gd _run_seekers, the whole tick: true if a seeker's part is gone.
 	bool run_seekers(const godot::Array &p_seekers, const godot::Dictionary &p_records, const godot::Dictionary &p_dead,
 			const godot::Dictionary &p_pieces, const godot::Dictionary &p_payload_safe, int64_t p_pieces_per_part,
-			godot::Object *p_spawner, godot::Object *p_logic, godot::Object *p_defence, double p_delta, bool p_apply);
+			godot::Object *p_spawner, godot::Object *p_logic, godot::Object *p_defence, double p_delta, bool p_apply,
+			int64_t p_version = -1);
+
+	// Each seeker's settings and state held here between ticks (Build 88),
+	// so a tick reads none of them out of its dictionary and writes only what
+	// changed. Loaded again whenever logic.gd's list changes (p_version).
+	struct Held {
+		godot::Dictionary dict, out;
+		int64_t uid = 0, steer = 0, target = -1;
+		bool fallback = false, spread = false, aim = false, dropped = false, ground = false, outs_held = false;
+		double all_round = 0.0, range = 0.0, cone = 0.0, turn_g = 0.0, delay = 0.0, fuse = 0.0, since = 0.0;
+		double shown[7] = { 0, 0, 0, 0, 0, 0, 0 };
+		bool shown_known[7] = { false, false, false, false, false, false, false };
+	};
+	std::vector<Held> held;
+	int64_t held_version = -2;
 	godot::Array steer_actions() const;
 	// logic.gd _run_detectors: each impact detector's g and pulse; true if a
 	// destroyed one is still on the list.
 	bool run_detectors(const godot::Array &p_detectors, const godot::Dictionary &p_dead, const godot::Dictionary &p_pieces,
-			int64_t p_pieces_per_part, double p_delta);
+			int64_t p_pieces_per_part, double p_delta, int64_t p_version = -1);
+
+	// Each impact detector's settings and state held here (Build 88), as
+	// the seekers' are; its dictionaries written only where they change.
+	struct HeldDetector {
+		godot::Dictionary state, out;
+		int64_t uid = 0;
+		double threshold = 0.0, pulse_for = 0.0, pulse = 0.0, triggered = 0.0;
+		godot::Vector3 velocity;
+		bool primed = false, triggered_known = false;
+	};
+	std::vector<HeldDetector> held_detectors;
+	int64_t held_detectors_version = -2;
 
 	int64_t choose_in(int p_list, const godot::Vector3 &p_nose, const godot::Vector3 &p_from, double p_all_round,
 			double p_cone, double p_range, bool p_dropped, bool p_spread,
