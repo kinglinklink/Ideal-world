@@ -185,13 +185,13 @@ func _live_settings() -> void:
 	main.get_node("ViewDistance")._process(0.0)
 	_check(is_equal_approx(probe.visibility_range_end, 500.0) and is_equal_approx(probe.visibility_range_end_margin, 50.0),
 			"view distance 50%%: a 1 km range drawn to %.0f m" % probe.visibility_range_end)
-	_check(Engine.physics_ticks_per_second == 240, "physics still 240 steps a second")
+	_check(Engine.physics_ticks_per_second == int(ProjectSettings.get_setting("physics/common/physics_ticks_per_second")), "physics still the project's physics rate")
 	_check(Engine.max_physics_steps_per_frame == 8, "up to 8 physics steps a frame by default")
 	_change("hold_frame_rate", true)
 	_check(Engine.max_physics_steps_per_frame == 5, "holding the frame rate: at most 5 physics steps a frame")
 	_change("hold_frame_rate", false)
-	_check(Engine.max_physics_steps_per_frame == 8 and Engine.physics_ticks_per_second == 240,
-			"not holding it: 8 again, still 240 steps a second")
+	_check(Engine.max_physics_steps_per_frame == 8 and Engine.physics_ticks_per_second == int(ProjectSettings.get_setting("physics/common/physics_ticks_per_second")),
+			"not holding it: 8 again, still the project's physics rate")
 
 
 func _saving() -> void:
@@ -322,7 +322,7 @@ func _auto_mode() -> void:
 	_check(int(lowest["render_scale"]) == 50 and not bool(lowest["shadows"]) and str(lowest["texture_quality"]) == "low"
 			and int(lowest["real_cars"]) == 2, "lowest: 50% resolution, no shadows, low textures, 2 real cars")
 	_check(int(lowest["event_distance"]) == int(panel.values["event_distance"]), "nothing about the game itself is lowered")
-	_check(Engine.physics_ticks_per_second == 240, "physics still 240 steps a second at the lowest")
+	_check(Engine.physics_ticks_per_second == int(ProjectSettings.get_setting("physics/common/physics_ticks_per_second")), "physics still the project's physics rate at the lowest")
 	print("GRAPHICS:   status: %s" % AutoQuality.status_text())
 
 	# Room to spare: up one step after five fast seconds.

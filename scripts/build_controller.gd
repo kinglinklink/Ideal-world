@@ -29,13 +29,13 @@ const TOOL_NAMES := ["Place", "Delete", "Config", "Transform", "Paint", "Scale"]
 const HANDLE_COLORS := [Color(0.95, 0.25, 0.2), Color(0.3, 0.9, 0.3), Color(0.3, 0.5, 1.0)]
 const HANDLE_BLOCKED := Color(1.0, 0.15, 0.1)
 const REACH := 400.0         # metres the tools can reach from the camera
-const AIM_EVERY_TICKS := 4   # the aim ray runs at 60 Hz, a quarter of the physics rate
+const AIM_RATE := 60   # the aim ray runs 60 times a second
 const PASTE_PREVIEW_LIMIT := 200   # most parts drawn in the paste preview
 const AXIS_WIDTH := 0.03       # metres; thickness of the axis lines on the placement ghost
 const AXIS_OVERHANG := 0.2     # metres the axis lines reach past the part
 const AXIS_COLORS := [Color(0.95, 0.2, 0.2), Color(0.3, 0.85, 0.3), Color(0.25, 0.45, 1.0)]   # X, Y, Z
 const SEAT_REACH := 2.5        # metres from the character to a seat it can sit in
-const SEAT_EVERY_TICKS := 16   # the search for a seat within reach runs at 15 Hz
+const SEAT_RATE := 15   # the search for a seat within reach runs 15 times a second
 const EJECT_CLEAR := 20.0      # metres an ejection seat throws the pilot clear of the machine
 const FailureLog = preload("res://scripts/failure_log.gd")
 const MirrorTools = preload("res://scripts/mirror_tools.gd")
@@ -1635,7 +1635,7 @@ func _update_seat() -> void:
 				else:
 					player.set_seat_view(view[0], view[1])
 		return
-	if _seat_request or _tick % SEAT_EVERY_TICKS == 0:
+	if _seat_request or _tick % maxi(1, Engine.physics_ticks_per_second / SEAT_RATE) == 0:
 		near_seat_uid = _nearest_seat()
 	if _seat_request:
 		_seat_request = false
@@ -1929,7 +1929,7 @@ func _physics_process(_delta: float) -> void:
 	_update_seat()
 	if spawned:
 		return
-	if _tick % AIM_EVERY_TICKS != 0:
+	if _tick % maxi(1, Engine.physics_ticks_per_second / AIM_RATE) != 0:
 		return
 	_update_target()
 	_update_cursor_markers()

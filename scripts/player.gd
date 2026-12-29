@@ -45,7 +45,7 @@ const CHUTE_SINK := 5.0        # m/s down under the open canopy
 const CHUTE_GLIDE := 7.0       # m/s across the ground the canopy can be steered to with WASD
 const CHUTE_DECEL := 9.0 * 9.81  # m/s^2 at most the canopy slows the fall: a firm tug, never an injury
 const EJECT_GRACE := 2.5       # seconds after an ejection when the seat's kick and the wind blast don't injure
-const HURT_WINDOW := 12       # ticks (50 ms) over which a change of speed is measured for injury
+const HURT_SECONDS := 0.05     # over which a change of speed is measured for injury (_hurt_window ticks, Build 89)
 const SAFE_G := 20.0          # average g over that window that does no harm
 const HURT_RATE := 40.0       # HP per second per g over the safe level
 const REGEN_DELAY := 6.0      # seconds after the last hurt before health comes back
@@ -97,7 +97,8 @@ var _chute_timer := -1000.0             # seconds until the parachute opens, aft
 var _hurt_grace := 0.0                # seconds left when knocks don't injure (an ejection)
 var _chute: Node3D = null             # the canopy model
 var _since_hurt := 100.0              # seconds since the character was last hurt
-var _hurt_history: Array = []         # the last HURT_WINDOW + 1 velocities, for injuries
+var _hurt_window := 12               # HURT_SECONDS in ticks at the physics rate now
+var _hurt_history: Array = []         # the last _hurt_window + 1 velocities, for injuries
 var last_hurt_cause := ""
 var _step_offset := 0.0       # smooths the view after stepping up a ledge
 var _step_height := 0.55      # tallest ledge the character walks straight up, in metres
@@ -677,18 +678,19 @@ func _measure_g(moving: Vector3, delta: float) -> void:
 
 
 ## Injury from hard knocks and crushing turns. The change of speed is
-## measured over HURT_WINDOW ticks (50 ms), which irons out jolts from the
+## measured over _hurt_window ticks (50 ms), which irons out jolts from the
 ## physics; past SAFE_G on average, health drains at HURT_RATE per g over.
 ## So a fall of about 20 m or a crash at about 25 m/s hurts badly, a fall of
 ## 60 m or a crash at 35 m/s kills, and a sustained turn past 20 g drains
 ## health fast.
 func _check_injury(moving: Vector3, delta: float) -> void:
+	_hurt_window = maxi(1, roundi(HURT_SECONDS * Engine.physics_ticks_per_second))
 	_hurt_history.append(moving)
-	if _hurt_history.size() > HURT_WINDOW + 1:
+	if _hurt_history.size() > _hurt_window + 1:
 		_hurt_history.pop_front()
-	if _hurt_history.size() <= HURT_WINDOW:
+	if _hurt_history.size() <= _hurt_window:
 		return
-	var span := HURT_WINDOW * delta
+	var span := _hurt_window * delta
 	var change: Vector3 = (_hurt_history[_hurt_history.size() - 1] as Vector3) - (_hurt_history[0] as Vector3)
 	# What is felt: the change of speed less what gravity alone would do.
 	var felt: float = (change / span + Vector3(0.0, GRAVITY, 0.0)).length() / GRAVITY

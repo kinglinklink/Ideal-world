@@ -6,6 +6,24 @@ Ideal World is a single-player 3D physics sandbox built in Godot 4. Build machin
 
 Early development. **Milestone 1: Build mode** is mostly in place, and **Milestone 2: Spawn** has its first basic version.
 
+### New in Build 89
+
+**Physics at 120 steps a second, as a switch (Settings → World: "Physics at 120 steps a second, not 240").** Off, the game is exactly as before, to the last bit (every build in saves/ gives the same fingerprints as on Build 88, second by second, 51 of 51). On, each second of game needs half the physics steps, and the busy scenes stop falling behind.
+
+Headless on the cloud computer (`tools/benchmark.gd -- <scene> 12 high deep`), this build with the switch off and on, one run each:
+
+| Scene | Steps a frame | Mean ms a frame | p99 ms | Machines, ms a step | Jolt and the engine, ms a step |
+|---|---:|---:|---:|---:|---:|
+| pad_battle | 8.00 / 0.99 | 51.2 / 8.3 | 129 / 21 | 3.23 / 2.64 | 1.28 / 1.80 |
+| f35_lake | 3.74 / 0.92 | 16.0 / 7.7 | 48 / 26 | 1.23 / 1.26 | 1.07 / 2.63 |
+| viper_traffic | 2.07 / 0.92 | 8.7 / 7.7 | 40 / 28 | 0.59 / 0.81 | 1.49 / 3.38 |
+
+pad_battle shows why it matters so much there: at 240 each frame took longer than the game time it covered, so the next frame ran the most physics steps allowed (8), and so on; at 120 a frame needs one step and stays well inside it. A step costs about the same or a little more (Jolt does more work in a longer step), but there are half as many.
+
+What follows the rate now, so it is the same in time either way: the crash and injury windows (50 ms: 12 steps at 240, 6 at 120), hard-flying crash damage (12 HP per kg per g over, per second), the aim ray (60 a second), the seat search (15 a second), and the drag limit on a body (spawner.gd and `AeroKernel`, the physics rate in place of 240). Gate chains still pass four gates a step, so a long chain takes twice as long at 120; the stress check and the traffic drivers still run every 4 steps (30 a second at 120, within the 30 to 60 you chose in Build 69).
+
+What behaves differently with it on (the tests run with the switch on): 17 of 20 driving, flying and crash tests pass (the Viper's eight, the F-35's takeoff and flight, the Apache's hover and flight, the Wolf standing, the Kestrel, the town at night, the wheel block, traffic_crash, and the bump and wingtip crashes). Three don't: the Rampart loses two wheels on a plain drive (rampart_drive), and a rear-end and a tank crash read a little softer (22 g against 24) and break fewer parts (crash_rear_end, crash_tank). An earlier run of the whole list also had highway cars jumping and jolting on the road (highway). These are why it is a switch, off by default, for now.
+
 ### New in Build 88
 
 The seekers' and impact detectors' state kept in C++ (the first piece of keeping every part's outputs in C++, as the gates' outputs already are since Build 77). Comes after Builds 85 to 87. Everything gives exactly the same results as before, to the last bit.

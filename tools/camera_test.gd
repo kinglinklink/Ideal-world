@@ -174,7 +174,7 @@ func _process(_delta: float) -> bool:
 		haze.visible = true
 		_change("heat_haze", false)
 		_check(not haze.visible and not CameraFx.haze_on(), "heat haze off: none shows")
-		_check(Engine.physics_ticks_per_second == 240, "physics still 240 steps a second")
+		_check(Engine.physics_ticks_per_second == int(ProjectSettings.get_setting("physics/common/physics_ticks_per_second")), "physics still the project's physics rate")
 		# Shaking turns only the picture, never the camera node that aiming
 		# and walking read (player.gd _draw_kick).
 		CameraFx.trauma = 1.0

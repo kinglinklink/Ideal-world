@@ -93,7 +93,7 @@ func _process(_delta: float) -> bool:
 				"in rain it is nearer than clear air, farther than fog (%.0f m)" % rain_reach)
 		weather.set_mode("clear")
 		weather.precipitation = 0.0
-		_check(Engine.physics_ticks_per_second == 240, "physics still 240 steps a second")
+		_check(Engine.physics_ticks_per_second == int(ProjectSettings.get_setting("physics/common/physics_ticks_per_second")), "physics still the project's physics rate")
 		_finish()
 		return true
 	return false
