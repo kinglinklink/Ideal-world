@@ -6,6 +6,45 @@ Ideal World is a single-player 3D physics sandbox built in Godot 4. Build machin
 
 Early development. **Milestone 1: Build mode** is mostly in place, and **Milestone 2: Spawn** has its first basic version.
 
+### New in Build 90
+
+**The Shrike** (`saves/Shrike.json`): a small twin-engine stealth fighter, a mix of the YF-22 and the YF-23 with every system the F-35 has. It is 19.6 m long and 13.0 m across, a little bigger than the Dart, and weighs 13.2 t. Existing part types only, no engine changes.
+
+- **The shape.** From the YF-23: the chiselled nose with its chines, the diamond wing, two big all-moving tails leaning out 45°, flat-topped engine humps and tiled exhaust troughs. From the YF-22: a frameless gold bubble canopy, slanted inlets under the chines, and thrust vectoring (each trough's floor is a ramp that tilts with the thrust). The nose and the humps are made of true flat facets, with no steps in them.
+- **In Build mode the tails stand straight up.** Parts only turn in quarter turns, so each tail is a clean flat plate on a hinge whose rest angle is 45°, and it leans out on Spawn. Leaning, the tails pitch, roll and yaw it.
+- **Flight.** An ordinary fighter up to 12 g; **hyper mode** (LB or H, or full throttle and full afterburner) raises that to 18 g. **Living skin**, drooping leading edges and split-flap air brakes as on the F-35. The **morphing wings** sweep back up to 25° by about 450 m/s; hold L3 for Auto, Forward and Back.
+- **Decoupled flight** (tap L3 or N). At 150 and 300 m/s the nose swings well past 90° off the path. At 600 m/s so light a jet can't be held broadside to the air: the path follows the nose, which still comes round about 78° in the first second, at around 80 g.
+- **VTOL** (hold RB or V below 80 m/s): louvres open in the deck behind the cockpit and doors in the belly, and the ramps droop.
+- **Weapons.** All in the belly bay: four seeker missiles (2.4 m, 60 m blast) ahead of two guided bombs (2.0 m, 300 m blast, dropped above 350 m). Each pair has its own pair of doors, so a missile shot never opens the bombs' doors. Reload 0.8 s. Two guns above the wing roots.
+- **Sensors and defence.** An 8 km all-round radar in the nose, a targeting pod, flares, chaff, a jammer, and stealth that lets a radar see it at a quarter of its range (off while a bay door is open).
+- **And** the ejection seat (O), a folding ladder, a tailhook and launch bar, gear that works itself, reverse thrust on the ground, and a parking brake: the main wheels hold by themselves below 3 m/s with the throttle closed.
+
+**Controls** are the F-35's: left stick pitch and roll (W S A D), D-pad left and right yaw (Z X), RT throttle (K full, M cruise), LT afterburner (Shift), LB hyper (H), RB VTOL (V), D-pad down descend, air brake and reverse (Q), L3 decoupled, held for the sweep (N), Circle missile (R), Square bomb (T), Triangle guns (left mouse button), Cross flares, chaff and jammer (Y), D-pad up gear (G), O eject.
+
+**Measured** (`tools/shrike_test.gd`, at 240 physics steps a second; the F-35's figures are the ones further down this file):
+
+| | Shrike | F-35 |
+|---|---:|---:|
+| Top speed after 60 s flat out, from 3,000 m | 1,352 m/s | 1,399 m/s |
+| Best climb rate, height in 10 s | 884 m/s, 5,133 m | 878 m/s, 4,891 m |
+| Turned in 4 s at 250 m/s (hyper mode) | 89.8° (141.0°) | 56.3° |
+| Most roll rate | 188°/s | 106 to 109°/s |
+| Level at 102 m/s for 20 s | within 2.9 m of its height | not measured |
+
+**Tested** with no parts lost in any run: steering, takeoff (the gear goes up by itself), VTOL up, held and down, landing at 87 m/s with a 320 m roll-out, hyper mode, the wing sweep, decoupled flight at 150, 300 and 600 m/s, one missile and four at jets ahead, a radar-cued shot off the side, a missile at vehicles when no jet is up, and both bombs on a group of vehicles. No enemy missile hit it in the flare, chaff and jammer runs (one missile fired at it in each). It flew over a SAM site at 1,500 m without being locked. The ejection seat, the ladder, the flight HUD and the catapult pass their tests. Missiles fired at one jet behind and one ahead hit both in two runs of three and one in the third. Takeoff, VTOL, decoupled flight, the sweep and a missile shot also pass at 120 physics steps a second. The C++ kernel and the GDScript give the same results for it (`tools/native_match_test.gd`). `tools/benchmark.gd -- f35_lake 12 high`, two runs each: 7.9 and 7.6 ms a frame, against the F-35's 8.6 and 8.7.
+
+**How it is made.** `tools/make_shrike.py` writes it; `tools/convert_blocks.gd` turns it into native blocks (14 hinges, 4 wheel blocks, 34 bodies to 12); `tools/finish_shrike.py` then sets its gear legs to fold all the way and joins the parking brake. The commands are at the top of `make_shrike.py`. `tools/build_look.gd` is new too: quick pictures of any build file on its own, in a few seconds, for checking a shape while making it.
+
+#### Known limits
+
+- **On the carrier.** The catapult throws it off at 75 m/s and the wires catch it. But since Build 85 a wheel block takes the carrier's moving deck for still ground, so a parked jet slides slowly aft along it (the Shrike 21 m in 15 s, the F-35 10 m), and in the wires the Shrike slows to about 2.5 m/s and then creeps. Landing on the deck needs that fixed in the wheel kernel first. `tools/carrier_test.gd` itself crashes on the converted F-35, so these were measured with a patched copy.
+- 1,342 parts, a little over the F-35's 1,263; 754 of them are its flight computer.
+
+Two faults found in the F-35 while making this, not changed here:
+
+- Its nose strut hangs out in flight and its main wheels show below the belly: the converter measured the legs with the gear doors shut. `finish_shrike.py` mends the same thing on the Shrike.
+- At 120 physics steps a second a tap of L3 doesn't switch decoupled flight on. Its counter adds 2 a tap at that rate, and only an odd count is on. The Shrike's `count()` in `make_shrike.py` adds 1 at any rate.
+
 ### New in Build 89
 
 **Physics at 120 steps a second, as a switch (Settings → World: "Physics at 120 steps a second, not 240").** Off, the game is exactly as before, to the last bit (every build in saves/ gives the same fingerprints as on Build 88, second by second, 51 of 51). On, each second of game needs half the physics steps, and the busy scenes stop falling behind.
@@ -1235,6 +1274,7 @@ Each generator keeps its colours as named constants at the top, so a new scheme 
 | Plane | Main colour | Trim |
 | --- | --- | --- |
 | F-35 Lightning II | Blue #1d4f9c, navy #163b78 | White #eef1f4, gold canopy #3a2f14 |
+| Shrike | Pale grey #8a929b, belly #3b4047 | Slate edges #50575f, gold canopy #6b4a12 |
 | J-27 | Low-vis blue-grey #4f5764 | Gold canopy #3a2f14 |
 | J-27 Mark 2 | Midnight blue #1c2333 | Gold canopy #3a2f14 |
 | F-14 Tomcat, Mark 2, Mark 3 | Black #17171a | Red #a1111b, white #e9e9e6, canopy #15283f |
@@ -2099,6 +2139,9 @@ One grid cell is a 0.25 meter cube. Sizes and positions are stored as whole mult
 | `tools/benchmark.gd` | Frame times over fixed scenes: `pad`, `f35_lake`, `viper_traffic`, `far_mountains`, and the overhaul's `town_traffic`, `jet_forest`, `pad_battle`; `BENCH_SET="key=value,..."` changes settings on top of the preset (Build 67) |
 | `tools/graphics_test.gd`, `atmosphere_test.gd`, `quality_test.gd` | Headless tests of the graphics settings, presets, auto quality and the haze |
 | `tools/build_kit.py`, `make_f14.py`, `make_b2.py`, `make_sr71.py`, `make_j27.py`, `make_b1.py`, `make_plane.py` | Write builds from code: the F-14 (`python3 tools/make_f14.py "saves/F-14 Tomcat.json"`), its Mark 2 (`python3 tools/make_f14.py "saves/F-14 Tomcat Mark 2.json" --mk2`), the B-2 (`python3 tools/make_b2.py "saves/B-2 Spirit.json"`), the SR-71 (`python3 tools/make_sr71.py "saves/SR-71 Blackbird.json"`), the J-27 (`python3 tools/make_j27.py "saves/J-27.json"`), the B-1B (`python3 tools/make_b1.py "saves/B-1B Lancer.json"`) and the big delta plane |
+| `tools/make_shrike.py`, `finish_shrike.py`, `shrike.names.json` | Write the Shrike (the commands are at the top of `make_shrike.py`), and its part names for the tests |
+| `tools/shrike_test.gd` | Flight test of the Shrike: every mode of `f35_test.gd`, and weigh, slow, swing (decoupled past 90° off the path) and doors |
+| `tools/build_look.gd` | Quick pictures of a build file on its own, against a plain sky, from any of ten sides |
 | `tools/build_shot.gd` | Pictures of a build file from six sides (add `lit` for its lights on) |
 | `tools/shape_shot.gd` | Checks each curved shape's volume against the part table and pictures them |
 | `tools/ladder_test.gd` | Climbs ladders on the pad, spawned and on a fleet vehicle: up with the stick and with A, hanging, climbing down and pushing off |

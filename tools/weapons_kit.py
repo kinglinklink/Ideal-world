@@ -157,11 +157,12 @@ class Arsenal:
         return seek_i, fuse
 
     def missile(self, cx, yc, z, rail_top, length=19.0, d=1.2, seek=None, blast=100.0, reload=0.8, safe=2.0,
-                push=12.0, burn=8.0, color=None, band=None, fins_down=True):
+                push=12.0, burn=8.0, color=None, band=None, fins_down=True, fins=0.6):
         """A missile `length` cells long and `d` across, its middle at (cx, yc),
         its tail at z, nose forward, hung on a reload gate reaching up to
         rail_top. Fins out to the sides and down (and up, if not fins_down:
-        for a missile in a bay with room above)."""
+        for a missile in a bay with room above), the tail's `fins` of its width
+        long and the front ones 0.4 of it at most."""
         color = color or self.white
         band = band or self.red
         seek = seek or missile_seek()
@@ -178,8 +179,8 @@ class Arsenal:
                         IDENT, color, settings={"blast_radius": blast}, material=self.missile_core)
         self._round(store, "cone", cx, yc, r, z + 16.0 * k, z + 19.0 * k, FWD, color)
         ways = [(1, 0), (-1, 0), (0, -1)] if fins_down else [(1, 0), (-1, 0)]
-        self._fins(store, cx, yc, r, z, 2.2 * k, 0.6 * d, ways, color)
-        self._fins(store, cx, yc, r, z + 13.6 * k, 1.5 * k, 0.4 * d, ways, color)
+        self._fins(store, cx, yc, r, z, 2.2 * k, fins * d, ways, color)
+        self._fins(store, cx, yc, r, z + 13.6 * k, 1.5 * k, min(0.4, fins) * d, ways, color)
         rack = self._add(store, "reload_gate", (cx - 0.25, cx + 0.25, yc + r, rail_top, z + 5.0 * k, z + 13.0 * k),
                          ([1, 0, 0], [0, -1, 0], [0, 0, -1]), self.metal,
                          settings={"reload_time": reload, "reloads": 0.0, "safe_time": safe, "push_speed": push})
