@@ -7,7 +7,7 @@ extends Node3D
 ## settles in the same tick. Outputs go to the spawner (set_outputs), where
 ## motors, pistons, thrusters, guns and other gates read them through their
 ## links. The spawner runs first, so a part reads what the logic put out one
-## tick before: 1/240 s.
+## tick before: 1/120 s.
 
 const Units = preload("res://scripts/units.gd")
 const PartPorts = preload("res://scripts/part_ports.gd")
@@ -86,7 +86,7 @@ static var cross_first := ""
 ## Logic on its own thread (Settings > Game): the gates' sums run on another
 ## core while the rest of the tick goes on, and what they give is put out at
 ## the start of the next tick, so everything the gates drive reacts one tick
-## (1/240 s) later than with it off. That changes timing, so it is off
+## (1/120 s) later than with it off. That changes timing, so it is off
 ## unless switched on, to try. Never on with reference_gates or cross_check.
 static var own_thread := false
 var _gate_task := -1               # the WorkerThreadPool task running the gates, or -1
