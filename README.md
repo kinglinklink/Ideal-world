@@ -6,6 +6,38 @@ Ideal World is a single-player 3D physics sandbox built in Godot 4. Build machin
 
 Early development. **Milestone 1: Build mode** is mostly in place, and **Milestone 2: Spawn** has its first basic version.
 
+### New in Build 90
+
+**Physics at 120 steps a second by default (Settings → World: "Physics at 240 steps a second, as before Build 90" brings 240 back, to compare).** Build 89 added 120 as a switch, off, because some builds behaved worse at 120. This build fixes those, so 120 is on for everyone.
+
+What was wrong at 120, and the fix (project.godot, Jolt's settings):
+
+- **Jolt's push-apart share** (`baumgarte_stabilization_factor`) 0.2 → 0.1: the share of any overlap Jolt pushes apart each step. Each step is twice as long, so 0.1 a step is the same push per second as 0.2 at 240. At 0.2 the Rampart's rolling wheels read 23 g instead of about 10 and crash damage took them off on a plain drive.
+- **Solver passes** (`velocity_steps` 20 → 40, `position_steps` 5 → 10): the same passes per second as at 240. With half as many, the planes' landing-gear wheels shook loose as they settled after spawning (XQ-92) or on the takeoff run (Mustang).
+- **How far ahead Jolt looks for contacts** (`speculative_contact_distance` 2 cm → 0.5 cm): a step at 120 is long enough for the 2 cm reach to catch the Wolf's feet early, and they chattered against the ground (a foot's speed flipped about 2 m/s each step) until crash damage broke them.
+
+Jolt reads these only when the game starts, so they stay with the 240 switch on as well: 240 is no longer exactly Build 89's 240. Nothing else in the game changed; what follows the rate (crash and injury windows, hard-flying damage, the drag limit, the aim and seat rates) already did in Build 89.
+
+Headless on the cloud computer (`tools/benchmark.gd -- <scene> 12 high deep`), main (Build 89, 240) against this build (120), two runs each:
+
+| Scene | Steps a frame | Mean ms a frame | p99 ms |
+|---|---:|---:|---:|
+| f35_lake | 4.24, 4.58 → 0.96, 1.05 | 18.0, 20.1 → 8.0, 8.8 | 47, 58 → 26, 32 |
+| viper_traffic | 2.99, 3.19 → 0.94, 1.01 | 12.9, 14.1 → 7.9, 8.5 | 49, 49 → 29, 32 |
+| pad_battle | 8.00, 8.00 → 1.59, 7.76 | 48.7, 67.7 → 13.2, 83.9 | 108, 112 → 38, 158 |
+
+pad_battle is on the edge at 120: a step there costs about 6 to 8 ms (machines 2.7 to 4.7, Jolt and the engine 1.8 to 2.5, depending on how the battle goes), against the 8.3 ms a step covers at 120. Of five runs, two stayed inside it (10.5 and 13.2 ms a frame) and three fell behind to the most steps a frame (82 to 95 ms). With Build 89's Jolt settings at 120 it fell behind in two of three runs too, so the extra solver passes aren't what tips it; measured one step a frame (`--fixed-fps 120`), they cost about the same as the noise between runs. At 240 it falls behind every time. Settings → World → "Hold the frame rate under load" caps a frame at 5 steps.
+
+Tests (186, with 120 on by default): 179 pass. The other seven fail on main at 240 too, or now and then at both rates:
+
+- highway (cars airborne and jolting), rampart_run (leans 25 degrees), wolf_weapons (a missile takes 2 of 61 parts; 0 on main): fail on main too, since the vehicle conversion (Build 85).
+- sound: runs out of time; on main it floods the same "Out of bounds" error at sound_test.gd:331 (the converted Viper has no "wheel" machines).
+- wolf_walk: veers 8 to 26 degrees; failed 2 of 4 runs here and 2 of 4 on main.
+- mustang_takeoff: something breaks in about 1 run in 4, here and on main (main lost 14 parts in one run).
+- town_streets_polson: one car crashed on its own once; no crash in three more runs.
+
+The seven carrier tests pass their checks and then crash Godot at the end, on main too (terrain.gd:309, from the F-35's "-inf" hook height). crash_rear_end and crash_tank pass; both are a coin toss at either rate (moving the striker's start by a few centimetres flips the rear-end at 240 too). The native and GDScript ways still give the same results: 0 differences in the match runs (F-35, Wolf, Super Mustang, XQ-92).
+
 ### New in Build 89
 
 **Physics at 120 steps a second, as a switch (Settings → World: "Physics at 120 steps a second, not 240").** Off, the game is exactly as before, to the last bit (every build in saves/ gives the same fingerprints as on Build 88, second by second, 51 of 51). On, each second of game needs half the physics steps, and the busy scenes stop falling behind.
