@@ -21,6 +21,30 @@ The 206 kg missile the XQ-92 and the Super Mustang carry, just fired (m², side,
 | Super Mustang | 0.56, 0.56, 0.06 | 0.48, 0.48, 0.04 |
 
 It is 2.375 m long and 0.2 m across: 0.475 m² from the side and 0.04 m² from the front. The XQ-92 and Super Mustang missile tests still down their MiG-29 with nothing broken, and `tools/native_match_test.gd` passes every save. Libraries rebuilt for Linux and Windows.
+### New in Build 94
+
+Gear drawn where it really goes with the wheels up: nose struts fold away on 13 planes, and the F-14s' main wheels go all the way into their wells (bugs 3 and 4 of the Dec 29 bug report). Weight and drag work as before, except the F-14s', whose main wheels no longer hang in the air.
+
+- **Nose struts (bug 3).** The converter (`scripts/block_converter.gd`) measured how far each jointed gear leg turns going up with the gear doors shut, as built. A nose leg met its own doors after 0 to 5°, and that went into each leg part's Leg fold, so the nose wheel folded away but its strut stayed down. In flight the doors open first and the jointed leg goes the full 90° (the jointed F-35's nose wheel goes 4.33 m up and 4.35 m back about its hinge). The weight and drag of the jammed leg are kept on purpose (they kept the converted F-35 within 1% of the jointed one), so only the drawn angle changes: `drawn_fold()` turns a leg whose wheel block has a Retract angle up that far, about the measured hinge (or, where the leg never turned, about the side-to-side axis through the upper nose wheel block). `tools/straighten_nose_legs.py` did the same to the 13 converted saves, changing only their Leg fold settings: Dart 0.0°, F-35 0.8°, B-2 and B-2 Mark 2 3.9°, B-1B and B-1B Mark 2 4.1°, F-14, Mark 2 and Mark 3 4.5°, SR-71 and SR-72 4.7°, J-27 and J-27 Mark 2 5.1°, all now 90°.
+- **F-14 main wheels (bug 4).** They rose 0.55 m of their 2.05 m and hung below the belly, jointed (before Build 85) and converted alike. Each wheel sits beside its strut, and the gear piston's barrel was 1.8 wide around the strut: the tyre met the barrel's underside 0.45 m up. The barrel (`tools/make_f14.py`, `gear_leg`) now runs from its mount on the well wall to the strut's outer face, clear of the wheel. Converted again, the jointed leg goes the full 2.05 m, so the wheel blocks keep Retracts up by 8.2 and their full speed, the legs are drawn sliding 2.05 m, and the gear's folded weight and drag are measured where it now goes. Everything else in the three F-14 saves is as it was. With the gear up the tyres sit about 0.18 m above the belly skin's top, overlapping no part, and the doors close under them.
+- **The F-35's main wheels** stop 3.73 m up of 3.85 m. That is the jointed F-35's own limit in flight too (3.72 to 3.73 m), so they are left as they are.
+- `tools/build_shot.gd` takes `folded`: every leg drawn folded all the way, wheel blocks left out.
+### New in Build 93
+
+Jets stay put on the moving carrier's deck, and the carrier tests run again (bugs 2 and 7 of the Dec 29 bug report).
+
+- **The carrier tests (bug 7).** `tools/carrier_test.gd` found how high the F-35's hook and launch bar sit by looking for wheel parts; the converted F-35 (Build 85) has only wheel blocks, so the height came out as minus infinity, the jet was put there and the game crashed in terrain.gd (signal 11) right after the setup checks, in every mode. It now measures from the wheel blocks too (`spawner.wheel_bottoms()`): the hook sits 3.91 m above the wheels' bottoms. All seven modes (circle, launch, trap1 to trap4, bolter) run to the end.
+- **Sliding on the deck (bug 2).** A wheel block asked only a rigid body how fast the ground under it moves. The carrier is a static body that gives its speed as constant velocities (`carrier_ops.gd`), so the wheels read its deck as still ground and the jet slid along it once a pilot was in (parked, it is held still). Both copies (`spawner.gd` `_run_wheels`, `wheel_kernel.cpp`) now take a static body's constant velocities as the ground's; the C++ looks each one up once a pass. On ground that doesn't move nothing changes.
+
+`carrier_test.gd circle`, the F-35 with its pilot in it for 15 s on the carrier steaming round its circle:
+
+| | Build 92 (with the test fix) | Build 93 |
+|---|---:|---:|
+| 120 steps a second | 23.8 m along the deck: FAIL | 1.3 m |
+| 240 steps a second | 10.2 m: FAIL | 2.4 m |
+| 120, the GDScript only | | 2.2 m |
+
+With `IW_CROSS_CHECK=1` the C++ and the GDScript wheels agree on the moving deck, and `tools/native_match_test.gd` passes every save. Libraries rebuilt for Linux and Windows.
 ### New in Build 92
 
 Decoupled flight and the wing modes work again on the F-35 at 120 steps a second (bug 1 of the Dec 29 bug report).

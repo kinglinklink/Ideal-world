@@ -114,6 +114,15 @@ func _measure_gear() -> void:
 				var place: Array = spawner.part_place(int(key))
 				var size: Vector3i = record.get("size", Vector3i.ZERO)   # in grid steps of 1.25 mm
 				bottom = minf(bottom, (place[0] as Vector3).y - size.y * 0.000625)
+	# Wheel blocks (Build 85 on): each wheel is a ray below its block, so its
+	# bottom is where the spawner would stand it. Without this the converted
+	# F-35 had no bottom at all (INF), was put at minus infinity and crashed
+	# the game in terrain.gd.
+	for point in spawner.wheel_bottoms():
+		bottom = minf(bottom, (point as Vector3).y)
+	if not is_finite(bottom):
+		_check(false, "the F-35 has wheels to stand on")
+		bottom = 0.0
 	for uid in [hook, bar]:
 		if uid != 0:
 			ground_gap[uid] = (spawner.part_place(uid)[0] as Vector3).y - bottom

@@ -540,13 +540,15 @@ GEAR_TRAVEL = 8.2
 DOOR_PISTONS, GEAR_PISTONS = [], []
 
 
-def gear_leg(cx, cz, wheel_d, wheel_w, wheels, steer=False):
+def gear_leg(cx, cz, wheel_d, wheel_w, wheels, steer=False, barrel_x=None):
     """A leg at (cx, cz) whose piston sits in the belly opening. wheels: list
     of x offsets of each wheel's middle."""
     # Piston, pointing down, low in the well so it has room to rise.
     # The gear is steel: light parts between a heavy airframe and the ground
-    # make the physics joints soft and bouncy.
-    p = b.add("piston", (cx - 0.9, cx + 0.9, BELLY, BELLY + 1.5, cz - 0.9, cz + 0.9),
+    # make the physics joints soft and bouncy. barrel_x: the barrel's two
+    # sides across, if not 0.9 either side of the strut.
+    x_in, x_out = sorted(barrel_x or (cx - 0.9, cx + 0.9))
+    p = b.add("piston", (x_in, x_out, BELLY, BELLY + 1.5, cz - 0.9, cz + 0.9),
               ([1, 0, 0], [0, -1, 0], [0, 0, -1]), GREY, material="steel",
               settings={"current_length": GEAR_TRAVEL, "target_length": 0.0, "max_length": GEAR_TRAVEL,
                         "speed": 1.2, "easing": 2.0, "max_force": 2000000.0,
@@ -612,7 +614,11 @@ NOSE_STEER = NOSE_GEAR["steer"]
 MAIN_Z = (MAIN_BAY[2] + MAIN_BAY[3]) / 2
 for s in SIDES:
     cx = X0 + s * 10.4
-    gear_leg(cx, MAIN_Z, 5.2, 1.5, [s * 1.2])
+    # The barrel from its mount on the well's inner wall to the strut's
+    # outer face, clear of the wheel beside the strut, which rises past it.
+    # Up to Build 93 it was 0.9 either side of the strut: the wheel met it
+    # after about 0.55 m of its 2.05 m and hung below the belly (bug 4).
+    gear_leg(cx, MAIN_Z, 5.2, 1.5, [s * 1.2], barrel_x=(cx - s * 0.9, cx + s * 0.4))
     # Barrel mount: an aluminium plate on the inner well wall, wide so the
     # gear's jolts spread into the balsa.
     b.box(side_box(s, 9.4, 9.5, BELLY + WALL, 10.5, 108.2, 115.3), DARK, material="aluminum")

@@ -4,6 +4,7 @@
 #include <godot_cpp/classes/physics_direct_body_state3d.hpp>
 #include <godot_cpp/classes/physics_direct_space_state3d.hpp>
 #include <godot_cpp/classes/physics_server3d.hpp>
+#include <godot_cpp/classes/node3d.hpp>
 #include <godot_cpp/classes/rigid_body3d.hpp>
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/core/math.hpp>
@@ -143,7 +144,15 @@ void WheelKernel::set_exclude(const Array &p_rids) {
 }
 
 PackedInt32Array WheelKernel::run(Object *p_spawner, double p_delta, bool p_stressed, Dictionary p_applied, bool p_apply) {
-	static const StringName pieces_name = "_pieces", get_world_3d = "get_world_3d", direct_space_state = "direct_space_state";
+	static const StringName pieces_name = "_pieces", get_world_3d = "get_world_3d", direct_space_state = "direct_space_state",
+			constant_linear_velocity = "constant_linear_velocity", constant_angular_velocity = "constant_angular_velocity";
+	// The static bodies the wheels' rays hit this pass, and how fast each moves.
+	struct StaticFloor {
+		uint64_t id = 0;
+		bool is_static = false;
+		Vector3 linear, angular, origin;
+	};
+	std::vector<StaticFloor> floors;
 	static const Variant k_body = String("body"), k_position = String("position"), k_normal = String("normal"),
 			k_collider = String("collider"), k_rid = String("rid");
 	static const Variant o_speed = String("speed"), o_shaft = String("shaft_speed"), o_angle = String("angle"),
@@ -369,10 +378,45 @@ PackedInt32Array WheelKernel::run(Object *p_spawner, double p_delta, bool p_stre
 		Vector3 point = hit[k_position];
 		Vector3 normal = hit[k_normal];
 		Vector3 ground_velocity;
-		RigidBody3D *ground_body = Object::cast_to<RigidBody3D>(Variant(hit[k_collider]).get_validated_object());
+		Object *ground_object = Variant(hit[k_collider]).get_validated_object();
+		RigidBody3D *ground_body = Object::cast_to<RigidBody3D>(ground_object);
 		if (ground_body != nullptr && !ground_body->is_freeze_enabled()) {
 			ground_velocity = ground_body->get_linear_velocity() + ground_body->get_angular_velocity().cross(
 					point - ground_body->get_global_transform().xform(ground_body->get_center_of_mass()));
+		} else if (ground_body == nullptr && ground_object != nullptr) {
+			// A static body that moves (the carrier) gives its speed as
+			// constant velocities (bug 2, Build 93; spawner.gd as here).
+			// Looked up once per collider a pass: most wheels stand on a few
+			// terrain pieces that never move.
+			const StaticFloor *floor = nullptr;
+			uint64_t id = ground_object->get_instance_id();
+			for (const StaticFloor &f : floors) {
+				if (f.id == id) {
+					floor = &f;
+					break;
+				}
+			}
+			if (floor == nullptr) {
+				StaticFloor f;
+				f.id = id;
+				f.is_static = ground_object->is_class("StaticBody3D");
+				if (f.is_static) {
+					f.linear = ground_object->get(constant_linear_velocity);
+					f.angular = ground_object->get(constant_angular_velocity);
+					Node3D *node = Object::cast_to<Node3D>(ground_object);
+					if (node != nullptr) {
+						f.origin = node->get_global_position();
+					}
+				}
+				floors.push_back(f);
+				floor = &floors.back();
+			}
+			if (floor->is_static) {
+				ground_velocity = floor->linear;
+				if (floor->angular != Vector3()) {
+					ground_velocity += floor->angular.cross(point - floor->origin);
+				}
+			}
 		}
 		// How fast the wheel closes on the road, along the road's normal and
 		// put along the spring (spawner.gd: a car tilted at speed isn't

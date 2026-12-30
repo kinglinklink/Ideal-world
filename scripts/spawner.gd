@@ -6475,6 +6475,15 @@ func _run_wheels(delta: float) -> void:
 		if ground_body != null and not ground_body.freeze:
 			ground_velocity = ground_body.linear_velocity + ground_body.angular_velocity.cross(
 					point - ground_body.global_transform * ground_body.center_of_mass)
+		elif ground is StaticBody3D:
+			# A static body that moves (the carrier, carrier_ops.gd) gives its
+			# speed as constant velocities; read as still ground, a jet on its
+			# deck slid along it (bug 2, Build 93). As WheelKernel.
+			var floor_body := ground as StaticBody3D
+			var floor_spin: Vector3 = floor_body.constant_angular_velocity
+			ground_velocity = floor_body.constant_linear_velocity
+			if floor_spin != Vector3.ZERO:
+				ground_velocity += floor_spin.cross(point - floor_body.global_position)
 		# How fast the spring's length grows: how fast the wheel's centre leaves
 		# the road along the road's normal, put along the spring. (Along the
 		# spring itself, a car nosed up 1 degree at 80 m/s read 1.4 m/s of
