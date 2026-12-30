@@ -50,6 +50,11 @@ const Logic = preload("res://scripts/logic.gd")
 const TrafficDriver = preload("res://scripts/traffic_driver.gd")
 const Native = preload("res://scripts/native.gd")
 
+## BENCH_BURN=1 (Build 96) flies f35_lake and jet_forest at full throttle
+## and full afterburner (the left trigger) instead of 60% throttle, held
+## to 300 m/s on f35_lake's rail so it stays over the water.
+var burn := OS.get_environment("BENCH_BURN") != ""
+
 ## Seconds before timing starts; BENCH_WARM sets another (drawn in software,
 ## each frame takes seconds, so a shorter warm-up saves many minutes).
 var WARM := 4.0
@@ -284,7 +289,7 @@ func _drive() -> void:
 			if scene == "f35_break" and clock >= WARM and clock >= next_break:
 				next_break = clock + 2.0
 				_break_some()
-			Gamepad.fake = {"RT / R2 trigger": 0.6}
+			Gamepad.fake = {"RT / R2 trigger": 1.0, "LT / L2 trigger": 1.0} if burn else {"RT / R2 trigger": 0.6}
 			# Held on a level rail over the water, so every run times the
 			# same thing (a free jet may climb, dive or hit the lake).
 			if chassis != null and is_instance_valid(chassis):
@@ -292,12 +297,15 @@ func _drive() -> void:
 				for body in spawner.all_bodies():
 					var rb := body as RigidBody3D
 					rb.angular_velocity = Vector3.ZERO
-					rb.linear_velocity = Vector3(rb.linear_velocity.x, (high - chassis.global_position.y) * 2.0, rb.linear_velocity.z)
+					var flat := Vector2(rb.linear_velocity.x, rb.linear_velocity.z)
+					if burn:
+						flat = flat.limit_length(300.0)   # the afterburner would carry it off the lake
+					rb.linear_velocity = Vector3(flat.x, (high - chassis.global_position.y) * 2.0, flat.y)
 		"viper_traffic":
 			if chassis != null and is_instance_valid(chassis):
 				Gamepad.fake = {"RT / R2 trigger": 0.25 if chassis.linear_velocity.length() < 25.0 else 0.0}
 		"jet_forest":
-			Gamepad.fake = {"RT / R2 trigger": 0.6}
+			Gamepad.fake = {"RT / R2 trigger": 1.0, "LT / L2 trigger": 1.0} if burn else {"RT / R2 trigger": 0.6}
 			if chassis != null and is_instance_valid(chassis):
 				var woods := Origin.to_map(chassis.global_position)
 				var high := Origin.to_world(Vector3(0, (main.get_node("Terrain").height_at(woods.x, woods.z) as float) + 60.0, 0)).y

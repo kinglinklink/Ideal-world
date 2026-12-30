@@ -42,6 +42,7 @@ const Units = preload("res://scripts/units.gd")
 const Sound = preload("res://scripts/sound.gd")
 const Profiler = preload("res://scripts/profiler.gd")
 const Vfx = preload("res://scripts/vfx.gd")
+const ThrustPlume = preload("res://scripts/thrust_plume.gd")
 const EnemyFire = preload("res://scripts/enemy_fire.gd")
 const Wanted = preload("res://scripts/wanted.gd")
 
@@ -823,9 +824,19 @@ func _place(jet: Dictionary) -> void:
 	body.global_transform = Transform3D(_basis(velocity / speed, jet["up"], attack), Origin.to_world(jet["at"]))
 	var burner := float(jet["throttle"]) > 0.82
 	var look: Node3D = jet["look"]
+	# Build 96: the plumes (thrust_plume.gd) show the throttle, dry up to 0.8
+	# and the afterburner above, where the flight model lights it; the old
+	# afterburner cones stay hidden under them.
+	var throttle := 0.0 if bool(jet.get("dead", false)) else clampf(float(jet["throttle"]), 0.0, 1.0)
+	var dry := minf(throttle / ThrustPlume.BURN_FROM, 1.0)
+	var burn := clampf((throttle - ThrustPlume.BURN_FROM) / (1.0 - ThrustPlume.BURN_FROM), 0.0, 1.0)
+	var delta := get_physics_process_delta_time()
 	for flame in look.get_children():
-		if str(flame.name).begins_with("Burner"):
-			(flame as Node3D).visible = burner
+		var named := str(flame.name)
+		if named.begins_with("Burner"):
+			(flame as Node3D).visible = burner and not flame.has_meta("plume")
+		elif named.begins_with("Plume"):
+			flame.call("show_thrust", dry, burn, delta)
 	var sound: AudioStreamPlayer3D = jet["sound"]
 	if sound != null and is_instance_valid(sound):
 		sound.pitch_scale = 0.7 + float(jet["throttle"]) * 0.5
@@ -988,7 +999,7 @@ func _shoot_down(jet: Dictionary) -> void:
 	jet["sound"] = null
 	var burnt := _material("burnt", Color(0.12, 0.11, 0.1), 1.0)
 	for child in (jet["look"] as Node).find_children("*", "MeshInstance3D", true, false):
-		if not str(child.name).begins_with("Burner"):
+		if not str(child.name).begins_with("Burner") and not str(child.get_parent().name).begins_with("Plume"):
 			(child as MeshInstance3D).material_override = burnt
 	var flight := _flight_of(jet)
 	if not flight.is_empty() and _flight_jets(flight).is_empty():
@@ -1175,6 +1186,12 @@ func _burners(look: Node3D, xs: Array, z: float, radius: float, length: float) -
 		var flame := _tube(look, radius, radius * 0.15, z, z + length, Vector2(float(x), -0.35 * radius / 0.45), glow, "Burner%d" % index)
 		flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		flame.visible = false
+		# Build 96: a plume out of the same nozzle, along +Z (downstream).
+		flame.set_meta("plume", true)
+		var plume: Node3D = ThrustPlume.make(radius * 2.0)
+		plume.name = "Plume%d" % index
+		plume.position = Vector3(float(x), -0.35 * radius / 0.45, z)
+		look.add_child(plume)
 		index += 1
 
 
