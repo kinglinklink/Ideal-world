@@ -6,6 +6,14 @@ Ideal World is a single-player 3D physics sandbox built in Godot 4. Build machin
 
 Early development. **Milestone 1: Build mode** is mostly in place, and **Milestone 2: Spawn** has its first basic version.
 
+### New in Build 94
+
+Gear drawn where it really goes with the wheels up: nose struts fold away on 13 planes, and the F-14s' main wheels go all the way into their wells (bugs 3 and 4 of the Dec 29 bug report). Weight and drag work as before, except the F-14s', whose main wheels no longer hang in the air.
+
+- **Nose struts (bug 3).** The converter (`scripts/block_converter.gd`) measured how far each jointed gear leg turns going up with the gear doors shut, as built. A nose leg met its own doors after 0 to 5°, and that went into each leg part's Leg fold, so the nose wheel folded away but its strut stayed down. In flight the doors open first and the jointed leg goes the full 90° (the jointed F-35's nose wheel goes 4.33 m up and 4.35 m back about its hinge). The weight and drag of the jammed leg are kept on purpose (they kept the converted F-35 within 1% of the jointed one), so only the drawn angle changes: `drawn_fold()` turns a leg whose wheel block has a Retract angle up that far, about the measured hinge (or, where the leg never turned, about the side-to-side axis through the upper nose wheel block). `tools/straighten_nose_legs.py` did the same to the 13 converted saves, changing only their Leg fold settings: Dart 0.0°, F-35 0.8°, B-2 and B-2 Mark 2 3.9°, B-1B and B-1B Mark 2 4.1°, F-14, Mark 2 and Mark 3 4.5°, SR-71 and SR-72 4.7°, J-27 and J-27 Mark 2 5.1°, all now 90°.
+- **F-14 main wheels (bug 4).** They rose 0.55 m of their 2.05 m and hung below the belly, jointed (before Build 85) and converted alike. Each wheel sits beside its strut, and the gear piston's barrel was 1.8 wide around the strut: the tyre met the barrel's underside 0.45 m up. The barrel (`tools/make_f14.py`, `gear_leg`) now runs from its mount on the well wall to the strut's outer face, clear of the wheel. Converted again, the jointed leg goes the full 2.05 m, so the wheel blocks keep Retracts up by 8.2 and their full speed, the legs are drawn sliding 2.05 m, and the gear's folded weight and drag are measured where it now goes. Everything else in the three F-14 saves is as it was. With the gear up the tyres sit about 0.18 m above the belly skin's top, overlapping no part, and the doors close under them.
+- **The F-35's main wheels** stop 3.73 m up of 3.85 m. That is the jointed F-35's own limit in flight too (3.72 to 3.73 m), so they are left as they are.
+- `tools/build_shot.gd` takes `folded`: every leg drawn folded all the way, wheel blocks left out.
 ### New in Build 93
 
 Jets stay put on the moving carrier's deck, and the carrier tests run again (bugs 2 and 7 of the Dec 29 bug report).
