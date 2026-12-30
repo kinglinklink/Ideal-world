@@ -6,6 +6,32 @@ Ideal World is a single-player 3D physics sandbox built in Godot 4. Build machin
 
 Early development. **Milestone 1: Build mode** is mostly in place, and **Milestone 2: Spawn** has its first basic version.
 
+### New in Build 91
+
+pad_battle's steps made cheaper, so it stops falling behind at 120 steps a second. Everything gives exactly the same results as Build 90, to the last bit (every build in saves/ gives the same fingerprints as on Build 90, second by second, 51 of 51).
+
+At 120 a step covers 8.3 ms of game time. In a busy pad_battle a step cost about 8.5 ms on Build 90, so the game fell behind and ran the most steps a frame allowed (8). Most of what came off was paid by the highway cars built of parts near the pad (ten of them, each its own machine), every step:
+
+- **Wheel blocks (`WheelKernel::run`).** Each wheel read its links (steering, speed, brake) through their dictionaries every step, about 25 µs a car. Each link is now worked out once (`Links::resolve`, `read_source` in links.h: the part it comes from, its output and what kind of part it is) and read with the same checks in the same order; an input with nothing linked reads 0 without a look. The ground ray's query is kept between steps and set with its own setters, instead of made and set by name each step (build_profile.json adds PhysicsDirectSpaceState3D and PhysicsRayQueryParameters3D). 0.76 → 0.62 ms a step for the ten cars.
+- **Passes with nothing to do.** The landing-gear weight pass (`_move_gear_mass`) fetched every wheel's state even when no wheel retracts (no traffic car's does): 0.13 → 0.05 ms. The joint passes are skipped for a machine with no turning or sliding joints, and the input pass for one with no input blocks, mouse buttons or gamepad inputs, as Build 86 did for the others: each cost a call into C++ that did nothing.
+- **Blasts (combat.gd `_set_off_blasts`, spawner.gd `blast_places`).** Finding the parts a blast reaches worked out where every live part is, reading its body's transform from the engine once per part; it now reads each body's once. 0.35 → 0.26 ms a step averaged over the battle (each blast tick about a quarter cheaper).
+
+Headless on the cloud computer, Build 90 → this build:
+
+| pad_battle, real time, seed (`IW_SEED`) | Steps a frame | Mean ms a frame |
+|---|---:|---:|
+| 1 | 6.38 → 1.46 | 69.1 → 12.5 |
+| 2 | 6.24 → 2.85 | 58.6 → 25.1 |
+| 3 | 7.97 → 2.25 | 88.9 → 19.2 |
+| 4 | 2.71 → 0.93 | 22.5 → 7.7 |
+| 5 | 1.81 → 1.18 | 15.3 → 9.9 |
+
+On Build 90, seeds 1 to 3 spent most of the run at the 8-step limit; now none does. One step a frame (`--fixed-fps 120`, seed 3), a step's scripts and Jolt go from about 9.0 to 7.8 ms: machines 3.68 → 3.03, other scripts (mostly combat.gd) 1.98 → 1.75, traffic and enemies 0.72 → 0.65, Jolt and the engine 2.62 → 2.38 (that last one is noise: nothing in it changed). f35_lake (7.9 → 8.1 ms a frame) and viper_traffic (7.6 → 7.9) were already inside their steps and are the same within the noise between runs.
+
+Tried and not kept: fewer Jolt solver passes (20 and 5 again: the XQ-92 loses its landing gear), and running Jolt on its own thread (the game's ground rays and contact reads can't run while it steps).
+
+Tests: 180 of 186 pass. highway and rampart_run fail on main too (since Build 85), sound runs out of time as on main, and one Polson town car crashed on its own (as in Build 90's run). traffic_crash and traffic_uturn failed in this run and passed in Build 90's; seeded (`IW_SEED=7`, one worker thread) both print exactly the same in the two builds (uturn fails in both), and Build 90 fails traffic_crash 1 run in 4 unseeded too.
+
 ### New in Build 90
 
 **Physics at 120 steps a second by default (Settings → World: "Physics at 240 steps a second, as before Build 90" brings 240 back, to compare).** Build 89 added 120 as a switch, off, because some builds behaved worse at 120. This build fixes those, so 120 is on for everyone.
