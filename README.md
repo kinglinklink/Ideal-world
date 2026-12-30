@@ -6,6 +6,26 @@ Ideal World is a single-player 3D physics sandbox built in Godot 4. Build machin
 
 Early development. **Milestone 1: Build mode** is mostly in place, and **Milestone 2: Spawn** has its first basic version.
 
+### New in Build 96
+
+Afterburners you can see: a 3D flame out of the nozzle and a glowing trail behind it, coloured by how hard the afterburner runs. Orange as it lights, red at half, purple flat out. Below the afterburner the engine shows a short, faint heat glow that grows with the throttle. Looks only: the physics, the thrust and the match test are untouched.
+
+- **What it follows.** The game's jets hold their afterburner thrusters well under their rating (`make_f35.py` keeps the F-35 under 6.5 g along its path), so on the runway a third of the left trigger and the whole of it push the same 19 MN, and the thrust can't show the trigger. So while the afterburner stage pushes, the colour follows the afterburner's own controls: the left trigger and Shift, where every jet in `tools/make_*.py` puts it, found by following the afterburner thruster's links back to its inputs (a build that uses other controls: the inputs only its afterburner reads). With none held (a build the game flies, hyper mode on LB) it follows the afterburner thrust, full at 40% of its rating.
+- **Which engines.** `spawner.gd` groups thrusters into nozzles: thrusters on one body pushing along one line, one behind the other, are one engine, the one with the least thrust the dry engine and the rest its afterburner (the F-35, Shrike, J-27s, F-14s, SR-71, SR-72, B-1Bs and Dart all have one). A lone thruster with an "On" link (the B-2s, the Kestrel's and Rampart's jets, the F-35's lift fan) shows the afterburner colours past 80% throttle, as the sound and the enemy jets do. A thruster with only a throttle (roll posts, steering jets) is a control jet: the heat glow only. The flame starts where the build's own parts on that line end (the F-35's is 7.2 m behind its thruster, at the nozzle's lip). The enemy jets get the same flames, their afterburner past 0.8 throttle.
+- **By preset.** Low: the flame and a short trail (two plain meshes). Medium: a white-hot core with shock diamonds, trail 0.2 s of the nozzle's path. High: trail 0.35 s (about 100 m behind a jet at 300 m/s). Ultra: trail 0.5 s and a light that throws the flame's colour on the tail and the ground. The trail is a ribbon through where the nozzle was, so it stays one smooth streak at any speed and frame rate.
+- **The old cones** stay on the thrusters, undrawn: they are still what the thrusters switch on and off.
+
+Cost, headless on the cloud computer (`BENCH_BURN=1 tools/benchmark.gd -- f35_lake 12 <preset>`: the F-35 at full throttle and full afterburner, held at 300 m/s on the rail), Build 95 against Build 96, two runs each, mean / median ms a frame, and what the profiler puts on the plumes:
+
+| | Build 95 | Build 96 | plumes |
+|---|---|---|---|
+| Low | 6.90 / 6.81, 6.90 / 6.80 | 6.91 / 6.81, 7.29 / 6.99 | 0.12, 0.15 ms |
+| Ultra | 7.93 / 6.92, 8.65 / 7.01 | 8.16 / 6.93, 7.84 / 6.98 | 0.04, 0.14 ms |
+
+6.9 ms is as fast as a frame measures here, so all four sit at the floor. Headless draws nothing, and the cloud computer has no graphics card, so the drawing cost is still to be measured on a PC: on the GPU the flame is two or three additive meshes per nozzle and the trail one more (about 40 triangles), with no particles and, on Ultra only, one light per afterburner.
+
+`tools/plume_test.gd` checks the grouping, the colours, what each preset draws, and flies the F-35's real controls on the pad (full throttle: the dry glow; half the left trigger: half afterburner, red; the whole trigger: purple; throttle off: out). `tools/shots/plumes.gd` takes the pictures (`PLUME_FLY=1` flies the jet 300 m up, so the trail shows).
+
 ### New in Build 95
 
 The XQ-92's stealth set as the README says, and thin missiles always feel the air (bugs 5 and 6 of the Dec 29 bug report).

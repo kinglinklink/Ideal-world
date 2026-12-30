@@ -35,6 +35,7 @@ const Stress = preload("res://scripts/stress.gd")
 const Weather = preload("res://scripts/weather.gd")
 const Profiler = preload("res://scripts/profiler.gd")
 const Native = preload("res://scripts/native.gd")
+const ThrustPlume = preload("res://scripts/thrust_plume.gd")
 
 ## Emitted when a part's health runs out and it is removed.
 signal part_destroyed(uid: int, type: String, at: Vector3, props: Dictionary)
@@ -318,6 +319,17 @@ var _gears: Dictionary = {}    # gear or pulley uid -> where it is and what it t
 var _meshes: Array = []        # pairs of gears or pulleys that turn together; see _find_meshes
 var _racks: Array = []         # racks, each with the gears that drive it
 var _flame_mesh: Mesh = null
+## Build 96: one plume per nozzle (thrust_plume.gd): [plume, the rearmost
+## thruster's flame, its members [uid, thrust in newtons], burner stage?, engine?,
+## the afterburner's own controls [[uid, output], ...]].
+## Made again whenever the number of thrusters changes.
+var _plumes: Array = []
+var _plume_count := -1
+var _plume_root: Node3D = null
+const BURNER_FULL := 0.4   # with no afterburner control held: this share of the afterburner thrusters' rating shows as full
+const PILOT_INPUTS := ["input_block", "gamepad_input", "mouse_click"]
+const BURNER_PADS := ["LT / L2 trigger"]
+const BURNER_KEYS := ["Shift"]
 var _reload_gates: Dictionary = {}  # reload gate uid -> see _find_reload_payloads
 var _payload_safe: Dictionary = {}  # payload part uid -> time alive until which its explosives can't be set off
 var _changed_bodies: Dictionary = {}   # body -> true: weigh again after this tick's reload gates
@@ -814,6 +826,7 @@ func despawn() -> void:
 	_seats.clear()
 	_cameras.clear()
 	_thrusters.clear()
+	_clear_plumes()
 	_gyros.clear()
 	_panels.clear()
 	_controls.clear()
@@ -3807,6 +3820,10 @@ func _physics_process(delta: float) -> void:
 
 func _process(delta: float) -> void:
 	if spawned:
+		if not _thrusters.is_empty() or not _plumes.is_empty():
+			var started := Profiler.start()
+			_draw_plumes(delta)
+			Profiler.add("plumes", started)
 		_draw_belts()
 		_draw_controls()
 		if not _wheels.is_empty():
@@ -4672,6 +4689,221 @@ func _new_flame(place: Transform3D, size_m: Vector3) -> MeshInstance3D:
 	flame.transform = place * Transform3D(lay_back, Vector3(0.0, 0.0, size_m.z * 0.5 + length * 0.5))
 	flame.visible = false
 	return flame
+
+
+# --- Build 96: afterburner plumes -----------------------------------------------
+
+## Groups the thrusters into nozzles and gives each a plume. Thrusters on
+## one body that push along the same line, one behind the other, are one
+## engine: the fighters put a small dry thruster and a big afterburner
+## thruster on each nozzle (make_f35.py's THRUST and BURNER), so in a group
+## the one with the least thrust is the dry engine and the rest are its
+## afterburner. A thruster with an "On" link is a main engine; one with only
+## a throttle (the F-35's roll posts, a jet's steering jets) is a control jet,
+## which shows the dry glow but never the afterburner's colours.
+## How hard an afterburner runs: the game's jets hold their afterburner
+## thrusters well under their rating (make_f35.py keeps the F-35 under 6.5 g
+## along its path, so full and a third of the left trigger push the same on
+## the runway), so the thrust alone can't show the pilot's setting. While
+## the afterburner stage pushes, its level is the controls that work only
+## the afterburner: its thrusters' links are followed back to the key,
+## gamepad and mouse inputs they read, and of those the left trigger and
+## Shift (where every jet in tools/make_*.py puts it) are the afterburner's;
+## a build with neither uses the inputs its dry thruster doesn't read. With
+## none of them held (a build flown by the game, hyper mode on LB) it is
+## the afterburner thrusters' share of their rating over BURNER_FULL.
+## The old orange cones stay, undrawn: they are still what the thrusters
+## switch on and off, and what the tests look at.
+func _make_plumes() -> void:
+	_clear_plumes()
+	_plume_count = _thrusters.size()
+	# Grouped where they are now, in the world: an afterburner thruster can
+	# sit on another body from its dry one (the SR-71's).
+	var groups: Array = []   # [axis, members, width]; member: [uid, thrust, flame, along, width, engine, origin,
+	                         #   body, axis in the body, origin in the body, back face along it in the body]
+	for thruster in _thrusters:
+		var body: RigidBody3D = _piece_body(thruster[0])
+		var flame: MeshInstance3D = thruster[4]
+		if body == null or flame == null or not is_instance_valid(flame):
+			continue
+		var uid := _uid_of(thruster[0])
+		var record: Dictionary = _records.get(uid, {})
+		if record.is_empty():
+			continue
+		var size_m: Vector3 = Units.to_metres(record["size"] as Vector3i)
+		var place: Transform3D = thruster[1]
+		var local_axis := place.basis.z.normalized()
+		var world: Transform3D = body.global_transform * place
+		var axis := world.basis.z.normalized()
+		var width := minf(size_m.x, size_m.y)
+		var along := world.origin.dot(axis) + size_m.z * 0.5
+		var engine := (record.get("links", {}) as Dictionary).has("on")
+		var member := [uid, float(thruster[2]), flame, along, width, engine, world.origin,
+				body, local_axis, place.origin, place.origin.dot(local_axis) + size_m.z * 0.5]
+		var home: Array = []
+		for group in groups:
+			if (group[0] as Vector3).dot(axis) < 0.995:
+				continue
+			var other: Array = (group[1] as Array)[0]
+			var offset: Vector3 = world.origin - (other[6] as Vector3)
+			var side := (offset - axis * offset.dot(axis)).length()
+			var gap := absf(offset.dot(axis))   # one right behind the other, not the two ends of a wing
+			if side < 0.35 * maxf(width, float(group[2])) and gap < maxf(4.0 * maxf(width, float(group[2])), 3.0):
+				home = group
+				break
+		if home.is_empty():
+			groups.append([axis, [member], width])
+		else:
+			(home[1] as Array).append(member)
+			home[2] = maxf(float(home[2]), width)
+	if groups.is_empty():
+		return
+	_plume_root = Node3D.new()
+	_plume_root.name = "Plumes"
+	add_child(_plume_root)
+	for group in groups:
+		var members: Array = group[1]
+		members.sort_custom(func(a: Array, b: Array) -> bool: return float(a[1]) < float(b[1]))
+		var rear: Array = members[0]
+		var engine := false
+		for member in members:
+			if float(member[3]) > float(rear[3]):
+				rear = member
+			engine = engine or bool(member[5])
+		var plume: Node3D = ThrustPlume.make(0.85 * float(group[2]))
+		plume.set("start", _nozzle_exit(rear[7], rear[8], rear[9], float(rear[10]), float(group[2])))
+		_plume_root.add_child(plume)
+		var list: Array = []
+		for member in members:
+			list.append([member[0], member[1]])
+			(member[2] as MeshInstance3D).layers = 0   # the plume draws it now
+		var controls: Array = []
+		if members.size() > 1:
+			var dry_reach := _inputs_upstream(int(members[0][0]))
+			var burner_reach := {}
+			for n in range(1, members.size()):
+				burner_reach.merge(_inputs_upstream(int(members[n][0])))
+			# The game's jets all put the afterburner on the left trigger
+			# and Shift; a build that doesn't: whatever only its afterburner reads.
+			for key in burner_reach:
+				var source: Dictionary = _records.get(int(burner_reach[key][0]), {})
+				var props: Dictionary = source.get("props", {})
+				if str(props.get("control", "")) in BURNER_PADS or str(props.get("key", "")) in BURNER_KEYS:
+					controls.append(burner_reach[key])
+			if controls.is_empty():
+				for key in burner_reach:
+					if not dry_reach.has(key):
+						controls.append(burner_reach[key])
+		_plumes.append([plume, rear[2], list, members.size() > 1, engine, controls])
+
+
+## The key, gamepad and mouse inputs a part's links lead back to, through
+## any number of gates: "uid:output" -> [uid, output].
+func _inputs_upstream(uid: int) -> Dictionary:
+	var found := {}
+	var seen := {uid: true}
+	var waiting: Array = [uid]
+	while not waiting.is_empty() and seen.size() < 5000:
+		var at: int = waiting.pop_back()
+		var links: Dictionary = (_records.get(at, {}) as Dictionary).get("links", {})
+		for port in links:
+			var link: Variant = links[port]
+			if not (link is Dictionary):
+				continue
+			var source := int((link as Dictionary).get("uid", 0))
+			var type := str((_records.get(source, {}) as Dictionary).get("type", ""))
+			if type in PILOT_INPUTS:
+				var output := str((link as Dictionary).get("output", ""))
+				found["%d:%s" % [source, output]] = [source, output]
+			elif not seen.has(source) and _records.has(source):
+				seen[source] = true
+				waiting.append(source)
+	return found
+
+
+## How far past a thruster's back face (`along` on `axis`, through `origin`,
+## in `body`'s space) the build's own parts on that line reach: the nozzle
+## round the thruster, where the flame comes out into the air. Up to six
+## nozzles' widths back.
+func _nozzle_exit(body: RigidBody3D, axis: Vector3, origin: Vector3, along: float, width: float) -> float:
+	var reach := along
+	for piece in _body_pieces.get(body, []):
+		var entry: Variant = _pieces.get(piece)
+		if entry == null:
+			continue
+		var record: Dictionary = _records.get(int((entry as Dictionary)["uid"]), {})
+		if record.is_empty() or str(record.get("type", "")) == "thruster":
+			continue
+		var place: Transform3D = (entry as Dictionary)["place"]
+		var offset := place.origin - origin
+		if (offset - axis * offset.dot(axis)).length() > 0.5 * width:
+			continue
+		var half: Vector3 = Units.to_metres(record["size"] as Vector3i) * 0.5
+		var depth := absf(place.basis.x.dot(axis)) * half.x + absf(place.basis.y.dot(axis)) * half.y + absf(place.basis.z.dot(axis)) * half.z
+		var far := place.origin.dot(axis) + depth
+		if far > reach and far < along + 6.0 * width:
+			reach = far
+	return reach - along
+
+
+func _clear_plumes() -> void:
+	if _plume_root != null and is_instance_valid(_plume_root):
+		_plume_root.queue_free()
+	_plume_root = null
+	_plumes.clear()
+	_plume_count = -1
+
+
+## Each frame: every plume follows its nozzle and shows the thrust its
+## thrusters made in the last physics tick (their "thrust" outputs).
+func _draw_plumes(delta: float) -> void:
+	if _thrusters.size() != _plume_count:
+		_make_plumes()
+	for entry in _plumes:
+		var plume: Node3D = entry[0]
+		var flame: MeshInstance3D = entry[1]
+		if not is_instance_valid(plume):
+			continue
+		if not is_instance_valid(flame) or not flame.is_inside_tree():
+			plume.visible = false
+			continue
+		var members: Array = entry[2]
+		var dry := 0.0
+		var burner := 0.0
+		if bool(entry[3]) and bool(entry[4]):
+			var first: Array = members[0]
+			dry = absf(float(_outputs.get(int(first[0]), {}).get("thrust", 0.0))) / maxf(float(first[1]), 1.0)
+			var pushed := 0.0
+			var most := 0.0
+			for n in range(1, members.size()):
+				var member: Array = members[n]
+				pushed += absf(float(_outputs.get(int(member[0]), {}).get("thrust", 0.0)))
+				most += float(member[1])
+			burner = 0.0
+			if pushed > 0.0:
+				for control in entry[5]:
+					burner = maxf(burner, absf(read_output(int(control[0]), str(control[1]), 0.0)))
+				if burner < 0.02:
+					burner = clampf(pushed / maxf(most, 1.0) / BURNER_FULL, 0.0, 1.0)
+		else:
+			var pushing := 0.0
+			var rated := 0.0
+			for member in members:
+				pushing += absf(float(_outputs.get(int(member[0]), {}).get("thrust", 0.0)))
+				rated += float(member[1])
+			dry = pushing / maxf(rated, 1.0)
+			if bool(entry[4]) and members.size() == 1:
+				burner = clampf((dry - ThrustPlume.BURN_FROM) / (1.0 - ThrustPlume.BURN_FROM), 0.0, 1.0)
+		# The flame is a unit cone along its own +Y with its wide end, the
+		# nozzle's exit, at -0.5 (_new_flame).
+		var frame := flame.global_transform
+		var out := frame.basis.y.normalized()
+		var up := frame.basis.x.cross(out).normalized()
+		if up.length_squared() < 0.5:
+			up = out.cross(Vector3.RIGHT).normalized()
+		plume.global_transform = Transform3D(Basis(up.cross(out).normalized(), up, out),
+				frame * Vector3(0.0, -0.5, 0.0) + out * float(plume.get("start")))
+		plume.call("show_thrust", dry, burner, delta)
 
 
 ## Lift and drag on every aero panel. Each panel takes the air's speed at its
