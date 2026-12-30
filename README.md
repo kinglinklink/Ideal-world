@@ -6,6 +6,23 @@ Ideal World is a single-player 3D physics sandbox built in Godot 4. Build machin
 
 Early development. **Milestone 1: Build mode** is mostly in place, and **Milestone 2: Spawn** has its first basic version.
 
+### New in Build 93
+
+Jets stay put on the moving carrier's deck, and the carrier tests run again (bugs 2 and 7 of the Dec 29 bug report).
+
+- **The carrier tests (bug 7).** `tools/carrier_test.gd` found how high the F-35's hook and launch bar sit by looking for wheel parts; the converted F-35 (Build 85) has only wheel blocks, so the height came out as minus infinity, the jet was put there and the game crashed in terrain.gd (signal 11) right after the setup checks, in every mode. It now measures from the wheel blocks too (`spawner.wheel_bottoms()`): the hook sits 3.91 m above the wheels' bottoms. All seven modes (circle, launch, trap1 to trap4, bolter) run to the end.
+- **Sliding on the deck (bug 2).** A wheel block asked only a rigid body how fast the ground under it moves. The carrier is a static body that gives its speed as constant velocities (`carrier_ops.gd`), so the wheels read its deck as still ground and the jet slid along it once a pilot was in (parked, it is held still). Both copies (`spawner.gd` `_run_wheels`, `wheel_kernel.cpp`) now take a static body's constant velocities as the ground's; the C++ looks each one up once a pass. On ground that doesn't move nothing changes.
+
+`carrier_test.gd circle`, the F-35 with its pilot in it for 15 s on the carrier steaming round its circle:
+
+| | Build 92 (with the test fix) | Build 93 |
+|---|---:|---:|
+| 120 steps a second | 23.8 m along the deck: FAIL | 1.3 m |
+| 240 steps a second | 10.2 m: FAIL | 2.4 m |
+| 120, the GDScript only | | 2.2 m |
+
+With `IW_CROSS_CHECK=1` the C++ and the GDScript wheels agree on the moving deck, and `tools/native_match_test.gd` passes every save. Libraries rebuilt for Linux and Windows.
+
 ### New in Build 91
 
 pad_battle's steps made cheaper, so it stops falling behind at 120 steps a second. Everything gives exactly the same results as Build 90, to the last bit (every build in saves/ gives the same fingerprints as on Build 90, second by second, 51 of 51).
