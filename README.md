@@ -6,6 +6,22 @@ Ideal World is a single-player 3D physics sandbox built in Godot 4. Build machin
 
 Early development. **Milestone 1: Build mode** is mostly in place, and **Milestone 2: Spawn** has its first basic version.
 
+### New in Build 95
+
+The XQ-92's stealth set as the README says, and thin missiles always feel the air (bugs 5 and 6 of the Dec 29 bug report).
+
+- **XQ-92 stealth (bug 5).** A stealth system's share is how far enemy radars see you, as a share of their range: lower is stealthier (the F-35 has 0.35, the B-2 Mark 2 0.2). The XQ-92's was 0.85, as if it were the size of the cut, so radars saw it at 85% of their range instead of 15%. Now 0.15 (`tools/make_xq92.py`, part 222 of the save), which makes it the stealthiest aircraft in the game.
+- **Drag on thin bodies (bug 6).** A body's drag area along each of its axes counts the 25 cm cells its pieces cover, by the cells' middles. A piece narrower than a cell could fall between two middles and count for nothing, so a missile 0.2 m wide had no drag from the front or the side, depending on where it lined up (an early Shrike missile reached about 1,840 m/s). A body under 0.5 m across along an outline is now counted in 5 cm cells (`spawner.gd` `_drag_areas`, `machine_kernel.cpp` `drag_areas`, to the last bit the same). The main body of every save in `saves/` is unchanged; only small bodies change: missiles, rockets, wheels, gear doors, propellers.
+
+The 206 kg missile the XQ-92 and the Super Mustang carry, just fired (m², side, top, front):
+
+| | Build 94 | Build 95 |
+|---|---|---|
+| XQ-92 | 0.00, 0.62, 0.00 | 0.47, 0.47, 0.04 |
+| Super Mustang | 0.56, 0.56, 0.06 | 0.48, 0.48, 0.04 |
+
+It is 2.375 m long and 0.2 m across: 0.475 m² from the side and 0.04 m² from the front. The XQ-92 and Super Mustang missile tests still down their MiG-29 with nothing broken, and `tools/native_match_test.gd` passes every save. Libraries rebuilt for Linux and Windows.
+
 ### New in Build 91
 
 pad_battle's steps made cheaper, so it stops falling behind at 120 steps a second. Everything gives exactly the same results as Build 90, to the last bit (every build in saves/ gives the same fingerprints as on Build 90, second by second, 51 of 51).
@@ -1952,7 +1968,7 @@ The hit-scan gun has a new setting, **Aims at: A target near your aim (locks on)
 - **Top speed.** Mach 1.4 low down (467 m/s), Mach 1.6 with the boost; 11 km up, **Mach 2.7** (792 m/s), **past Mach 3** with the boost (903 m/s and still climbing).
 - **Flying it.** The Super Mustang's flight computer, retuned: the stick asks for a pitch rate and a roll rate and it holds them, up to 9 g, about 180°/s of roll, an angle-of-attack limit, and let go it holds the attitude. The upper wing's inboard trailing edges are the elevators, the lower wing's middle sections the elevons. There is no rudder: the D-pad turns it with the yaw jet. Where the air is thin or slow the jets help the surfaces (the box wing is stiff to roll). The gear folds into the belly by itself past 25 m and comes down below 18 m (D-pad up or G any time): the nose leg folds back, the main legs fold inward, the left one ahead of the right so the folded wheels don't meet.
 - **Coilguns that lock on.** Two hit-scan coilguns in pods under the nose, twelve copper coils along each barrel, 8 rounds a second, 4 km. Like the Super Mustang's guns they lock the target nearest your crosshair (within 12°) and every round goes into it; the HUD's ring marks the lock.
-- **Missiles, radar, stealth.** Four radar-guided missiles under the lower wings on reload gates; a 16 km radar; stealth that cuts the drone's radar return by 85 %; flares and chaff.
+- **Missiles, radar, stealth.** Four radar-guided missiles under the lower wings on reload gates; a 16 km radar; stealth that has radars see it at 15% of their range; flares and chaff.
 - **Controls** (controller; keys in brackets): **RT** throttle (K full, M cruise); **LT** boost (Shift); **left stick** pitch and roll (W S A D), or in the hover forward, back and sideways; **D-pad left and right** turn (Z X); **RB** hover, climb, and the brake when fast (V); **D-pad down** come down in the hover (Q); **D-pad up** gear (G); **Triangle** coilguns (left mouse button); **Circle** missile, one a press, alternating sides (R); **Cross** flares and chaff (Y).
 - **In the tests** (`godot --headless --path . -s tools/xq92_test.gd -- "$PWD/saves/XQ-92.json" <mode>`, modes ground, hover, go, brake, air, turn, top, high, guns, missile): it sits level on its wheels with the fans still; from the pad RB lifts it off, let go it holds its height within half a metre and its spot within 20 cm, it turns 85° in 3 s, goes 24 m/s forward and 7 m/s sideways on the stick and stops again when let go, and D-pad down lands it at under 1 m/s and the fans stop; from a hover full throttle flies it off, the fans stop and the gear folds, 306 m/s 15 s later; from Mach 2 at 9 km, RB has it hovering after 8.4 s and stopped dead, holding its height; it rolls at 180°/s and pulls 9.5 g; the coilguns lock a MiG-29 2 km ahead and shoot it down within 3 s; one missile downs a MiG-29 9 km off and to the side. Nothing breaks in any of them.
 - **Known limits.** The fans push only straight up through the body, so in the hover it moves by leaning or on the engine. The hidden jets are a game enhancement, as on the F-35. Its seat is set to no wear from hard flying, so the 6 g brake and 9 g turns don't wear the airframe.

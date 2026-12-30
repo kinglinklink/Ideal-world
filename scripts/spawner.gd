@@ -1580,6 +1580,9 @@ func _inertia_of(pieces: Array, centre: Vector3, mass: float) -> Vector3:
 	return Vector3(maxf(total.x, least), maxf(total.y, least), maxf(total.z, least))
 
 
+const THIN_BODY := 0.5   # m: a body narrower than this along an axis's outline...
+const THIN_CELLS := 5.0  # ...is counted in cells this many times finer (bug 6)
+
 ## How much a body catches the air from each side: for each of its own three
 ## axes, the area of its outline seen along that axis (the parts' boxes laid
 ## on a grid of quarter-block cells, so overlaps count once), and the middle
@@ -1616,24 +1619,37 @@ func _drag_areas(pieces: Array) -> Array:
 		# piece sits from it.
 		var middle: Vector3 = place.origin + (grid_box.get_center() - Vector3(record["pos"] as Vector3i) * Units.UNIT)
 		boxes.append(AABB(middle - grid_box.size * 0.5, grid_box.size))
+	# A body under THIN_BODY across (a missile, a rocket, a wheel, a door) is
+	# counted in cells a fifth the size (Build 95, bug 6): a piece narrower
+	# than a cell can fall between the cells' middles and count for nothing,
+	# so a missile 0.2 m wide could have no drag at all from the front or the
+	# side, depending on where it sat. Bigger bodies count as before.
+	var low := Vector3.INF
+	var high := -Vector3.INF
+	for item in boxes:
+		low = low.min((item as AABB).position)
+		high = high.max((item as AABB).end)
 	for axis in 3:
 		var u_axis := (axis + 1) % 3
 		var v_axis := (axis + 2) % 3
+		var cell_size: float = Units.CELL
+		if not boxes.is_empty() and minf(high[u_axis] - low[u_axis], high[v_axis] - low[v_axis]) < THIN_BODY:
+			cell_size = Units.CELL / THIN_CELLS
 		var cells: Dictionary = {}
 		for item in boxes:
 			var box: AABB = item
-			var u0 := int(ceil(box.position[u_axis] / Units.CELL - 0.5))
-			var u1 := int(floor(box.end[u_axis] / Units.CELL - 0.5))
-			var v0 := int(ceil(box.position[v_axis] / Units.CELL - 0.5))
-			var v1 := int(floor(box.end[v_axis] / Units.CELL - 0.5))
+			var u0 := int(ceil(box.position[u_axis] / cell_size - 0.5))
+			var u1 := int(floor(box.end[u_axis] / cell_size - 0.5))
+			var v0 := int(ceil(box.position[v_axis] / cell_size - 0.5))
+			var v1 := int(floor(box.end[v_axis] / cell_size - 0.5))
 			for u in range(u0, u1 + 1):
 				for v in range(v0, v1 + 1):
 					cells[Vector2i(u, v)] = true
-		var area := cells.size() * Units.CELL * Units.CELL
+		var area := cells.size() * cell_size * cell_size
 		var sum := Vector2.ZERO
 		for key in cells:
 			var cell: Vector2i = key
-			sum += (Vector2(cell) + Vector2(0.5, 0.5)) * Units.CELL
+			sum += (Vector2(cell) + Vector2(0.5, 0.5)) * cell_size
 		var point := Vector3.ZERO
 		if not cells.is_empty():
 			sum /= cells.size()
