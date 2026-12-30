@@ -15,6 +15,7 @@
 #include <godot_cpp/variant/vector3i.hpp>
 #include <unordered_map>
 #include <vector>
+#include <algorithm>
 #include <cmath>
 
 using namespace godot;
@@ -676,20 +677,35 @@ Array MachineKernel::drag_areas(const Array &p_pieces, const Dictionary &p_entri
 		Vector3 middle = place.origin + (grid_box.get_center() - pos * (real_t)UNIT);
 		boxes.push_back(AABB(middle - grid_box.size * (real_t)0.5, grid_box.size));
 	}
+	// A body under THIN_BODY across along an axis's outline (a missile, a
+	// wheel, a door) is counted in cells THIN_CELLS times finer (Build 95,
+	// bug 6; spawner.gd as here): a piece narrower than a cell could fall
+	// between the cells' middles and count for nothing.
+	constexpr double THIN_BODY = 0.5;
+	constexpr double THIN_CELLS = 5.0;
+	Vector3 low(INFINITY, INFINITY, INFINITY), high(-INFINITY, -INFINITY, -INFINITY);
+	for (const AABB &box : boxes) {
+		low = low.min(box.position);
+		high = high.max(box.get_end());
+	}
 	Array axes;
 	std::unordered_map<int64_t, char> seen;
 	std::vector<Vector2i> order;
 	for (int axis = 0; axis < 3; axis++) {
 		const int u_axis = (axis + 1) % 3;
 		const int v_axis = (axis + 2) % 3;
+		double cell_size = CELL;
+		if (!boxes.empty() && std::min((double)high[u_axis] - (double)low[u_axis], (double)high[v_axis] - (double)low[v_axis]) < THIN_BODY) {
+			cell_size = CELL / THIN_CELLS;
+		}
 		seen.clear();
 		order.clear();
 		for (const AABB &box : boxes) {
 			const Vector3 end = box.get_end();
-			const int64_t u0 = (int64_t)std::ceil((double)box.position[u_axis] / CELL - 0.5);
-			const int64_t u1 = (int64_t)std::floor((double)end[u_axis] / CELL - 0.5);
-			const int64_t v0 = (int64_t)std::ceil((double)box.position[v_axis] / CELL - 0.5);
-			const int64_t v1 = (int64_t)std::floor((double)end[v_axis] / CELL - 0.5);
+			const int64_t u0 = (int64_t)std::ceil((double)box.position[u_axis] / cell_size - 0.5);
+			const int64_t u1 = (int64_t)std::floor((double)end[u_axis] / cell_size - 0.5);
+			const int64_t v0 = (int64_t)std::ceil((double)box.position[v_axis] / cell_size - 0.5);
+			const int64_t v1 = (int64_t)std::floor((double)end[v_axis] / cell_size - 0.5);
 			for (int64_t u = u0; u <= u1; u++) {
 				for (int64_t v = v0; v <= v1; v++) {
 					const int64_t key = (int64_t)(((uint64_t)u << 32) ^ (uint64_t)(uint32_t)v);
@@ -699,10 +715,10 @@ Array MachineKernel::drag_areas(const Array &p_pieces, const Dictionary &p_entri
 				}
 			}
 		}
-		const double area = (double)(int64_t)order.size() * CELL * CELL;
+		const double area = (double)(int64_t)order.size() * cell_size * cell_size;
 		Vector2 sum;
 		for (const Vector2i &cell : order) {
-			sum += (Vector2(cell) + Vector2(0.5, 0.5)) * (real_t)CELL;
+			sum += (Vector2(cell) + Vector2(0.5, 0.5)) * (real_t)cell_size;
 		}
 		Vector3 point;
 		if (!order.empty()) {

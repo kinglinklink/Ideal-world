@@ -545,7 +545,9 @@ for s in SIDES:
         arms.missile(X0 + C * s * d, C * yc, Z_OFF + C * 5.20, C * RAIL, length=C * M_LEN, d=C * M_D,
                      seek=dict(SEEK), blast=60.0, reload=0.8, safe=2.0, push=6.0, burn=25.0)
 RADAR = arms.radar(mb(-0.25, 0.25, YC + 0.05, YC + 0.30, 8.0, 8.5), 16000.0, color=DARK)
-arms.stealth(mb(-0.20, 0.20, YC + 0.05, YC + 0.25, 7.5, 7.9), 0.85)
+# share: enemy radars see it at this share of their range (lower is
+# stealthier). 0.85 until Build 95, read as the cut: only 15% (bug 5).
+arms.stealth(mb(-0.20, 0.20, YC + 0.05, YC + 0.25, 7.5, 7.9), 0.15)
 arms.dispenser(mb(-0.55, -0.30, BELLY, BELLY + 0.25, 1.0, 1.25), "Flares", salvo=4.0, load=60.0)
 arms.dispenser(mb(0.30, 0.55, BELLY, BELLY + 0.25, 1.0, 1.25), "Chaff", salvo=4.0, load=60.0)
 
