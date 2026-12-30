@@ -6,44 +6,63 @@ Ideal World is a single-player 3D physics sandbox built in Godot 4. Build machin
 
 Early development. **Milestone 1: Build mode** is mostly in place, and **Milestone 2: Spawn** has its first basic version.
 
+### New in Build 91
+
+pad_battle's steps made cheaper, so it stops falling behind at 120 steps a second. Everything gives exactly the same results as Build 90, to the last bit (every build in saves/ gives the same fingerprints as on Build 90, second by second, 51 of 51).
+
+At 120 a step covers 8.3 ms of game time. In a busy pad_battle a step cost about 8.5 ms on Build 90, so the game fell behind and ran the most steps a frame allowed (8). Most of what came off was paid by the highway cars built of parts near the pad (ten of them, each its own machine), every step:
+
+- **Wheel blocks (`WheelKernel::run`).** Each wheel read its links (steering, speed, brake) through their dictionaries every step, about 25 µs a car. Each link is now worked out once (`Links::resolve`, `read_source` in links.h: the part it comes from, its output and what kind of part it is) and read with the same checks in the same order; an input with nothing linked reads 0 without a look. The ground ray's query is kept between steps and set with its own setters, instead of made and set by name each step (build_profile.json adds PhysicsDirectSpaceState3D and PhysicsRayQueryParameters3D). 0.76 → 0.62 ms a step for the ten cars.
+- **Passes with nothing to do.** The landing-gear weight pass (`_move_gear_mass`) fetched every wheel's state even when no wheel retracts (no traffic car's does): 0.13 → 0.05 ms. The joint passes are skipped for a machine with no turning or sliding joints, and the input pass for one with no input blocks, mouse buttons or gamepad inputs, as Build 86 did for the others: each cost a call into C++ that did nothing.
+- **Blasts (combat.gd `_set_off_blasts`, spawner.gd `blast_places`).** Finding the parts a blast reaches worked out where every live part is, reading its body's transform from the engine once per part; it now reads each body's once. 0.35 → 0.26 ms a step averaged over the battle (each blast tick about a quarter cheaper).
+
+Headless on the cloud computer, Build 90 → this build:
+
+| pad_battle, real time, seed (`IW_SEED`) | Steps a frame | Mean ms a frame |
+|---|---:|---:|
+| 1 | 6.38 → 1.46 | 69.1 → 12.5 |
+| 2 | 6.24 → 2.85 | 58.6 → 25.1 |
+| 3 | 7.97 → 2.25 | 88.9 → 19.2 |
+| 4 | 2.71 → 0.93 | 22.5 → 7.7 |
+| 5 | 1.81 → 1.18 | 15.3 → 9.9 |
+
+On Build 90, seeds 1 to 3 spent most of the run at the 8-step limit; now none does. One step a frame (`--fixed-fps 120`, seed 3), a step's scripts and Jolt go from about 9.0 to 7.8 ms: machines 3.68 → 3.03, other scripts (mostly combat.gd) 1.98 → 1.75, traffic and enemies 0.72 → 0.65, Jolt and the engine 2.62 → 2.38 (that last one is noise: nothing in it changed). f35_lake (7.9 → 8.1 ms a frame) and viper_traffic (7.6 → 7.9) were already inside their steps and are the same within the noise between runs.
+
+Tried and not kept: fewer Jolt solver passes (20 and 5 again: the XQ-92 loses its landing gear), and running Jolt on its own thread (the game's ground rays and contact reads can't run while it steps).
+
+Tests: 180 of 186 pass. highway and rampart_run fail on main too (since Build 85), sound runs out of time as on main, and one Polson town car crashed on its own (as in Build 90's run). traffic_crash and traffic_uturn failed in this run and passed in Build 90's; seeded (`IW_SEED=7`, one worker thread) both print exactly the same in the two builds (uturn fails in both), and Build 90 fails traffic_crash 1 run in 4 unseeded too.
+
 ### New in Build 90
 
-**The Shrike** (`saves/Shrike.json`): a small twin-engine stealth fighter, a mix of the YF-22 and the YF-23 with every system the F-35 has. It is 19.6 m long and 13.0 m across, a little bigger than the Dart, and weighs 13.2 t. Existing part types only, no engine changes.
+**Physics at 120 steps a second by default (Settings → World: "Physics at 240 steps a second, as before Build 90" brings 240 back, to compare).** Build 89 added 120 as a switch, off, because some builds behaved worse at 120. This build fixes those, so 120 is on for everyone.
 
-- **The shape.** From the YF-23: the chiselled nose with its chines, the diamond wing, two big all-moving tails leaning out 45°, flat-topped engine humps and tiled exhaust troughs. From the YF-22: a frameless gold bubble canopy, slanted inlets under the chines, and thrust vectoring (each trough's floor is a ramp that tilts with the thrust). The nose and the humps are made of true flat facets, with no steps in them.
-- **In Build mode the tails stand straight up.** Parts only turn in quarter turns, so each tail is a clean flat plate on a hinge whose rest angle is 45°, and it leans out on Spawn. Leaning, the tails pitch, roll and yaw it.
-- **Flight.** An ordinary fighter up to 12 g; **hyper mode** (LB or H, or full throttle and full afterburner) raises that to 18 g. **Living skin**, drooping leading edges and split-flap air brakes as on the F-35. The **morphing wings** sweep back up to 25° by about 450 m/s; hold L3 for Auto, Forward and Back.
-- **Decoupled flight** (tap L3 or N). At 150 and 300 m/s the nose swings well past 90° off the path. At 600 m/s so light a jet can't be held broadside to the air: the path follows the nose, which still comes round about 78° in the first second, at around 80 g.
-- **VTOL** (hold RB or V below 80 m/s): louvres open in the deck behind the cockpit and doors in the belly, and the ramps droop.
-- **Weapons.** All in the belly bay: four seeker missiles (2.4 m, 60 m blast) ahead of two guided bombs (2.0 m, 300 m blast, dropped above 350 m). Each pair has its own pair of doors, so a missile shot never opens the bombs' doors. Reload 0.8 s. Two guns above the wing roots.
-- **Sensors and defence.** An 8 km all-round radar in the nose, a targeting pod, flares, chaff, a jammer, and stealth that lets a radar see it at a quarter of its range (off while a bay door is open).
-- **And** the ejection seat (O), a folding ladder, a tailhook and launch bar, gear that works itself, reverse thrust on the ground, and a parking brake: the main wheels hold by themselves below 3 m/s with the throttle closed.
+What was wrong at 120, and the fix (project.godot, Jolt's settings):
 
-**Controls** are the F-35's: left stick pitch and roll (W S A D), D-pad left and right yaw (Z X), RT throttle (K full, M cruise), LT afterburner (Shift), LB hyper (H), RB VTOL (V), D-pad down descend, air brake and reverse (Q), L3 decoupled, held for the sweep (N), Circle missile (R), Square bomb (T), Triangle guns (left mouse button), Cross flares, chaff and jammer (Y), D-pad up gear (G), O eject.
+- **Jolt's push-apart share** (`baumgarte_stabilization_factor`) 0.2 → 0.1: the share of any overlap Jolt pushes apart each step. Each step is twice as long, so 0.1 a step is the same push per second as 0.2 at 240. At 0.2 the Rampart's rolling wheels read 23 g instead of about 10 and crash damage took them off on a plain drive.
+- **Solver passes** (`velocity_steps` 20 → 40, `position_steps` 5 → 10): the same passes per second as at 240. With half as many, the planes' landing-gear wheels shook loose as they settled after spawning (XQ-92) or on the takeoff run (Mustang).
+- **How far ahead Jolt looks for contacts** (`speculative_contact_distance` 2 cm → 0.5 cm): a step at 120 is long enough for the 2 cm reach to catch the Wolf's feet early, and they chattered against the ground (a foot's speed flipped about 2 m/s each step) until crash damage broke them.
 
-**Measured** (`tools/shrike_test.gd`, at 240 physics steps a second; the F-35's figures are the ones further down this file):
+Jolt reads these only when the game starts, so they stay with the 240 switch on as well: 240 is no longer exactly Build 89's 240. Nothing else in the game changed; what follows the rate (crash and injury windows, hard-flying damage, the drag limit, the aim and seat rates) already did in Build 89.
 
-| | Shrike | F-35 |
-|---|---:|---:|
-| Top speed after 60 s flat out, from 3,000 m | 1,352 m/s | 1,399 m/s |
-| Best climb rate, height in 10 s | 884 m/s, 5,133 m | 878 m/s, 4,891 m |
-| Turned in 4 s at 250 m/s (hyper mode) | 89.8° (141.0°) | 56.3° |
-| Most roll rate | 188°/s | 106 to 109°/s |
-| Level at 102 m/s for 20 s | within 2.9 m of its height | not measured |
+Headless on the cloud computer (`tools/benchmark.gd -- <scene> 12 high deep`), main (Build 89, 240) against this build (120), two runs each:
 
-**Tested** with no parts lost in any run: steering, takeoff (the gear goes up by itself), VTOL up, held and down, landing at 87 m/s with a 320 m roll-out, hyper mode, the wing sweep, decoupled flight at 150, 300 and 600 m/s, one missile and four at jets ahead, a radar-cued shot off the side, a missile at vehicles when no jet is up, and both bombs on a group of vehicles. No enemy missile hit it in the flare, chaff and jammer runs (one missile fired at it in each). It flew over a SAM site at 1,500 m without being locked. The ejection seat, the ladder, the flight HUD and the catapult pass their tests. Missiles fired at one jet behind and one ahead hit both in two runs of three and one in the third. Takeoff, VTOL, decoupled flight, the sweep and a missile shot also pass at 120 physics steps a second. The C++ kernel and the GDScript give the same results for it (`tools/native_match_test.gd`). `tools/benchmark.gd -- f35_lake 12 high`, two runs each: 7.9 and 7.6 ms a frame, against the F-35's 8.6 and 8.7.
+| Scene | Steps a frame | Mean ms a frame | p99 ms |
+|---|---:|---:|---:|
+| f35_lake | 4.24, 4.58 → 0.96, 1.05 | 18.0, 20.1 → 8.0, 8.8 | 47, 58 → 26, 32 |
+| viper_traffic | 2.99, 3.19 → 0.94, 1.01 | 12.9, 14.1 → 7.9, 8.5 | 49, 49 → 29, 32 |
+| pad_battle | 8.00, 8.00 → 1.59, 7.76 | 48.7, 67.7 → 13.2, 83.9 | 108, 112 → 38, 158 |
 
-**How it is made.** `tools/make_shrike.py` writes it; `tools/convert_blocks.gd` turns it into native blocks (14 hinges, 4 wheel blocks, 34 bodies to 12); `tools/finish_shrike.py` then sets its gear legs to fold all the way and joins the parking brake. The commands are at the top of `make_shrike.py`. `tools/build_look.gd` is new too: quick pictures of any build file on its own, in a few seconds, for checking a shape while making it.
+pad_battle is on the edge at 120: a step there costs about 6 to 8 ms (machines 2.7 to 4.7, Jolt and the engine 1.8 to 2.5, depending on how the battle goes), against the 8.3 ms a step covers at 120. Of five runs, two stayed inside it (10.5 and 13.2 ms a frame) and three fell behind to the most steps a frame (82 to 95 ms). With Build 89's Jolt settings at 120 it fell behind in two of three runs too, so the extra solver passes aren't what tips it; measured one step a frame (`--fixed-fps 120`), they cost about the same as the noise between runs. At 240 it falls behind every time. Settings → World → "Hold the frame rate under load" caps a frame at 5 steps.
 
-#### Known limits
+Tests (186, with 120 on by default): 179 pass. The other seven fail on main at 240 too, or now and then at both rates:
 
-- **On the carrier.** The catapult throws it off at 75 m/s and the wires catch it. But since Build 85 a wheel block takes the carrier's moving deck for still ground, so a parked jet slides slowly aft along it (the Shrike 21 m in 15 s, the F-35 10 m), and in the wires the Shrike slows to about 2.5 m/s and then creeps. Landing on the deck needs that fixed in the wheel kernel first. `tools/carrier_test.gd` itself crashes on the converted F-35, so these were measured with a patched copy.
-- 1,342 parts, a little over the F-35's 1,263; 754 of them are its flight computer.
+- highway (cars airborne and jolting), rampart_run (leans 25 degrees), wolf_weapons (a missile takes 2 of 61 parts; 0 on main): fail on main too, since the vehicle conversion (Build 85).
+- sound: runs out of time; on main it floods the same "Out of bounds" error at sound_test.gd:331 (the converted Viper has no "wheel" machines).
+- wolf_walk: veers 8 to 26 degrees; failed 2 of 4 runs here and 2 of 4 on main.
+- mustang_takeoff: something breaks in about 1 run in 4, here and on main (main lost 14 parts in one run).
+- town_streets_polson: one car crashed on its own once; no crash in three more runs.
 
-Two faults found in the F-35 while making this, not changed here:
-
-- Its nose strut hangs out in flight and its main wheels show below the belly: the converter measured the legs with the gear doors shut. `finish_shrike.py` mends the same thing on the Shrike.
-- At 120 physics steps a second a tap of L3 doesn't switch decoupled flight on. Its counter adds 2 a tap at that rate, and only an odd count is on. The Shrike's `count()` in `make_shrike.py` adds 1 at any rate.
+The seven carrier tests pass their checks and then crash Godot at the end, on main too (terrain.gd:309, from the F-35's "-inf" hook height). crash_rear_end and crash_tank pass; both are a coin toss at either rate (moving the striker's start by a few centimetres flips the rear-end at 240 too). The native and GDScript ways still give the same results: 0 differences in the match runs (F-35, Wolf, Super Mustang, XQ-92).
 
 ### New in Build 89
 

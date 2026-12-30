@@ -74,7 +74,7 @@ extends RefCounted
 ##   structural_failure  whether overloaded parts break (stress.gd)
 ##   player_damage  whether the character can be hurt
 ##
-## The physics runs 240 steps a second (120 with "physics_120", Build 89), whatever the frame rate.
+## The physics runs 120 steps a second (240 with "physics_240", Build 90), whatever the frame rate.
 
 const Sound = preload("res://scripts/sound.gd")
 const Spawner = preload("res://scripts/spawner.gd")
@@ -149,7 +149,7 @@ const DEFAULTS := {
 	"logic_thread": false,
 	"native_kernel": true,
 	"hold_frame_rate": false,
-	"physics_120": false,
+	"physics_240": false,
 	"blimps": true,
 	"ground_targets": true,
 	"enemy_jets": true,
@@ -444,10 +444,13 @@ static func apply(chosen: Dictionary, forest: Node) -> void:
 	# With this on, at most 5 steps a frame (not 8): the world runs a little
 	# slower for a moment instead.
 	Engine.max_physics_steps_per_frame = HELD_STEPS if bool(values.get("hold_frame_rate", false)) else FREE_STEPS
-	# Physics at 120 steps a second, not 240 (Build 89): about half the cost
-	# of each second's physics and machines, but builds behave a little
-	# differently (see the README).
-	Engine.physics_ticks_per_second = 120 if bool(values.get("physics_120", false)) else 240
+	# Physics runs 120 steps a second (Build 90; project.godot), or 240 as
+	# before with this on, to compare: each second's physics and machines
+	# cost about twice as much at 240. Jolt's own settings for 120 (project.
+	# godot: push-apart share 0.1, 40 velocity and 10 position passes a step,
+	# contacts looked for 0.5 cm ahead) stay either way: Jolt reads them only
+	# when the game starts. 240 had 0.2, 20, 5 and 2 cm before.
+	Engine.physics_ticks_per_second = 240 if bool(values.get("physics_240", false)) else 120
 	Blimps.enabled = bool(values["blimps"])
 	GroundTargets.enabled = bool(values["ground_targets"])
 	EnemyJets.enabled = bool(values["enemy_jets"])

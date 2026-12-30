@@ -1067,14 +1067,7 @@ func _set_off_blasts() -> void:
 	# and missiles this build has let go are left out: a stream of bombs
 	# would otherwise go off one after another up through the stream, back
 	# to the bomber that dropped them.
-	var places: Array = []   # [uid, world point, body]
-	for key in spawner.live_parts():
-		var uid: int = key
-		if spawner.is_dropped_payload(uid):
-			continue
-		var place: Array = spawner.part_place(uid)
-		if not place.is_empty():
-			places.append([uid, place[0], place[1]])
+	var places: Array = spawner.blast_places()   # [uid, world point, body]
 	for item in blasts:
 		var blast: Array = item
 		var centre: Vector3 = blast[0]

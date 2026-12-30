@@ -6,6 +6,8 @@
 // forces put on. Same sums in the same order as the GDScript, so the same
 // answers to the last bit.
 
+#include "links.h"
+#include <godot_cpp/classes/physics_ray_query_parameters3d.hpp>
 #include <godot_cpp/classes/ref_counted.hpp>
 #include <godot_cpp/core/object.hpp>
 #include <godot_cpp/variant/array.hpp>
@@ -28,6 +30,9 @@ public:
 	struct Wheel {
 		int64_t uid, piece;
 		godot::Dictionary links;
+		uint32_t linked;   // which of PORTS are linked (Build 91): an unlinked one reads 0 without a look in links
+		bool resolved;     // sources filled on the first run (they need the records)
+		Links::Source sources[11];   // the linked ports' sources, by PORTS index
 		// steering
 		bool steers, steer_hold_idle, has_angle, reverse, inverted, level_retract, latched;
 		double s_default, s_positive, s_negative, s_speed, s_easing;
@@ -71,6 +76,9 @@ protected:
 
 private:
 	godot::Array exclude;
+	// One ray query kept between ticks and set with its own setters (Build 91),
+	// not made and set by name each tick.
+	godot::Ref<godot::PhysicsRayQueryParameters3D> ray;
 	godot::Array forces;
 };
 
