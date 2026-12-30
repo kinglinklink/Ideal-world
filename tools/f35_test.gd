@@ -123,6 +123,26 @@ const VTOL := [
 	[1.0, {}, "done"],
 ]
 const L3 := "Left stick click (L3)"
+## taps: on the pad, three L3 taps then three one-second holds. After each it
+## prints the two counters (taps: odd is decoupled flight on; holds: the wing
+## mode, 0 Auto, 1 Forward, 2 Back). Each tap should add 1 and each hold step
+## the wings on, at 120 or 240 physics steps a second (bug 1, Build 92).
+const TAPS := [
+	[2.0, {}, "settle"],
+	[0.15, {L3: 1.0}, "tap 1"],
+	[1.0, {}, "after tap 1"],
+	[0.15, {L3: 1.0}, "tap 2"],
+	[1.0, {}, "after tap 2"],
+	[0.15, {L3: 1.0}, "tap 3"],
+	[1.0, {}, "after tap 3"],
+	[1.6, {L3: 1.0}, "hold 1"],
+	[1.0, {}, "after hold 1"],
+	[1.6, {L3: 1.0}, "hold 2"],
+	[1.0, {}, "after hold 2"],
+	[1.6, {L3: 1.0}, "hold 3"],
+	[1.0, {}, "after hold 3"],
+	[0.1, {}, "done"],
+]
 ## flip: at 600 m/s, 1500 m up, decoupled flight on (L3), the nose pitched up
 ## to about 90 degrees so the jet flies broadside, held, then pitched back.
 ## Logs speed, pitch, angle of attack and g every 0.1 s. F35_NODC=1 leaves
@@ -309,7 +329,7 @@ func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	file = args[0]
 	for arg in args:
-		if arg in ["air", "hyper", "ground", "takeoff", "vtol", "bench", "stop", "flip", "ladder", "liftcheck", "sweep"] or WEAPONS.has(arg):
+		if arg in ["air", "hyper", "ground", "takeoff", "vtol", "bench", "stop", "flip", "ladder", "liftcheck", "sweep", "taps"] or WEAPONS.has(arg):
 			mode = arg
 	no_fail = args.has("nofail")
 	if FileAccess.file_exists(file + ".names.json"):
@@ -390,6 +410,34 @@ func _map_uids() -> void:
 		if uid != 0:
 			uids[name] = uid
 	print("F35: %d of %d named parts found" % [uids.size(), names.size()])
+	# The two counters (taps, then wing steps): the PIDs that only add up
+	# their setpoint up to a million.
+	for index in parts.size():
+		var entry: Dictionary = parts[index]
+		var s: Dictionary = entry.get("settings", {})
+		if str(entry.get("type", "")) != "pid_controller" or float(s.get("kp", 1.0)) != 0.0 \
+				or float(s.get("kd", 1.0)) != 0.0 or float(s.get("ki", 0.0)) <= 0.0 or float(s.get("output_max", 0.0)) < 1.0e6:
+			continue
+		var p: Array = entry["pos"]
+		var pos := Vector3i(roundi(float(p[0]) * 200.0) + shift, roundi(float(p[1]) * 200.0), roundi(float(p[2]) * 200.0))
+		var uid := int(by_place.get("%s %s" % [entry["type"], str(pos)], 0))
+		if uid != 0:
+			_counters.append(uid)
+
+
+var _counters: Array = []
+func _taps_report(after: String) -> void:
+	if not after.begins_with("after"):
+		return
+	if _counters.size() < 2:
+		print("F35: TAPS no counters found")
+		return
+	var taps := float(spawner.outputs_of(int(_counters[0])).get("output", 0.0))
+	var steps := float(spawner.outputs_of(int(_counters[1])).get("output", 0.0))
+	var decoupled := fposmod(taps + 0.5, 2.0) >= 1.0
+	var wing: String = ["Auto", "Forward", "Back"][int(fposmod(steps + 0.5, 3.0))]
+	print("F35: TAPS %s at %d steps/s: tap count %.2f, decoupled %s, wing count %.2f, wings %s" % [after,
+			Engine.physics_ticks_per_second, taps, "on" if decoupled else "off", steps, wing])
 
 
 func _process(delta: float) -> bool:
@@ -495,7 +543,7 @@ func _process(delta: float) -> bool:
 	if mode == "liftcheck":
 		return _lift_check(delta)
 	var script: Array = WEAPONS[mode] if WEAPONS.has(mode) else {"ground": GROUND, "takeoff": TAKEOFF, "air": AIR,
-			"hyper": HYPER, "vtol": VTOL, "stop": STOP, "flip": FLIP, "sweep": SWEEP}[mode]
+			"hyper": HYPER, "vtol": VTOL, "stop": STOP, "flip": FLIP, "sweep": SWEEP, "taps": TAPS}[mode]
 	if step == -1 or clock >= float(script[step][0]):
 		step += 1
 		clock = 0.0
@@ -509,6 +557,8 @@ func _process(delta: float) -> bool:
 			_health_report()
 			print("F35: %d parts lost" % lost)
 			return true
+		if mode == "taps" and step > 0:
+			_taps_report(str(script[step - 1][2]))
 		if str(script[step][2]) != "":
 			print("F35: --- ", script[step][2])
 		if WEAPONS.has(mode) and str(script[step][4]) != "":
