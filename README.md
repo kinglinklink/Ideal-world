@@ -6,6 +6,22 @@ Ideal World is a single-player 3D physics sandbox built in Godot 4. Build machin
 
 Early development. **Milestone 1: Build mode** is mostly in place, and **Milestone 2: Spawn** has its first basic version.
 
+### New in Build 92
+
+Decoupled flight and the wing modes work again on the F-35 at 120 steps a second (bug 1 of the Dec 29 bug report).
+
+Tapping L3 (or N) did nothing at the default physics rate since Build 90. The F-35 counted taps with a PID controller set to Ki 240 fed by a pulse one step long: that adds 1 a tap at 240 steps a second but 2 at 120, so the count was always even and decoupled flight never came on. Holding L3 used the same trick, so the wings stepped Auto, Back, Forward instead of Auto, Forward, Back.
+
+- **The fix (`tools/make_f35.py`, `count()`).** Each counter now counts switch-ons, not how long the signal stays on: a first PID with only Kd -1 turns the signal's rise into a one-step spike of 1/step, and a second with Ki 1 adds that up, so each tap adds exactly 1 at any rate. Both counters (taps and wing steps) use it. The F-35 save gets the two new PIDs; everything else in it, the measured gear and drag numbers included, is as it was.
+- **New test mode** `tools/f35_test.gd <save> taps`: on the pad, three L3 taps then three one-second holds, printing both counts after each.
+
+| `saves/F-35 Lightning II.json` | Build 91, 120 | Build 91, 240 | Build 92, 120 | Build 92, 240 |
+|---|---|---|---|---|
+| Count after 1, 2, 3 taps | 2, 4, 6 | 1, 2, 3 | 1, 2, 3 | 1, 2, 3 |
+| Decoupled after 1, 2, 3 taps | off, off, off | on, off, on | on, off, on | on, off, on |
+| Wings after 1, 2, 3 holds | Back, Forward, Auto | Forward, Back, Auto | Forward, Back, Auto | Forward, Back, Auto |
+| `flip`: most angle off the path at 600 m/s | 6° | 66° | 63° | 58° |
+
 ### New in Build 91
 
 pad_battle's steps made cheaper, so it stops falling behind at 120 steps a second. Everything gives exactly the same results as Build 90, to the last bit (every build in saves/ gives the same fingerprints as on Build 90, second by second, 51 of 51).
