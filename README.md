@@ -21,6 +21,21 @@ The 206 kg missile the XQ-92 and the Super Mustang carry, just fired (m², side,
 | Super Mustang | 0.56, 0.56, 0.06 | 0.48, 0.48, 0.04 |
 
 It is 2.375 m long and 0.2 m across: 0.475 m² from the side and 0.04 m² from the front. The XQ-92 and Super Mustang missile tests still down their MiG-29 with nothing broken, and `tools/native_match_test.gd` passes every save. Libraries rebuilt for Linux and Windows.
+### New in Build 92
+
+Decoupled flight and the wing modes work again on the F-35 at 120 steps a second (bug 1 of the Dec 29 bug report).
+
+Tapping L3 (or N) did nothing at the default physics rate since Build 90. The F-35 counted taps with a PID controller set to Ki 240 fed by a pulse one step long: that adds 1 a tap at 240 steps a second but 2 at 120, so the count was always even and decoupled flight never came on. Holding L3 used the same trick, so the wings stepped Auto, Back, Forward instead of Auto, Forward, Back.
+
+- **The fix (`tools/make_f35.py`, `count()`).** Each counter now counts switch-ons, not how long the signal stays on: a first PID with only Kd -1 turns the signal's rise into a one-step spike of 1/step, and a second with Ki 1 adds that up, so each tap adds exactly 1 at any rate. Both counters (taps and wing steps) use it. The F-35 save gets the two new PIDs; everything else in it, the measured gear and drag numbers included, is as it was.
+- **New test mode** `tools/f35_test.gd <save> taps`: on the pad, three L3 taps then three one-second holds, printing both counts after each.
+
+| `saves/F-35 Lightning II.json` | Build 91, 120 | Build 91, 240 | Build 92, 120 | Build 92, 240 |
+|---|---|---|---|---|
+| Count after 1, 2, 3 taps | 2, 4, 6 | 1, 2, 3 | 1, 2, 3 | 1, 2, 3 |
+| Decoupled after 1, 2, 3 taps | off, off, off | on, off, on | on, off, on | on, off, on |
+| Wings after 1, 2, 3 holds | Back, Forward, Auto | Forward, Back, Auto | Forward, Back, Auto | Forward, Back, Auto |
+| `flip`: most angle off the path at 600 m/s | 6° | 66° | 63° | 58° |
 
 ### New in Build 91
 
@@ -1309,6 +1324,7 @@ Each generator keeps its colours as named constants at the top, so a new scheme 
 | Plane | Main colour | Trim |
 | --- | --- | --- |
 | F-35 Lightning II | Blue #1d4f9c, navy #163b78 | White #eef1f4, gold canopy #3a2f14 |
+| Shrike | Pale grey #8a929b, belly #3b4047 | Slate edges #50575f, gold canopy #6b4a12 |
 | J-27 | Low-vis blue-grey #4f5764 | Gold canopy #3a2f14 |
 | J-27 Mark 2 | Midnight blue #1c2333 | Gold canopy #3a2f14 |
 | F-14 Tomcat, Mark 2, Mark 3 | Black #17171a | Red #a1111b, white #e9e9e6, canopy #15283f |
@@ -2173,6 +2189,9 @@ One grid cell is a 0.25 meter cube. Sizes and positions are stored as whole mult
 | `tools/benchmark.gd` | Frame times over fixed scenes: `pad`, `f35_lake`, `viper_traffic`, `far_mountains`, and the overhaul's `town_traffic`, `jet_forest`, `pad_battle`; `BENCH_SET="key=value,..."` changes settings on top of the preset (Build 67) |
 | `tools/graphics_test.gd`, `atmosphere_test.gd`, `quality_test.gd` | Headless tests of the graphics settings, presets, auto quality and the haze |
 | `tools/build_kit.py`, `make_f14.py`, `make_b2.py`, `make_sr71.py`, `make_j27.py`, `make_b1.py`, `make_plane.py` | Write builds from code: the F-14 (`python3 tools/make_f14.py "saves/F-14 Tomcat.json"`), its Mark 2 (`python3 tools/make_f14.py "saves/F-14 Tomcat Mark 2.json" --mk2`), the B-2 (`python3 tools/make_b2.py "saves/B-2 Spirit.json"`), the SR-71 (`python3 tools/make_sr71.py "saves/SR-71 Blackbird.json"`), the J-27 (`python3 tools/make_j27.py "saves/J-27.json"`), the B-1B (`python3 tools/make_b1.py "saves/B-1B Lancer.json"`) and the big delta plane |
+| `tools/make_shrike.py`, `finish_shrike.py`, `shrike.names.json` | Write the Shrike (the commands are at the top of `make_shrike.py`), and its part names for the tests |
+| `tools/shrike_test.gd` | Flight test of the Shrike: every mode of `f35_test.gd`, and weigh, slow, swing (decoupled past 90° off the path) and doors |
+| `tools/build_look.gd` | Quick pictures of a build file on its own, against a plain sky, from any of ten sides |
 | `tools/build_shot.gd` | Pictures of a build file from six sides (add `lit` for its lights on) |
 | `tools/shape_shot.gd` | Checks each curved shape's volume against the part table and pictures them |
 | `tools/ladder_test.gd` | Climbs ladders on the pad, spawned and on a fleet vehicle: up with the stick and with A, hanging, climbing down and pushing off |
