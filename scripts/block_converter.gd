@@ -332,6 +332,7 @@ static func fold_finish(spawner: Node, the_plan: Dictionary, started: Dictionary
 				var record: Dictionary = spawner.record_of(int(uid))
 				var middle := Vector3(record["pos"] as Vector3i) * CELL / UPC
 				var move: Transform3D = frame.affine_inverse() * lb.global_transform * (legs[uid] as Transform3D).affine_inverse() * frame
+				move = drawn_fold(move, unit)
 				folds[int(uid)] = [move, leg_fold(move, middle)]
 			unit["leg_folds"] = folds
 			# And the air it catches as it is up, where it is up.
@@ -345,6 +346,45 @@ static func fold_finish(spawner: Node, the_plan: Dictionary, started: Dictionary
 				weight += own.x + own.y + own.z
 			if weight > 0.0:
 				unit["outline"] = [caught, where / weight]
+
+
+## How a leg is drawn going up (Build 94, bug 3). The measured move is the
+## jointed leg's with the gear doors shut, as built: a nose leg meets its own
+## doors after 0 to 5 degrees (in flight they open first and it goes all the
+## way), so its strut was drawn hanging down. A leg that turns (Retract angle
+## up not 0) is drawn turned that far, about the measured hinge, or, where it
+## didn't turn at all, about the side-to-side axis (every nose leg here folds
+## back, build_kit.nose_gear) through the upper of the unit's wheel blocks.
+## The weight and the drag stay where the jammed leg left them (fold_finish).
+## tools/straighten_nose_legs.py does the same to a converted save.
+static func drawn_fold(move: Transform3D, unit: Dictionary) -> Transform3D:
+	var blocks: Array = unit.get("blocks", [])
+	if blocks.is_empty():
+		return move
+	var want := deg_to_rad(absf(float((blocks[0] as Dictionary)["props"].get("retract_to", 0.0))))
+	if want <= 0.0:
+		return move
+	var turn: Quaternion = move.basis.orthonormalized().get_rotation_quaternion()
+	var angle: float = turn.get_angle()
+	var axis := Vector3.RIGHT
+	var pin := Vector3.ZERO
+	if angle > 0.002:
+		axis = turn.get_axis().normalized()
+		if angle > PI:
+			angle = TAU - angle
+			axis = -axis
+		var slide: Vector3 = axis * move.origin.dot(axis)
+		var across: Vector3 = move.origin - slide
+		pin = 0.5 * (across + axis.cross(across) / tan(angle * 0.5))
+	else:
+		var top := -INF
+		for record in blocks:
+			var at := Vector3((record as Dictionary)["pos"] as Vector3i) * CELL / UPC
+			if at.y > top:
+				top = at.y
+				pin = at
+	var drawn := Basis(axis, want)
+	return Transform3D(drawn, pin - drawn * pin)
 
 
 ## A jointed leg's move going up (in the build's axes, metres) as a part's

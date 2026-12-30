@@ -3,7 +3,10 @@ extends SceneTree
 ## world around it, so it is quick (run under xvfb with opengl3):
 ##     xvfb-run -s "-screen 0 1600x900x24" godot --path . --rendering-driver opengl3 \
 ##         -s tools/build_shot.gd -- <build.json> <out prefix> [lit]
-## Writes <out prefix>_<view>.png. With "lit" the light panels glow.
+## Writes <out prefix>_<view>.png. With "lit" the light panels glow. With
+## "folded" each part with a Leg fold is drawn folded all the way, as the
+## game draws a gear leg with its wheel up, and the wheel blocks are left
+## out (bug 3: does a strut still hang below the belly with the gear up?).
 
 const SaveManager = preload("res://scripts/save_manager.gd")
 const PartLibrary = preload("res://scripts/part_library.gd")
@@ -24,6 +27,7 @@ func _initialize() -> void:
 	var path: String = args[0]
 	prefix = args[1]
 	var lit := args.has("lit")
+	var folded := args.has("folded")
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
 	var low := Vector3.INF
 	var high := -Vector3.INF
@@ -35,6 +39,16 @@ func _initialize() -> void:
 			continue
 		var size_m := Units.to_metres(record["size"])
 		var place := Transform3D(record["rot"] as Basis, Vector3(record["pos"] as Vector3i) * Units.UNIT)
+		if folded:
+			if str(record["type"]) == "wheel_block":
+				continue
+			var fold: Variant = (record.get("props", {}) as Dictionary).get("leg_fold")
+			if fold is Array and (fold as Array).size() == 10:
+				var f: Array = fold
+				var axis := Vector3(float(f[0]), float(f[1]), float(f[2]))
+				var pin: Vector3 = place.origin + Vector3(float(f[3]), float(f[4]), float(f[5]))
+				var turn := Basis(axis.normalized(), float(f[6])) if axis != Vector3.ZERO else Basis()
+				place = Transform3D(turn, pin - turn * pin + Vector3(float(f[7]), float(f[8]), float(f[9]))) * place
 		var mesh := MeshInstance3D.new()
 		mesh.mesh = PartLibrary.mesh_for_record(record)
 		mesh.transform = place
