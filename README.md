@@ -14,6 +14,22 @@ Gear drawn where it really goes with the wheels up: nose struts fold away on 13 
 - **F-14 main wheels (bug 4).** They rose 0.55 m of their 2.05 m and hung below the belly, jointed (before Build 85) and converted alike. Each wheel sits beside its strut, and the gear piston's barrel was 1.8 wide around the strut: the tyre met the barrel's underside 0.45 m up. The barrel (`tools/make_f14.py`, `gear_leg`) now runs from its mount on the well wall to the strut's outer face, clear of the wheel. Converted again, the jointed leg goes the full 2.05 m, so the wheel blocks keep Retracts up by 8.2 and their full speed, the legs are drawn sliding 2.05 m, and the gear's folded weight and drag are measured where it now goes. Everything else in the three F-14 saves is as it was. With the gear up the tyres sit about 0.18 m above the belly skin's top, overlapping no part, and the doors close under them.
 - **The F-35's main wheels** stop 3.73 m up of 3.85 m. That is the jointed F-35's own limit in flight too (3.72 to 3.73 m), so they are left as they are.
 - `tools/build_shot.gd` takes `folded`: every leg drawn folded all the way, wheel blocks left out.
+### New in Build 93
+
+Jets stay put on the moving carrier's deck, and the carrier tests run again (bugs 2 and 7 of the Dec 29 bug report).
+
+- **The carrier tests (bug 7).** `tools/carrier_test.gd` found how high the F-35's hook and launch bar sit by looking for wheel parts; the converted F-35 (Build 85) has only wheel blocks, so the height came out as minus infinity, the jet was put there and the game crashed in terrain.gd (signal 11) right after the setup checks, in every mode. It now measures from the wheel blocks too (`spawner.wheel_bottoms()`): the hook sits 3.91 m above the wheels' bottoms. All seven modes (circle, launch, trap1 to trap4, bolter) run to the end.
+- **Sliding on the deck (bug 2).** A wheel block asked only a rigid body how fast the ground under it moves. The carrier is a static body that gives its speed as constant velocities (`carrier_ops.gd`), so the wheels read its deck as still ground and the jet slid along it once a pilot was in (parked, it is held still). Both copies (`spawner.gd` `_run_wheels`, `wheel_kernel.cpp`) now take a static body's constant velocities as the ground's; the C++ looks each one up once a pass. On ground that doesn't move nothing changes.
+
+`carrier_test.gd circle`, the F-35 with its pilot in it for 15 s on the carrier steaming round its circle:
+
+| | Build 92 (with the test fix) | Build 93 |
+|---|---:|---:|
+| 120 steps a second | 23.8 m along the deck: FAIL | 1.3 m |
+| 240 steps a second | 10.2 m: FAIL | 2.4 m |
+| 120, the GDScript only | | 2.2 m |
+
+With `IW_CROSS_CHECK=1` the C++ and the GDScript wheels agree on the moving deck, and `tools/native_match_test.gd` passes every save. Libraries rebuilt for Linux and Windows.
 ### New in Build 92
 
 Decoupled flight and the wing modes work again on the F-35 at 120 steps a second (bug 1 of the Dec 29 bug report).
