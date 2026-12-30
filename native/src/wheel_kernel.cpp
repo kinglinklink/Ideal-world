@@ -2,6 +2,7 @@
 #include "links.h"
 
 #include <godot_cpp/classes/physics_direct_body_state3d.hpp>
+#include <godot_cpp/classes/physics_direct_space_state3d.hpp>
 #include <godot_cpp/classes/physics_server3d.hpp>
 #include <godot_cpp/classes/rigid_body3d.hpp>
 #include <godot_cpp/core/class_db.hpp>
@@ -10,6 +11,7 @@
 #include <godot_cpp/variant/string.hpp>
 #include <godot_cpp/variant/string_name.hpp>
 #include <godot_cpp/variant/transform3d.hpp>
+#include <godot_cpp/variant/typed_array.hpp>
 
 #include <cmath>
 
@@ -24,6 +26,10 @@ constexpr int WHEEL_ROUNDS = 8;      // spawner.gd
 constexpr double WHEEL_STOP = 10.0;
 constexpr double STOP_RECOVER = 20.0;   // per second: how fast the bump stop takes back what the wheel went past it
 constexpr double STOP_SPEED = 0.5;      // m/s, at most
+// The wheel block's inputs, in the order of Wheel::linked's bits.
+const char *const PORTS[] = {"go_positive", "go_negative", "angle", "speed", "counterclockwise", "clockwise", "brake", "retract", "raise", "lower", "push"};
+constexpr int PORT_COUNT = 11;
+
 constexpr double D_TAU = 6.2831853071795864769252867666;
 
 inline double g_sign(double v) { return v == 0 ? 0.0 : (v < 0 ? -1.0 : 1.0); }
@@ -69,6 +75,13 @@ void WheelKernel::setup(const Array &p_wheels) {
 		w.uid = d[k_uid];
 		w.piece = d[k_piece];
 		w.links = d[k_links];
+		w.linked = 0;
+		w.resolved = false;
+		for (int k = 0; k < PORT_COUNT; k++) {
+			if (w.links.has(String(PORTS[k]))) {
+				w.linked |= 1u << k;
+			}
+		}
 		w.steers = bool(props.get(String("steers"), false));
 		w.reverse = bool(props.get(String("steer_reverse"), false));
 		w.inverted = bool(props.get(String("retract_inverted"), false));
@@ -124,17 +137,15 @@ void WheelKernel::setup(const Array &p_wheels) {
 
 void WheelKernel::set_exclude(const Array &p_rids) {
 	exclude = p_rids.duplicate();
+	if (ray.is_valid()) {
+		ray->set_exclude(TypedArray<RID>(exclude));
+	}
 }
 
 PackedInt32Array WheelKernel::run(Object *p_spawner, double p_delta, bool p_stressed, Dictionary p_applied, bool p_apply) {
-	static const StringName pieces_name = "_pieces", get_world_3d = "get_world_3d", direct_space_state = "direct_space_state",
-			intersect_ray = "intersect_ray", from_name = "from", to_name = "to", collision_mask = "collision_mask",
-			exclude_name = "exclude";
+	static const StringName pieces_name = "_pieces", get_world_3d = "get_world_3d", direct_space_state = "direct_space_state";
 	static const Variant k_body = String("body"), k_position = String("position"), k_normal = String("normal"),
 			k_collider = String("collider"), k_rid = String("rid");
-	static const String go_positive = "go_positive", go_negative = "go_negative", angle_in = "angle", speed_in = "speed",
-			ccw_in = "counterclockwise", cw_in = "clockwise", brake_in = "brake", retract_in = "retract",
-			raise_in = "raise", lower_in = "lower", push_in = "push";
 	static const Variant o_speed = String("speed"), o_shaft = String("shaft_speed"), o_angle = String("angle"),
 			o_length = String("length"), o_travel = String("travel"), o_load = String("load"), o_slip = String("slip"),
 			o_grounded = String("grounded"), o_retracted = String("retracted"),
@@ -147,9 +158,11 @@ PackedInt32Array WheelKernel::run(Object *p_spawner, double p_delta, bool p_stre
 	PhysicsServer3D *server = PhysicsServer3D::get_singleton();
 	Variant world_v = p_spawner->call(get_world_3d);
 	Object *space = Variant(world_v.get_validated_object()->get(direct_space_state)).get_validated_object();
-	Variant keep = ClassDB::instantiate("PhysicsRayQueryParameters3D");
-	Object *query = keep;
-	query->set(exclude_name, exclude);
+	PhysicsDirectSpaceState3D *ray_space = Object::cast_to<PhysicsDirectSpaceState3D>(space);
+	if (ray.is_null()) {
+		ray.instantiate();
+		ray->set_exclude(TypedArray<RID>(exclude));
+	}
 
 	// shares
 	std::vector<RigidBody3D *> share_body;
@@ -187,11 +200,19 @@ PackedInt32Array WheelKernel::run(Object *p_spawner, double p_delta, bool p_stre
 			continue;
 		}
 		RigidBody3D *body = body_of[i];
+		if (!w.resolved) {
+			for (int k = 0; k < PORT_COUNT; k++) {
+				if (w.linked & (1u << k)) {
+					w.sources[k] = links.resolve(w.links[String(PORTS[k])]);
+				}
+			}
+			w.resolved = true;
+		}
 		// _steer_wheel
 		double turned = 0.0;
 		if (w.steers) {
-			bool pos = links.input(w.links, go_positive, 0.0) != 0.0;
-			bool neg = links.input(w.links, go_negative, 0.0) != 0.0;
+			bool pos = ((w.linked & (1u << 0)) ? links.read_source(w.sources[0], 0.0) : 0.0) != 0.0;
+			bool neg = ((w.linked & (1u << 1)) ? links.read_source(w.sources[1], 0.0) : 0.0) != 0.0;
 			double target = Math::deg_to_rad(w.s_default);
 			bool commanded = true;
 			if (pos && !neg) {
@@ -199,7 +220,7 @@ PackedInt32Array WheelKernel::run(Object *p_spawner, double p_delta, bool p_stre
 			} else if (neg && !pos) {
 				target = Math::deg_to_rad(w.s_negative);
 			} else if (w.has_angle) {
-				target = Math::deg_to_rad(links.input(w.links, angle_in, 0.0));
+				target = Math::deg_to_rad(((w.linked & (1u << 2)) ? links.read_source(w.sources[2], 0.0) : 0.0));
 			} else {
 				commanded = false;
 				if (w.steer_hold_idle) {
@@ -246,15 +267,15 @@ PackedInt32Array WheelKernel::run(Object *p_spawner, double p_delta, bool p_stre
 		} else {
 			double top_spin = w.max_speed * D_TAU / 60.0;
 			double ramp = w.acceleration * D_TAU / 60.0;
-			double command = g_clamp(links.input(w.links, speed_in, 0.0), -1.0, 1.0);
-			if (links.input(w.links, ccw_in, 0.0) != 0.0) {
+			double command = g_clamp(((w.linked & (1u << 3)) ? links.read_source(w.sources[3], 0.0) : 0.0), -1.0, 1.0);
+			if (((w.linked & (1u << 4)) ? links.read_source(w.sources[4], 0.0) : 0.0) != 0.0) {
 				command += 1.0;
 			}
-			if (links.input(w.links, cw_in, 0.0) != 0.0) {
+			if (((w.linked & (1u << 5)) ? links.read_source(w.sources[5], 0.0) : 0.0) != 0.0) {
 				command -= 1.0;
 			}
 			command = g_clamp(command, -1.0, 1.0);
-			double braking = g_clamp(links.input(w.links, brake_in, 0.0), 0.0, 1.0);
+			double braking = g_clamp(((w.linked & (1u << 6)) ? links.read_source(w.sources[6], 0.0) : 0.0), 0.0, 1.0);
 			if (braking > 0.0) {
 				w.rate = 0.0;
 				drive_on = true;
@@ -281,11 +302,11 @@ PackedInt32Array WheelKernel::run(Object *p_spawner, double p_delta, bool p_stre
 		// retraction
 		bool retracting;
 		if (w.level_retract) {
-			retracting = (links.input(w.links, retract_in, 0.0) != 0.0) != w.inverted;
+			retracting = (((w.linked & (1u << 7)) ? links.read_source(w.sources[7], 0.0) : 0.0) != 0.0) != w.inverted;
 		} else {
-			if (links.input(w.links, raise_in, 0.0) != 0.0) {
+			if (((w.linked & (1u << 8)) ? links.read_source(w.sources[8], 0.0) : 0.0) != 0.0) {
 				w.latched = true;
-			} else if (links.input(w.links, lower_in, 0.0) != 0.0) {
+			} else if (((w.linked & (1u << 9)) ? links.read_source(w.sources[9], 0.0) : 0.0) != 0.0) {
 				w.latched = false;
 			}
 			retracting = w.latched;
@@ -302,10 +323,10 @@ PackedInt32Array WheelKernel::run(Object *p_spawner, double p_delta, bool p_stre
 		Dictionary hit;
 		if (lifted <= 0.0 && !body->is_freeze_enabled()) {
 			Vector3 top = frame.xform(rest + w.up * (real_t)w.up_travel);
-			query->set(from_name, top);
-			query->set(to_name, top - up * (real_t)(w.up_travel + w.down_travel + w.radius));
-			query->set(collision_mask, body->get_collision_mask());
-			hit = space->call(intersect_ray, keep);
+			ray->set_from(top);
+			ray->set_to(top - up * (real_t)(w.up_travel + w.down_travel + w.radius));
+			ray->set_collision_mask(body->get_collision_mask());
+			hit = ray_space->intersect_ray(ray);
 			if (!hit.is_empty()) {
 				double reach = (double)Vector3(hit[k_position]).distance_to(top) - w.radius;
 				travel = w.up_travel - reach;
@@ -370,7 +391,7 @@ PackedInt32Array WheelKernel::run(Object *p_spawner, double p_delta, bool p_stre
 		double shared_mass = (double)body->get_mass() / (double)share_count[s];
 		stiffness = g_min(stiffness, 0.25 * shared_mass / (p_delta * p_delta));
 		damping = g_min(damping, 0.5 * shared_mass / p_delta);
-		double push = stiffness * (w.rest_length - length) - damping * moving + links.input(w.links, push_in, 0.0);
+		double push = stiffness * (w.rest_length - length) - damping * moving + ((w.linked & (1u << 10)) ? links.read_source(w.sources[10], 0.0) : 0.0);
 		if (travel > w.up_travel) {
 			double over = travel - w.up_travel;
 			double closing = -moving + g_min(over * STOP_RECOVER, STOP_SPEED);

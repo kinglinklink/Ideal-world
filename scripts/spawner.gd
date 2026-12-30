@@ -1757,6 +1757,30 @@ func full_health_of(uid: int) -> float:
 	return BuildGrid.mass_of(record) * float(MaterialLibrary.info(material)["strength"])
 
 
+## Every live part that isn't a dropped payload, where it is now:
+## [uid, world point, body], in live_parts() order (combat.gd's blasts).
+## The same as part_place for each, with each body's transform read once
+## (Build 91): a body's parts share it, and reading it is a call into the
+## engine.
+func blast_places() -> Array:
+	var places: Array = []
+	var frames: Dictionary = {}   # body -> its global_transform
+	for key in _health:
+		var uid: int = key
+		if _payload_safe.has(uid) and float(_payload_safe[uid]) != INF:
+			continue
+		var entry: Variant = _pieces.get(uid * PIECES)
+		if entry == null:
+			continue
+		var body: RigidBody3D = (entry as Dictionary)["body"]
+		var frame: Variant = frames.get(body)
+		if frame == null:
+			frame = body.global_transform
+			frames[body] = frame
+		places.append([uid, (frame as Transform3D) * ((entry as Dictionary)["centre"] as Vector3), body])
+	return places
+
+
 ## Where a part is now, in the world, and the body it is in: [point, body].
 ## Empty if the part is gone.
 func part_place(uid: int) -> Array:
@@ -3324,6 +3348,10 @@ func binds_key(keycode: int) -> bool:
 ## Reads every input block's keys. Key binds only work while the character is
 ## seated; on foot the same keys walk.
 func _update_inputs() -> void:
+	# A machine with no input blocks, mouse buttons or gamepad inputs (every
+	# traffic car) has nothing here to update (Build 91).
+	if _inputs.is_empty() and _mice.is_empty() and _pads.is_empty() and not Native.cross_check:
+		return
 	var seated: bool = occupied_seat != 0
 	if Native.active():
 		# The gamepads, mouse buttons and keys in C++ (Build 77), as below.
@@ -3709,8 +3737,12 @@ func _physics_process(delta: float) -> void:
 			_cross_check_turners(delta)
 			_cross_check_sliders(delta)
 		else:
-			_run_turners_native(delta)
-			_run_sliders_native(delta)
+			# With none of a kind the kernel's pass does nothing at all (Build
+			# 91): skip the call, as Build 86 did for the other passes.
+			if not _turners.is_empty():
+				_run_turners_native(delta)
+			if not _sliders.is_empty():
+				_run_sliders_native(delta)
 	else:
 		if _drive_kernel != null:
 			_drop_drive_kernel()
@@ -6859,6 +6891,16 @@ static func _wheel_fold(props: Dictionary) -> Vector3:
 var _gear_shift: Dictionary = {}   # body -> [the centre as built, the shift now, the centre set]
 func _move_gear_mass() -> void:
 	if _wheels.is_empty():
+		return
+	# Most wheel blocks never retract (every traffic car's): with none that
+	# does, there is nothing to move, so the wheels' state isn't fetched
+	# (Build 91).
+	var any_retract := false
+	for item in _wheels:
+		if float((item as Dictionary)["retract_up"]) > 0.0:
+			any_retract = true
+			break
+	if not any_retract:
 		return
 	var view: Array = _wheel_view()
 	var want: Dictionary = {}
