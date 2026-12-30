@@ -1194,16 +1194,27 @@ hyper = bgate("OR", (hyper_switch, "result"), (hyper_auto, "result"))
 hyper_n = gate("Multiply", (hyper, "result"), value=1.0)
 hb = lag(R(hyper_n), 4.0)
 
+# Counts a signal's switch-ons. The first PID's rate term gives a one-tick
+# spike of 1/step as the signal goes from 0 to 1 (a negative one, held at 0,
+# as it goes back); the second adds that up over the step, so each switch-on
+# adds exactly 1 at any physics rate. (Up to Build 91 a single integrator
+# with ki 240 counted how many ticks the signal was on: 1 a tap at 240 steps
+# a second, but 2 at 120, so the count was always even there.)
+def count(signal):
+    step = logic("pid_controller", {"kp": 0.0, "ki": 0.0, "kd": -1.0, "output_min": 0.0, "output_max": 1.0e6},
+                 {"measurement": signal})
+    return logic("pid_controller", {"kp": 0.0, "ki": 1.0, "kd": 0.0, "output_min": 0.0, "output_max": 1.0e6},
+                 {"setpoint": O(step)})
+
+
 # L3 (or N): a tap turns decoupled flight on and off; held for a second, it
 # steps the wings' sweep mode instead (morphing wings). A tap is a press let
-# go within 0.8 s. The taps are counted by an integrator (one tick of 1 adds
-# 1 at 240 ticks a second); an odd count is on.
+# go within 0.8 s. The taps are counted (count()); an odd count is on.
 l3_held = bgate("OR", P(pad("Left stick click (L3)")), P(key("N")))
 l3_recent = bgate("Timer", (l3_held, "result"), seconds=0.8)
 l3_up = bgate("Timer", (bgate("NOT", (l3_held, "result")), "result"), seconds=EDGE)
 l3_tap = bgate("AND", (l3_up, "result"), (l3_recent, "result"))
-taps = logic("pid_controller", {"kp": 0.0, "ki": 240.0, "kd": 0.0, "output_min": 0.0, "output_max": 1.0e6},
-             {"setpoint": (l3_tap, "result")})
+taps = count((l3_tap, "result"))
 taps_r = gate("Add", O(taps), value=0.5)
 dc_odd = gate("Modulo", R(taps_r), value=2.0)
 decoupled = gate("Compare", R(dc_odd), value=1.0)
@@ -1676,8 +1687,7 @@ sw_auto = gate("Max", R(sw_auto), value=AUTO_FWD)
 sw_low = bgate("OR", (vtol, "result"), (bgate("NOT", (gear_up, "result")), "result"))
 sw_low_n = gate("Multiply", (sw_low, "result"), value=1.0)
 sw_auto = gate("Select", R(sw_low_n), value=SWEEP_FWD, c=R(sw_auto))
-wing_steps = logic("pid_controller", {"kp": 0.0, "ki": 240.0, "kd": 0.0, "output_min": 0.0, "output_max": 1.0e6},
-                   {"setpoint": (l3_long_go, "result")})
+wing_steps = count((l3_long_go, "result"))
 wing_mode = gate("Add", O(wing_steps), value=0.5)
 wing_mode = gate("Modulo", R(wing_mode), value=3.0)      # 0.5 Auto, 1.5 Forward, 2.5 Back
 wing_back = gate("Compare", R(wing_mode), value=2.0)
