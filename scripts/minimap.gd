@@ -34,6 +34,7 @@ var _towns: Array = []         # [Vector2, name]
 var _range := NEAR_RANGE
 var fleet: Node = null          # fleet.gd: its vehicles are marked
 var ground_targets: Node = null # ground_targets.gd: its sites are marked
+var drones: Node = null        # drones.gd: yours
 var enemy_jets: Node = null    # enemy_jets.gd: each jet is marked
 var waypoint := Vector2.ZERO    # map x and z, set on the full map (world_map.gd)
 var has_waypoint := false
@@ -310,6 +311,21 @@ func _draw() -> void:
 			var beside := Vector2(-way.y, way.x)
 			draw_colored_polygon(PackedVector2Array([jet_spot + way * 7.0, jet_spot - way * 4.0 + beside * 4.5,
 					jet_spot - way * 4.0 - beside * 4.5]), Color(1.0, 0.25, 0.2))
+
+	# Your drones: small blue arrowheads.
+	if drones != null:
+		for item in drones.friends():
+			var friend: Dictionary = item
+			var friend_at := Origin.to_map(friend["position"])
+			var friend_spot := _to_map(friend_at.x, friend_at.z, centre, pixels_per_metre)
+			if not Rect2(Vector2.ZERO, extent).has_point(friend_spot):
+				continue
+			var heading := Vector2((friend["velocity"] as Vector3).x, (friend["velocity"] as Vector3).z).normalized()
+			if heading.length_squared() < 0.5:
+				heading = Vector2(0.0, -1.0)
+			var across := Vector2(-heading.y, heading.x)
+			draw_colored_polygon(PackedVector2Array([friend_spot + heading * 5.0, friend_spot - heading * 3.0 + across * 3.2,
+					friend_spot - heading * 3.0 - across * 3.2]), Color(0.35, 0.75, 1.0))
 
 	# Your radar (defence.gd), while you sit in a build with one: a ring at
 	# its range and a red dot on every contact, air and ground.

@@ -18,7 +18,7 @@ const IDS := [
 	"piston", "solenoid", "spring", "gear", "bevel_gear", "rack", "pulley",
 	"crankshaft", "wheel", "wheel_block", "linkage_bar", "clutch", "brake", "gyro",
 	"light_panel", "impact_detector", "explosive_block", "machine_gun", "hitscan_gun", "large_cannon", "ammo_generator",
-	"reload_gate", "ladder", "seeker", "radar", "countermeasures", "ecm_pod", "stealth_system", "hud_indicator",
+	"reload_gate", "ladder", "seeker", "radar", "countermeasures", "ecm_pod", "stealth_system", "drone_bay", "hud_indicator",
 	"fluid_cylinder", "pump", "valve", "fluid_pipe", "fuel_tank", "pressure_tank",
 	"combustion_cylinder", "compressor", "combustor", "turbine", "nozzle", "thruster", "solid_rocket",
 	"aero_panel", "aero_panel_triangle", "aero_panel_dragless", "aero_panel_triangle_dragless",
@@ -573,6 +573,12 @@ static func build(part_id: String, options: Dictionary = {}) -> ArrayMesh:
 			Kit.add_box(body, Vector3.ZERO, Vector3(0.9, 0.9, 0.9))
 			Kit.add_box(detail, Vector3(0.0, 0.45, 0.0), Vector3(0.7, 0.1, 0.7))
 			detail_look = Kit.tinted_material(Color(0.35, 0.38, 0.45))
+		"drone_bay":
+			# A flat rack with two rails along it and a hook at each end.
+			Kit.add_box(body, Vector3(0.0, 0.15, 0.0), Vector3(1.0, 0.7, 1.0))
+			for rail in [-0.3, 0.3]:
+				Kit.add_box(detail, Vector3(rail, -0.35, 0.0), Vector3(0.08, 0.3, 0.96))
+			detail_look = Kit.tinted_material(Color(0.95, 0.75, 0.2))
 		"hud_indicator":
 			# A small panel with a lit green bar on top.
 			Kit.add_box(body, Vector3(0.0, -0.1, 0.0), Vector3(1.0, 0.8, 1.0))

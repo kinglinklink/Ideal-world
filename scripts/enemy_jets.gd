@@ -90,6 +90,7 @@ var wanted: Node = null            # wanted.gd: when it is on, it alone decides 
 
 signal news(text: String, subtitle: String)
 
+var drones: Node = null             # drones.gd: yours, which they turn on when one is on them
 var _jets: Array = []              # see add_jet
 var _flights: Array = []           # {"id", "kind", "goal" (map), "engaged", "aggro_until", "size"}
 var _random := RandomNumberGenerator.new()
@@ -198,7 +199,12 @@ func _physics_tick(delta: float) -> void:
 			if not _fall(jet, delta):
 				_drop(index)
 			continue
-		_fly(jet, aim, delta)
+		var theirs := aim
+		if drones != null and bool(aim.get("airborne", true)):
+			var drone: Dictionary = drones.aim_for(jet["at"], int(jet["id"]))
+			if not drone.is_empty():
+				theirs = drone
+		_fly(jet, theirs, delta)
 
 
 func _live_flights() -> int:
@@ -847,7 +853,7 @@ func _place(jet: Dictionary) -> void:
 ## Locks and missiles: a lock held a moment (you are warned), then a launch.
 func _missiles(jet: Dictionary, aim: Dictionary, distance: float, forward: Vector3, line: Vector3) -> void:
 	var left: Array = jet["missiles"]
-	if left.is_empty() or fire == null or _clock < float(jet["next_missile"]):
+	if aim.has("drone") or left.is_empty() or fire == null or _clock < float(jet["next_missile"]):
 		jet["lock"] = 0.0
 		return
 	var off := rad_to_deg(forward.angle_to(line))
@@ -1032,8 +1038,9 @@ func _fall(jet: Dictionary, delta: float) -> bool:
 	jet["velocity"] = velocity
 	var up: Vector3 = jet["up"]
 	if speed > 1.0:
-		up = up.rotated(velocity / speed, deg_to_rad(150.0) * delta)
-		up = (up - (velocity / speed) * up.dot(velocity / speed)).normalized()
+		var way := velocity.normalized()     # (speed is from before this tick's push)
+		up = up.rotated(way, deg_to_rad(150.0) * delta)
+		up = (up - way * up.dot(way)).normalized()
 	jet["up"] = up
 	at += velocity * delta
 	jet["at"] = at

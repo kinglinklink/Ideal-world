@@ -6,6 +6,45 @@ Ideal World is a single-player 3D physics sandbox built in Godot 4. Build machin
 
 Early development. **Milestone 1: Build mode** is mostly in place, and **Milestone 2: Spawn** has its first basic version.
 
+### New in Build 98
+
+**The F-35 Mini, with six stealth drones in its bay** (`saves/F-35 Mini.json`, `saves/Stealth Drone.json`), and the block they come out of, the **Drone bay** (Combat).
+
+- **Its size.** A real F-35A is 15.7 m long and a real F-22 18.9 m, so the mini is 0.83 of the Shrike's 19.6 m: 16.3 m long and 11.1 m across, about 8 t (the big F-35 is 54.9 m and 308 t). The airframe is `make_f35.py`'s at that scale, with flat leaning fins, a life-size seat and so a taller canopy, and the Shrike's control laws, as a jet this light pulls more g than its parts stand. It has everything the F-35 has: VTOL, hyper mode, decoupled flight, swinging wings, four missiles that come back in 0.8 s, two guns, radar, stealth, flares, chaff and the jammer. The drones are where the bombs were.
+- **Measured** (`tools/f35_mini_test.gd`): 1,200 m/s level on the afterburner, 217 m/s without; 150 to 600 m/s in 7.8 s; turns 81 degrees in 4 s from 250 m/s (130 in hyper mode); holds 100 m/s level within 5 m; swings its nose 130 degrees off its path decoupled. No parts lost in the flight tests, but for `stop` (full afterburner from a stop with the stick never touched): it sits a degree nose down, so it doesn't lift off by itself, and it ran off the end of the runway into the ground. Pull back and it is flying.
+- **The drones** hang in the bay in a stack with their wings folded over their backs. Let go, they drop out one after another, 0.28 s apart, unfold, light up and form a V beside you. Each has four little missiles (14 m blast) that come back 6 s after they are fired.
+
+| D-pad, a tap | Key | Orders |
+| --- | --- | --- |
+| Up | 1 | All out; again, all home |
+| Right | 2 | Attack: each hunts its own target within 10 km of you |
+| Left | 3 | Form up beside you |
+| Down | 4 | Strike: everything at the target you look at, and those beside it (also X / Square and T) |
+
+- **The D-pad still flies the jet when held:** right and left are the rudder, down the air brake, reverse thrust and the way down in a hover (each from a quarter of a second), up the gear (half a second).
+- **Whatever their orders, they shoot down missiles that come for you**, two at each. In formation they also take on jets that are after you within 3 km. They start nothing by themselves there, so flying past a patrol in formation earns no stars. What they destroy on an order counts as yours. With the wanted system on, Attack goes for every enemy jet, but on the ground only for units that are after you; Strike hits whatever you aim at.
+- **Home again** they are mended and loaded in 5 s. A lost one is built again in the bay in 40 s. With the jet parked they slide out to the sides and circle it; if the jet is destroyed they fight on.
+- **On the screen:** a small panel at the bottom right (each drone, its missiles, their orders), a blue mark over each drone away from you, orange brackets round what they are after, blue arrowheads on the mini map.
+- **The Drone bay works in any build.** It holds up to 12 copies of any saved build, by name. Put it at the top of a space with its own -Y side down, link its inputs to buttons and its **Doors open** output to the doors. Its settings are the build, how many, missiles on each, the reload and rebuild times, where the wings fold, and a tap time for a button that does two jobs.
+- **How they work, and the limit of it.** A drone is not simulated part by part: it is one body flown by a flight model, like the enemy jets (`scripts/drones.gd`), and the saved build is only its look. That keeps six of them cheap: 0.05 ms a physics step in the bay, and 0.35 to 0.8 ms in a fight (headless; a step has 8.3 ms). `f35_lake` with the Mini in place of the F-35 runs at the same median, 6.9 ms a frame. So a build with its own engines and guns flies as a drone like any other.
+
+Tested (`tools/f35_mini_test.gd`, physics at 120, and form, strike and guard at 240 too):
+
+| Run | What happened |
+| --- | --- |
+| form | Six out in 2 s. They keep their places (the outermost stays 26 to 27 m off) straight, in a hard turn and on full afterburner to 427 m/s. The D-pad held worked the rudder and the gear and gave no orders. All six home 7 s after the tap, and out again later |
+| hunt | Three enemy jets and a ground site, then whatever the wanted system sent: the three jets down 12 s after the tap, 27 kills in 60 s with 46 missiles; no drone lost, nothing on the jet hit |
+| strike | A site 4.5 km ahead: 24 missiles away 7 s after the tap, all 5 vehicles out at 12 s |
+| guard | A radar missile from 5 km ahead, a heat seeker from 1.5 km behind and another radar missile: all three shot down with six missiles |
+| parked | Six out from under the parked jet, round it, and home again |
+| rebuild, gone | One shot down was back in the bay in 40 s; with the jet destroyed the drones fought on, and Build cleared them all away |
+
+The usual tests pass too (`smoke_test`, `flight_hud_test`, `load_all`, and `native_match_test` on the two F-35s).
+
+Not tested: a real controller (the tests press its buttons in code), and the drawing on a graphics card.
+
+Two bugs found on the way and fixed: an error every frame while a shot-down enemy jet fell (`enemy_jets.gd`, a spin axis that wasn't quite one long), and an error when a nozzle with a plume was blown off (`spawner.gd`, since Build 96).
+
 ### New in Build 97
 
 **All of Montana.** The wall now runs round the whole state, 899 km east to west and 519 km north to south, and everything inside it is real ground: every mountain range, valley, lake and river, the roads and streets, and about 960,000 buildings on their real outlines. Helena is built in the most detail: its ground is one height every 4 metres, its streets carry their real names, and the traffic, traffic lights and stop signs of the lake towns work there too. The Flathead Lake world is exactly as it was, now the north-west corner of the state.
@@ -69,7 +108,6 @@ Headless on the cloud computer (`tools/benchmark.gd`, 12 to 20 s, High), ms a fr
 | state_flight (F-35 600 m up at 250 m/s, Great Falls toward Lewistown), mean / 99th / worst | | 7.01 / 13.7 / 21 |
 
 Low gives the same frame times headless (the CPU side doesn't change with the preset). Building a dense Helena square took up to 220 ms in one go; it is now built 80 buildings a frame (about 28 ms at most here), which took helena_flight's worst frame from 161 ms to 49 ms. Memory: the game uses about 280 MB more at the start (758 MB against 480), and the new height and map pictures take about 320 MB of the graphics card. **Not measured on your PC or the HP laptop:** the cloud computer has no graphics card. To check: `godot --path . -s tools/benchmark.gd -- helena_flight 30 low` (and `helena_town`, `state_flight`).
-
 ### New in Build 96
 
 Afterburners you can see: a 3D flame out of the nozzle and a glowing trail behind it, coloured by how hard the afterburner runs. Orange as it lights, red at half, purple flat out. Below the afterburner the engine shows a short, faint heat glow that grows with the throttle. Looks only: the physics, the thrust and the match test are untouched.
@@ -1433,6 +1471,8 @@ Each generator keeps its colours as named constants at the top, so a new scheme 
 | --- | --- | --- |
 | F-35 Lightning II | Blue #1d4f9c, navy #163b78 | White #eef1f4, gold canopy #3a2f14 |
 | Shrike | Pale grey #8a929b, belly #3b4047 | Slate edges #50575f, gold canopy #6b4a12 |
+| F-35 Mini | The F-35's | The F-35's |
+| Stealth Drone | Near-black #1d2127, belly #101216 | Slate edges #3a424c, blue tips #2d66bd |
 | J-27 | Low-vis blue-grey #4f5764 | Gold canopy #3a2f14 |
 | J-27 Mark 2 | Midnight blue #1c2333 | Gold canopy #3a2f14 |
 | F-14 Tomcat, Mark 2, Mark 3 | Black #17171a | Red #a1111b, white #e9e9e6, canopy #15283f |
@@ -2302,6 +2342,9 @@ One grid cell is a 0.25 meter cube. Sizes and positions are stored as whole mult
 | `tools/build_kit.py`, `make_f14.py`, `make_b2.py`, `make_sr71.py`, `make_j27.py`, `make_b1.py`, `make_plane.py` | Write builds from code: the F-14 (`python3 tools/make_f14.py "saves/F-14 Tomcat.json"`), its Mark 2 (`python3 tools/make_f14.py "saves/F-14 Tomcat Mark 2.json" --mk2`), the B-2 (`python3 tools/make_b2.py "saves/B-2 Spirit.json"`), the SR-71 (`python3 tools/make_sr71.py "saves/SR-71 Blackbird.json"`), the J-27 (`python3 tools/make_j27.py "saves/J-27.json"`), the B-1B (`python3 tools/make_b1.py "saves/B-1B Lancer.json"`) and the big delta plane |
 | `tools/make_shrike.py`, `finish_shrike.py`, `shrike.names.json` | Write the Shrike (the commands are at the top of `make_shrike.py`), and its part names for the tests |
 | `tools/shrike_test.gd` | Flight test of the Shrike: every mode of `f35_test.gd`, and weigh, slow, swing (decoupled past 90° off the path) and doors |
+| `scripts/drones.gd`, `drone_hud.gd` | Drone bays: the stored drones, their orders, flight model and little missiles; their panel and marks on the screen |
+| `tools/make_f35_mini.py`, `make_stealth_drone.py`, `f35_mini.names.json` | Write the F-35 Mini (the commands are at the top; the last step is the Shrike's `finish_shrike.py`) and the Stealth Drone, and the Mini's part names for the tests |
+| `tools/f35_mini_test.gd` | Flight test of the F-35 Mini: every mode of `shrike_test.gd` and `f35_test.gd`, and its drones: form, hunt, strike, guard, parked, rebuild, gone |
 | `tools/build_look.gd` | Quick pictures of a build file on its own, against a plain sky, from any of ten sides |
 | `tools/build_shot.gd` | Pictures of a build file from six sides (add `lit` for its lights on) |
 | `tools/shape_shot.gd` | Checks each curved shape's volume against the part table and pictures them |

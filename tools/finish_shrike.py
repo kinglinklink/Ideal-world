@@ -15,7 +15,8 @@
 2. The main wheels' parking brake, on the gate make_shrike.py made for it
    (g_park in the names file, which must sit beside the build).
 
-Running it twice changes nothing.
+The F-35 Mini (make_f35_mini.py) is finished by it too. Running it twice
+changes nothing.
 """
 import json
 import math
