@@ -34,7 +34,7 @@ const SOLID_HEIGHT := 7.0
 const BUILD_MARGIN := 300.0     # squares are built this far beyond the draw distance
 const FREE_MARGIN := 1200.0     # and freed this far beyond it
 const BUILDS_PER_FRAME := 1
-const IN_FLIGHT := 3            # squares worked out on worker threads at once (Build 98)
+const IN_FLIGHT := 3            # squares worked out on worker threads at once (Build 99)
 
 ## How far away trees are drawn, in metres. The settings menu changes it.
 var draw_distance := 2600.0
@@ -67,7 +67,7 @@ const SPECIES := [
 enum { DOUGLAS_FIR, PONDEROSA, LODGEPOLE, LARCH, REDCEDAR, SPRUCE, SUBALPINE_FIR, HEMLOCK, JUNIPER,
 		COTTONWOOD, ASPEN, BIRCH, MAPLE, HAWTHORN, SERVICEBERRY }
 var _check := 0.0
-## Build 98: each square's trees are worked out on a worker thread
+## Build 99: each square's trees are worked out on a worker thread
 ## (WorkerThreadPool, _plan_cell) and only put in the world on the main
 ## thread (_place_cell). false works each out in the frame, as before.
 static var threaded := true
@@ -189,7 +189,7 @@ func _build_cell(cell: Array) -> void:
 	_place_cell(cell[0], plan[0])
 
 
-## Build 98: the squares `wanted` (nearest first) as _process built them one
+## Build 99: the squares `wanted` (nearest first) as _process built them one
 ## a frame, but worked out on worker threads, up to IN_FLIGHT at once, and
 ## the nearest finished one placed each frame. A square of the map's own
 ## trees was 15 to 50 ms of the main thread.
@@ -251,7 +251,7 @@ func _notification(what: int) -> void:
 		wait_for_jobs()
 
 
-## Works out one square's trees (Build 98: split from _build_cell so it can
+## Works out one square's trees (Build 99: split from _build_cell so it can
 ## run on a worker thread): reads only the map and the tree file, touches
 ## no node, and appends to `out` one Array, a buffer of MultiMesh rows for
 ## each kind in SPECIES order (empty where none grow).
@@ -264,7 +264,7 @@ func _plan_cell(cell: Array, out: Array) -> void:
 
 
 ## Puts a worked-out square in the world: one MultiMesh a kind, as
-## _build_trees made them before Build 98.
+## _build_trees made them before Build 99.
 func _place_cell(square: Vector2i, buffers: Array) -> void:
 	var origin_x := (square.x + 0.5) * MapInfo.CELL
 	var origin_z := (square.y + 0.5) * MapInfo.CELL
@@ -296,7 +296,7 @@ func _place_cell(square: Vector2i, buffers: Array) -> void:
 	_built[square] = pair
 
 
-## The trees of one square, worked out (Build 98: _build_trees was this and
+## The trees of one square, worked out (Build 99: _build_trees was this and
 ## _place_cell): `count` trees from `first` in `data` (four floats
 ## each, as in the file). Returns a MultiMesh buffer for each kind, [] for none. `id_base` is added to each tree's number for its
 ## look, so generated squares don't repeat the baked ones.

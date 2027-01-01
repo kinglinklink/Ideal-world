@@ -54,6 +54,24 @@ var _samples := PackedFloat32Array()
 var _runs: Dictionary = {}        # Vector2i square -> Array of [first sample, count, code]
 var _buildings: Dictionary = {}   # Vector2i square -> Array of building entries from world.json
 var _squares: Array = []          # every square with something in it
+## Montana (Build 97): the roads and buildings of the state beyond the far
+## terrain, read from map_data/montana/ a 16 km region at a time as the
+## camera (or the traffic) comes near, and kept once read.
+const MONTANA_FILE := "res://map_data/montana_places.json"
+const MONTANA_DIR := "res://map_data/montana/"
+const REGION_REACH := 6000.0      # metres round the camera whose regions are read
+var montana: Dictionary = {}      # montana_places.json
+var _region_size := 16
+var _regions: Dictionary = {}     # Vector2i region -> true if it has a file
+var _loaded: Dictionary = {}      # Vector2i region -> true once read
+var _raw: Dictionary = {}         # Vector2i square -> [PackedByteArray, offset, count]: buildings not yet unpacked
+var _kinds: Array = ["yes"]
+var _sample_scale := 40.0
+var _montana_squares: Dictionary = {}   # squares whose buildings came from map_data/montana/
+var _pending_parts: Array = []    # [square, next building]: dense squares still being built
+var _parts: Dictionary = {}       # Montana square -> {first building: [nodes]}
+var _dirty_parts: Dictionary = {} # Vector3i(square x, square z, first building): to build again
+const BUILDINGS_PER_PASS := 80
 var _built: Dictionary = {}       # Vector2i square -> Array of nodes
 var _check := 0.0
 var _road_look: StandardMaterial3D
@@ -89,6 +107,7 @@ func setup(world: Dictionary) -> void:
 	for key in _buildings:
 		seen[key] = true
 	_squares = seen.keys()
+	_read_montana_index()
 
 	_road_look = StandardMaterial3D.new()
 	_road_look.vertex_color_use_as_albedo = true
@@ -109,21 +128,52 @@ func _process(delta: float) -> void:
 			_free_square(square)
 			_build_square(square)
 	_dirty.clear()
+	for key in _dirty_parts:
+		var spot: Vector3i = key
+		var part_square := Vector2i(spot.x, spot.y)
+		var parts: Dictionary = _parts.get(part_square, {})
+		if not _built.has(part_square) or not parts.has(spot.z):
+			continue
+		for item in parts[spot.z]:
+			var node: Node = item
+			(_built[part_square] as Array).erase(node)
+			node.queue_free()
+		parts.erase(spot.z)
+		var count := (_buildings[part_square] as Array).size()
+		_build_buildings(part_square, spot.z, count if count <= BUILDINGS_PER_PASS else BUILDINGS_PER_PASS)
+	_dirty_parts.clear()
 	var camera := get_viewport().get_camera_3d()
-	if camera == null or _squares.is_empty():
+	if camera == null or (_squares.is_empty() and _regions.is_empty()):
 		return
 	var eye := Origin.to_map(camera.global_position)
 	var here := Vector2(eye.x, eye.z)
+	_load_one_region_near(here)
+	if not _pending_parts.is_empty():
+		var part: Array = _pending_parts.pop_front()
+		var part_square: Vector2i = part[0]
+		if _built.has(part_square) and _buildings.has(part_square):
+			var total := (_buildings[part_square] as Array).size()
+			var next: int = part[1]
+			_build_buildings(part_square, next, BUILDINGS_PER_PASS)
+			if next + BUILDINGS_PER_PASS < total:
+				_pending_parts.push_front([part_square, next + BUILDINGS_PER_PASS])
+		return
 	var nearest_missing := Vector2i.ZERO
 	var nearest := INF
-	for key in _squares:
-		var square: Vector2i = key
-		if _built.has(square):
-			continue
-		var distance := ((Vector2(square) + Vector2(0.5, 0.5)) * MapInfo.CELL).distance_to(here)
-		if distance < BUILD_DISTANCE + MapInfo.CELL * 0.5 and distance < nearest:
-			nearest = distance
-			nearest_missing = square
+	# Only the squares that can be in reach (Build 97: the state has far too
+	# many to look through every frame).
+	var reach := BUILD_DISTANCE + MapInfo.CELL * 0.5
+	var low := Vector2i(floori((here.x - reach) / MapInfo.CELL) - 1, floori((here.y - reach) / MapInfo.CELL) - 1)
+	var high := Vector2i(floori((here.x + reach) / MapInfo.CELL) + 1, floori((here.y + reach) / MapInfo.CELL) + 1)
+	for sx in range(low.x, high.x + 1):
+		for sz in range(low.y, high.y + 1):
+			var square := Vector2i(sx, sz)
+			if _built.has(square) or not (_runs.has(square) or _buildings.has(square) or _raw.has(square)):
+				continue
+			var distance := ((Vector2(square) + Vector2(0.5, 0.5)) * MapInfo.CELL).distance_to(here)
+			if distance < reach and distance < nearest:
+				nearest = distance
+				nearest_missing = square
 	if nearest < INF:
 		_build_square(nearest_missing)
 	if _check <= 0.0:
@@ -137,7 +187,167 @@ func _process(delta: float) -> void:
 			_free_square(key)
 
 
+# --- Montana (Build 97) ------------------------------------------------------
+
+func _read_montana_index() -> void:
+	if not FileAccess.file_exists(MONTANA_FILE):
+		return
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(MONTANA_FILE))
+	if not parsed is Dictionary:
+		return
+	montana = parsed
+	_region_size = int(montana.get("region_size", 16))
+	_sample_scale = float(montana.get("sample_scale", 40.0))
+	_kinds = montana.get("kinds", ["yes"])
+	for item in montana.get("regions", []):
+		var region: Array = item
+		_regions[Vector2i(int(region[0]), int(region[1]))] = true
+
+
+## The region (16 x 16 squares) holding a square.
+func _region_of(square: Vector2i) -> Vector2i:
+	return Vector2i(floori(float(square.x) / _region_size), floori(float(square.y) / _region_size))
+
+
+## Reads the nearest region within REGION_REACH of `here` not read yet (one a frame).
+func _load_one_region_near(here: Vector2) -> void:
+	if _regions.is_empty():
+		return
+	var span := MapInfo.CELL * _region_size
+	var low := Vector2i(floori((here.x - REGION_REACH) / span), floori((here.y - REGION_REACH) / span))
+	var high := Vector2i(floori((here.x + REGION_REACH) / span), floori((here.y + REGION_REACH) / span))
+	var best := Vector2i.ZERO
+	var best_distance := INF
+	for rx in range(low.x, high.x + 1):
+		for rz in range(low.y, high.y + 1):
+			var region := Vector2i(rx, rz)
+			if _loaded.has(region) or not _regions.has(region):
+				continue
+			var middle := (Vector2(region) + Vector2(0.5, 0.5)) * span
+			var d := middle.distance_to(here)
+			if d < best_distance:
+				best_distance = d
+				best = region
+	if best_distance < INF:
+		_load_region(best)
+
+
+## Reads every region a circle reaches, at once (for the traffic's street maps).
+func _load_regions_round(centre: Vector2, radius: float) -> void:
+	if _regions.is_empty():
+		return
+	var span := MapInfo.CELL * _region_size
+	for rx in range(floori((centre.x - radius) / span), floori((centre.x + radius) / span) + 1):
+		for rz in range(floori((centre.y - radius) / span), floori((centre.y + radius) / span) + 1):
+			var region := Vector2i(rx, rz)
+			if _regions.has(region) and not _loaded.has(region):
+				_load_region(region)
+
+
+## One region's file: its road runs join roads.bin's, with their names, and
+## its buildings wait packed until their square is built.
+func _load_region(region: Vector2i) -> void:
+	_loaded[region] = true
+	var path := "%s%d_%d.bin" % [MONTANA_DIR, region.x, region.y]
+	if not FileAccess.file_exists(path):
+		return
+	var packed := FileAccess.get_file_as_bytes(path)
+	var data := packed.decompress_dynamic(-1, FileAccess.COMPRESSION_GZIP)
+	if data.size() < 24 or data.slice(0, 4).get_string_from_ascii() != "MTR1":
+		push_warning("Montana region %s could not be read" % path)
+		return
+	var samples := data.decode_s32(8)
+	var run_count := data.decode_s32(12)
+	var square_count := data.decode_s32(16)
+	var name_bytes := data.decode_s32(20)
+	var at := 24
+	var base := _samples.size() / 3
+	_samples.append_array(data.slice(at, at + samples * 12).to_float32_array())
+	at += samples * 12
+	var runs := data.slice(at, at + run_count * 24).to_int32_array()
+	at += run_count * 24
+	var table := data.slice(at, at + square_count * 16).to_int32_array()
+	at += square_count * 16
+	var names := data.slice(at, at + name_bytes).get_string_from_utf8().split("\n")
+	at += name_bytes
+	var blob := data.slice(at)
+	for index in range(0, runs.size(), 6):
+		var square := Vector2i(runs[index], runs[index + 1])
+		var name_id := runs[index + 5]
+		var name: String = names[name_id] if name_id < names.size() else ""
+		_add_run(square, [base + runs[index + 2], runs[index + 3], runs[index + 4], name])
+	for index in range(0, table.size(), 4):
+		var square := Vector2i(table[index], table[index + 1])
+		_raw[square] = [blob, table[index + 2], table[index + 3]]
+		_montana_squares[square] = true
+
+
+## Unpacks a square's buildings into entries like world.json's (with a wall
+## colour as a ninth item when the bake gave one).
+func _unpack_buildings(square: Vector2i) -> void:
+	var raw: Array = _raw[square]
+	_raw.erase(square)
+	var blob: PackedByteArray = raw[0]
+	var at: int = raw[1]
+	var list: Array = _buildings.get(square, [])
+	for n in int(raw[2]):
+		var corners := blob.decode_u16(at)
+		var shade := blob.decode_u8(at + 2)
+		var inside := blob.decode_u8(at + 3)
+		var kind_id := blob.decode_u8(at + 4)
+		var r := blob.decode_u8(at + 5)
+		var g := blob.decode_u8(at + 6)
+		var b := blob.decode_u8(at + 7)
+		var base := blob.decode_float(at + 8)
+		var top := blob.decode_float(at + 12)
+		at += 16
+		var outline: Array = []
+		for c in corners:
+			outline.append([blob.decode_s16(at) / _sample_scale, blob.decode_s16(at + 2) / _sample_scale])
+			at += 4
+		var kind: String = _kinds[kind_id] if kind_id < _kinds.size() else "yes"
+		var entry: Array = [square.x, square.y, outline, base, top, shade, inside, kind]
+		if r + g + b > 0:
+			entry.append(Color8(r, g, b))
+		list.append(entry)
+	_buildings[square] = list
+
+
+## The name of the road nearest a map position, within `reach` m, or "".
+## For the street name on screen (game_hud.gd).
+func road_name_at(at: Vector2, reach: float = 20.0) -> String:
+	var square := Vector2i(floori(at.x / MapInfo.CELL), floori(at.y / MapInfo.CELL))
+	var best := ""
+	var best_distance := reach
+	for sx in range(square.x - 1, square.x + 2):
+		for sz in range(square.y - 1, square.y + 2):
+			var here := Vector2i(sx, sz)
+			if not _runs.has(here):
+				continue
+			var middle := (Vector2(here) + Vector2(0.5, 0.5)) * MapInfo.CELL
+			var local := at - middle
+			for item in _runs[here]:
+				var run: Array = item
+				if run.size() < 4 or str(run[3]) == "":
+					continue
+				var first: int = run[0]
+				var count: int = run[1]
+				for index in count - 1:
+					var i := (first + index) * 3
+					var a := Vector2(_samples[i], _samples[i + 2])
+					var b := Vector2(_samples[i + 3], _samples[i + 5])
+					var d := Geometry2D.get_closest_point_to_segment(local, a, b).distance_to(local)
+					if d < best_distance:
+						best_distance = d
+						best = str(run[3])
+	return best
+
+
 func _free_square(square: Vector2i) -> void:
+	_parts.erase(square)
+	for index in range(_pending_parts.size() - 1, -1, -1):
+		if (_pending_parts[index] as Array)[0] == square:
+			_pending_parts.remove_at(index)
 	for item in _built[square]:
 		var node: Node = item
 		node.queue_free()
@@ -151,6 +361,7 @@ func _free_square(square: Vector2i) -> void:
 ## map x and z, every run in the 1 km squares that reach the circle. Kinds
 ## above `max_kind` (the narrowest tracks and paths) are left out.
 func road_lines_near(centre: Vector2, radius: float, max_kind: int = 5) -> Array:
+	_load_regions_round(centre, radius)
 	var out: Array = []
 	var low := Vector2i(floori((centre.x - radius) / MapInfo.CELL), floori((centre.y - radius) / MapInfo.CELL))
 	var high := Vector2i(floori((centre.x + radius) / MapInfo.CELL), floori((centre.y + radius) / MapInfo.CELL))
@@ -182,6 +393,7 @@ func road_lines_near(centre: Vector2, radius: float, max_kind: int = 5) -> Array
 ## traffic (town_traffic.gd): each [PackedVector3Array of map points with
 ## their heights, kind 0 (trunk) to `max_kind`].
 func street_runs_near(centre: Vector2, radius: float, max_kind: int = 5) -> Array:
+	_load_regions_round(centre, radius)
 	var out: Array = []
 	var low := Vector2i(floori((centre.x - radius) / MapInfo.CELL), floori((centre.y - radius) / MapInfo.CELL))
 	var high := Vector2i(floori((centre.x + radius) / MapInfo.CELL), floori((centre.y + radius) / MapInfo.CELL))
@@ -255,6 +467,8 @@ static func _add_sample(into: PackedFloat32Array, point: Variant, square: Vector
 
 
 func _build_square(square: Vector2i) -> void:
+	if _raw.has(square):
+		_unpack_buildings(square)
 	var nodes: Array = []
 	var middle := Vector3((square.x + 0.5) * MapInfo.CELL, 0.0, (square.y + 0.5) * MapInfo.CELL)
 	if _runs.has(square):
@@ -276,19 +490,38 @@ func _build_square(square: Vector2i) -> void:
 			nodes.append(_add_mesh(major, middle, MapInfo.CELL * 0.5 + BUILD_DISTANCE, _road_look))
 		if any_minor:
 			nodes.append(_add_mesh(minor, middle, MINOR_ROAD_DISTANCE, _road_look))
+	_built[square] = nodes
 	if _buildings.has(square):
+		var count := (_buildings[square] as Array).size()
+		if _montana_squares.has(square) and count > BUILDINGS_PER_PASS:
+			# Build 97: a dense Montana square (up to 1,600 buildings in a
+			# city block of squares) is built a part a frame, not all at once.
+			_build_buildings(square, 0, BUILDINGS_PER_PASS)
+			_pending_parts.append([square, BUILDINGS_PER_PASS])
+		else:
+			_build_buildings(square, 0, count)
+
+
+## Buildings `start` to `start + count` of a square: their walls and roofs in
+## one mesh, solid in one body, with an occluder.
+func _build_buildings(square: Vector2i, start: int, count: int) -> void:
+	var nodes: Array = _built[square]
+	var before := nodes.size()
+	var middle := Vector3((square.x + 0.5) * MapInfo.CELL, 0.0, (square.y + 0.5) * MapInfo.CELL)
+	if true:
 		var walls := SurfaceTool.new()
 		walls.begin(Mesh.PRIMITIVE_TRIANGLES)
 		var body := StaticBody3D.new()
 		body.physics_material_override = Units.world_surface()
-		body.name = "Buildings_%d_%d" % [square.x, square.y]
+		body.name = "Buildings_%d_%d" % [square.x, square.y] if start == 0 else "Buildings_%d_%d_%d" % [square.x, square.y, start]
 		body.collision_layer = Units.LAYER_WORLD
 		body.collision_mask = 0
 		body.position = middle
 		body.set_meta("structure", self)
 		var drawn := 0
 		var list: Array = _buildings[square]
-		for index in list.size():
+		var end := mini(start + count, list.size())
+		for index in range(start, end):
 			var entry: Array = list[index]
 			var key := Vector3i(square.x, square.y, index)
 			if _fallen.has(key):
@@ -297,7 +530,7 @@ func _build_square(square: Vector2i) -> void:
 				drawn += _building(walls, body, entry, key)
 		if drawn > 0:
 			nodes.append(_add_mesh(walls, middle, BUILD_DISTANCE + MapInfo.CELL * 0.5, _house_look))
-			var occluder := _occluder(list, square)
+			var occluder := _occluder(list, square, start, end)
 			if occluder != null:
 				occluder.position = middle
 				add_child(occluder)
@@ -307,7 +540,10 @@ func _build_square(square: Vector2i) -> void:
 			nodes.append(body)
 		else:
 			body.free()
-	_built[square] = nodes
+	if _montana_squares.has(square):
+		if not _parts.has(square):
+			_parts[square] = {}
+		(_parts[square] as Dictionary)[start] = nodes.slice(before)
 
 
 ## Build 67 (overhaul package 7): an occluder for a square's standing
@@ -318,10 +554,12 @@ const OCCLUDER_MIN_HEIGHT := 5.0
 const OCCLUDER_INSET := 0.2
 
 
-func _occluder(list: Array, square: Vector2i) -> OccluderInstance3D:
+func _occluder(list: Array, square: Vector2i, start: int = 0, end: int = -1) -> OccluderInstance3D:
 	var points := PackedVector3Array()
 	var indices := PackedInt32Array()
-	for index in list.size():
+	if end < 0:
+		end = list.size()
+	for index in range(start, end):
 		var entry: Array = list[index]
 		if _fallen.has(Vector3i(square.x, square.y, index)):
 			continue
@@ -443,6 +681,8 @@ func _building(surface: SurfaceTool, body: StaticBody3D, entry: Array, key: Vect
 		wall_color = Color(0.62, 0.64, 0.66)
 	elif kind == "school" or kind == "church":
 		wall_color = Color(0.62, 0.32, 0.26)
+	if entry.size() > 8 and entry[8] is Color:
+		wall_color = entry[8]   # Build 97: brick downtowns, red barns, metal sheds
 	var roof_color: Color = ROOFS[shade % ROOFS.size()]
 	surface.set_color(wall_color)
 	for index in outline.size():
@@ -720,7 +960,13 @@ func _damage(key: Vector3i, amount: float) -> Array:
 	_fallen[key] = true
 	_hp.erase(key)
 	var square := Vector2i(key.x, key.y)
-	_dirty[square] = true
+	if _montana_squares.has(square):
+		# Build 97: only the part of the square it was built in.
+		var count := (_buildings.get(square, []) as Array).size()
+		var first := 0 if count <= BUILDINGS_PER_PASS else key.z - key.z % BUILDINGS_PER_PASS
+		_dirty_parts[Vector3i(square.x, square.y, first)] = true
+	else:
+		_dirty[square] = true
 	# Take its walls out of the way at once.
 	for item in _built.get(square, []):
 		var node: Node = item

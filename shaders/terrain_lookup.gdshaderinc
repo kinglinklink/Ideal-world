@@ -23,6 +23,24 @@ uniform vec2 far_origin;
 uniform float far_spacing;
 uniform vec2 far_size;
 uniform vec2 far_code;
+// Build 97: Montana beyond the far terrain, finest first (terrain.gd
+// _extra): the city, the Helena area and the state. A size of zero means
+// the layer is missing.
+uniform sampler2D city_map : filter_nearest, repeat_disable;
+uniform sampler2D helena_map : filter_nearest, repeat_disable;
+uniform sampler2D state_map : filter_nearest, repeat_disable;
+uniform vec2 city_origin;
+uniform float city_spacing = 1.0;
+uniform vec2 city_size;
+uniform vec2 city_code;
+uniform vec2 helena_origin;
+uniform float helena_spacing = 1.0;
+uniform vec2 helena_size;
+uniform vec2 helena_code;
+uniform vec2 state_origin;
+uniform float state_spacing = 1.0;
+uniform vec2 state_size;
+uniform vec2 state_code;
 
 float decode(vec4 texel, vec2 code) {
 	float value = floor(texel.r * 255.0 + 0.5) * 256.0 + floor(texel.g * 255.0 + 0.5);
@@ -48,6 +66,29 @@ bool in_coarse(vec2 g) {
 	return g.x >= 0.0 && g.y >= 0.0 && g.x <= coarse_size.x - 1.001 && g.y <= coarse_size.y - 1.001;
 }
 
+bool in_grid(vec2 g, vec2 size) {
+	return size.x > 0.5 && g.x >= 0.0 && g.y >= 0.0 && g.x <= size.x - 1.001 && g.y <= size.y - 1.001;
+}
+
+// Which Montana layer holds a spot beyond the far terrain: 0 none (the far
+// terrain), 1 city, 2 Helena, 3 state; and the spot on its grid.
+int montana_layer(vec2 xz, out vec2 g) {
+	g = (xz - far_origin) / far_spacing;
+	if (in_grid(g, far_size) || state_size.x < 0.5) {
+		return 0;
+	}
+	g = (xz - city_origin) / city_spacing;
+	if (in_grid(g, city_size)) {
+		return 1;
+	}
+	g = (xz - helena_origin) / helena_spacing;
+	if (in_grid(g, helena_size)) {
+		return 2;
+	}
+	g = clamp((xz - state_origin) / state_spacing, vec2(0.0), state_size - 1.001);
+	return 3;
+}
+
 float terrain_height(vec2 xz) {
 	vec2 g = (xz - detail_origin) / detail_spacing;
 	if (in_detail(g)) {
@@ -56,6 +97,14 @@ float terrain_height(vec2 xz) {
 	g = (xz - coarse_origin) / coarse_spacing;
 	if (in_coarse(g)) {
 		return grid_height(coarse_map, g, coarse_code);
+	}
+	int m = montana_layer(xz, g);
+	if (m == 1) {
+		return grid_height(city_map, g, city_code);
+	} else if (m == 2) {
+		return grid_height(helena_map, g, helena_code);
+	} else if (m == 3) {
+		return grid_height(state_map, g, state_code);
 	}
 	g = clamp((xz - far_origin) / far_spacing, vec2(0.0), far_size - 1.001);
 	return grid_height(far_map, g, far_code);
@@ -96,7 +145,12 @@ void surface_shares(vec2 xz, out vec4 made, out float wooded) {
 		g = (xz - coarse_origin) / coarse_spacing;
 		if (!in_coarse(g)) {
 			which = 2;
-			g = clamp((xz - far_origin) / far_spacing, vec2(0.0), far_size - 1.001);
+			int m = montana_layer(xz, g);
+			if (m > 0) {
+				which = 2 + m;
+			} else {
+				g = clamp((xz - far_origin) / far_spacing, vec2(0.0), far_size - 1.001);
+			}
 		}
 	}
 	vec2 corner = floor(g);
@@ -116,6 +170,21 @@ void surface_shares(vec2 xz, out vec4 made, out float wooded) {
 		b10 = blue_byte(coarse_map, p + ivec2(1, 0));
 		b01 = blue_byte(coarse_map, p + ivec2(0, 1));
 		b11 = blue_byte(coarse_map, p + ivec2(1, 1));
+	} else if (which == 3) {
+		b00 = blue_byte(city_map, p);
+		b10 = blue_byte(city_map, p + ivec2(1, 0));
+		b01 = blue_byte(city_map, p + ivec2(0, 1));
+		b11 = blue_byte(city_map, p + ivec2(1, 1));
+	} else if (which == 4) {
+		b00 = blue_byte(helena_map, p);
+		b10 = blue_byte(helena_map, p + ivec2(1, 0));
+		b01 = blue_byte(helena_map, p + ivec2(0, 1));
+		b11 = blue_byte(helena_map, p + ivec2(1, 1));
+	} else if (which == 5) {
+		b00 = blue_byte(state_map, p);
+		b10 = blue_byte(state_map, p + ivec2(1, 0));
+		b01 = blue_byte(state_map, p + ivec2(0, 1));
+		b11 = blue_byte(state_map, p + ivec2(1, 1));
 	} else {
 		b00 = blue_byte(far_map, p);
 		b10 = blue_byte(far_map, p + ivec2(1, 0));

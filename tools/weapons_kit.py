@@ -305,7 +305,7 @@ class Arsenal:
 
     def wire(self, dist, missile_floor=20.0, bomb_floor=550.0, bomb_doors=(), missile_doors=(),
              bomb_release=0.4, missile_release=0.4, ignite=0.5, door_time=1.6, door_port="go_positive",
-             modes=(), bomb_also=None, open_on=(), open_on_drop=False):
+             modes=(), bomb_also=None, open_on=(), open_on_drop=False, open_signal=None):
         """Controls and HUD. `dist` is the downward distance sensor (height
         over the ground). Door servos in bomb_doors open for each bomb; those
         in missile_doors for each missile (missiles in a bay). `modes`: extra
@@ -313,6 +313,8 @@ class Arsenal:
         (open underneath), open_on_drop counts the bay as open for door_time
         after each bomb, and after any signal in open_on, so stealth is off
         while bombs fall out of it. `bomb_also` drops every bomb at once.
+        open_signal is a (part, output) that is on while a bay that opens by
+        itself is open.
         Returns the gates."""
         bg, g = self.bgate, self.gate
         out = {}
@@ -375,6 +377,8 @@ class Arsenal:
             for s_ in sigs[1:]:
                 any_drop = bg("OR", R(any_drop), R(s_))
             open_any = bg("Timer", R(any_drop), seconds=door_time)
+        if open_any is None and open_signal is not None:
+            open_any = bg("AND", open_signal, open_signal)
         out["doors"] = open_any
         # Countermeasures and the ECM, on one button.
         cm = bg("OR", P(self.pad("A / Cross", mode="Pulse")), P(self.key("Y", mode="Pulse")))
@@ -396,7 +400,8 @@ class Arsenal:
         if self.bombs:
             self.indicator("BOMB", "#8cff9a", value=R(self.total([(b_[0], "loaded") for b_ in self.bombs])))
         self.indicator("MISSILE AWAY", "#ffd040", on=R(bg("Timer", R(m_shot), seconds=1.5)))
-        self.indicator("BOMB AWAY", "#ffd040", on=R(bg("Timer", R(b_go), seconds=1.5)))
+        if self.bombs:
+            self.indicator("BOMB AWAY", "#ffd040", on=R(bg("Timer", R(b_go), seconds=1.5)))
         self.indicator("COUNTERMEASURES", "#ffd040", on=R(bg("Timer", R(cm), seconds=1.2)))
         return out
 

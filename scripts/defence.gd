@@ -19,7 +19,7 @@ extends RefCounted
 const Origin = preload("res://scripts/origin.gd")
 const Vfx = preload("res://scripts/vfx.gd")
 
-const TYPES := ["radar", "countermeasures", "ecm_pod", "stealth_system", "hud_indicator"]
+const TYPES := ["radar", "countermeasures", "ecm_pod", "stealth_system", "drone_bay", "hud_indicator"]
 const RADAR_LOOK := 0.2      # s between radar sweeps
 const EJECT_SPEED := 30.0    # m/s a decoy leaves the dispenser
 const SMOKE_SIZE := 14.0     # m: a smoke shell's puffs, to start with (they grow)
@@ -33,6 +33,7 @@ var _ecms: Array = []        # {"uid", "burst", "cooldown", "out", "was_on", "le
 var _stealth: Array = []     # {"uid", "share", "out"}
 var _indicators: Array = []  # {"uid", "label", "color", "show_value"}
 var _clock := 0.0
+var _drones: Node = null     # drones.gd, once a drone bay is in the build
 
 
 func _init(the_logic: Node, the_spawner: Node3D) -> void:
@@ -67,6 +68,12 @@ func add(uid: int, type: String, props: Dictionary) -> Dictionary:
 		"stealth_system":
 			out = {"active": 0.0}
 			_stealth.append({"uid": uid, "share": clampf(float(props.get("share", 0.35)), 0.05, 1.0), "out": out})
+		"drone_bay":
+			# The bay and its drones are flown by drones.gd.
+			_drones = spawner.get_tree().get_first_node_in_group("drones")
+			out = {"stored": 0.0, "out": 0.0, "ready": 0.0, "open": 0.0, "mode": 0.0}
+			if _drones != null:
+				out = _drones.add_bay(uid, spawner, props)
 		"hud_indicator":
 			var tint: Variant = props.get("color", Color(0.55, 1.0, 0.6))
 			if tint is String:
@@ -78,6 +85,9 @@ func add(uid: int, type: String, props: Dictionary) -> Dictionary:
 
 
 func clear() -> void:
+	if _drones != null and is_instance_valid(_drones):
+		_drones.remove_bays(spawner)
+	_drones = null
 	_radars.clear()
 	_dispensers.clear()
 	_ecms.clear()
@@ -87,7 +97,7 @@ func clear() -> void:
 
 func is_empty() -> bool:
 	return _radars.is_empty() and _dispensers.is_empty() and _ecms.is_empty() and _stealth.is_empty() \
-			and _indicators.is_empty()
+			and _indicators.is_empty() and _drones == null
 
 
 func _alive(uid: int) -> bool:

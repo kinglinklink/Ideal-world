@@ -230,7 +230,7 @@ func _check_repick() -> void:
 		if plants._missing.is_empty():
 			break
 		plants._process(0.0)
-		# Build 98: squares are worked out on worker threads; this loop runs
+		# Build 99: squares are worked out on worker threads; this loop runs
 		# within one frame, so it waits for them as the frames would.
 		plants.wait_for_jobs()
 	var here: Vector2i = plants._picked_tile

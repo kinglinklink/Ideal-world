@@ -16,6 +16,12 @@ extends SceneTree
 ## Build 79 adds f35_break: f35_lake with a few of the jet's parts broken off
 ## every 2 s (the same parts every run), for what breaking costs: the
 ## summary then gives the worst frame within a second of each break.
+## Build 97 adds three Montana scenes: helena_town (standing downtown in
+## Helena, on Last Chance Gulch, with its streets, buildings and traffic),
+## helena_flight (the F-35 on a rail 250 m over Helena and East Helena at
+## 150 m/s, heading east) and state_flight (the F-35 on a rail 600 m over
+## the ground at 250 m/s from Great Falls toward Lewistown, reading new
+## regions of roads and town blocks as it goes).
 ## Runs as fast as it can (no frame cap), so each frame carries the physics
 ## ticks that real time asks for: the frame time is what the game would cost
 ## on this computer. Headless, nothing is drawn, so it measures the CPU side:
@@ -78,7 +84,7 @@ var chassis: RigidBody3D = null
 var frame_clocks: Array = []   # f35_break: the clock at each timed frame
 var breaks: Array = []         # f35_break: [clock, parts broken] of each break
 var next_break := 0.0
-## BENCH_SPIKES=<ms> (Build 98): each frame over that many ms prints a SPIKE
+## BENCH_SPIKES=<ms> (Build 99): each frame over that many ms prints a SPIKE
 ## line with the six subsystems (Profiler, and with "deep" each script) that
 ## took the most of it; the rest of the report is as without it.
 var spike_ms := float(OS.get_environment("BENCH_SPIKES")) if OS.get_environment("BENCH_SPIKES") != "" else 0.0
@@ -276,6 +282,19 @@ func _set_up() -> void:
 				var at := ahead + Vector3(60.0 + 12.0 * float(i % 5), 0.0, -24.0 if i < 5 else 24.0)
 				at.y = terrain.height_at(at.x, at.z) + 1.0
 				_target_car(at, Vector3(0, 0, 1))
+		"helena_town":
+			Traffic.enabled = true
+			var spot := _montana_spot(terrain, "helena", Vector2(162866.0, 140664.0))
+			player.global_position = Origin.to_world(Vector3(spot.x, terrain.height_at(spot.x, spot.y) + 2.0, spot.y))
+		"helena_flight":
+			_load(_f35())
+			var spot := _montana_spot(terrain, "helena", Vector2(162866.0, 140664.0)) - Vector2(3000.0, 0.0)
+			_move_build(Origin.to_world(Vector3(spot.x, terrain.height_at(spot.x, spot.y) + 250.0, spot.y)), Vector3(1, 0, 0), 150.0)
+		"state_flight":
+			_load(_f35())
+			# Great Falls, heading east-south-east toward Lewistown.
+			var spot := Vector2(218015.0, 39143.0)
+			_move_build(Origin.to_world(Vector3(spot.x, terrain.height_at(spot.x, spot.y) + 600.0, spot.y)), Vector3(0.944, 0, 0.331).normalized(), 250.0)
 		"far_mountains":
 			var best := Vector3.ZERO
 			for gx in range(-20, 21):
@@ -311,6 +330,21 @@ func _drive() -> void:
 		"viper_traffic":
 			if chassis != null and is_instance_valid(chassis):
 				Gamepad.fake = {"RT / R2 trigger": 0.25 if chassis.linear_velocity.length() < 25.0 else 0.0}
+		"helena_flight", "state_flight":
+			Gamepad.fake = {"RT / R2 trigger": 0.6}
+			# Held on a rail over the ground, at the scene's speed.
+			if chassis != null and is_instance_valid(chassis):
+				var here := Origin.to_map(chassis.global_position)
+				var lift := 250.0 if scene == "helena_flight" else 600.0
+				var speed := 150.0 if scene == "helena_flight" else 250.0
+				var high := Origin.to_world(Vector3(0, (main.get_node("Terrain").height_at(here.x, here.z) as float) + lift, 0)).y
+				for body in spawner.all_bodies():
+					var rb := body as RigidBody3D
+					rb.angular_velocity = Vector3.ZERO
+					var flat := Vector2(rb.linear_velocity.x, rb.linear_velocity.z)
+					if flat.length() > 1.0:
+						flat = flat.normalized() * speed
+					rb.linear_velocity = Vector3(flat.x, (high - chassis.global_position.y) * 2.0, flat.y)
 		"jet_forest":
 			Gamepad.fake = {"RT / R2 trigger": 1.0, "LT / L2 trigger": 1.0} if burn else {"RT / R2 trigger": 0.6}
 			if chassis != null and is_instance_valid(chassis):
@@ -326,6 +360,15 @@ func _drive() -> void:
 			if fmod(clock, 10.0) < 0.15:
 				fake["Y / Triangle"] = 1.0
 			Gamepad.fake = fake
+
+
+## A place from montana_places.json (Build 97), or `fallback` (map x, z).
+func _montana_spot(terrain: Node, key: String, fallback: Vector2) -> Vector2:
+	var places: Dictionary = terrain.towns.montana
+	var at: Array = places.get(key, [])
+	if at.size() >= 2:
+		return Vector2(float(at[0]), float(at[1]))
+	return fallback
 
 
 ## f35_break: breaks off 3 of the build's parts, picked the same way every

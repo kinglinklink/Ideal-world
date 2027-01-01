@@ -6,19 +6,19 @@ Ideal World is a single-player 3D physics sandbox built in Godot 4. Build machin
 
 Early development. **Milestone 1: Build mode** is mostly in place, and **Milestone 2: Spawn** has its first basic version.
 
-### New in Build 98
+### New in Build 99
 
 More of your CPU's cores at work: the plants and the trees round you are now worked out on worker threads, not on the game's main thread, so flying and driving no longer stall the frame each time a new square of ground comes into view. Looks and physics only change in when a square appears (a frame or two later, still well beyond where you see it built): every plant, shrub collider and tree is the same, to the bit.
 
 - **What was on one core.** On the cloud computer the main thread was busy 86% of the time and the worker threads about 10% each. With `BENCH_SPIKES` (below), every slow frame in the moving scenes was the same thing: building a 32 m square of plants (`plants.gd`, 5 to 20 ms) or a 2 km square of trees (`forest.gd`, 15 to 50 ms) in the middle of the frame.
 - **How.** Each square is worked out by `_plan_square` (plants) or `_plan_cell` (trees) on `WorkerThreadPool`, which reads only the map and the catalog and makes no node: it fills the MultiMesh buffers (and, for plants, the solid shrubs' places). The main thread then only makes the nodes and hands each buffer over in one call (`_place_square`, `_place_cell`). Up to 4 plant squares and 3 tree squares are worked out at once, nearest first; the nearest finished one is placed each frame, as before. They run as low-priority tasks, so Jolt's own threads come first. `Plants.threaded` and `Forest.threaded` (both on) switch back to the old way; with the native cross-check on, plants are built the old way (the check counts from one thread).
 - **The same plants and trees.** The old `_build` (main's code, with its MultiMesh writes recorded) against the new worker-thread plan: 2,700 plant squares at Long, Short and Medium, 265,505 plants and 10,663 shrub colliders, and 2,510 tree squares (1,302 of them far land), 1,280,982 trees, with 0 differences. The buffer layout was checked on Vulkan and OpenGL.
-- **Not threaded, and why.** The machines: the kernel's Build 86 found the per-machine sums are 0.02 to 0.03 ms a tick; what's left is reading GDScript data and the physics server, which must stay on the main thread. Jolt: it already uses the worker threads (one worker instead of all changed pad_battle by about 0.3 ms a tick). Highway car swaps (`traffic.gd`, 8 to 12 ms when a far car becomes a real one): spawning a car makes nodes, which only the main thread can, and traffic.gd waits for your OK. Towns: `towns.gd` changes in Build 97 (PR #117), so it is left until that is merged.
+- **Not threaded, and why.** The machines: the kernel's Build 86 found the per-machine sums are 0.02 to 0.03 ms a tick; what's left is reading GDScript data and the physics server, which must stay on the main thread. Jolt: it already uses the worker threads (one worker instead of all changed pad_battle by about 0.3 ms a tick). Highway car swaps (`traffic.gd`, 8 to 12 ms when a far car becomes a real one): spawning a car makes nodes, which only the main thread can, and traffic.gd waits for your OK. Towns: `towns.gd` changed in Build 97 (the Montana map), so it is left for now.
 - **Drawing on its own thread** (Godot's "Separate" thread model) would likely help most on your PC, but it can't be measured without a graphics card and Godot still warns of bugs with it, so it isn't in this build.
 
-Headless on the cloud computer (4 cores), `BENCH_SPIKES=16.7 tools/benchmark.gd -- <scene> 12 high`, three runs each, Build 96 (main) against Build 98: mean / p99 / worst frame in ms, and frames over 16.7 ms (a missed frame at 60 fps):
+Headless on the cloud computer (4 cores), `BENCH_SPIKES=16.7 tools/benchmark.gd -- <scene> 12 high`, three runs each, Build 96 (main at the time) against this build: mean / p99 / worst frame in ms, and frames over 16.7 ms (a missed frame at 60 fps):
 
-| Scene | Build 96 | Build 98 |
+| Scene | Build 96 | Build 99 |
 |---|---|---|
 | f35_lake | 7.12 / 17.0 / 39.1, 17 · 7.12 / 18.8 / 30.1, 19 · 7.13 / 17.3 / 42.5, 19 | 6.90 / 11.0 / 14.0, 0 · 6.90 / 10.7 / 13.8, 0 · 6.90 / 10.7 / 13.8, 0 |
 | jet_forest | 6.96 / 11.2 / 71.5, 2 · 6.96 / 11.0 / 67.3, 3 · 6.94 / 10.8 / 67.0, 2 | 6.92 / 11.4 / 17.2, 1 · 6.90 / 10.8 / 17.3, 1 · 6.92 / 10.9 / 19.4, 1 |
@@ -32,6 +32,109 @@ The means sit at the 6.9 ms floor this computer measures, as before, so the gain
 **`BENCH_SPIKES=<ms>`** (tools/benchmark.gd): every frame over that many ms prints a `SPIKE` line with the six subsystems (and, with `deep`, scripts) that took the most of it. That's how the stalls above were found.
 
 On your PC the 3700X has 16 threads, so Godot's pool gives the low-priority plant and tree work about 4 of them; the Iris laptop gets about 1 to 2, still off the main thread.
+
+### New in Build 98
+
+**The F-35 Mini, with six stealth drones in its bay** (`saves/F-35 Mini.json`, `saves/Stealth Drone.json`), and the block they come out of, the **Drone bay** (Combat).
+
+- **Its size.** A real F-35A is 15.7 m long and a real F-22 18.9 m, so the mini is 0.83 of the Shrike's 19.6 m: 16.3 m long and 11.1 m across, about 8 t (the big F-35 is 54.9 m and 308 t). The airframe is `make_f35.py`'s at that scale, with flat leaning fins, a life-size seat and so a taller canopy, and the Shrike's control laws, as a jet this light pulls more g than its parts stand. It has everything the F-35 has: VTOL, hyper mode, decoupled flight, swinging wings, four missiles that come back in 0.8 s, two guns, radar, stealth, flares, chaff and the jammer. The drones are where the bombs were.
+- **Measured** (`tools/f35_mini_test.gd`): 1,200 m/s level on the afterburner, 217 m/s without; 150 to 600 m/s in 7.8 s; turns 81 degrees in 4 s from 250 m/s (130 in hyper mode); holds 100 m/s level within 5 m; swings its nose 130 degrees off its path decoupled. No parts lost in the flight tests, but for `stop` (full afterburner from a stop with the stick never touched): it sits a degree nose down, so it doesn't lift off by itself, and it ran off the end of the runway into the ground. Pull back and it is flying.
+- **The drones** hang in the bay in a stack with their wings folded over their backs. Let go, they drop out one after another, 0.28 s apart, unfold, light up and form a V beside you. Each has four little missiles (14 m blast) that come back 6 s after they are fired.
+
+| D-pad, a tap | Key | Orders |
+| --- | --- | --- |
+| Up | 1 | All out; again, all home |
+| Right | 2 | Attack: each hunts its own target within 10 km of you |
+| Left | 3 | Form up beside you |
+| Down | 4 | Strike: everything at the target you look at, and those beside it (also X / Square and T) |
+
+- **The D-pad still flies the jet when held:** right and left are the rudder, down the air brake, reverse thrust and the way down in a hover (each from a quarter of a second), up the gear (half a second).
+- **Whatever their orders, they shoot down missiles that come for you**, two at each. In formation they also take on jets that are after you within 3 km. They start nothing by themselves there, so flying past a patrol in formation earns no stars. What they destroy on an order counts as yours. With the wanted system on, Attack goes for every enemy jet, but on the ground only for units that are after you; Strike hits whatever you aim at.
+- **Home again** they are mended and loaded in 5 s. A lost one is built again in the bay in 40 s. With the jet parked they slide out to the sides and circle it; if the jet is destroyed they fight on.
+- **On the screen:** a small panel at the bottom right (each drone, its missiles, their orders), a blue mark over each drone away from you, orange brackets round what they are after, blue arrowheads on the mini map.
+- **The Drone bay works in any build.** It holds up to 12 copies of any saved build, by name. Put it at the top of a space with its own -Y side down, link its inputs to buttons and its **Doors open** output to the doors. Its settings are the build, how many, missiles on each, the reload and rebuild times, where the wings fold, and a tap time for a button that does two jobs.
+- **How they work, and the limit of it.** A drone is not simulated part by part: it is one body flown by a flight model, like the enemy jets (`scripts/drones.gd`), and the saved build is only its look. That keeps six of them cheap: 0.05 ms a physics step in the bay, and 0.35 to 0.8 ms in a fight (headless; a step has 8.3 ms). `f35_lake` with the Mini in place of the F-35 runs at the same median, 6.9 ms a frame. So a build with its own engines and guns flies as a drone like any other.
+
+Tested (`tools/f35_mini_test.gd`, physics at 120, and form, strike and guard at 240 too):
+
+| Run | What happened |
+| --- | --- |
+| form | Six out in 2 s. They keep their places (the outermost stays 26 to 27 m off) straight, in a hard turn and on full afterburner to 427 m/s. The D-pad held worked the rudder and the gear and gave no orders. All six home 7 s after the tap, and out again later |
+| hunt | Three enemy jets and a ground site, then whatever the wanted system sent: the three jets down 12 s after the tap, 27 kills in 60 s with 46 missiles; no drone lost, nothing on the jet hit |
+| strike | A site 4.5 km ahead: 24 missiles away 7 s after the tap, all 5 vehicles out at 12 s |
+| guard | A radar missile from 5 km ahead, a heat seeker from 1.5 km behind and another radar missile: all three shot down with six missiles |
+| parked | Six out from under the parked jet, round it, and home again |
+| rebuild, gone | One shot down was back in the bay in 40 s; with the jet destroyed the drones fought on, and Build cleared them all away |
+
+The usual tests pass too (`smoke_test`, `flight_hud_test`, `load_all`, and `native_match_test` on the two F-35s).
+
+Not tested: a real controller (the tests press its buttons in code), and the drawing on a graphics card.
+
+Two bugs found on the way and fixed: an error every frame while a shot-down enemy jet fell (`enemy_jets.gd`, a spin axis that wasn't quite one long), and an error when a nozzle with a plume was blown off (`spawner.gd`, since Build 96).
+
+### New in Build 97
+
+**All of Montana.** The wall now runs round the whole state, 899 km east to west and 519 km north to south, and everything inside it is real ground: every mountain range, valley, lake and river, the roads and streets, and about 960,000 buildings on their real outlines. Helena is built in the most detail: its ground is one height every 4 metres, its streets carry their real names, and the traffic, traffic lights and stop signs of the lake towns work there too. The Flathead Lake world is exactly as it was, now the north-west corner of the state.
+
+**Getting there.** Helena is about 230 km south-east of Wild Horse Island: a few minutes in a fast jet. Helena's airport (its real 2.7 km main runway) and the other big airports of the state are in the **To runway** list, after the lake's own runways. The full map (M) zooms out to the whole state.
+
+#### How it was built, in four phases
+
+**1. The statewide ground** (`tools/bake_montana.py`). Three new layers of height, like the lake map's: all of Montana and a little round it at one height every 128 m (`terrain_state.png`, 7,040 x 4,064), the Helena Valley and the mountains round it, 68 x 60 km, at one every 16 m (`terrain_helena.png`), and Helena and East Helena, 24 x 14 km, at one every 4 m (`terrain_city.png`). The game reads the finest layer that covers a spot: the lake maps and the far terrain round Flathead Lake first, as before, then the city, the Helena area, the state. Each layer is eased into the one outside it over its last stretch, so no step shows.
+- **Water:** every lake and reservoir of 0.6 km² and more (0.02 km² round Helena) at its real level, flat water over a bed that deepens away from the shore: Fort Peck, Canyon Ferry, Hauser, Lake Helena, Holter, Koocanusa, Hebgen and 460 more. The named rivers are ribbons on the valley floors, built a stretch at a time near you.
+- **Woods** from the land cover (forest areas), thinned by a broad noise so they read as Montana's open pine and fir, thinning out over steep rock and gone above 3,050 m.
+- **Airports:** the state's 17 runways of 1,800 m and more are levelled, with runway lights, numbers and the ILS, each named for its town (Helena, Great Falls, Billings, Belgrade for Bozeman, Butte, Glasgow, West Yellowstone and more). Their real terminals and hangars are among the buildings.
+- **Placement:** the map is flat. Over the state it is the lake's own flat map (north-south distances true everywhere, east-west ones 2.4 % short at Helena and up to 6 % short at the Wyoming line), so the lake world didn't move. Round Helena it bends: within 20 km of the city it is true to scale in every direction (downtown to East Helena is 9,406 m in the game and for real), easing back over the next 27 km of open country.
+- **Renderer:** the ground's grids round the camera reach out to about 196 km now (12 grids, was 10), so distant ranges show from the air.
+
+**2. The roads** (`tools/bake_montana_places.py`). 179,000 km of road: every interstate (I-15, I-90, I-94), US and state highway, county road and town street, by class as in the lake towns, each at its mapped width class (divided highways as their two carriageways). Round Helena also every driveway, parking lane and ranch track. Bridges run straight from bank to bank; tunnels are left out. Roads are points on the ground wherever they cross a line of the height grid, so they never cut into a bend in the ground. Round Flathead Lake, where the world has its own roads, only the bigger highways beyond the lake map join it. The game reads them (and the buildings) a 16 km region at a time as you come within 6 km (`map_data/montana/`, one file per region). **Street names:** the name of the street you're on shows above the health bar.
+
+**3. Helena and the buildings.** Every mapped building outline in the state stands at its mapped height (else from its floors, kind or size) on the ground under it, solid, with windows, and pitched roofs on the smaller four-cornered ones. The historic downtowns (Helena's Last Chance Gulch, Butte's Uptown, Great Falls, Missoula, Bozeman, Billings and eight more) are brick, barns red, farm sheds and warehouses metal. They can be shot down like the lake towns' (Destruction). Close in (3.2 km) they are built square by square, a dense square a part a frame; further off, out to 24 km, every building is a plain block of its size and colour (`scripts/montana_blocks.gd`), so towns show from the air. The mini map and full map have the whole state and a street map of Helena and East Helena.
+
+**4. Checks** (`tools/montana_test.gd`, all pass):
+
+| Check | Result |
+| --- | --- |
+| Seams, largest step beyond the slope | far terrain to state 0.47 m, Helena area to state 0.03 m, city to Helena area 0.13 m |
+| Downtown Helena (Last Chance Gulch at 6th Ave) | 1,263 m, real 1,245 m |
+| Helena airport runway / East Helena | 1,170 m, real 1,180 m / 1,186 m, real 1,187 m |
+| Mount Helena | 1,665 m, real 1,666 m |
+| Great Falls, Billings, Missoula, Bozeman, Butte | within 14 m of their real heights (Butte exact) |
+| Granite Peak | 3,754 m, real 3,904 m (128 m squares round a sharp summit off) |
+| Canyon Ferry, Hauser, Fort Peck lakes | 1,152, 1,111 and 679 m, real 1,158, 1,113 and 678 m |
+| Downtown Helena to East Helena / across the valley | 9,406 m and 15,567 m, the same as for real |
+| Helena to Great Falls / Missoula to Billings | 0.3 % and 2.6 % short (the flat map, above) |
+| C++ heights against GDScript | 0 differences in 40,000 points |
+| The wall | 4 sides, 898.7 x 518.7 km, round the whole state |
+| Downtown Helena | 787 street runs within 800 m, 96 street names |
+| Dropped in downtown Helena, East Helena, Montana City, Billings, Glasgow, Libby, West Yellowstone | lands on the ground every time; 750 to 7,600 buildings built within 2 km; the nearest street's name read |
+
+The Flathead tests still pass: `far_map_test` (the old seams and heights, drops 50 km out) and `town_traffic_test streets polson`.
+
+#### Data and its limits
+
+- **Google Maps can't be used.** Its terms don't allow copying its imagery, roads or building data into a game, so none of it is here. Everything comes from open data instead:
+  - Elevation: USGS 3DEP (1/3 arc-second, about 10 m), through the AWS Terrain Tiles, public domain.
+  - Roads, buildings, water, runways and town limits: Overture Maps (release 2026-12-16), built from OpenStreetMap and Microsoft's building footprints (ODbL), with a few from Esri Community Maps (CC BY 4.0).
+  - Land cover (the woods): ESA WorldCover 2021 through Overture Maps, CC BY 4.0.
+- **Licences.** The ODbL asks for credit and that anyone who shares a changed copy of the data shares it under the ODbL too. That applies to the map data files, not the game's code or art. The lake towns were already OpenStreetMap data under the ODbL, so this adds no new kind of licence. It is credited in CREDITS.md. If the map ever has to be free of it (CC0 only), the roads can come from the US Census's TIGER/Line or the USGS National Transportation Dataset (public domain, with names, but less tidy in towns) and the water from the USGS National Hydrography Dataset; there is no public-domain set of building outlines for the whole state.
+- **How old it is.** OpenStreetMap is as current as its mappers (Helena is well mapped); the Microsoft outlines were traced by computer from aerial pictures several years old, so the newest houses of a subdivision can be missing. The elevation is from USGS surveys that can also be years old, so a road cut or gravel pit dug since isn't in it. The land cover is from 2021.
+- **What the game leaves out or simplifies.** Outside the Helena area the ground is one height every 128 m, so a sharp summit comes out lower (Granite Peak by about 150 m) and a road through a narrow canyon rides a smoothed valley. Interchanges are drawn as their ramps on the ground, without stacked overpasses, and cars can't drive on the river bridges' decks (they're drawn, not solid). Driveways, parking lanes and ranch tracks are only round Helena (over the whole state they'd be 190,000 km more). Buildings with no height in the data get one from their kind or size. East-west distances over the state are short, as above. Enemy jets, blimps and the military base stay round Flathead Lake, and the highway traffic stays on the lake loop; town traffic drives any town you're in.
+- **Rebuilding it.** `tools/fetch_montana.py` downloads the Overture data (about 1 GB, not committed), then `tools/bake_montana.py` and `tools/bake_montana_places.py` bake it; the elevation tiles are fetched into `tools/terrain_cache/`. The baked map in `map_data/` is committed (about 200 MB more).
+
+#### Performance
+
+Headless on the cloud computer (`tools/benchmark.gd`, 12 to 20 s, High), ms a frame. About 6.9 ms is the fastest this computer ever shows a frame.
+
+| Scene | Build 96 | Build 97 |
+| --- | --- | --- |
+| town_traffic (Polson), mean / 99th percentile | 6.90 / 8.7 | 6.90 / 8.7 |
+| f35_lake, mean / 99th percentile | 6.92 / 10.1 | 6.92 / 10.1 |
+| helena_town (downtown Helena, town traffic on), mean / 99th / worst | | 6.90 / 8.5 / 14 |
+| helena_flight (F-35 250 m over Helena at 150 m/s), mean / 99th / worst | | 7.29 / 19.0 / 49 |
+| state_flight (F-35 600 m up at 250 m/s, Great Falls toward Lewistown), mean / 99th / worst | | 7.01 / 13.7 / 21 |
+
+Low gives the same frame times headless (the CPU side doesn't change with the preset). Building a dense Helena square took up to 220 ms in one go; it is now built 80 buildings a frame (about 28 ms at most here), which took helena_flight's worst frame from 161 ms to 49 ms. Memory: the game uses about 280 MB more at the start (758 MB against 480), and the new height and map pictures take about 320 MB of the graphics card. **Not measured on your PC or the HP laptop:** the cloud computer has no graphics card. To check: `godot --path . -s tools/benchmark.gd -- helena_flight 30 low` (and `helena_town`, `state_flight`).
 
 ### New in Build 96
 
@@ -1396,6 +1499,8 @@ Each generator keeps its colours as named constants at the top, so a new scheme 
 | --- | --- | --- |
 | F-35 Lightning II | Blue #1d4f9c, navy #163b78 | White #eef1f4, gold canopy #3a2f14 |
 | Shrike | Pale grey #8a929b, belly #3b4047 | Slate edges #50575f, gold canopy #6b4a12 |
+| F-35 Mini | The F-35's | The F-35's |
+| Stealth Drone | Near-black #1d2127, belly #101216 | Slate edges #3a424c, blue tips #2d66bd |
 | J-27 | Low-vis blue-grey #4f5764 | Gold canopy #3a2f14 |
 | J-27 Mark 2 | Midnight blue #1c2333 | Gold canopy #3a2f14 |
 | F-14 Tomcat, Mark 2, Mark 3 | Black #17171a | Red #a1111b, white #e9e9e6, canopy #15283f |
@@ -2089,6 +2194,8 @@ The cars on the highways near you are real machines, built of the game's parts l
 
 ## The map
 
+Since Build 97 the world is all of Montana, with Helena in the most detail (see [New in Build 97](#new-in-build-97)). What follows is the lake country round Flathead Lake, in the state's north-west corner, where the world began.
+
 The world is Flathead Lake in northwest Montana, at true size: 44 km long and 25 km wide. Its real shoreline and every island come from USGS elevation data. The edge of the world is a straight-sided rectangle, 29 km east to west and 50 km north to south, square to north and 2 km beyond the lake's furthest reach on every side, so it takes in a stretch of the rivers too. It is a stone wall with an unseen barrier above it up to 12 km, so nothing can fly out, and its corners are all right angles, so nothing snags on it. The land beyond the wall is still drawn, out to the mountains.
 
 - **Wild Horse Island** is where you start. The pad and hangar sit on the flat bench above Skeeko Bay, near the north centre of the island, 901 m above sea level and 20 m above the lake. The island is Palouse grassland with pine on the north-facing slopes.
@@ -2154,6 +2261,7 @@ One grid cell is a 0.25 meter cube. Sizes and positions are stored as whole mult
 | `scripts/build_controller.gd` | The five build tools, sitting, and switching between building and spawned |
 | `scripts/gamepad.gd` | Reading Xbox and PlayStation controllers: names of every control, dead zones and curves |
 | `scripts/spawner.gd` | Spawn: welds the build into rigid bodies, runs the machines, and handles part health |
+| `scripts/montana_blocks.gd` | Build 97: the far look of Montana's towns, every building a block, out to 24 km |
 | `scripts/native.gd` | The native sim kernel's switch: whether its library loaded, Settings > Game "Native physics kernel", the cross-check |
 | `native/` | The native sim kernel (C++ GDExtension): `src/gate_vm.cpp` (logic gates), `src/aero_kernel.cpp` (wings, ground effect, body drag), `src/drive_kernel.cpp` (turning and sliding joints, waiting reload gates and rockets), `src/seek_kernel.cpp` (seekers' target search), `src/stress_kernel.cpp` (stress model loads), `bin/` (built for Linux and Windows), `BRIEF.md` (the plan, phase by phase) |
 | `tools/build_native.sh`, `tools/native_match_test.gd` | Builds the kernel for Linux and Windows; checks it gives exactly what the GDScript gives on every save |
@@ -2262,6 +2370,9 @@ One grid cell is a 0.25 meter cube. Sizes and positions are stored as whole mult
 | `tools/build_kit.py`, `make_f14.py`, `make_b2.py`, `make_sr71.py`, `make_j27.py`, `make_b1.py`, `make_plane.py` | Write builds from code: the F-14 (`python3 tools/make_f14.py "saves/F-14 Tomcat.json"`), its Mark 2 (`python3 tools/make_f14.py "saves/F-14 Tomcat Mark 2.json" --mk2`), the B-2 (`python3 tools/make_b2.py "saves/B-2 Spirit.json"`), the SR-71 (`python3 tools/make_sr71.py "saves/SR-71 Blackbird.json"`), the J-27 (`python3 tools/make_j27.py "saves/J-27.json"`), the B-1B (`python3 tools/make_b1.py "saves/B-1B Lancer.json"`) and the big delta plane |
 | `tools/make_shrike.py`, `finish_shrike.py`, `shrike.names.json` | Write the Shrike (the commands are at the top of `make_shrike.py`), and its part names for the tests |
 | `tools/shrike_test.gd` | Flight test of the Shrike: every mode of `f35_test.gd`, and weigh, slow, swing (decoupled past 90° off the path) and doors |
+| `scripts/drones.gd`, `drone_hud.gd` | Drone bays: the stored drones, their orders, flight model and little missiles; their panel and marks on the screen |
+| `tools/make_f35_mini.py`, `make_stealth_drone.py`, `f35_mini.names.json` | Write the F-35 Mini (the commands are at the top; the last step is the Shrike's `finish_shrike.py`) and the Stealth Drone, and the Mini's part names for the tests |
+| `tools/f35_mini_test.gd` | Flight test of the F-35 Mini: every mode of `shrike_test.gd` and `f35_test.gd`, and its drones: form, hunt, strike, guard, parked, rebuild, gone |
 | `tools/build_look.gd` | Quick pictures of a build file on its own, against a plain sky, from any of ten sides |
 | `tools/build_shot.gd` | Pictures of a build file from six sides (add `lit` for its lights on) |
 | `tools/shape_shot.gd` | Checks each curved shape's volume against the part table and pictures them |
@@ -2284,6 +2395,12 @@ One grid cell is a 0.25 meter cube. Sizes and positions are stored as whole mult
 | `map_data/` | The baked map: heights, trees, buildings, wall, mini map picture |
 | `tools/fetch_terrain.py` | Downloads the elevation data (run on your own computer) |
 | `tools/fetch_osm.py` | Downloads the real roads and buildings (run on your own computer) |
+| `tools/fetch_montana.py` | Build 97: downloads Montana's open map data (Overture Maps) into `tools/osm_cache/montana/` |
+| `tools/montana_common.py` | Build 97: where a longitude and latitude go on the map (with the true-to-scale bend round Helena), and the elevation tiles |
+| `tools/bake_montana.py` | Build 97: bakes the state's ground layers, lakes, woods and airports (`map_data/terrain_state/helena/city.png`, `montana_water.json`) |
+| `tools/bake_montana_places.py` | Build 97: bakes the state's roads, buildings, rivers, far blocks and maps (`map_data/montana/`, `montana_blocks.bin`, `montana_places.json`, `minimap_state/helena.png`) |
+| `tools/montana_test.gd` | Build 97: checks the Montana map: seams, heights, scale, C++ heights, the wall, streets, buildings, drops round the state |
+| `tools/shots/montana.gd` | Build 97: pictures of Helena, East Helena, Great Falls and the mountains round Bozeman |
 | `tools/bake_map.py` | Turns the elevation data into the game's map |
 | `tools/towns.py` | Lays the OpenStreetMap roads, buildings and bridges on the baked ground (called by `bake_map.py`) |
 | `tools/highways.py` | Plans, levels and grades the lake loop and the Wild Horse link, and writes `map_data/highways.json` (called by `bake_map.py`) |

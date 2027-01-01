@@ -58,6 +58,27 @@ void TerrainKernel::set_data(const PackedByteArray &p_detail, const PackedByteAr
 	far_ptr = far.ptr();
 }
 
+void TerrainKernel::set_extra(const Array &p_layers) {
+	extra_count = 0;
+	for (int64_t i = 0; i < p_layers.size() && i < 3; i++) {
+		Array item = p_layers[i];
+		Layer &layer = extra[extra_count];
+		layer.data = item[0];
+		layer.ptr = layer.data.ptr();
+		layer.origin_x = item[1];
+		layer.origin_y = item[2];
+		layer.spacing = item[3];
+		layer.size_x = item[4];
+		layer.size_y = item[5];
+		layer.scale = item[6];
+		layer.offset = item[7];
+		if (layer.data.size() < layer.size_x * layer.size_y * 3) {
+			continue;
+		}
+		extra_count++;
+	}
+}
+
 double TerrainKernel::height_at(double p_x, double p_z) const {
 	double gx = (p_x - DETAIL_ORIGIN_X) / DETAIL_SPACING;
 	double gz = (p_z - DETAIL_ORIGIN_Y) / DETAIL_SPACING;
@@ -71,8 +92,24 @@ double TerrainKernel::height_at(double p_x, double p_z) const {
 		gz = clampd(gz, 0.0, double(COARSE_SIZE_Y) - 1.001);
 		return bilinear(coarse_ptr, COARSE_SIZE_X, gx, gz, COARSE_SCALE, COARSE_OFFSET);
 	}
-	gx = clampd((p_x - FAR_ORIGIN_X) / FAR_SPACING, 0.0, double(FAR_SIZE_X) - 1.001);
-	gz = clampd((p_z - FAR_ORIGIN_Y) / FAR_SPACING, 0.0, double(FAR_SIZE_Y) - 1.001);
+	gx = (p_x - FAR_ORIGIN_X) / FAR_SPACING;
+	gz = (p_z - FAR_ORIGIN_Y) / FAR_SPACING;
+	if (extra_count > 0 && !(gx >= 0.0 && gz >= 0.0 && gx <= double(FAR_SIZE_X) - 1.001 && gz <= double(FAR_SIZE_Y) - 1.001)) {
+		// Beyond the far terrain: the Montana layers, the last one clamped.
+		for (int i = 0; i < extra_count; i++) {
+			const Layer &layer = extra[i];
+			double lx = (p_x - layer.origin_x) / layer.spacing;
+			double lz = (p_z - layer.origin_y) / layer.spacing;
+			bool last = i == extra_count - 1;
+			if (last || (lx >= 0.0 && lz >= 0.0 && lx <= double(layer.size_x) - 1.001 && lz <= double(layer.size_y) - 1.001)) {
+				lx = clampd(lx, 0.0, double(layer.size_x) - 1.001);
+				lz = clampd(lz, 0.0, double(layer.size_y) - 1.001);
+				return bilinear(layer.ptr, layer.size_x, lx, lz, layer.scale, layer.offset);
+			}
+		}
+	}
+	gx = clampd(gx, 0.0, double(FAR_SIZE_X) - 1.001);
+	gz = clampd(gz, 0.0, double(FAR_SIZE_Y) - 1.001);
 	return bilinear(far_ptr, FAR_SIZE_X, gx, gz, FAR_SCALE, FAR_OFFSET);
 }
 
@@ -141,6 +178,7 @@ Array TerrainKernel::ground_hit(const Vector3 &p_from, const Vector3 &p_to, cons
 void TerrainKernel::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("ground_hit", "from", "to", "offset"), &TerrainKernel::ground_hit);
 	ClassDB::bind_method(D_METHOD("set_data", "detail", "coarse", "far"), &TerrainKernel::set_data);
+	ClassDB::bind_method(D_METHOD("set_extra", "layers"), &TerrainKernel::set_extra);
 	ClassDB::bind_method(D_METHOD("height_at", "x", "z"), &TerrainKernel::height_at);
 	ClassDB::bind_method(D_METHOD("is_lake", "x", "z"), &TerrainKernel::is_lake);
 }

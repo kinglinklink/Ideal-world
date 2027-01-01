@@ -324,6 +324,15 @@ static func _build_table() -> void:
 	_table["stealth_system"] = [
 		_number("share", "Enemy radars see you at this share of their range", "", 0.35, 0.05, 1.0, 0.01),
 	]
+	_table["drone_bay"] = [
+		_text("build", "Saved build it holds", "Stealth Drone"),
+		_number("count", "Stored", "", 6.0, 1.0, 12.0, 1.0),
+		_number("missiles", "Missiles on each", "", 4.0, 0.0, 8.0, 1.0),
+		_number("reload", "A missile is back after", "s", 6.0, 0.1, 600.0, 0.1),
+		_number("rebuild", "A lost one is rebuilt after (0 never)", "s", 40.0, 0.0, 3600.0, 1.0),
+		_number("fold", "Wings fold this far from the middle (0 off)", "m", 0.0, 0.0, 10.0, 0.005),
+		_number("tap", "Only presses shorter than (0: any press)", "s", 0.0, 0.0, 5.0, 0.01),
+	]
 	_table["hud_indicator"] = [
 		_text("label", "Text on the screen", "MODE"),
 		_color("color", "Colour", Color(0.55, 1.0, 0.6)),

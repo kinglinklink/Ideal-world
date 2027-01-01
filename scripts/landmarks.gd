@@ -257,7 +257,10 @@ func _paved_airport(runway: Dictionary) -> void:
 	_painted_number(strip.body, "%02d" % landing_north, Vector3(0.0, 0.08, half - 60.0), 0.0)
 	_painted_number(strip.body, "%02d" % landing_south, Vector3(0.0, 0.08, -half + 60.0), PI)
 
-	# The apron, hangar and tower, beside the middle of the runway.
+	# The apron, hangar and tower, beside the middle of the runway. (Real
+	# airports of the state, Build 97, have their own buildings and none.)
+	if not runway.has("apron"):
+		return
 	var apron: Dictionary = runway["apron"]
 	var apron_place := frame(_point(apron["centre"]), mid, heading)
 	var apron_side := float(apron.get("side", 1.0))

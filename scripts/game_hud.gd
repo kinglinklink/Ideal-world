@@ -7,6 +7,7 @@ extends CanvasLayer
 const Profile = preload("res://scripts/profile.gd")
 const GraphView = preload("res://scripts/graph_view.gd")
 const Stress = preload("res://scripts/stress.gd")
+const Origin = preload("res://scripts/origin.gd")
 
 var player: Node = null          # player.gd
 
@@ -27,6 +28,10 @@ var side: VBoxContainer          # top-left column for race and graph readouts
 var _graph_views: Array = []     # graph_view.gd, one per graph screen shown
 var _stress_label: Label
 var _graph_check := 0.0
+var towns: Node = null           # towns.gd: the name of the street you're on (Build 97)
+var terrain: Node = null         # terrain.gd
+var _street: Label
+var _street_check := 0.0
 
 
 func _ready() -> void:
@@ -58,6 +63,10 @@ func _ready() -> void:
 	bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bottom.add_theme_constant_override("separation", 4)
 	root.add_child(bottom)
+	# The street you're on or beside (Build 97), above the health bar.
+	_street = _label("", 15, Color(0.92, 0.96, 1.0))
+	_street.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	bottom.add_child(_street)
 	prompt = _label("", 20, Color(1.0, 0.95, 0.55))
 	prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	bottom.add_child(prompt)
@@ -160,11 +169,29 @@ func _process(delta: float) -> void:
 	_flash_amount = maxf(_flash_amount - delta * 0.8, 0.0)
 	_flash.color = Color(0.8, 0.0, 0.0, _flash_amount)
 	_heat.color.a = clampf(heat, 0.0, 1.0) * (0.32 + 0.06 * sin(Time.get_ticks_msec() * 0.008))
+	_street_check -= delta
+	if _street_check <= 0.0:
+		_street_check = 0.5
+		_update_street()
 	_graph_check -= delta
 	if _graph_check <= 0.0:
 		_graph_check = 0.25
 		_update_graphs()
 		_update_stress()
+
+
+## The name of the road under you, when you're on the ground near one.
+func _update_street() -> void:
+	if towns == null or player == null or not towns.has_method("road_name_at"):
+		return
+	var at: Vector3 = Origin.to_map((player as Node3D).global_position)
+	var name := ""
+	var low := true
+	if terrain != null:
+		low = at.y - float(terrain.height_at(at.x, at.z)) < 40.0
+	if low:
+		name = towns.road_name_at(Vector2(at.x, at.z), 18.0)
+	_street.text = name
 
 
 ## While the stress view is on: the most loaded part of each spawned build.

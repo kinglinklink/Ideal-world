@@ -597,7 +597,10 @@ func _round_hit(shot: Dictionary, hit: Dictionary, where: Vector3) -> void:
 		_puff(where, 0.6, Color(0.8, 0.1, 0.05, 0.8), 0.3)
 		return
 	if collider != null and collider.has_meta("structure"):
-		# Another enemy, a building: it stops there.
+		# Another enemy, a building: it stops there. Your drones feel it.
+		var struck: Object = collider.get_meta("structure")
+		if struck != null and struck.has_method("enemy_round"):
+			struck.enemy_round(collider, float(spec["part"]))
 		_puff(where, float(spec["splash"]), Color(1.0, 0.7, 0.3, 0.9), 0.25)
 		return
 	if collider != null:
@@ -849,6 +852,13 @@ func _in_fuse(missile: Dictionary, aim: Dictionary, point: Vector3, space: Physi
 
 ## A missile goes off: a blast that damages the parts of every build round it
 ## and hurts you if you are close.
+## Shot out of the air by one of your drones: it goes off where it is.
+func shoot_down(missile: Dictionary) -> void:
+	if not bool(missile["done"]):
+		_lose(missile, "shot down")
+		_explode(missile, Origin.to_world(missile["at"]))
+
+
 func _explode(missile: Dictionary, where: Vector3) -> void:
 	var spec: Dictionary = MISSILES[missile["kind"]]
 	missile["done"] = true

@@ -45,7 +45,7 @@ const SMALL_RATE := 0.9            # small plants a square metre where the commu
 const SHRUB_RATE := 0.035          # shrubs a square metre likewise
 const MAX_SHARE := 0.4             # no species more than this of a patch (but rough fescue on the prairie)
 const BUILDS_PER_FRAME := 1
-const IN_FLIGHT := 4               # squares worked out on worker threads at once (Build 98)
+const IN_FLIGHT := 4               # squares worked out on worker threads at once (Build 99)
 const SHORE_RISE := 14.0           # metres above the lake that count as the shore (forest.gd)
 const PAD := 128.0
 const REPICK := 2.0                # metres the eye moves before the squares are picked again (Build 69)
@@ -75,7 +75,7 @@ var _picked_tile := Vector2i(1 << 30, 1 << 30)  # the square the eye was in when
 var _picked_reach := -1.0
 var _wanted: Dictionary = {}      # square -> small plants too, as last picked
 var _missing: Array = []           # squares wanted but not built yet, nearest first
-## Build 98: squares are worked out on worker threads (WorkerThreadPool),
+## Build 99: squares are worked out on worker threads (WorkerThreadPool),
 ## off the main thread; false works each out here, in the frame, as before.
 static var threaded := true
 var _jobs: Dictionary = {}         # square -> [task id, Array the plan lands in, small]
@@ -227,7 +227,7 @@ func _build_missing(here: Vector2) -> void:
 		built += 1
 
 
-## Build 98: the same squares in the same order, but each one's plants are
+## Build 99: the same squares in the same order, but each one's plants are
 ## worked out on a worker thread (_plan_square, which only reads the map and
 ## the catalog) and only put in the world here (_place_square). Up to
 ## IN_FLIGHT squares are worked out at once, nearest first; the nearest
@@ -416,7 +416,7 @@ func _build(square: Vector2i, small: bool, near: bool) -> Dictionary:
 	return _place_square(square, plan[0], near)
 
 
-## Works out a square's plants (Build 98: split from _build so it can run on
+## Works out a square's plants (Build 99: split from _build so it can run on
 ## a worker thread). Reads only the map (terrain.gd, forest.gd), the catalog
 ## and `settings`, and touches no node: appends to `out` one Dictionary,
 ## {base_y, keys: [species * 3 + shape, ...] in the order first found,
@@ -541,7 +541,7 @@ func _plan_square(square: Vector2i, small: bool, settings: Array, out: Array) ->
 
 ## Puts a worked-out square (_plan_square) in the world: its holder, one
 ## MultiMesh a species and shape, and the solid shrubs, in the order _build
-## made them before Build 98.
+## made them before Build 99.
 func _place_square(square: Vector2i, plan: Dictionary, near: bool) -> Dictionary:
 	var holder := Node3D.new()
 	holder.name = "Plants %d %d" % [square.x, square.y]
