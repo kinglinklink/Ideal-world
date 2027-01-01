@@ -77,6 +77,7 @@ var _weather_panel: RefCounted  # weather_panel.gd
 var _panel_timer := 0.0
 var _races: Node               # races.gd: races, cargo runs and the people who offer them
 var _recent_hurt := 0.0         # health lost in the last second or so, for the crash replay
+var _drones: Node3D = null         # drones.gd
 var _enemy_fire: Node = null    # enemy_fire.gd: what the enemies shoot at you
 var _wanted: Node = null        # wanted.gd: the wanted level
 const CRASH_REPLAY_HURT := 35.0 # lose this much in a moment while riding and the replay plays
@@ -95,6 +96,8 @@ const TargetingHud = preload("res://scripts/targeting_hud.gd")
 const FlightHud = preload("res://scripts/flight_hud.gd")
 const EnemyFire = preload("res://scripts/enemy_fire.gd")
 const EnemyJets = preload("res://scripts/enemy_jets.gd")
+const Drones = preload("res://scripts/drones.gd")
+const DroneHud = preload("res://scripts/drone_hud.gd")
 const Wanted = preload("res://scripts/wanted.gd")
 const WantedHud = preload("res://scripts/wanted_hud.gd")
 const MilitaryBase = preload("res://scripts/military_base.gd")
@@ -389,6 +392,22 @@ func _ready() -> void:
 	enemy_jets.fire = enemy_fire
 	enemy_jets.setup()
 	combat.structures.append(enemy_jets)
+	# Your own drones, out of a build's drone bay.
+	var drones: Node3D = Drones.new()
+	drones.name = "Drones"
+	add_child(drones)
+	drones.terrain = terrain
+	drones.player = player
+	drones.combat = combat
+	drones.fire = enemy_fire
+	drones.jets = enemy_jets
+	drones.ground = ground_targets
+	enemy_jets.drones = drones
+	combat.structures.append(drones)
+	hud.minimap().drones = drones
+	_drones = drones
+	drones.news.connect(func(text: String, subtitle: String) -> void:
+		_game_hud.announce(text, subtitle, 1.6, Color(0.45, 0.8, 1.0)))
 	hud.minimap().enemy_jets = enemy_jets
 	sound.terrain = terrain
 	sound.air = [enemy_jets]
@@ -529,6 +548,13 @@ func _ready() -> void:
 	add_child(flight)
 	camera_tool.screens.append(flight)
 	_replay.screens.append(flight)
+	var drone_screen: CanvasLayer = DroneHud.new()
+	drone_screen.name = "DroneHud"
+	drone_screen.drones = _drones
+	drone_screen.player = player
+	add_child(drone_screen)
+	camera_tool.screens.append(drone_screen)
+	_replay.screens.append(drone_screen)
 	var threats: CanvasLayer = ThreatHud.new()
 	threats.name = "ThreatHud"
 	threats.fire = _enemy_fire

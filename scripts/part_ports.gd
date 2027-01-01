@@ -211,6 +211,14 @@ const PORTS := {
 		"inputs": [["on", "On (on if not linked)", "bool"]],
 		"outputs": [["active", "Active", "bool"]],
 	},
+	"drone_bay": {
+		"inputs": [["launch", "Launch, and again to bring them home (each press)", "bool"],
+				["attack", "Attack (each press)", "bool"], ["form", "Form up (each press)", "bool"],
+				["strike", "Strike what you look at (each press)", "bool"]],
+		"outputs": [["stored", "Stored and ready", "number"], ["out", "Out", "number"],
+				["ready", "Missiles ready on those out", "number"], ["open", "Doors open", "bool"],
+				["mode", "Orders (0 stored, 1 form up, 2 attack, 3 strike, 4 coming home)", "number"]],
+	},
 	"hud_indicator": {
 		"inputs": [["on", "Lit (lit if not linked)", "bool"], ["value", "Value", "number"]],
 		"outputs": [],

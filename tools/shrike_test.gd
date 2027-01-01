@@ -34,6 +34,8 @@ const SWING := [
 	[0.5, {}, "done", true],
 ]
 var own_mode := ""
+var nose_z := 45.0                       # m: where the nose's tip is on the pad
+var names_file := "res://tools/shrike.names.json"   # for the build in saves/
 var own_frame := 0
 var worst_off := 0.0
 var lowest := INF
@@ -47,7 +49,7 @@ func _initialize() -> void:
 	mode = "air"
 	super()
 	if (names as Dictionary).is_empty():   # saves/Shrike.json: its names are kept here
-		names = JSON.parse_string(FileAccess.get_file_as_string("res://tools/shrike.names.json"))
+		names = JSON.parse_string(FileAccess.get_file_as_string(names_file))
 
 
 ## The stick for a pitch rate in degrees a second: the way back through the
@@ -148,7 +150,7 @@ func _weigh(when: String) -> void:
 	var there: Vector3 = main_body.global_transform * (spawner._pieces[uid * 8]["centre"] as Vector3)
 	var at := known + main_body.global_transform.basis.inverse() * (sum / mass - there)
 	print("SHRIKE: %s: %.0f kg in %d bodies, centre of mass %.3f m back, %.3f m up, %.3f m left" % [when, mass,
-			spawner.all_bodies().size(), 45.0 - at.z, at.y, at.x - 64.0])
+			spawner.all_bodies().size(), nose_z - at.z, at.y, at.x - 64.0])
 
 
 func _slow(delta: float) -> bool:

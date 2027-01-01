@@ -4860,13 +4860,14 @@ func _draw_plumes(delta: float) -> void:
 	if _thrusters.size() != _plume_count:
 		_make_plumes()
 	for entry in _plumes:
-		var plume: Node3D = entry[0]
-		var flame: MeshInstance3D = entry[1]
-		if not is_instance_valid(plume):
+		if not is_instance_valid(entry[0]):
 			continue
-		if not is_instance_valid(flame) or not flame.is_inside_tree():
+		var plume: Node3D = entry[0]
+		# (Asked before it is given a type: a nozzle blown off is freed.)
+		if not is_instance_valid(entry[1]) or not (entry[1] as Node).is_inside_tree():
 			plume.visible = false
 			continue
+		var flame: MeshInstance3D = entry[1]
 		var members: Array = entry[2]
 		var dry := 0.0
 		var burner := 0.0
