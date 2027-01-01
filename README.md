@@ -6,6 +6,15 @@ Ideal World is a single-player 3D physics sandbox built in Godot 4. Build machin
 
 Early development. **Milestone 1: Build mode** is mostly in place, and **Milestone 2: Spawn** has its first basic version.
 
+### New in Build 100
+
+Highway cars turning real: each traffic model (hatch, sedan, SUV, pickup, box van) is now built once while the game loads, out of sight, and taken apart again at once, so the first car of each model no longer pays for the setup the game keeps for every later one (its weld groups, part meshes and shapes, and its looks in every paint). About 45 ms more at load on the cloud computer.
+
+- **What it changed.** Time for a highway car to turn real in `viper_traffic` (the swap, `traffic.gd _make_real`), four 20 s runs each on the cloud computer, Build 99 against Build 100: the first car of each model 8.3 ms on average (worst 12.7), now 7.1 (worst 11.4); every later car the same as before, about 6.6 to 6.8 ms. Smaller than I first guessed (an earlier measurement with timing code in it put the first car at 18 ms).
+- **What it didn't.** A swap still builds a whole car in GDScript on the main thread, about 6 to 7 ms here (roughly half that on a Ryzen 3700X). That can't go on other cores: building a car makes nodes and physics bodies and fills caches the whole game shares. Cutting it further means building each car over several frames, a bigger change to `spawner.gd`.
+- **Cars drive the same.** With a fixed seed (`IW_SEED=1` and `2`, `--fixed-fps 60`, 24 s of `viper_traffic`), every highway car's place, lane and speed and every real car's position, turn and velocity at the end are identical to Build 99, to the bit. The warming car is freed within the same call, so no physics step sees it, and it draws no random numbers. `Traffic.warm_models = false` turns it off.
+- **Tests:** the same 68 runs as Build 99 give the same results. highway_test and montana_test change from run to run on both builds (Build 99 too: the Wild Horse junction, cars in the same place, the character at West Yellowstone 2.95 m up); a second pair of runs on each build showed the same spread.
+
 ### New in Build 99
 
 More of your CPU's cores at work: the plants and the trees round you are now worked out on worker threads, not on the game's main thread, so flying and driving no longer stall the frame each time a new square of ground comes into view. Looks and physics only change in when a square appears (a frame or two later, still well beyond where you see it built): every plant, shrub collider and tree is the same, to the bit.
