@@ -6,6 +6,33 @@ Ideal World is a single-player 3D physics sandbox built in Godot 4. Build machin
 
 Early development. **Milestone 1: Build mode** is mostly in place, and **Milestone 2: Spawn** has its first basic version.
 
+### New in Build 99
+
+More of your CPU's cores at work: the plants and the trees round you are now worked out on worker threads, not on the game's main thread, so flying and driving no longer stall the frame each time a new square of ground comes into view. Looks and physics only change in when a square appears (a frame or two later, still well beyond where you see it built): every plant, shrub collider and tree is the same, to the bit.
+
+- **What was on one core.** On the cloud computer the main thread was busy 86% of the time and the worker threads about 10% each. With `BENCH_SPIKES` (below), every slow frame in the moving scenes was the same thing: building a 32 m square of plants (`plants.gd`, 5 to 20 ms) or a 2 km square of trees (`forest.gd`, 15 to 50 ms) in the middle of the frame.
+- **How.** Each square is worked out by `_plan_square` (plants) or `_plan_cell` (trees) on `WorkerThreadPool`, which reads only the map and the catalog and makes no node: it fills the MultiMesh buffers (and, for plants, the solid shrubs' places). The main thread then only makes the nodes and hands each buffer over in one call (`_place_square`, `_place_cell`). Up to 4 plant squares and 3 tree squares are worked out at once, nearest first; the nearest finished one is placed each frame, as before. They run as low-priority tasks, so Jolt's own threads come first. `Plants.threaded` and `Forest.threaded` (both on) switch back to the old way; with the native cross-check on, plants are built the old way (the check counts from one thread).
+- **The same plants and trees.** The old `_build` (main's code, with its MultiMesh writes recorded) against the new worker-thread plan: 2,700 plant squares at Long, Short and Medium, 265,505 plants and 10,663 shrub colliders, and 2,510 tree squares (1,302 of them far land), 1,280,982 trees, with 0 differences. The buffer layout was checked on Vulkan and OpenGL.
+- **Not threaded, and why.** The machines: the kernel's Build 86 found the per-machine sums are 0.02 to 0.03 ms a tick; what's left is reading GDScript data and the physics server, which must stay on the main thread. Jolt: it already uses the worker threads (one worker instead of all changed pad_battle by about 0.3 ms a tick). Highway car swaps (`traffic.gd`, 8 to 12 ms when a far car becomes a real one): spawning a car makes nodes, which only the main thread can, and traffic.gd waits for your OK. Towns: `towns.gd` changed in Build 97 (the Montana map), so it is left for now.
+- **Drawing on its own thread** (Godot's "Separate" thread model) would likely help most on your PC, but it can't be measured without a graphics card and Godot still warns of bugs with it, so it isn't in this build.
+
+Headless on the cloud computer (4 cores), `BENCH_SPIKES=16.7 tools/benchmark.gd -- <scene> 12 high`, three runs each, Build 96 (main at the time) against this build: mean / p99 / worst frame in ms, and frames over 16.7 ms (a missed frame at 60 fps):
+
+| Scene | Build 96 | Build 99 |
+|---|---|---|
+| f35_lake | 7.12 / 17.0 / 39.1, 17 · 7.12 / 18.8 / 30.1, 19 · 7.13 / 17.3 / 42.5, 19 | 6.90 / 11.0 / 14.0, 0 · 6.90 / 10.7 / 13.8, 0 · 6.90 / 10.7 / 13.8, 0 |
+| jet_forest | 6.96 / 11.2 / 71.5, 2 · 6.96 / 11.0 / 67.3, 3 · 6.94 / 10.8 / 67.0, 2 | 6.92 / 11.4 / 17.2, 1 · 6.90 / 10.8 / 17.3, 1 · 6.92 / 10.9 / 19.4, 1 |
+| viper_traffic | 7.06 / 17.9 / 23.9, 22 · 7.12 / 19.7 / 33.9, 26 · 7.13 / 19.8 / 28.7, 26 | 6.93 / 12.7 / 19.7, 2 · 6.92 / 11.0 / 23.0, 2 · 6.97 / 12.9 / 20.3, 6 |
+| pad_battle | 7.61 / 18.1 / 38.2, 21 · 14.70 / 65.5 / 163.0, 212 · 11.03 / 45.4 / 153.6, 128 | 7.38 / 18.1 / 29.3, 24 · 9.05 / 27.5 / 108.2, 54 · 6.92 / 12.5 / 17.7, 1 |
+
+The means sit at the 6.9 ms floor this computer measures, as before, so the gain is in the stalls: no frame over 16.7 ms left flying over the lake, and the worst frame over the forest from about 70 ms to under 20. pad_battle stands still on the pad, so nothing here changes it; its runs swing both ways when it falls behind at 120 ticks a second (Build 90), on either build. viper_traffic's few slow frames left are the highway car swaps.
+
+**Tests:** all 80 runs (every `tools/*_test.gd` plus the usual argument runs) give the same results as main. The ones that fail fail on main too: highway_test (jolts and time in the air), and the plane tests run without their save argument. `native_match_test`: every save it reached passed with 0 differences on both before the 900 s limit. `plants_test` now waits for the worker threads in the one check that calls `_process` 400 times inside a single frame.
+
+**`BENCH_SPIKES=<ms>`** (tools/benchmark.gd): every frame over that many ms prints a `SPIKE` line with the six subsystems (and, with `deep`, scripts) that took the most of it. That's how the stalls above were found.
+
+On your PC the 3700X has 16 threads, so Godot's pool gives the low-priority plant and tree work about 4 of them; the Iris laptop gets about 1 to 2, still off the main thread.
+
 ### New in Build 98
 
 **The F-35 Mini, with six stealth drones in its bay** (`saves/F-35 Mini.json`, `saves/Stealth Drone.json`), and the block they come out of, the **Drone bay** (Combat).
@@ -108,6 +135,7 @@ Headless on the cloud computer (`tools/benchmark.gd`, 12 to 20 s, High), ms a fr
 | state_flight (F-35 600 m up at 250 m/s, Great Falls toward Lewistown), mean / 99th / worst | | 7.01 / 13.7 / 21 |
 
 Low gives the same frame times headless (the CPU side doesn't change with the preset). Building a dense Helena square took up to 220 ms in one go; it is now built 80 buildings a frame (about 28 ms at most here), which took helena_flight's worst frame from 161 ms to 49 ms. Memory: the game uses about 280 MB more at the start (758 MB against 480), and the new height and map pictures take about 320 MB of the graphics card. **Not measured on your PC or the HP laptop:** the cloud computer has no graphics card. To check: `godot --path . -s tools/benchmark.gd -- helena_flight 30 low` (and `helena_town`, `state_flight`).
+
 ### New in Build 96
 
 Afterburners you can see: a 3D flame out of the nozzle and a glowing trail behind it, coloured by how hard the afterburner runs. Orange as it lights, red at half, purple flat out. Below the afterburner the engine shows a short, faint heat glow that grows with the throttle. Looks only: the physics, the thrust and the match test are untouched.

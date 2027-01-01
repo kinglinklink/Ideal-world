@@ -84,6 +84,11 @@ var chassis: RigidBody3D = null
 var frame_clocks: Array = []   # f35_break: the clock at each timed frame
 var breaks: Array = []         # f35_break: [clock, parts broken] of each break
 var next_break := 0.0
+## BENCH_SPIKES=<ms> (Build 99): each frame over that many ms prints a SPIKE
+## line with the six subsystems (Profiler, and with "deep" each script) that
+## took the most of it; the rest of the report is as without it.
+var spike_ms := float(OS.get_environment("BENCH_SPIKES")) if OS.get_environment("BENCH_SPIKES") != "" else 0.0
+var spike_totals := {}   # the frame-by-frame Profiler totals, handed back every 600 frames
 var by_node := false
 var node_list: Array = []
 var node_index := -1
@@ -165,6 +170,8 @@ func _process(delta: float) -> bool:
 	frame_clocks.append(clock)
 	frame_total += float(now - last_usec) / 1000.0
 	gpu_sum += RenderingServer.viewport_get_measured_render_time_gpu(root.get_viewport_rid())
+	if spike_ms > 0.0:
+		_note_spike(float(now - last_usec) / 1000.0)
 	if times.size() % 600 == 0:
 		var window := 0.0
 		for index in range(times.size() - 600, times.size()):
@@ -462,6 +469,9 @@ func _lake_spot(terrain: Node) -> Vector3:
 
 
 func _report() -> void:
+	for key in spike_totals:
+		Profiler.totals[key] = int(Profiler.totals.get(key, 0)) + int(spike_totals[key])
+	spike_totals = {}
 	var sorted := times.duplicate()
 	sorted.sort()
 	var n := sorted.size()
@@ -514,6 +524,24 @@ func _report() -> void:
 				Native.cross_first])
 		print("BENCH: CROSS machines (Build 77): inputs %d, sensors %d, thrusters %d, floating checks %d, target lists %d, rocket ticks %d, body refreshes %d; weld regroupings (Build 79) %d, load trees %d, outlines %d, respawns %d; combat (Build 80): gun ticks %d, explosive ticks %d" % [Native.cross_inputs, Native.cross_sensors, Native.cross_thrusters, Native.cross_floats, Native.cross_targets, Native.cross_rockets, Native.cross_refreshes, Native.cross_regroups, Native.cross_trees, Native.cross_drags, Native.cross_respawns, Native.cross_guns, Native.cross_explosives])
 	print("BENCH: RESULT ", JSON.stringify(result))
+
+
+## BENCH_SPIKES: this frame's Profiler totals, kept for the 600-frame
+## report, and a SPIKE line if the frame took over spike_ms.
+func _note_spike(ms: float) -> void:
+	var parts := Profiler.take()
+	for key in parts:
+		spike_totals[key] = int(spike_totals.get(key, 0)) + int(parts[key])
+	if ms > spike_ms:
+		var keys := parts.keys()
+		keys.sort_custom(func(a, b) -> bool: return int(parts[a]) > int(parts[b]))
+		var top: Array = []
+		for key in keys.slice(0, 6):
+			top.append("%s %.1f" % [key, float(parts[key]) / 1000.0])
+		print("BENCH: SPIKE %.1f ms at %.2f s: %s" % [ms, clock, ", ".join(top)])
+	if times.size() % 600 == 0:
+		Profiler.totals = spike_totals
+		spike_totals = {}
 
 
 ## "deep": each game script's _physics_process and _process renamed and

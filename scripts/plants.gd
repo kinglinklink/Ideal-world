@@ -35,6 +35,7 @@ const Origin = preload("res://scripts/origin.gd")
 const Weather = preload("res://scripts/weather.gd")
 const PLANT_SHADER = preload("res://shaders/plant.gdshader")
 const Units = preload("res://scripts/units.gd")
+const Native = preload("res://scripts/native.gd")
 
 const TILE := 32.0                 # metres a square
 const CELL := 4.0                  # metres between samples of the communities
@@ -44,6 +45,7 @@ const SMALL_RATE := 0.9            # small plants a square metre where the commu
 const SHRUB_RATE := 0.035          # shrubs a square metre likewise
 const MAX_SHARE := 0.4             # no species more than this of a patch (but rough fescue on the prairie)
 const BUILDS_PER_FRAME := 1
+const IN_FLIGHT := 4               # squares worked out on worker threads at once (Build 99)
 const SHORE_RISE := 14.0           # metres above the lake that count as the shore (forest.gd)
 const PAD := 128.0
 const REPICK := 2.0                # metres the eye moves before the squares are picked again (Build 69)
@@ -73,6 +75,10 @@ var _picked_tile := Vector2i(1 << 30, 1 << 30)  # the square the eye was in when
 var _picked_reach := -1.0
 var _wanted: Dictionary = {}      # square -> small plants too, as last picked
 var _missing: Array = []           # squares wanted but not built yet, nearest first
+## Build 99: squares are worked out on worker threads (WorkerThreadPool),
+## off the main thread; false works each out here, in the frame, as before.
+static var threaded := true
+var _jobs: Dictionary = {}         # square -> [task id, Array the plan lands in, small]
 
 
 func setup(ground: Node) -> void:
@@ -146,6 +152,7 @@ func set_level(grass: String) -> void:
 	var blades: Variant = terrain.get("grass") if terrain != null else null
 	if blades != null:
 		(blades as Node).call("set_sward", 0.5 if int(LEVELS[level][0]) == 2 else 1.0)
+	_drop_jobs()
 	for square in _tiles.keys():
 		(_tiles[square]["holder"] as Node).queue_free()
 	_tiles.clear()
@@ -207,6 +214,10 @@ func _process(_delta: float) -> void:
 
 ## Builds the next of the squares still to build, nearest first.
 func _build_missing(here: Vector2) -> void:
+	# The cross-check counts every height it compares, from one thread only.
+	if threaded and not Native.cross_check:
+		_build_missing_threaded(here)
+		return
 	var built := 0
 	while built < BUILDS_PER_FRAME and not _missing.is_empty():
 		var square: Vector2i = _missing.pop_front()
@@ -214,6 +225,79 @@ func _build_missing(here: Vector2) -> void:
 			continue
 		_tiles[square] = _build(square, bool(_wanted[square]), _nearest(square, here) <= FULL_RANGE)
 		built += 1
+
+
+## Build 99: the same squares in the same order, but each one's plants are
+## worked out on a worker thread (_plan_square, which only reads the map and
+## the catalog) and only put in the world here (_place_square). Up to
+## IN_FLIGHT squares are worked out at once, nearest first; the nearest
+## finished one is placed each frame. Working a square out was 5 to 20 ms of
+## the main thread, the stall in every frame that built one.
+func _build_missing_threaded(here: Vector2) -> void:
+	# Finished plans: place the nearest still wanted, drop the rest.
+	var placed := 0
+	for square in _missing:
+		if placed >= BUILDS_PER_FRAME:
+			break
+		if not _jobs.has(square):
+			continue
+		var job: Array = _jobs[square]
+		if not _job_done(job):
+			continue
+		_jobs.erase(square)
+		var plan: Array = job[1]
+		if _tiles.has(square) or not _wanted.has(square) or bool(_wanted[square]) != bool(job[2]) or plan.is_empty():
+			continue
+		_tiles[square] = _place_square(square, plan[0], _nearest(square, here) <= FULL_RANGE)
+		placed += 1
+	for square in _jobs.keys():
+		var job: Array = _jobs[square]
+		if (not _missing.has(square) or _tiles.has(square)) and _job_done(job):
+			_jobs.erase(square)
+	_missing = _missing.filter(func(s: Vector2i) -> bool: return not _tiles.has(s) and _wanted.has(s))
+	# Start the nearest squares not yet being worked out.
+	for square in _missing:
+		if _jobs.size() >= IN_FLIGHT:
+			break
+		if _jobs.has(square):
+			continue
+		var small := bool(_wanted[square])
+		var plan: Array = []
+		var task := WorkerThreadPool.add_task(_plan_square.bind(square, small, (LEVELS[level] as Array).duplicate(), plan), false, "plants")
+		_jobs[square] = [task, plan, small]
+
+
+## Whether a square's job has finished; a finished task is waited for
+## once (which frees it) and marked -1.
+func _job_done(job: Array) -> bool:
+	if int(job[0]) < 0:
+		return true
+	if not WorkerThreadPool.is_task_completed(int(job[0])):
+		return false
+	WorkerThreadPool.wait_for_task_completion(int(job[0]))
+	job[0] = -1
+	return true
+
+
+## Waits for every square being worked out, keeping the plans (for tests:
+## the next _process calls place them as the frames would).
+func wait_for_jobs() -> void:
+	for square in _jobs:
+		var job: Array = _jobs[square]
+		if int(job[0]) >= 0:
+			WorkerThreadPool.wait_for_task_completion(int(job[0]))
+			job[0] = -1
+
+
+## Waits for every square still being worked out, and forgets them.
+func _drop_jobs() -> void:
+	wait_for_jobs()
+	_jobs.clear()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		_drop_jobs()
 
 
 ## The nearest a square comes to a point, in metres (map x, z).
@@ -327,13 +411,22 @@ static func _hash3(x: int, z: int, seed: int) -> float:
 # --- Building a square ------------------------------------------------------------
 
 func _build(square: Vector2i, small: bool, near: bool) -> Dictionary:
-	var holder := Node3D.new()
-	holder.name = "Plants %d %d" % [square.x, square.y]
-	add_child(holder)
+	var plan: Array = []
+	_plan_square(square, small, LEVELS[level], plan)
+	return _place_square(square, plan[0], near)
+
+
+## Works out a square's plants (Build 99: split from _build so it can run on
+## a worker thread). Reads only the map (terrain.gd, forest.gd), the catalog
+## and `settings`, and touches no node: appends to `out` one Dictionary,
+## {base_y, keys: [species * 3 + shape, ...] in the order first found,
+## fields: key -> PackedFloat32Array of the MultiMesh buffer (12 floats of
+## transform, 4 of custom data a plant), shrubs: key -> PackedFloat32Array of
+## x, y, z, height a solid shrub (doubles, as _build had them)}. The numbers are the ones _build put in
+## each MultiMesh and collider before, worked out the same way.
+func _plan_square(square: Vector2i, small: bool, settings: Array, out: Array) -> void:
 	var corner := Vector2(square) * TILE
 	var base_y := float(terrain.call("height_at", corner.x + TILE * 0.5, corner.y + TILE * 0.5))
-	holder.global_position = Origin.to_world(Vector3(corner.x, base_y, corner.y))
-	var settings: Array = LEVELS[level]
 	var per_species: Dictionary = {}   # species * 3 + shape -> Array of [x, y, z, turn, scale, shape, random]
 	var cells := int(TILE / CELL)
 	# The lie of the land at the cell corners.
@@ -396,39 +489,91 @@ func _build(square: Vector2i, small: bool, near: bool) -> Dictionary:
 						per_species[key] = []
 					per_species[key].append([x - corner.x, ground - base_y, z - corner.y, _rand(seed, counter, 6) * TAU,
 							0.85 + 0.3 * _rand(seed, counter, 7), shape, _rand(seed, counter, 8)])
-	var meshes: Dictionary = {}
-	var body: StaticBody3D = null
+	var fields: Dictionary = {}
+	var shrubs: Dictionary = {}
 	for key in per_species:
 		var index: int = key / 3
 		var row: Dictionary = species[index]
 		var list: Array = per_species[key]
-		var field := MultiMesh.new()
-		field.transform_format = MultiMesh.TRANSFORM_3D
-		field.use_custom_data = true
-		field.mesh = _mesh_for(key, near)
-		field.instance_count = list.size()
 		var heights_of: Array = row["height"]
 		var small_plant: bool = row["small"] or row["grass"]
 		var shrub_reach: float = settings[1]
+		var solid := bool(row["solid"])
+		var buffer := PackedFloat32Array()
+		buffer.resize(list.size() * 16)
+		var colliders := PackedFloat64Array()
 		for i in list.size():
 			var p: Array = list[i]
 			var size: float = p[4]
 			var basis := Basis(Vector3.UP, p[3]).scaled(Vector3.ONE * size)
-			field.set_instance_transform(i, Transform3D(basis, Vector3(p[0], p[1], p[2])))
+			var origin := Vector3(p[0], p[1], p[2])
 			var shape_height: float = [lerpf(heights_of[0], heights_of[1], 0.15), heights_of[1], (heights_of[0] + heights_of[1]) * 0.5][int(p[5])]
 			var tall := shape_height * size
-			field.set_instance_custom_data(i, Color(float(p[5]), p[6], SMALL_RANGE if small_plant else shrub_reach, tall))
-			if bool(row["solid"]) and tall > 1.0:
-				if body == null:
-					body = StaticBody3D.new()
-					body.name = "Shrubs"
-					body.collision_layer = Units.LAYER_PLANTS
-					body.collision_mask = Units.LAYER_PLAYER
-					holder.add_child(body)
-				var collider := CollisionShape3D.new()
-				collider.shape = _shape(tall)
-				collider.position = Vector3(p[0], p[1] + tall * 0.5, p[2])
-				body.add_child(collider)
+			var custom := Color(float(p[5]), p[6], SMALL_RANGE if small_plant else shrub_reach, tall)
+			# MultiMesh's own layout: the basis by rows, each with its origin
+			# component, then the custom data.
+			var b := i * 16
+			buffer[b] = basis.x.x
+			buffer[b + 1] = basis.y.x
+			buffer[b + 2] = basis.z.x
+			buffer[b + 3] = origin.x
+			buffer[b + 4] = basis.x.y
+			buffer[b + 5] = basis.y.y
+			buffer[b + 6] = basis.z.y
+			buffer[b + 7] = origin.y
+			buffer[b + 8] = basis.x.z
+			buffer[b + 9] = basis.y.z
+			buffer[b + 10] = basis.z.z
+			buffer[b + 11] = origin.z
+			buffer[b + 12] = custom.r
+			buffer[b + 13] = custom.g
+			buffer[b + 14] = custom.b
+			buffer[b + 15] = custom.a
+			if solid and tall > 1.0:
+				colliders.append(p[0])
+				colliders.append(p[1] + tall * 0.5)
+				colliders.append(p[2])
+				colliders.append(tall)
+		fields[key] = buffer
+		shrubs[key] = colliders
+	out.append({"base_y": base_y, "small": small, "keys": per_species.keys(), "fields": fields, "shrubs": shrubs})
+
+
+## Puts a worked-out square (_plan_square) in the world: its holder, one
+## MultiMesh a species and shape, and the solid shrubs, in the order _build
+## made them before Build 99.
+func _place_square(square: Vector2i, plan: Dictionary, near: bool) -> Dictionary:
+	var holder := Node3D.new()
+	holder.name = "Plants %d %d" % [square.x, square.y]
+	add_child(holder)
+	var corner := Vector2(square) * TILE
+	var base_y: float = plan["base_y"]
+	holder.global_position = Origin.to_world(Vector3(corner.x, base_y, corner.y))
+	var small: bool = plan.get("small", false)
+	var meshes: Dictionary = {}
+	var body: StaticBody3D = null
+	for key in plan["keys"]:
+		var index: int = key / 3
+		var row: Dictionary = species[index]
+		var buffer: PackedFloat32Array = plan["fields"][key]
+		var field := MultiMesh.new()
+		field.transform_format = MultiMesh.TRANSFORM_3D
+		field.use_custom_data = true
+		field.mesh = _mesh_for(key, near)
+		field.instance_count = buffer.size() / 16
+		field.buffer = buffer
+		var colliders: PackedFloat64Array = plan["shrubs"][key]
+		for c in range(0, colliders.size(), 4):
+			if body == null:
+				body = StaticBody3D.new()
+				body.name = "Shrubs"
+				body.collision_layer = Units.LAYER_PLANTS
+				body.collision_mask = Units.LAYER_PLAYER
+				holder.add_child(body)
+			var collider := CollisionShape3D.new()
+			collider.shape = _shape(colliders[c + 3])
+			collider.position = Vector3(colliders[c], colliders[c + 1], colliders[c + 2])
+			body.add_child(collider)
 		var instance := MultiMeshInstance3D.new()
 		instance.multimesh = field
 		instance.material_override = _look
