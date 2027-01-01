@@ -40,6 +40,7 @@ const Sound = preload("res://scripts/sound.gd")
 const Profiler = preload("res://scripts/profiler.gd")
 const MeshKit = preload("res://scripts/mesh_kit.gd")
 const TrafficCars = preload("res://scripts/traffic_cars.gd")
+const MaterialLibrary = preload("res://scripts/material_library.gd")
 const TrafficDriver = preload("res://scripts/traffic_driver.gd")
 
 const MAX_CARS := 18
@@ -117,6 +118,11 @@ var _fps := 60.0
 var _fps_wait := 0.0
 var slowest_swap := 0   # µs: the longest a car took to become real (for tests)
 var _wrecks: Array = []         # {"spawner", "driver"}: real cars that crashed
+## Build 100: every traffic model has been built once, out of sight, so the
+## first real car of each no longer pays for what the game works out once.
+static var warm_models := true
+var _warmed := false
+var warm_usec := 0   # how long the warming took (for tests and the benchmark)
 
 
 func setup(the_terrain: Node, the_player: Node3D) -> void:
@@ -137,6 +143,10 @@ func setup(the_terrain: Node, the_player: Node3D) -> void:
 	_lorry_mesh = _make_lorry_mesh()
 	_kit = TrafficCars.new()
 	_kit.load_models(self)
+	# Build 100: while the game loads, not when the first car turns real.
+	var fleet := _fleet()
+	if fleet != null and not _kit.models.is_empty():
+		_warm_models(fleet)
 
 
 func _physics_process(delta: float) -> void:
@@ -991,6 +1001,8 @@ func _swap() -> void:
 	var fleet := _fleet()
 	if fleet == null:
 		return
+	if not _warmed:
+		_warm_models(fleet)
 	var here := player.global_position
 	# Crashed real cars leave the traffic and become wrecks.
 	for index in range(_fast.size() - 1, -1, -1):
@@ -1070,6 +1082,55 @@ func _swap() -> void:
 		if _make_real(pair[1], fleet):
 			_real_count += 1
 			break
+
+
+## Build 100: builds each traffic model once as a real car, far below the
+## map, and takes it apart again in the same call, as the game loads
+## (setup; or before the first swap, if the fleet wasn't there yet). The first car of a model used to cost about three times a
+## later one (about 18 ms against 6 on the cloud computer), in a single
+## frame: working out its weld groups (Spawner._weld_cache), its part
+## meshes and shapes (PartLibrary), its looks in every paint
+## (MaterialLibrary) and the like, all kept for every later car. Now they
+## are made here, while the game loads. Nothing of the warming car is left:
+## it is freed at once, so no physics step ever sees it, and nothing it did
+## touches the traffic's own random numbers. Every later car is built exactly
+## as before, from the same caches.
+func _warm_models(fleet: Node) -> void:
+	_warmed = true
+	if not warm_models:
+		return
+	var started := Time.get_ticks_usec()
+	var below := Transform3D(Basis.IDENTITY, Vector3(0.0, -20000.0, 0.0))
+	for key in _kit.models:
+		var name: String = key
+		var model: Dictionary = _kit.models[name]
+		# Its looks in every paint (MaterialLibrary caches them by colour).
+		var records: Dictionary = model["records"]
+		for uid in records:
+			var record: Dictionary = records[uid]
+			if record["color"] is Color and (record["color"] as Color).is_equal_approx(TrafficCars.PAINT):
+				for paint in TrafficCars.PAINTS:
+					MaterialLibrary.surface(str(record["material"]), paint)
+		var frame: Node3D = _kit.frame_for(name, TrafficCars.PAINTS[0], below)
+		add_child(frame)
+		var spawner: Node3D = fleet.spawn_traffic(frame)
+		remove_child(frame)
+		frame.free()
+		if spawner == null:
+			continue
+		var combat: Node = null
+		for item in fleet.traffic:
+			if (item as Dictionary)["spawner"] == spawner:
+				combat = (item as Dictionary)["combat"]
+		fleet.despawn_traffic(spawner)
+		# Gone now, not at the end of the frame: no physics step runs with it.
+		if is_instance_valid(spawner):
+			spawner.free()
+		if combat != null and is_instance_valid(combat):
+			combat.free()
+	warm_usec = Time.get_ticks_usec() - started
+	if log_swaps:
+		print("traffic: warmed %d models in %.1f ms" % [_kit.models.size(), warm_usec / 1000.0])
 
 
 ## The real car farthest from `here` that isn't turning: [metres, car], or [].
