@@ -34,6 +34,7 @@ const SOLID_HEIGHT := 7.0
 const BUILD_MARGIN := 300.0     # squares are built this far beyond the draw distance
 const FREE_MARGIN := 1200.0     # and freed this far beyond it
 const BUILDS_PER_FRAME := 1
+const IN_FLIGHT := 3            # squares worked out on worker threads at once (Build 98)
 
 ## How far away trees are drawn, in metres. The settings menu changes it.
 var draw_distance := 2600.0
@@ -66,6 +67,11 @@ const SPECIES := [
 enum { DOUGLAS_FIR, PONDEROSA, LODGEPOLE, LARCH, REDCEDAR, SPRUCE, SUBALPINE_FIR, HEMLOCK, JUNIPER,
 		COTTONWOOD, ASPEN, BIRCH, MAPLE, HAWTHORN, SERVICEBERRY }
 var _check := 0.0
+## Build 98: each square's trees are worked out on a worker thread
+## (WorkerThreadPool, _plan_cell) and only put in the world on the main
+## thread (_place_cell). false works each out in the frame, as before.
+static var threaded := true
+var _jobs: Dictionary = {}      # square -> [task id (-1 once waited for), Array the plan lands in]
 
 
 func setup(world: Dictionary) -> void:
@@ -142,9 +148,14 @@ func _process(delta: float) -> void:
 					wanted.append([distance, [square, 0, 0, "far"]])
 	if not wanted.is_empty():
 		wanted.sort_custom(func(p: Array, q: Array) -> bool: return float(p[0]) < float(q[0]))
-		for index in mini(BUILDS_PER_FRAME, wanted.size()):
-			var entry: Array = wanted[index]
-			_build_cell(entry[1])
+		if threaded:
+			_build_threaded(wanted)
+		else:
+			for index in mini(BUILDS_PER_FRAME, wanted.size()):
+				var entry: Array = wanted[index]
+				_build_cell(entry[1])
+	elif not _jobs.is_empty():
+		_build_threaded(wanted)
 	# Every so often, free the squares that are far away.
 	if _check <= 0.0:
 		_check = 1.0
@@ -173,20 +184,125 @@ func _cleared(x: float, z: float) -> bool:
 
 
 func _build_cell(cell: Array) -> void:
+	var plan: Array = []
+	_plan_cell(cell, plan)
+	_place_cell(cell[0], plan[0])
+
+
+## Build 98: the squares `wanted` (nearest first) as _process built them one
+## a frame, but worked out on worker threads, up to IN_FLIGHT at once, and
+## the nearest finished one placed each frame. A square of the map's own
+## trees was 15 to 50 ms of the main thread.
+func _build_threaded(wanted: Array) -> void:
+	var placed := 0
+	var still: Dictionary = {}
+	for entry in wanted:
+		var cell: Array = entry[1]
+		var square: Vector2i = cell[0]
+		still[square] = true
+		if placed >= BUILDS_PER_FRAME or not _jobs.has(square):
+			continue
+		var job: Array = _jobs[square]
+		if not _job_done(job):
+			continue
+		_jobs.erase(square)
+		var plan: Array = job[1]
+		if not _built.has(square) and not plan.is_empty():
+			_place_cell(square, plan[0])
+			placed += 1
+	for square in _jobs.keys():
+		if not still.has(square) and _job_done(_jobs[square]):
+			_jobs.erase(square)
+	for entry in wanted:
+		if _jobs.size() >= IN_FLIGHT:
+			break
+		var cell: Array = entry[1]
+		var square: Vector2i = cell[0]
+		if _jobs.has(square) or _built.has(square):
+			continue
+		var plan: Array = []
+		_jobs[square] = [WorkerThreadPool.add_task(_plan_cell.bind(cell, plan), false, "trees"), plan]
+
+
+## Whether a square's job has finished; a finished task is waited for once
+## (which frees it) and marked -1.
+func _job_done(job: Array) -> bool:
+	if int(job[0]) < 0:
+		return true
+	if not WorkerThreadPool.is_task_completed(int(job[0])):
+		return false
+	WorkerThreadPool.wait_for_task_completion(int(job[0]))
+	job[0] = -1
+	return true
+
+
+## Waits for every square being worked out (tests; and before the forest
+## goes), keeping the plans.
+func wait_for_jobs() -> void:
+	for square in _jobs:
+		var job: Array = _jobs[square]
+		if int(job[0]) >= 0:
+			WorkerThreadPool.wait_for_task_completion(int(job[0]))
+			job[0] = -1
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		wait_for_jobs()
+
+
+## Works out one square's trees (Build 98: split from _build_cell so it can
+## run on a worker thread): reads only the map and the tree file, touches
+## no node, and appends to `out` one Array, a buffer of MultiMesh rows for
+## each kind in SPECIES order (empty where none grow).
+func _plan_cell(cell: Array, out: Array) -> void:
 	var square: Vector2i = cell[0]
 	if cell.size() > 3 and str(cell[3]) == "far":
-		_build_far_cell(square)
+		out.append(_plan_far_cell(square))
 		return
-	_build_trees(square, _trees, int(cell[1]), int(cell[2]), 0)
+	out.append(_plan_trees(square, _trees, int(cell[1]), int(cell[2]), 0))
 
 
-## The trees of one square: `count` trees from `first` in `data` (four floats
-## each, as in the file). `id_base` is added to each tree's number for its
+## Puts a worked-out square in the world: one MultiMesh a kind, as
+## _build_trees made them before Build 98.
+func _place_cell(square: Vector2i, buffers: Array) -> void:
+	var origin_x := (square.x + 0.5) * MapInfo.CELL
+	var origin_z := (square.y + 0.5) * MapInfo.CELL
+	var middle := Vector3(origin_x, 0.0, origin_z)
+	var pair: Array = []
+	for kind in buffers.size():
+		var chosen: PackedFloat32Array = buffers[kind]
+		if chosen.is_empty():
+			continue
+		var batch := MultiMesh.new()
+		batch.transform_format = MultiMesh.TRANSFORM_3D
+		batch.use_colors = true
+		batch.mesh = _meshes[kind]
+		batch.instance_count = floori(chosen.size() / 16.0)
+		batch.buffer = chosen
+		var reach := MapInfo.CELL * 0.5 + 10.0
+		batch.custom_aabb = AABB(Vector3(-reach, -300.0, -reach), Vector3(reach * 2.0, 2600.0, reach * 2.0))
+		var instance := MultiMeshInstance3D.new()
+		instance.multimesh = batch
+		instance.position = middle
+		var shrub: bool = SPECIES[kind][1]
+		instance.visibility_range_end = minf(draw_distance, SHRUB_DISTANCE) if shrub else draw_distance
+		instance.visibility_range_end_margin = 150.0
+		if shrub:
+			instance.set_meta("shrub", true)
+			instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(instance)
+		pair.append(instance)
+	_built[square] = pair
+
+
+## The trees of one square, worked out (Build 98: _build_trees was this and
+## _place_cell): `count` trees from `first` in `data` (four floats
+## each, as in the file). Returns a MultiMesh buffer for each kind, [] for none. `id_base` is added to each tree's number for its
 ## look, so generated squares don't repeat the baked ones.
-func _build_trees(square: Vector2i, data: PackedFloat32Array, first: int, count: int, id_base: int) -> void:
+func _plan_trees(square: Vector2i, data: PackedFloat32Array, first: int, count: int, id_base: int) -> Array:
 	if count <= 0 or (first + count) * FLOATS > data.size():
-		_built[square] = []
-		return
+		return []
 	var origin_x := (square.x + 0.5) * MapInfo.CELL
 	var origin_z := (square.y + 0.5) * MapInfo.CELL
 	var ground := _ground_grid(square)
@@ -233,32 +349,7 @@ func _build_trees(square: Vector2i, data: PackedFloat32Array, first: int, count:
 					chosen[filled * 16 + value] = rows[index * 16 + value]
 				filled += 1
 		buffers.append(chosen)
-	var middle := Vector3(origin_x, 0.0, origin_z)
-	var pair: Array = []
-	for kind in SPECIES.size():
-		var chosen: PackedFloat32Array = buffers[kind]
-		if chosen.is_empty():
-			continue
-		var batch := MultiMesh.new()
-		batch.transform_format = MultiMesh.TRANSFORM_3D
-		batch.use_colors = true
-		batch.mesh = _meshes[kind]
-		batch.instance_count = floori(chosen.size() / 16.0)
-		batch.buffer = chosen
-		var reach := MapInfo.CELL * 0.5 + 10.0
-		batch.custom_aabb = AABB(Vector3(-reach, -300.0, -reach), Vector3(reach * 2.0, 2600.0, reach * 2.0))
-		var instance := MultiMeshInstance3D.new()
-		instance.multimesh = batch
-		instance.position = middle
-		var shrub: bool = SPECIES[kind][1]
-		instance.visibility_range_end = minf(draw_distance, SHRUB_DISTANCE) if shrub else draw_distance
-		instance.visibility_range_end_margin = 150.0
-		if shrub:
-			instance.set_meta("shrub", true)
-			instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(instance)
-		pair.append(instance)
-	_built[square] = pair
+	return buffers
 
 
 ## True for a square wholly beyond the lake map (which has its own baked
@@ -279,7 +370,7 @@ func _far_square(square: Vector2i) -> bool:
 ## Makes the trees of a far square: spots on a jittered grid, each kept as
 ## often as the far terrain's woods say (none on water, roads, runways or
 ## town sites), at the height of the ground.
-func _build_far_cell(square: Vector2i) -> void:
+func _plan_far_cell(square: Vector2i) -> Array:
 	var data := PackedFloat32Array()
 	var middle_x := (square.x + 0.5) * MapInfo.CELL
 	var middle_z := (square.y + 0.5) * MapInfo.CELL
@@ -304,7 +395,7 @@ func _build_far_cell(square: Vector2i) -> void:
 			data[at + 3] = 1.05 + 1.0 * _hash(n * 11 + 5)
 			count += 1
 	data.resize(count * FLOATS)
-	_build_trees(square, data, 0, count, absi(seed_base) % 1000000 + 2000000)
+	return _plan_trees(square, data, 0, count, absi(seed_base) % 1000000 + 2000000)
 
 
 # --- Where each kind grows ---------------------------------------------------
