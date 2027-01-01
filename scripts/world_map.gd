@@ -17,7 +17,7 @@ const PLACE := Color(1.0, 0.82, 0.30)
 const TOWER := Color(0.75, 0.55, 1.0)
 const WAYPOINT := Color(1.0, 0.3, 0.35)
 const MIN_SCALE := 2.0      # metres per pixel, zoomed right in
-const MAX_SCALE := 120.0    # zoomed right out
+const MAX_SCALE := 1200.0   # zoomed right out (Build 97: the whole state)
 
 var minimap: Control = null   # minimap.gd: the picture and the names
 var player: Node3D = null     # player.gd
@@ -179,13 +179,21 @@ func _draw() -> void:
 	var area: Rect2 = minimap.picture_area()
 	var far_picture: Texture2D = minimap.far_picture()
 	var far_area: Rect2 = minimap.far_area()
+	var state_picture: Texture2D = minimap.state_picture()
+	if state_picture != null:
+		var state_area: Rect2 = minimap.state_area()
+		draw_texture_rect(state_picture, Rect2(_to_screen(state_area.position), state_area.size / _scale), false)
 	if far_picture != null:
 		draw_texture_rect(far_picture, Rect2(_to_screen(far_area.position), far_area.size / _scale), false)
+	var helena_picture: Texture2D = minimap.helena_picture()
+	if helena_picture != null:
+		var helena_area: Rect2 = minimap.helena_area()
+		draw_texture_rect(helena_picture, Rect2(_to_screen(helena_area.position), helena_area.size / _scale), false)
 	if picture != null:
 		draw_texture_rect(picture, Rect2(_to_screen(area.position), area.size / _scale), false)
 
 	# A grid every 5 km (every 1 km close in), to judge distances by.
-	var step := 5000.0 if _scale > 12.0 else 1000.0
+	var step := 50000.0 if _scale > 150.0 else (5000.0 if _scale > 12.0 else 1000.0)
 	var top_left := _to_map(Vector2.ZERO)
 	var bottom_right := _to_map(size)
 	var x := floorf(top_left.x / step) * step
@@ -207,6 +215,21 @@ func _draw() -> void:
 		var town: Array = item
 		draw_string(font, _to_screen(town[0]) + Vector2(-28.0, 4.0), str(town[1]).to_upper(), HORIZONTAL_ALIGNMENT_LEFT,
 				-1.0, 14, Color(0.85, 0.95, 1.0, 0.95))
+	# Montana's towns (Build 97): the big ones always, the rest closer in,
+	# and the parts of Helena close in.
+	for item in minimap.montana_towns():
+		var town: Array = item
+		var part := bool(town[3])
+		var big := float(town[2]) > 15.0
+		if part and _scale > 40.0 or not part and not big and _scale > 250.0:
+			continue
+		var spot := _to_screen(town[0])
+		if spot.x < -80.0 or spot.y < -20.0 or spot.x > size.x + 80.0 or spot.y > size.y + 20.0:
+			continue
+		var label := str(town[1]) if part else str(town[1]).to_upper()
+		draw_circle(spot, 2.5, Color(0.85, 0.95, 1.0, 0.8))
+		draw_string(font, spot + Vector2(5.0, 4.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 12 if part or not big else 14,
+				Color(0.85, 0.95, 1.0, 0.95))
 	for item in minimap.places():
 		var place: Array = item
 		var spot := _to_screen(place[0])

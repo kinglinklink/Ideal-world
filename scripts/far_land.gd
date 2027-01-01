@@ -17,6 +17,7 @@ extends Node3D
 ## without costing anything close to.
 
 const MapInfo = preload("res://scripts/map_info.gd")
+const Origin = preload("res://scripts/origin.gd")
 const FILE := "res://map_data/far_land.json"
 const WATER_SHADER = preload("res://shaders/far_water.gdshader")
 
@@ -29,6 +30,11 @@ const TOWN_FAR_END := 22000.0
 var data: Dictionary = {}
 var lakes: Array = []      # [name, level (game y), centre Vector2]
 var _water_look: ShaderMaterial
+## Montana's rivers (Build 97, montana_water.json): built a stretch at a time
+## near the camera. Each [points, half width, first, last, middle Vector2, node].
+var _stretches: Array = []
+var _river_check := 0.0
+const RIVER_KEEP := 18000.0   # metres: a built stretch is freed past this
 
 
 ## Reads far_land.json and adds its runways, buildings, streets and town
@@ -52,6 +58,12 @@ static func merge_into(world: Dictionary) -> Dictionary:
 	names.append_array(far.get("town_names", []))
 	world["town_names"] = names
 	world["far_roads"] = far.get("roads", [])
+	# Build 97: the real airports of the state (tools/bake_montana.py).
+	if FileAccess.file_exists(MapInfo.MONTANA_WATER_FILE):
+		var water: Variant = JSON.parse_string(FileAccess.get_file_as_string(MapInfo.MONTANA_WATER_FILE))
+		if water is Dictionary:
+			runways.append_array((water as Dictionary).get("runways", []))
+			world["runways"] = runways
 	return far
 
 
@@ -66,16 +78,78 @@ func setup(far: Dictionary) -> void:
 	for item in data.get("rivers", []):
 		_river(item)
 	_town_blocks(data.get("buildings", []), data.get("town_names", []))
+	_montana_water()
+
+
+## Montana's lakes and reservoirs (flat water at their levels, like the far
+## lakes) and its rivers (Build 97, tools/bake_montana.py).
+func _montana_water() -> void:
+	var path: String = MapInfo.MONTANA_WATER_FILE
+	if not FileAccess.file_exists(path):
+		return
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if not parsed is Dictionary:
+		return
+	var water: Dictionary = parsed
+	var layers: Dictionary = water.get("layers", {})
+	for item in water.get("lakes", []):
+		var lake: Dictionary = item
+		var layer: Array = layers.get(str(lake.get("layer", "state")), [])
+		if layer.size() < 3:
+			continue
+		if str(lake.get("name", "")) == "":
+			lake["name"] = "Lake"
+		_lake(lake, Vector2(float(layer[0]), float(layer[1])), float(layer[2]))
+	for item in water.get("rivers", []):
+		var river: Dictionary = item
+		var points: Array = river["points"]
+		var half := float(river["width"]) * 0.5
+		var first := 0
+		while first < points.size() - 1:
+			var last := mini(first + RIVER_STRETCH, points.size() - 1)
+			var mid := _point(points[(first + last) / 2])
+			_stretches.append([points, half, first, last, Vector2(mid.x, mid.z), null])
+			first = last
+
+
+func _process(delta: float) -> void:
+	if _stretches.is_empty():
+		return
+	_river_check -= delta
+	if _river_check > 0.0:
+		return
+	_river_check = 0.5
+	var camera := get_viewport().get_camera_3d()
+	if camera == null:
+		return
+	var eye := Origin.to_map(camera.global_position)
+	var here := Vector2(eye.x, eye.z)
+	var built := 0
+	for item in _stretches:
+		var stretch: Array = item
+		var d := (stretch[4] as Vector2).distance_to(here)
+		if stretch[5] == null:
+			if d < RIVER_RANGE + 1500.0 and built < 8:
+				stretch[5] = _river_stretch(stretch[0], stretch[1], stretch[2], stretch[3])
+				built += 1
+		elif d > RIVER_KEEP:
+			(stretch[5] as Node).queue_free()
+			stretch[5] = null
 
 
 ## The water level at a map position, or NAN where none of the far lakes is.
 func lake_level(x: float, z: float) -> float:
+	# The smallest lake whose box holds the point (Build 97: Montana's lakes'
+	# boxes can hold smaller lakes).
+	var best := NAN
+	var best_area := INF
 	for item in lakes:
 		var lake: Array = item
 		var box: Rect2 = lake[3]
-		if box.has_point(Vector2(x, z)):
-			return float(lake[1])
-	return NAN
+		if box.has_point(Vector2(x, z)) and box.get_area() < best_area:
+			best_area = box.get_area()
+			best = float(lake[1])
+	return best
 
 
 func _lake(item: Dictionary, origin: Vector2, spacing: float) -> void:
@@ -120,45 +194,52 @@ func _river(item: Dictionary) -> void:
 	var first := 0
 	while first < n - 1:
 		var last := mini(first + RIVER_STRETCH, n - 1)
-		var surface := SurfaceTool.new()
-		surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-		surface.set_normal(Vector3.UP)
-		var middle := _point(points[(first + last) / 2])
-		var lefts: Array = []
-		var rights: Array = []
-		var travelled: Array = []
-		var along_total := 0.0
-		for i in range(first, last + 1):
-			var here := _point(points[i])
-			var before := _point(points[maxi(i - 1, 0)])
-			var after := _point(points[mini(i + 1, n - 1)])
-			var along := Vector2(after.x - before.x, after.z - before.z).normalized()
-			var side := Vector3(-along.y, 0.0, along.x) * half
-			lefts.append(here - side - middle)
-			rights.append(here + side - middle)
-			if i > first:
-				along_total += here.distance_to(_point(points[i - 1]))
-			travelled.append(along_total)
-		for k in lefts.size() - 1:
-			var a: Vector3 = lefts[k]
-			var b: Vector3 = rights[k]
-			var c: Vector3 = rights[k + 1]
-			var d: Vector3 = lefts[k + 1]
-			var v0: float = travelled[k] / 40.0
-			var v1: float = travelled[k + 1] / 40.0
-			for pair in [[a, Vector2(0.0, v0)], [b, Vector2(1.0, v0)], [c, Vector2(1.0, v1)],
-					[a, Vector2(0.0, v0)], [c, Vector2(1.0, v1)], [d, Vector2(0.0, v1)]]:
-				surface.set_uv((pair[1] as Vector2) * Vector2(half / 20.0, 1.0))
-				surface.add_vertex(pair[0])
-		var mesh := surface.commit()
-		mesh.surface_set_material(0, _water_look)
-		var instance := MeshInstance3D.new()
-		instance.mesh = mesh
-		instance.position = middle
-		instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		instance.visibility_range_end = RIVER_RANGE
-		add_child(instance)
+		_river_stretch(points, half, first, last)
 		first = last
+
+
+## One stretch of a river, points `first` to `last`, as a ribbon mesh.
+func _river_stretch(points: Array, half: float, first: int, last: int) -> MeshInstance3D:
+	var n := points.size()
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	surface.set_normal(Vector3.UP)
+	var middle := _point(points[(first + last) / 2])
+	var lefts: Array = []
+	var rights: Array = []
+	var travelled: Array = []
+	var along_total := 0.0
+	for i in range(first, last + 1):
+		var here := _point(points[i])
+		var before := _point(points[maxi(i - 1, 0)])
+		var after := _point(points[mini(i + 1, n - 1)])
+		var along := Vector2(after.x - before.x, after.z - before.z).normalized()
+		var side := Vector3(-along.y, 0.0, along.x) * half
+		lefts.append(here - side - middle)
+		rights.append(here + side - middle)
+		if i > first:
+			along_total += here.distance_to(_point(points[i - 1]))
+		travelled.append(along_total)
+	for k in lefts.size() - 1:
+		var a: Vector3 = lefts[k]
+		var b: Vector3 = rights[k]
+		var c: Vector3 = rights[k + 1]
+		var d: Vector3 = lefts[k + 1]
+		var v0: float = travelled[k] / 40.0
+		var v1: float = travelled[k + 1] / 40.0
+		for pair in [[a, Vector2(0.0, v0)], [b, Vector2(1.0, v0)], [c, Vector2(1.0, v1)],
+				[a, Vector2(0.0, v0)], [c, Vector2(1.0, v1)], [d, Vector2(0.0, v1)]]:
+			surface.set_uv((pair[1] as Vector2) * Vector2(half / 20.0, 1.0))
+			surface.add_vertex(pair[0])
+	var mesh := surface.commit()
+	mesh.surface_set_material(0, _water_look)
+	var instance := MeshInstance3D.new()
+	instance.mesh = mesh
+	instance.position = middle
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	instance.visibility_range_end = RIVER_RANGE
+	add_child(instance)
+	return instance
 
 
 static func _point(value: Variant) -> Vector3:
