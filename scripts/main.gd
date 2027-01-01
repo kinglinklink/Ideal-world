@@ -267,6 +267,8 @@ func _ready() -> void:
 	game_hud.name = "GameHud"
 	add_child(game_hud)
 	game_hud.player = player
+	game_hud.towns = terrain.towns
+	game_hud.terrain = terrain
 	_game_hud = game_hud
 	player.died.connect(_on_player_died)
 	player.hurt_taken.connect(_on_hurt)

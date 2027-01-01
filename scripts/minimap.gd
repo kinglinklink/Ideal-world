@@ -23,6 +23,11 @@ var _picture: Texture2D = null
 var _picture_area := Rect2()   # the world X and Z the picture covers
 var _far_picture: Texture2D = null   # the wide country round the lake, out to the world's edge
 var _far_area := MapInfo.FAR_MINIMAP_AREA
+var _state_picture: Texture2D = null    # Build 97: the whole state (tools/bake_montana_places.py)
+var _state_area := Rect2()
+var _helena_picture: Texture2D = null   # Helena and East Helena, street by street
+var _helena_area := Rect2()
+var _montana_towns: Array = []  # [Vector2, name, size in km2, part of a town]
 var _islands: Array = []       # [Vector2, name]
 var _places: Array = []        # [Vector2, name]
 var _towns: Array = []         # [Vector2, name]
@@ -65,6 +70,38 @@ func set_world(world: Dictionary, named_places: Array) -> void:
 		var spot: Array = town["at"]
 		_towns.append([Vector2(float(spot[0]), float(spot[1])), str(town["name"])])
 	_places = named_places
+	_read_montana()
+
+
+## The state's pictures and its towns' names (Build 97).
+func _read_montana() -> void:
+	var path := "res://map_data/montana_places.json"
+	if not FileAccess.file_exists(path):
+		return
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if not parsed is Dictionary:
+		return
+	var places: Dictionary = parsed
+	var maps: Dictionary = places.get("minimaps", {})
+	for item in [["state", "res://map_data/minimap_state.png"], ["helena", "res://map_data/minimap_helena.png"]]:
+		var pair: Array = item
+		var area: Array = maps.get(pair[0], [])
+		var image := Image.load_from_file(str(pair[1])) if FileAccess.file_exists(str(pair[1])) else null
+		if area.size() < 4 or image == null or image.is_empty():
+			continue
+		var rect := Rect2(float(area[0]), float(area[1]), float(area[2]), float(area[3]))
+		if pair[0] == "state":
+			_state_picture = ImageTexture.create_from_image(image)
+			_state_area = rect
+		else:
+			_helena_picture = ImageTexture.create_from_image(image)
+			_helena_area = rect
+	_montana_towns.clear()
+	for item in places.get("towns", []):
+		var town: Dictionary = item
+		var spot: Array = town["at"]
+		_montana_towns.append([Vector2(float(spot[0]), float(spot[1])), str(town["name"]), float(town.get("size", 0.0)),
+				bool(town.get("part", false))])
 
 
 # What the full map draws too.
@@ -82,6 +119,27 @@ func far_picture() -> Texture2D:
 
 func far_area() -> Rect2:
 	return _far_area
+
+
+func state_picture() -> Texture2D:
+	return _state_picture
+
+
+func state_area() -> Rect2:
+	return _state_area
+
+
+func helena_picture() -> Texture2D:
+	return _helena_picture
+
+
+func helena_area() -> Rect2:
+	return _helena_area
+
+
+## Montana's towns beyond the lake country: [Vector2, name, size km2, part of a town].
+func montana_towns() -> Array:
+	return _montana_towns
 
 
 ## Draws the part of `picture` (covering `area`, map X and Z) that falls in
@@ -174,7 +232,9 @@ func _draw() -> void:
 
 	# The far country, then the lake picture over it, under everything.
 	var seen := Rect2(centre.x - _range, centre.z - _range, _range * 2.0, _range * 2.0)
+	draw_picture_part(self, _state_picture, _state_area, seen, Rect2(Vector2.ZERO, extent))
 	draw_picture_part(self, _far_picture, _far_area, seen, Rect2(Vector2.ZERO, extent))
+	draw_picture_part(self, _helena_picture, _helena_area, seen, Rect2(Vector2.ZERO, extent))
 	draw_picture_part(self, _picture, _picture_area, seen, Rect2(Vector2.ZERO, extent))
 
 	for feature in features:
@@ -201,6 +261,14 @@ func _draw() -> void:
 		if Rect2(Vector2.ZERO, extent).grow(60.0).has_point(spot):
 			draw_string(font, spot + Vector2(-24.0, 4.0), str(town[1]).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 11,
 					Color(0.85, 0.95, 1.0, 0.85))
+	for item in _montana_towns:
+		var town: Array = item
+		var at: Vector2 = town[0]
+		var spot := _to_map(at.x, at.y, centre, pixels_per_metre)
+		if Rect2(Vector2.ZERO, extent).grow(60.0).has_point(spot):
+			var label := str(town[1]) if bool(town[3]) else str(town[1]).to_upper()
+			draw_string(font, spot + Vector2(-24.0, 4.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 10 if bool(town[3]) else 11,
+					Color(0.85, 0.95, 1.0, 0.7 if bool(town[3]) else 0.85))
 	for item in _places:
 		var place: Array = item
 		var at: Vector2 = place[0]

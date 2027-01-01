@@ -37,6 +37,7 @@ const Landmarks = preload("res://scripts/landmarks.gd")
 const Towns = preload("res://scripts/towns.gd")
 const Highways = preload("res://scripts/highways.gd")
 const FarLand = preload("res://scripts/far_land.gd")
+const MontanaBlocks = preload("res://scripts/montana_blocks.gd")
 const Towers = preload("res://scripts/towers.gd")
 const Weather = preload("res://scripts/weather.gd")
 const Caves = preload("res://scripts/caves.gd")
@@ -46,7 +47,7 @@ const TERRAIN_SHADER = preload("res://shaders/terrain.gdshader")
 const WATER_SHADER = preload("res://shaders/water.gdshader")
 const WATER_DETAIL_SHADER = preload("res://shaders/water_detail.gdshader")
 
-const LEVELS := 10           # grids round the camera
+const LEVELS := 12           # grids round the camera (12 since Build 97: out to about 196 km, for the state)
 const LEVEL_QUADS := 96      # each grid is this many squares across
 const FINEST := 2.0          # metres between vertices in the finest grid
 
@@ -90,6 +91,11 @@ var fleet: Node3D = null           # fleet.gd: vehicles spawned from saves
 var _coarse := PackedByteArray()
 var _detail := PackedByteArray()
 var _far := PackedByteArray()
+## The Montana layers (Build 97, tools/bake_montana.py), finest first: the
+## city (4 m), the Helena area (16 m), the state (128 m). Each
+## [PackedByteArray, origin Vector2, spacing, size Vector2i, scale, offset].
+var _extra: Array = []
+var _extra_textures: Array = []
 ## The same lookups in C++ (native.gd's TerrainKernel, Build 75), once the
 ## maps are read: height_at and is_lake use it when the kernel is on.
 var _native: Object = null
@@ -126,9 +132,18 @@ func setup(player: Node3D, spawner: Node3D, noise: NoiseTexture2D) -> void:
 	_coarse_texture = _load_heights(MapInfo.COARSE_FILE, true)
 	_detail_texture = _load_heights(MapInfo.DETAIL_FILE, false)
 	_far_texture = _load_far()
+	_load_extra()
 	_native = Native.make("TerrainKernel")
 	if _native != null:
 		_native.set_data(_detail, _coarse, _far)
+		if _native.has_method("set_extra"):
+			var layers: Array = []
+			for item in _extra:
+				var layer: Array = item
+				var origin: Vector2 = layer[1]
+				var size: Vector2i = layer[3]
+				layers.append([layer[0], origin.x, origin.y, layer[2], size.x, size.y, layer[4], layer[5]])
+			_native.set_extra(layers)
 	_build_levels()
 	_build_water()
 	_build_walls()
@@ -169,6 +184,10 @@ func setup(player: Node3D, spawner: Node3D, noise: NoiseTexture2D) -> void:
 	far_land.name = "FarLand"
 	add_child(far_land)
 	far_land.setup(far_data)
+
+	var blocks := MontanaBlocks.new()
+	blocks.name = "MontanaBlocks"
+	add_child(blocks)
 
 	highways = Highways.new()
 	highways.name = "Highways"
@@ -293,6 +312,56 @@ func _load_far() -> ImageTexture:
 	return ImageTexture.create_from_image(image)
 
 
+## The Montana layers (Build 97). A missing picture is left out, and the
+## world ends at the far terrain as before.
+func _load_extra() -> void:
+	var specs := [
+		[MapInfo.CITY_FILE, MapInfo.CITY_ORIGIN, MapInfo.CITY_SPACING, MapInfo.CITY_SIZE, MapInfo.CITY_SCALE, MapInfo.CITY_OFFSET],
+		[MapInfo.HELENA_FILE, MapInfo.HELENA_ORIGIN, MapInfo.HELENA_SPACING, MapInfo.HELENA_SIZE, MapInfo.HELENA_SCALE, MapInfo.HELENA_OFFSET],
+		[MapInfo.STATE_FILE, MapInfo.STATE_ORIGIN, MapInfo.STATE_SPACING, MapInfo.STATE_SIZE, MapInfo.STATE_SCALE, MapInfo.STATE_OFFSET],
+	]
+	for spec in specs:
+		var item: Array = spec
+		var image: Image = null
+		if FileAccess.file_exists(str(item[0])):
+			image = Image.load_from_file(str(item[0]))
+		if image == null or image.is_empty():
+			push_warning("Map layer %s is missing. Run tools/bake_montana.py." % item[0])
+			_extra_textures.append(null)
+			continue
+		if image.get_format() != Image.FORMAT_RGB8:
+			image.convert(Image.FORMAT_RGB8)
+		var size: Vector2i = item[3]
+		if image.get_width() != size.x or image.get_height() != size.y:
+			push_error("Map layer %s is %d x %d, not %s" % [item[0], image.get_width(), image.get_height(), size])
+			_extra_textures.append(null)
+			continue
+		_extra.append([image.get_data(), item[1], item[2], size, item[4], item[5]])
+		_extra_textures.append(ImageTexture.create_from_image(image))
+
+
+## The Montana layer holding a map position, as [layer, gx, gz], or [] inside
+## the far terrain (or with no Montana layers). The last (the state) is
+## clamped.
+func _extra_cell(x: float, z: float) -> Array:
+	if _extra.is_empty():
+		return []
+	var fx := (x - MapInfo.FAR_ORIGIN.x) / MapInfo.FAR_SPACING
+	var fz := (z - MapInfo.FAR_ORIGIN.y) / MapInfo.FAR_SPACING
+	if fx >= 0.0 and fz >= 0.0 and fx <= MapInfo.FAR_SIZE.x - 1.001 and fz <= MapInfo.FAR_SIZE.y - 1.001:
+		return []
+	for index in _extra.size():
+		var layer: Array = _extra[index]
+		var origin: Vector2 = layer[1]
+		var spacing: float = layer[2]
+		var size: Vector2i = layer[3]
+		var gx := (x - origin.x) / spacing
+		var gz := (z - origin.y) / spacing
+		if index == _extra.size() - 1 or (gx >= 0.0 and gz >= 0.0 and gx <= size.x - 1.001 and gz <= size.y - 1.001):
+			return [layer, clampf(gx, 0.0, size.x - 1.001), clampf(gz, 0.0, size.y - 1.001)]
+	return []
+
+
 static func _pixel_height(image: Image, gx: int, gz: int) -> float:
 	var pixel := image.get_pixel(gx, gz)
 	var value := int(round(pixel.r * 255.0)) * 256 + int(round(pixel.g * 255.0))
@@ -328,6 +397,12 @@ func _height_gd(x: float, z: float) -> float:
 		gx = clampf(gx, 0.0, MapInfo.COARSE_SIZE.x - 1.001)
 		gz = clampf(gz, 0.0, MapInfo.COARSE_SIZE.y - 1.001)
 		return _bilinear(_coarse, MapInfo.COARSE_SIZE.x, gx, gz, MapInfo.COARSE_SCALE, MapInfo.COARSE_OFFSET)
+	# Beyond the far terrain: Montana (Build 97).
+	var cell := _extra_cell(x, z)
+	if not cell.is_empty():
+		var layer: Array = cell[0]
+		var size: Vector2i = layer[3]
+		return _bilinear(layer[0], size.x, cell[1], cell[2], layer[4], layer[5])
 	# Beyond the lake map: the far terrain, which meets it exactly at its edge.
 	gx = clampf((x - MapInfo.FAR_ORIGIN.x) / MapInfo.FAR_SPACING, 0.0, MapInfo.FAR_SIZE.x - 1.001)
 	gz = clampf((z - MapInfo.FAR_ORIGIN.y) / MapInfo.FAR_SPACING, 0.0, MapInfo.FAR_SIZE.y - 1.001)
@@ -337,6 +412,18 @@ func _height_gd(x: float, z: float) -> float:
 ## How wooded the far terrain is at a map position, 0 to 1 (Build 46):
 ## the wooded bits of the nearest far sample, on natural ground only.
 func far_woods(x: float, z: float) -> float:
+	var cell := _extra_cell(x, z)
+	if not cell.is_empty():
+		var layer: Array = cell[0]
+		var size: Vector2i = layer[3]
+		var data: PackedByteArray = layer[0]
+		var index := (int(float(cell[2]) + 0.5) * size.x + int(float(cell[1]) + 0.5)) * 3 + 2
+		if index < 0 or index >= data.size():
+			return 0.0
+		var blue := data[index]
+		if blue & 7 != 0:
+			return 0.0
+		return float(blue >> 3) / 31.0
 	if _far.is_empty():
 		return 0.0
 	var gx := clampi(int(round((x - MapInfo.FAR_ORIGIN.x) / MapInfo.FAR_SPACING)), 0, MapInfo.FAR_SIZE.x - 1)
@@ -362,6 +449,17 @@ func surface_at(x: float, z: float) -> Vector2i:
 		gx = (x - MapInfo.COARSE_ORIGIN.x) / MapInfo.COARSE_SPACING
 		gz = (z - MapInfo.COARSE_ORIGIN.y) / MapInfo.COARSE_SPACING
 		if gx < 0.0 or gz < 0.0 or gx > MapInfo.COARSE_SIZE.x - 1.001 or gz > MapInfo.COARSE_SIZE.y - 1.001:
+			var cell := _extra_cell(x, z)
+			if not cell.is_empty():
+				var layer: Array = cell[0]
+				data = layer[0]
+				width = (layer[3] as Vector2i).x
+				gx = cell[1]
+				gz = cell[2]
+				var at := (int(gz + 0.5) * width + int(gx + 0.5)) * 3 + 2
+				if at < 0 or at >= data.size():
+					return Vector2i.ZERO
+				return Vector2i(data[at] & 7, data[at] >> 3)
 			if _far.is_empty():
 				return Vector2i.ZERO
 			data = _far
@@ -496,6 +594,22 @@ func _shared_uniforms(material: ShaderMaterial) -> void:
 	material.set_shader_parameter("far_spacing", MapInfo.FAR_SPACING)
 	material.set_shader_parameter("far_size", Vector2(MapInfo.FAR_SIZE))
 	material.set_shader_parameter("far_code", Vector2(MapInfo.FAR_SCALE, MapInfo.FAR_OFFSET))
+	# Build 97: the Montana layers (a layer left out reads as empty).
+	var names := ["city", "helena", "state"]
+	var specs := [
+		[MapInfo.CITY_ORIGIN, MapInfo.CITY_SPACING, MapInfo.CITY_SIZE, MapInfo.CITY_SCALE, MapInfo.CITY_OFFSET],
+		[MapInfo.HELENA_ORIGIN, MapInfo.HELENA_SPACING, MapInfo.HELENA_SIZE, MapInfo.HELENA_SCALE, MapInfo.HELENA_OFFSET],
+		[MapInfo.STATE_ORIGIN, MapInfo.STATE_SPACING, MapInfo.STATE_SIZE, MapInfo.STATE_SCALE, MapInfo.STATE_OFFSET],
+	]
+	for index in names.size():
+		var spec: Array = specs[index]
+		var texture: Variant = _extra_textures[index] if index < _extra_textures.size() else null
+		var prefix: String = names[index]
+		material.set_shader_parameter(prefix + "_map", texture)
+		material.set_shader_parameter(prefix + "_origin", spec[0])
+		material.set_shader_parameter(prefix + "_spacing", spec[1])
+		material.set_shader_parameter(prefix + "_size", Vector2(spec[2]) if texture != null else Vector2.ZERO)
+		material.set_shader_parameter(prefix + "_code", Vector2(spec[3], spec[4]))
 	material.set_shader_parameter("map_offset", Vector2(Origin.offset.x, Origin.offset.z))
 
 
@@ -623,6 +737,7 @@ func _build_water() -> void:
 ## up to the barrier height, so nothing can fly out either.
 func _build_walls() -> void:
 	var edge := MapInfo.EDGE
+	var piece_length := WALL_PIECE * (4.0 if edge.z - edge.x > 200000.0 else 1.0)
 	var lines: Array = [[[edge.x, edge.y], [edge.z, edge.y], [edge.z, edge.w], [edge.x, edge.w]]]
 	var body := StaticBody3D.new()
 	body.physics_material_override = Units.world_surface()
@@ -642,7 +757,7 @@ func _build_walls() -> void:
 			var length := a.distance_to(b)
 			if length < 0.5:
 				continue
-			var pieces := maxi(1, int(ceil(length / WALL_PIECE)))
+			var pieces := maxi(1, int(ceil(length / piece_length)))
 			var lowest := INF
 			var previous := a
 			var previous_ground := height_at(a.x, a.y)

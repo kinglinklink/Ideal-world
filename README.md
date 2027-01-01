@@ -6,7 +6,7 @@ Ideal World is a single-player 3D physics sandbox built in Godot 4. Build machin
 
 Early development. **Milestone 1: Build mode** is mostly in place, and **Milestone 2: Spawn** has its first basic version.
 
-### New in Build 97
+### New in Build 98
 
 **The F-35 Mini, with six stealth drones in its bay** (`saves/F-35 Mini.json`, `saves/Stealth Drone.json`), and the block they come out of, the **Drone bay** (Combat).
 
@@ -45,6 +45,69 @@ Not tested: a real controller (the tests press its buttons in code), and the dra
 
 Two bugs found on the way and fixed: an error every frame while a shot-down enemy jet fell (`enemy_jets.gd`, a spin axis that wasn't quite one long), and an error when a nozzle with a plume was blown off (`spawner.gd`, since Build 96).
 
+### New in Build 97
+
+**All of Montana.** The wall now runs round the whole state, 899 km east to west and 519 km north to south, and everything inside it is real ground: every mountain range, valley, lake and river, the roads and streets, and about 960,000 buildings on their real outlines. Helena is built in the most detail: its ground is one height every 4 metres, its streets carry their real names, and the traffic, traffic lights and stop signs of the lake towns work there too. The Flathead Lake world is exactly as it was, now the north-west corner of the state.
+
+**Getting there.** Helena is about 230 km south-east of Wild Horse Island: a few minutes in a fast jet. Helena's airport (its real 2.7 km main runway) and the other big airports of the state are in the **To runway** list, after the lake's own runways. The full map (M) zooms out to the whole state.
+
+#### How it was built, in four phases
+
+**1. The statewide ground** (`tools/bake_montana.py`). Three new layers of height, like the lake map's: all of Montana and a little round it at one height every 128 m (`terrain_state.png`, 7,040 x 4,064), the Helena Valley and the mountains round it, 68 x 60 km, at one every 16 m (`terrain_helena.png`), and Helena and East Helena, 24 x 14 km, at one every 4 m (`terrain_city.png`). The game reads the finest layer that covers a spot: the lake maps and the far terrain round Flathead Lake first, as before, then the city, the Helena area, the state. Each layer is eased into the one outside it over its last stretch, so no step shows.
+- **Water:** every lake and reservoir of 0.6 km² and more (0.02 km² round Helena) at its real level, flat water over a bed that deepens away from the shore: Fort Peck, Canyon Ferry, Hauser, Lake Helena, Holter, Koocanusa, Hebgen and 460 more. The named rivers are ribbons on the valley floors, built a stretch at a time near you.
+- **Woods** from the land cover (forest areas), thinned by a broad noise so they read as Montana's open pine and fir, thinning out over steep rock and gone above 3,050 m.
+- **Airports:** the state's 17 runways of 1,800 m and more are levelled, with runway lights, numbers and the ILS, each named for its town (Helena, Great Falls, Billings, Belgrade for Bozeman, Butte, Glasgow, West Yellowstone and more). Their real terminals and hangars are among the buildings.
+- **Placement:** the map is flat. Over the state it is the lake's own flat map (north-south distances true everywhere, east-west ones 2.4 % short at Helena and up to 6 % short at the Wyoming line), so the lake world didn't move. Round Helena it bends: within 20 km of the city it is true to scale in every direction (downtown to East Helena is 9,406 m in the game and for real), easing back over the next 27 km of open country.
+- **Renderer:** the ground's grids round the camera reach out to about 196 km now (12 grids, was 10), so distant ranges show from the air.
+
+**2. The roads** (`tools/bake_montana_places.py`). 179,000 km of road: every interstate (I-15, I-90, I-94), US and state highway, county road and town street, by class as in the lake towns, each at its mapped width class (divided highways as their two carriageways). Round Helena also every driveway, parking lane and ranch track. Bridges run straight from bank to bank; tunnels are left out. Roads are points on the ground wherever they cross a line of the height grid, so they never cut into a bend in the ground. Round Flathead Lake, where the world has its own roads, only the bigger highways beyond the lake map join it. The game reads them (and the buildings) a 16 km region at a time as you come within 6 km (`map_data/montana/`, one file per region). **Street names:** the name of the street you're on shows above the health bar.
+
+**3. Helena and the buildings.** Every mapped building outline in the state stands at its mapped height (else from its floors, kind or size) on the ground under it, solid, with windows, and pitched roofs on the smaller four-cornered ones. The historic downtowns (Helena's Last Chance Gulch, Butte's Uptown, Great Falls, Missoula, Bozeman, Billings and eight more) are brick, barns red, farm sheds and warehouses metal. They can be shot down like the lake towns' (Destruction). Close in (3.2 km) they are built square by square, a dense square a part a frame; further off, out to 24 km, every building is a plain block of its size and colour (`scripts/montana_blocks.gd`), so towns show from the air. The mini map and full map have the whole state and a street map of Helena and East Helena.
+
+**4. Checks** (`tools/montana_test.gd`, all pass):
+
+| Check | Result |
+| --- | --- |
+| Seams, largest step beyond the slope | far terrain to state 0.47 m, Helena area to state 0.03 m, city to Helena area 0.13 m |
+| Downtown Helena (Last Chance Gulch at 6th Ave) | 1,263 m, real 1,245 m |
+| Helena airport runway / East Helena | 1,170 m, real 1,180 m / 1,186 m, real 1,187 m |
+| Mount Helena | 1,665 m, real 1,666 m |
+| Great Falls, Billings, Missoula, Bozeman, Butte | within 14 m of their real heights (Butte exact) |
+| Granite Peak | 3,754 m, real 3,904 m (128 m squares round a sharp summit off) |
+| Canyon Ferry, Hauser, Fort Peck lakes | 1,152, 1,111 and 679 m, real 1,158, 1,113 and 678 m |
+| Downtown Helena to East Helena / across the valley | 9,406 m and 15,567 m, the same as for real |
+| Helena to Great Falls / Missoula to Billings | 0.3 % and 2.6 % short (the flat map, above) |
+| C++ heights against GDScript | 0 differences in 40,000 points |
+| The wall | 4 sides, 898.7 x 518.7 km, round the whole state |
+| Downtown Helena | 787 street runs within 800 m, 96 street names |
+| Dropped in downtown Helena, East Helena, Montana City, Billings, Glasgow, Libby, West Yellowstone | lands on the ground every time; 750 to 7,600 buildings built within 2 km; the nearest street's name read |
+
+The Flathead tests still pass: `far_map_test` (the old seams and heights, drops 50 km out) and `town_traffic_test streets polson`.
+
+#### Data and its limits
+
+- **Google Maps can't be used.** Its terms don't allow copying its imagery, roads or building data into a game, so none of it is here. Everything comes from open data instead:
+  - Elevation: USGS 3DEP (1/3 arc-second, about 10 m), through the AWS Terrain Tiles, public domain.
+  - Roads, buildings, water, runways and town limits: Overture Maps (release 2026-12-16), built from OpenStreetMap and Microsoft's building footprints (ODbL), with a few from Esri Community Maps (CC BY 4.0).
+  - Land cover (the woods): ESA WorldCover 2021 through Overture Maps, CC BY 4.0.
+- **Licences.** The ODbL asks for credit and that anyone who shares a changed copy of the data shares it under the ODbL too. That applies to the map data files, not the game's code or art. The lake towns were already OpenStreetMap data under the ODbL, so this adds no new kind of licence. It is credited in CREDITS.md. If the map ever has to be free of it (CC0 only), the roads can come from the US Census's TIGER/Line or the USGS National Transportation Dataset (public domain, with names, but less tidy in towns) and the water from the USGS National Hydrography Dataset; there is no public-domain set of building outlines for the whole state.
+- **How old it is.** OpenStreetMap is as current as its mappers (Helena is well mapped); the Microsoft outlines were traced by computer from aerial pictures several years old, so the newest houses of a subdivision can be missing. The elevation is from USGS surveys that can also be years old, so a road cut or gravel pit dug since isn't in it. The land cover is from 2021.
+- **What the game leaves out or simplifies.** Outside the Helena area the ground is one height every 128 m, so a sharp summit comes out lower (Granite Peak by about 150 m) and a road through a narrow canyon rides a smoothed valley. Interchanges are drawn as their ramps on the ground, without stacked overpasses, and cars can't drive on the river bridges' decks (they're drawn, not solid). Driveways, parking lanes and ranch tracks are only round Helena (over the whole state they'd be 190,000 km more). Buildings with no height in the data get one from their kind or size. East-west distances over the state are short, as above. Enemy jets, blimps and the military base stay round Flathead Lake, and the highway traffic stays on the lake loop; town traffic drives any town you're in.
+- **Rebuilding it.** `tools/fetch_montana.py` downloads the Overture data (about 1 GB, not committed), then `tools/bake_montana.py` and `tools/bake_montana_places.py` bake it; the elevation tiles are fetched into `tools/terrain_cache/`. The baked map in `map_data/` is committed (about 200 MB more).
+
+#### Performance
+
+Headless on the cloud computer (`tools/benchmark.gd`, 12 to 20 s, High), ms a frame. About 6.9 ms is the fastest this computer ever shows a frame.
+
+| Scene | Build 96 | Build 97 |
+| --- | --- | --- |
+| town_traffic (Polson), mean / 99th percentile | 6.90 / 8.7 | 6.90 / 8.7 |
+| f35_lake, mean / 99th percentile | 6.92 / 10.1 | 6.92 / 10.1 |
+| helena_town (downtown Helena, town traffic on), mean / 99th / worst | | 6.90 / 8.5 / 14 |
+| helena_flight (F-35 250 m over Helena at 150 m/s), mean / 99th / worst | | 7.29 / 19.0 / 49 |
+| state_flight (F-35 600 m up at 250 m/s, Great Falls toward Lewistown), mean / 99th / worst | | 7.01 / 13.7 / 21 |
+
+Low gives the same frame times headless (the CPU side doesn't change with the preset). Building a dense Helena square took up to 220 ms in one go; it is now built 80 buildings a frame (about 28 ms at most here), which took helena_flight's worst frame from 161 ms to 49 ms. Memory: the game uses about 280 MB more at the start (758 MB against 480), and the new height and map pictures take about 320 MB of the graphics card. **Not measured on your PC or the HP laptop:** the cloud computer has no graphics card. To check: `godot --path . -s tools/benchmark.gd -- helena_flight 30 low` (and `helena_town`, `state_flight`).
 ### New in Build 96
 
 Afterburners you can see: a 3D flame out of the nozzle and a glowing trail behind it, coloured by how hard the afterburner runs. Orange as it lights, red at half, purple flat out. Below the afterburner the engine shows a short, faint heat glow that grows with the throttle. Looks only: the physics, the thrust and the match test are untouched.
@@ -2103,6 +2166,8 @@ The cars on the highways near you are real machines, built of the game's parts l
 
 ## The map
 
+Since Build 97 the world is all of Montana, with Helena in the most detail (see [New in Build 97](#new-in-build-97)). What follows is the lake country round Flathead Lake, in the state's north-west corner, where the world began.
+
 The world is Flathead Lake in northwest Montana, at true size: 44 km long and 25 km wide. Its real shoreline and every island come from USGS elevation data. The edge of the world is a straight-sided rectangle, 29 km east to west and 50 km north to south, square to north and 2 km beyond the lake's furthest reach on every side, so it takes in a stretch of the rivers too. It is a stone wall with an unseen barrier above it up to 12 km, so nothing can fly out, and its corners are all right angles, so nothing snags on it. The land beyond the wall is still drawn, out to the mountains.
 
 - **Wild Horse Island** is where you start. The pad and hangar sit on the flat bench above Skeeko Bay, near the north centre of the island, 901 m above sea level and 20 m above the lake. The island is Palouse grassland with pine on the north-facing slopes.
@@ -2168,6 +2233,7 @@ One grid cell is a 0.25 meter cube. Sizes and positions are stored as whole mult
 | `scripts/build_controller.gd` | The five build tools, sitting, and switching between building and spawned |
 | `scripts/gamepad.gd` | Reading Xbox and PlayStation controllers: names of every control, dead zones and curves |
 | `scripts/spawner.gd` | Spawn: welds the build into rigid bodies, runs the machines, and handles part health |
+| `scripts/montana_blocks.gd` | Build 97: the far look of Montana's towns, every building a block, out to 24 km |
 | `scripts/native.gd` | The native sim kernel's switch: whether its library loaded, Settings > Game "Native physics kernel", the cross-check |
 | `native/` | The native sim kernel (C++ GDExtension): `src/gate_vm.cpp` (logic gates), `src/aero_kernel.cpp` (wings, ground effect, body drag), `src/drive_kernel.cpp` (turning and sliding joints, waiting reload gates and rockets), `src/seek_kernel.cpp` (seekers' target search), `src/stress_kernel.cpp` (stress model loads), `bin/` (built for Linux and Windows), `BRIEF.md` (the plan, phase by phase) |
 | `tools/build_native.sh`, `tools/native_match_test.gd` | Builds the kernel for Linux and Windows; checks it gives exactly what the GDScript gives on every save |
@@ -2301,6 +2367,12 @@ One grid cell is a 0.25 meter cube. Sizes and positions are stored as whole mult
 | `map_data/` | The baked map: heights, trees, buildings, wall, mini map picture |
 | `tools/fetch_terrain.py` | Downloads the elevation data (run on your own computer) |
 | `tools/fetch_osm.py` | Downloads the real roads and buildings (run on your own computer) |
+| `tools/fetch_montana.py` | Build 97: downloads Montana's open map data (Overture Maps) into `tools/osm_cache/montana/` |
+| `tools/montana_common.py` | Build 97: where a longitude and latitude go on the map (with the true-to-scale bend round Helena), and the elevation tiles |
+| `tools/bake_montana.py` | Build 97: bakes the state's ground layers, lakes, woods and airports (`map_data/terrain_state/helena/city.png`, `montana_water.json`) |
+| `tools/bake_montana_places.py` | Build 97: bakes the state's roads, buildings, rivers, far blocks and maps (`map_data/montana/`, `montana_blocks.bin`, `montana_places.json`, `minimap_state/helena.png`) |
+| `tools/montana_test.gd` | Build 97: checks the Montana map: seams, heights, scale, C++ heights, the wall, streets, buildings, drops round the state |
+| `tools/shots/montana.gd` | Build 97: pictures of Helena, East Helena, Great Falls and the mountains round Bozeman |
 | `tools/bake_map.py` | Turns the elevation data into the game's map |
 | `tools/towns.py` | Lays the OpenStreetMap roads, buildings and bridges on the baked ground (called by `bake_map.py`) |
 | `tools/highways.py` | Plans, levels and grades the lake loop and the Wild Horse link, and writes `map_data/highways.json` (called by `bake_map.py`) |
